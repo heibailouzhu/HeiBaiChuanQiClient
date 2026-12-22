@@ -1,1 +1,19 @@
-{"_comment":"占位配置：baseUrl 为官网域名。当前线上为 http + ws 直连网关；切 https 前必须先完成 WSS，否则浏览器/Electron 会按混合内容拦截 ws://。禁止在此文件写任何账号/token。","allowedHosts":["chuanqi.heibailou.com"],"baseUrl":"http://chuanqi.heibailou.com","oauthHosts":["linux.do"],"partition":"persist:heibaichuanqi","startPath":"/login","updateFeedUrl":"","window":{"height":800,"minHeight":600,"minWidth":960,"width":1280}}
+{
+  "_comment": "占位配置：baseUrl 为官网域名。当前线上为 http + ws 直连网关；切 https 前必须先完成 WSS，否则浏览器/Electron 会按混合内容拦截 ws://。禁止在此文件写任何账号/token。",
+  "allowedHosts": [
+    "chuanqi.heibailou.com"
+  ],
+  "baseUrl": "http://chuanqi.heibailou.com",
+  "oauthHosts": [
+    "linux.do"
+  ],
+  "partition": "persist:heibaichuanqi",
+  "startPath": "/client",
+  "updateFeedUrl": "",
+  "window": {
+    "height": 800,
+    "minHeight": 600,
+    "minWidth": 960,
+    "width": 1280
+  }
+}
