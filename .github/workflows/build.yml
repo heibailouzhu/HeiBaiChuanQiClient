@@ -1,0 +1,87 @@
+name: build
+on:
+  push:
+    branches: [shell]
+  workflow_dispatch:
+
+jobs:
+  mac:
+    name: macOS (Electron, unsigned)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: shell/package-lock.json
+      - name: Install
+        working-directory: shell
+        run: npm ci --ignore-scripts
+      # 未签名/未公证先行: CSC_IDENTITY_AUTO_DISCOVERY=false 跳过签名发现
+      - name: Build dmg + zip (unsigned, notarization TODO)
+        working-directory: shell
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --mac dmg zip --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: heibaichuanqi-mac
+          path: |
+            shell/dist/*.dmg
+            shell/dist/*.zip
+          if-no-files-found: error
+
+  windows:
+    name: Windows (Electron, unsigned)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: shell/package-lock.json
+      - name: Install
+        working-directory: shell
+        run: npm ci --ignore-scripts
+      - name: Build NSIS + portable (unsigned)
+        working-directory: shell
+        run: npx electron-builder --win nsis portable --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: heibaichuanqi-windows
+          path: shell/dist/*.exe
+          if-no-files-found: error
+
+  android:
+    name: Android (Capacitor debug APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: shell/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # ubuntu runner 自带 Android SDK (ANDROID_HOME), 无需额外安装
+      - name: Install
+        working-directory: shell
+        run: npm ci --ignore-scripts
+      - name: Generate android project + sync
+        working-directory: shell
+        run: |
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+      - name: Build debug APK
+        working-directory: shell/android
+        run: ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: heibaichuanqi-android-debug
+          path: shell/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
