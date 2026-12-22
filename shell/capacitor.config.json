@@ -1,0 +1,1 @@
+{"_comment":"安卓骨架。cleartext/allowMixedContent 是为当前 http+ws 现状开的过渡开关，上 https+wss 后必须关掉。allowNavigation 限定官网与 linux.do，其余外链由系统浏览器打开（需在原生工程补 shouldOverrideUrlLoading 校验，见 README）。","android":{"allowMixedContent":true},"appId":"com.heibailou.chuanqi","appName":"黑白传奇","server":{"allowNavigation":["chuanqi.heibailou.com","linux.do"],"cleartext":true},"webDir":"www"}
