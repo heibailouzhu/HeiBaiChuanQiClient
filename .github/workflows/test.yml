@@ -13,5 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-        - name: Engine tests (codec + fixture regression)
+      - name: Engine tests (codec + fixture regression)
         run: node --test engine/test/codec.test.mjs engine/test/fixture.test.mjs
