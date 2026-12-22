@@ -1,0 +1,15 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+# 安卓原生工程由 CI 现场生成（cap add android），暂不入仓
+shell/android/
+shell/ios/
+# 引擎实验室大文件分析产物不入仓（本地 HeiBaiChuanQi/client-lab/analysis/ 保留）
+engine/analysis/beautified/
+engine/analysis/classes/
+# 凭证与本地配置，永不入仓
+.env
+.env.*
+*.token
+.token
