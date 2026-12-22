@@ -1,0 +1,191 @@
+// 黑白传奇旧网关协议最小编解码原型 (离线, 不连服务器)
+// 证据: lib.min app.xAFLf (小端 ByteArray 子类) / app.ubnV (socket 管理)
+//   客户端包: salt:u16le + pid:u32le + sys:u8 + msg:u8 + payload   (MxGiq + writeCmd)
+//   服务端包: salt:u16le + sys:u8 + msg:u8 + payload               (WRjkxE + processRecvPacket)
+//   握手: 客户端先发 FIRST_KEY:u32le, 服务端回 salt:u16le
+//   string: u16le 字节长 + UTF-8 + 0x00   (writeString = writeUTF + writeByte(0))
+//   number: u64le (writeNumber = writeUnsignedInt(low) + writeUnsignedInt(high))
+// 无包长字段: 依赖 WebSocket 帧边界 (一帧一包为推断, 见 docs/30b 未知项)。
+
+export const FIRST_KEY = 3390046207; // app.ubnV.FIRST_KEY
+
+const enc = new TextEncoder();
+const dec = new TextDecoder("utf-8");
+
+export class Writer {
+  constructor() { this.chunks = []; this.length = 0; }
+  raw(bytes) { const b = Uint8Array.from(bytes); this.chunks.push(b); this.length += b.length; return this; }
+  _num(size, fn, v) { const b = new Uint8Array(size); fn(new DataView(b.buffer), v); return this.raw(b); }
+  u8(v) { return this.raw([v & 0xff]); }
+  i8(v) { return this.raw([v & 0xff]); }
+  bool(v) { return this.u8(v ? 1 : 0); }
+  u16(v) { return this._num(2, (d, x) => d.setUint16(0, x, true), v); }
+  i16(v) { return this._num(2, (d, x) => d.setInt16(0, x, true), v); }
+  u32(v) { return this._num(4, (d, x) => d.setUint32(0, x, true), v); }
+  i32(v) { return this._num(4, (d, x) => d.setInt32(0, x, true), v); }
+  f32(v) { return this._num(4, (d, x) => d.setFloat32(0, x, true), v); }
+  f64(v) { return this._num(8, (d, x) => d.setFloat64(0, x, true), v); }
+  u64(v) { // writeNumber: low u32 + high u32
+    const x = BigInt(v);
+    return this.u32(Number(x & 0xffffffffn)).u32(Number((x >> 32n) & 0xffffffffn));
+  }
+  utf(s) { const b = enc.encode(String(s)); return this.u16(b.length).raw(b); }       // writeUTF
+  string(s) { return this.utf(s).u8(0); }                                            // writeString
+  cmd(sys, msg) { return this.u8(sys).u8(msg); }                                     // writeCmd
+  bytes() {
+    const out = new Uint8Array(this.length);
+    let o = 0;
+    for (const c of this.chunks) { out.set(c, o); o += c.length; }
+    return out;
+  }
+}
+
+export class Reader {
+  constructor(bytes, offset = 0) {
+    this.buf = bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes);
+    this.view = new DataView(this.buf.buffer, this.buf.byteOffset, this.buf.byteLength);
+    this.pos = offset;
+  }
+  get remaining() { return this.buf.length - this.pos; }
+  _need(n) { if (this.remaining < n) throw new RangeError(`packet underflow: need ${n}, have ${this.remaining}`); }
+  u8() { this._need(1); return this.buf[this.pos++]; }
+  i8() { const v = this.u8(); return v > 127 ? v - 256 : v; }
+  bool() { return this.u8() !== 0; }
+  u16() { this._need(2); const v = this.view.getUint16(this.pos, true); this.pos += 2; return v; }
+  i16() { this._need(2); const v = this.view.getInt16(this.pos, true); this.pos += 2; return v; }
+  u32() { this._need(4); const v = this.view.getUint32(this.pos, true); this.pos += 4; return v; }
+  i32() { this._need(4); const v = this.view.getInt32(this.pos, true); this.pos += 4; return v; }
+  f32() { this._need(4); const v = this.view.getFloat32(this.pos, true); this.pos += 4; return v; }
+  f64() { this._need(8); const v = this.view.getFloat64(this.pos, true); this.pos += 8; return v; }
+  u64() { const lo = BigInt(this.u32()); const hi = BigInt(this.u32()); return lo | (hi << 32n); } // readNumber
+  utf() { const n = this.u16(); this._need(n); const s = dec.decode(this.buf.subarray(this.pos, this.pos + n)); this.pos += n; return s; }
+  string() { const s = this.utf(); this.pos += 1; return s; } // readString: readUTF 后跳过 NUL
+}
+
+// ---- 帧层 ----
+export function encodeFirstKey() { return new Writer().u32(FIRST_KEY).bytes(); }
+export function decodeSalt(bytes) { return new Reader(bytes).u16(); }
+
+export function encodeClientPacket(salt, pid, sys, msg, fill) {
+  const w = new Writer().u16(salt).u32(pid).cmd(sys, msg);
+  if (fill) fill(w);
+  return w.bytes();
+}
+export function decodeClientPacket(bytes) {
+  const r = new Reader(bytes);
+  return { salt: r.u16(), pid: r.u32(), sys: r.u8(), msg: r.u8(), payload: r };
+}
+export function encodeServerPacket(salt, sys, msg, fill) {
+  const w = new Writer().u16(salt).cmd(sys, msg);
+  if (fill) fill(w);
+  return w.bytes();
+}
+export function decodeServerPacket(bytes, expectSalt) {
+  const r = new Reader(bytes);
+  const salt = r.u16();
+  if (expectSalt !== undefined && salt !== expectSalt) {
+    throw new Error(`salt mismatch: got ${salt}, expect ${expectSalt}`);
+  }
+  return { salt, sys: r.u8(), msg: r.u8(), payload: r };
+}
+
+// ---- 关键消息 (字段顺序/类型均来自源码方法, 见 docs/30b 证据表) ----
+// C->S 255/1 sendCheckAccount: openID, token, serverId, serverId
+export const encodeCheckAccount = (salt, pid, openID, token, serverId) =>
+  encodeClientPacket(salt, pid, 255, 1, w => w.string(openID).string(token).i32(serverId).i32(serverId));
+// C->S 255/9 KfsendCheckAccount (跨服): roleId:u32, serverId:u32
+export const encodeKfCheckAccount = (salt, pid, roleId, serverId) =>
+  encodeClientPacket(salt, pid, 255, 9, w => w.u32(roleId).u32(serverId));
+// C->S 255/4 s_255_4 建角: name, sex, job, 0, 0, "", 0
+export const encodeCreateRole = (salt, pid, name, sex, job) =>
+  encodeClientPacket(salt, pid, 255, 4, w => w.string(name).u8(sex).u8(job).u8(0).u8(0).string("").i32(0));
+// C->S 255/6 s_255_6 随机名: sex
+export const encodeRandomName = (salt, pid, sex) =>
+  encodeClientPacket(salt, pid, 255, 6, w => w.u8(sex));
+// C->S 255/88 s_255_88 心跳 (空载荷, 登录前每 2s)
+export const encodeHeartbeat = (salt, pid) => encodeClientPacket(salt, pid, 255, 88);
+// C->S 0/1 Nzfh.s_0_1 选角进图: accountId:u32, roleId:u32, extra:i32=0
+export const encodeEnterGame = (salt, pid, accountId, roleId, extra = 0) =>
+  encodeClientPacket(salt, pid, 0, 1, w => w.u32(accountId).u32(roleId).i32(extra));
+// C->S 0/2 Nzfh.s_0_2 回应服务器 0/10: timerSec:u32
+export const encodeTimeReply = (salt, pid, timerSec) =>
+  encodeClientPacket(salt, pid, 0, 2, w => w.u32(timerSec));
+// C->S 1/2 走 (s_1_1) / 1/3 跑 (s_1_2): x:i16, y:i16, dir:i16, timerMs:u32
+export const encodeWalk = (salt, pid, x, y, dir, timerMs) =>
+  encodeClientPacket(salt, pid, 1, 2, w => w.i16(x).i16(y).i16(dir).u32(timerMs));
+export const encodeRun = (salt, pid, x, y, dir, timerMs) =>
+  encodeClientPacket(salt, pid, 1, 3, w => w.i16(x).i16(y).i16(dir).u32(timerMs));
+// C->S 5/2 NGcJ.s_5_2 施法/攻击: skillId:i16, targetRecog:u64, targetX:i16, targetY:i16, dir:u8
+export const encodeUseSkill = (salt, pid, skillId, targetRecog, targetX, targetY, dir) =>
+  encodeClientPacket(salt, pid, 5, 2, w => w.i16(skillId).u64(targetRecog).i16(targetX).i16(targetY).u8(dir));
+// C->S 9/1 ChatMgr.s_9_1 聊天: channel:u8, content, target, isGood:u8, [createTime:f64, wSeries:u16, btServer:u8, btReserve:u8]
+export const encodeChat = (salt, pid, channel, content, target = "", item = null) =>
+  encodeClientPacket(salt, pid, 9, 1, w => {
+    w.u8(channel).string(content).string(target).u8(item ? 1 : 0);
+    if (item) w.f64(item.createTime).u16(item.wSeries).u8(item.btServer).u8(item.btReserve);
+  });
+// C->S 33/1 KFManager.s_33_1 申请跨服 (空载荷)
+export const encodeCrossApply = (salt, pid) => encodeClientPacket(salt, pid, 33, 1);
+
+// ---- S->C 解码 ----
+// 255/1 登录错误: code:i8 (负数取绝对值查 errorCode)
+export function decodeLoginError(r) { return { code: r.i8() }; }
+// 255/2 角色列表: openDay:u32, flag:i8, accountId:i32, count:i8, SimplePlayerInfo[count]
+export function decodeRoleList(r) {
+  const openDay = r.u32(), flag = r.i8(), accountId = r.i32(), count = r.i8();
+  const roles = [];
+  for (let i = 0; i < count; i++) roles.push(decodeSimplePlayerInfo(r));
+  return { openDay, flag, accountId, roles };
+}
+// SimplePlayerInfo.read (lib)
+export function decodeSimplePlayerInfo(r) {
+  const id = r.u32(), name = r.string(), faceId = r.u8(), sex = r.i8(),
+    level = r.i16(), zsLevel = r.i16(), job = r.i8();
+  r.i8(); // 未命名保留字节
+  const isBan = (r.i8() & 1) > 0;
+  const guildName = r.string();
+  return { id, name, faceId, sex, level: Math.max(level, 1), zsLevel, job, isBan, guildName };
+}
+// 255/3 建角结果: unknown:i32, error:i8 (0=成功, 客户端回 255/3 空包)
+export function decodeCreateRoleResult(r) { return { unknown: r.i32(), error: r.i8() }; }
+// 255/5 随机名结果: result:i8, flag:i8, name:utf (注意 readUTF, 无 NUL)
+export function decodeRandomName(r) {
+  const result = r.i8();
+  return result === 0 ? { result, flag: r.i8(), name: r.utf() } : { result };
+}
+// 255/9 跨服账号确认: accountId:i32 (随后客户端发 0/1)
+export function decodeKfAccount(r) { return { accountId: r.i32() }; }
+// 33/1 跨服申请结果: result:i8; 成功时 host:string, serverId:u32, kfRoleId:u32, port:u32
+export function decodeCrossApplyResult(r) {
+  const result = r.i8();
+  if (result) return { result };
+  return { result, host: r.string(), serverId: r.u32(), kfRoleId: r.u32(), port: r.u32() };
+}
+// 0/13 切图 (GameMap.parser + Nzfh.post_g_0_13 尾部 3 个 i32)
+export function decodeMapChange(r) {
+  const mapName = r.string(), mapFile = r.string(), mapID = r.i16(), fubenID = r.i16(),
+    mapX = r.i16(), mapY = r.i16(), areaState1 = r.u32(), areaState2 = r.u32();
+  return { mapName, mapFile, mapID, fubenID, mapX, mapY, areaState1, areaState2,
+           tail: [r.i32(), r.i32(), r.i32()] };
+}
+// 0/8 位置校正: x:u16, y:u16
+export function decodePositionCorrect(r) { return { x: r.u16(), y: r.u16() }; }
+// 9/1 聊天广播 (ChatMessage 构造): channel:i8, sender, message, level:i32, playerId:u64, isGoods:i8, [createTime:u32, wSeries:u16, btServer:i8, btReserve:i8]
+export function decodeChatMessage(r) {
+  const channel = r.i8(), senderName = r.string(), message = r.string(),
+    level = r.i32(), playerId = r.u64(), isGoods = r.i8();
+  const out = { channel, senderName, message, level, playerId, isGoods };
+  if (isGoods === 1) {
+    out.item = { createTime: r.u32(), wSeries: r.u16(), btServer: r.i8(), btReserve: r.i8() };
+  }
+  return out;
+}
+// 5/1 技能列表: count:i8, UserSkill[count] {skillId:u16, level:u8, resumeTickDelta:u32, isOpen:i8, isDisable:i8}
+export function decodeSkillList(r) {
+  const count = r.i8(), skills = [];
+  for (let i = 0; i < count; i++) {
+    skills.push({ skillId: r.u16(), level: r.u8(), resumeTickDelta: r.u32(),
+                  isOpen: r.i8() === 1, isDisable: r.i8() === 1 });
+  }
+  return skills;
+}

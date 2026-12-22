@@ -1,0 +1,9937 @@
+{
+ "summary": {
+  "beautified": {
+   "main": {
+    "method": "esbuild",
+    "bytes": 3456436,
+    "lines": 57241
+   },
+   "lib": {
+    "method": "esbuild",
+    "bytes": 225547,
+    "lines": 3467
+   },
+   "socket": {
+    "method": "esbuild",
+    "bytes": 5775,
+    "lines": 93
+   }
+  },
+  "classesSplit": 1284,
+  "sysEnumCount": 37,
+  "protoEnumClasses": {
+   "AchievementProtocol": 10,
+   "FriendProtocol": 24,
+   "GuildProtocol": 45,
+   "ShopProtocol": 5,
+   "TeamProtocol": 23
+  },
+  "registrationsResolved": 290,
+  "registrationsUniquePairs": 290,
+  "registrationsUnresolved": 0,
+  "sendSites": 269,
+  "sendUniquePairs": 265,
+  "sendUnresolved": 0,
+  "handlerBodiesFound": 283,
+  "classSysIdCount": 38
+ },
+ "sysEnum": {
+  "Default": 0,
+  "Move": 1,
+  "Buff": 4,
+  "Skill": 5,
+  "Task": 6,
+  "Equip": 7,
+  "Bag": 8,
+  "Chat": 9,
+  "Guild": 10,
+  "Circle": 11,
+  "Shop": 12,
+  "PrivateDeals": 13,
+  "Drop": 15,
+  "Team": 16,
+  "Setting": 17,
+  "Bless": 18,
+  "Forge": 19,
+  "FUBEN": 20,
+  "Warehouse": 23,
+  "PK": 24,
+  "Actvity": 25,
+  "Global": 26,
+  "TradeLine": 27,
+  "Achievement": 28,
+  "strengthen": 29,
+  "ghost": 31,
+  "platform4366": 32,
+  "kuafu": 33,
+  "petSetting": 34,
+  "petSetting2": 35,
+  "Friends": 41,
+  "Boss": 49,
+  "Mail": 50,
+  "Fashion": 51,
+  "Title": 54,
+  "SoldierSoul": 58,
+  "Login": 255
+ },
+ "protoEnums": {
+  "AchievementProtocol": {
+   "CS_AchievementList": 1,
+   "CS_AchievementGetGift": 2,
+   "CS_AchievementRedPot": 3,
+   "CS_AchieveGetMedalData": 11,
+   "CS_AchieveUpMedalLevel": 12,
+   "SC_AchievementList": 1,
+   "SC_AchievementGetGift": 2,
+   "SC_AchievementRedPot": 3,
+   "SC_AchieveGetMedalData": 11,
+   "SC_AchieveUpMedalLevel": 12
+  },
+  "FriendProtocol": {
+   "Friend": 1,
+   "BlackList": 2,
+   "Concern": 3,
+   "Near": 4,
+   "Report": 5,
+   "Other": 6,
+   "cs_friend_add_friend": 1,
+   "cs_friend_add_rutrun_friend": 2,
+   "cs_friend_list": 3,
+   "cs_friend_add_blacklist": 4,
+   "cs_friend_add_concern": 5,
+   "cs_friend_set_concern_color": 6,
+   "cs_friend_del_friend": 7,
+   "cs_friend_req_report_info": 8,
+   "cs_friend_all_add_friend": 9,
+   "sc_friend_add_friend": 1,
+   "sc_friend_add_rutrun_friend": 2,
+   "sc_friend_list": 3,
+   "sc_friend_add_blacklist": 4,
+   "sc_friend_add_concern": 5,
+   "sc_friend_set_concern_color": 6,
+   "sc_friend_del_friend": 7,
+   "sc_friend_req_info": 8,
+   "sc_friend_reprot_list": 9
+  },
+  "GuildProtocol": {
+   "CS_GuildInfo": 1,
+   "CS_GuildMember": 2,
+   "CS_GuildList": 3,
+   "CS_AddGuild": 4,
+   "CS_DelGuild": 5,
+   "CS_JoinApplyMsgList": 6,
+   "CS_GuildBuilds": 7,
+   "CS_UpdateMemo": 8,
+   "CS_GuildDonate": 9,
+   "CS_JoinApply": 10,
+   "CS_DeleteMember": 11,
+   "CS_ChangeGuildPos": 12,
+   "CS_LeaderChange": 13,
+   "CS_LeftGuild": 14,
+   "CS_SetAddMemberFlag": 15,
+   "CS_GuildUpdateBuild": 16,
+   "CS_DealGuildApply": 17,
+   "CS_ImpeachmentLeader": 18,
+   "CS_DeclareWar": 19,
+   "CS_GuildDonateNum": 21,
+   "CS_GuildLog": 23,
+   "SC_GuildInfo": 1,
+   "SC_GuildMember": 2,
+   "SC_GuildList": 3,
+   "SC_AddGuild": 4,
+   "SC_DelGuild": 5,
+   "SC_JoinApplyMsgList": 6,
+   "SC_AddGuildGuildManager": 7,
+   "SC_UpdateMemo": 8,
+   "SC_GuildDonate": 9,
+   "SC_JoinApply": 10,
+   "SC_DeleteMember": 11,
+   "SC_ChangeGuildPos": 12,
+   "SC_LeaderChange": 13,
+   "SC_LeftGuild": 14,
+   "SC_SetAddMemberFlag": 15,
+   "SC_GuildUpdateBuild": 16,
+   "SC_DealGuildApply": 17,
+   "SC_ImpeachmentLeader": 18,
+   "SC_DeclareWar": 19,
+   "SC_ApplySuccess": 20,
+   "SC_GuildDonateNum": 21,
+   "SC_guildLog": 23,
+   "SC_DeclareWarList": 22,
+   "SC_GuildRedPos": 24
+  },
+  "ShopProtocol": {
+   "cs_requestShopList": 1,
+   "cs_requestBuyGood": 2,
+   "sc_responseShopList": 1,
+   "sc_responseBuyGood": 2,
+   "sc_responseOpenShop": 3
+  },
+  "TeamProtocol": {
+   "cc_enTeamSystemsInitTeam": 1,
+   "cs_enTeamSystemcInviteJoinTeam": 2,
+   "cs_enTeamSystemcLeaveTeam": 3,
+   "cs_enTeamSystemcApplyJoinTeam": 4,
+   "cs_enTeamSystemcSetCaptin": 5,
+   "cs_enTeamSystemcKickMember": 6,
+   "cs_enTeamSystemcDestroyTeam": 7,
+   "cs_enTeamSystemcApplyJoinTeamReply": 8,
+   "cs_enTeamSystemcIsTeam": 9,
+   "cs_enTeamSysteAutoTeam": 10,
+   "cs_enTeamSystemcNearTeamList": 11,
+   "cs_enTeamSysteConfirmTeam": 14,
+   "sc_enTeamSystemsInitTeam": 1,
+   "sc_enTeamSystemsAddMember": 2,
+   "sc_enTeamSystemsDelMember": 3,
+   "sc_enTeamSystemsApplyJoinTeam": 4,
+   "sc_enTeamSystemsSetCaptin": 5,
+   "sc_enTeamSystemsMemberLogout": 6,
+   "sc_enTeamSystemsDestroyTeam": 7,
+   "sc_enTeamSystemcIsTeam": 9,
+   "sc_enTeamSystemcNearTeamList": 11,
+   "sc_enTeamSystemcTeamOnlineState": 12,
+   "sc_enTeamSystemsTeamInvite": 14
+  }
+ },
+ "classSysId": {
+  "app.TQkyOx": 25,
+  "app.FuLi4366Mgr": 32,
+  "app.ThgMu": 8,
+  "app.UyfaJ": 49,
+  "app.ChatMgr": 9,
+  "app.hADk": 15,
+  "app.AchievementMgr": 28,
+  "app.Nzfh": 0,
+  "app.ForgeMgr": 19,
+  "app.KWGP": 41,
+  "app.FuBenMgr": 20,
+  "app.GhostMgr": 31,
+  "app.bfhrJ": 10,
+  "app.XwoNAr": 17,
+  "app.KFManager": 33,
+  "app.MailMgr": 50,
+  "app.PetSettingMgr": 34,
+  "app.PetSettingTwoMgr": 35,
+  "app.PkMgr": 24,
+  "app.XZAqnu": 13,
+  "app.TKZUv": 255,
+  "app.PKRX": 1,
+  "app.BlessMgr": 18,
+  "app.CircleMgr": 11,
+  "app.bPGzk": 7,
+  "app.rTRv": 51,
+  "app.MeridiansMgr": 11,
+  "app.edHC": 26,
+  "app.StrengthenMgr": 29,
+  "app.TitleMgr": 54,
+  "app.ShopMgr": 12,
+  "app.BuffMgr": 4,
+  "app.NGcJ": 5,
+  "app.SoldierSoulMgr": 58,
+  "app.VrAZQ": 6,
+  "app.Qskf": 16,
+  "app.TradeLineMgr": 27,
+  "app.WarehouseMgr": 23
+ },
+ "registrations": [
+  {
+   "file": "main",
+   "offset": 431829,
+   "class": "app.TQkyOx",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_25_1"
+  },
+  {
+   "file": "main",
+   "offset": 431867,
+   "class": "app.TQkyOx",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "post_25_2"
+  },
+  {
+   "file": "main",
+   "offset": 431905,
+   "class": "app.TQkyOx",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "post_25_3"
+  },
+  {
+   "file": "main",
+   "offset": 431943,
+   "class": "app.TQkyOx",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "post_25_4"
+  },
+  {
+   "file": "main",
+   "offset": 431981,
+   "class": "app.TQkyOx",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 5,
+   "msgRaw": "5",
+   "handler": "post_25_5"
+  },
+  {
+   "file": "main",
+   "offset": 432019,
+   "class": "app.TQkyOx",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 6,
+   "msgRaw": "6",
+   "handler": "post_25_6"
+  },
+  {
+   "file": "main",
+   "offset": 432057,
+   "class": "app.TQkyOx",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 7,
+   "msgRaw": "7",
+   "handler": "post_25_7"
+  },
+  {
+   "file": "main",
+   "offset": 432095,
+   "class": "app.TQkyOx",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 8,
+   "msgRaw": "8",
+   "handler": "post_25_8"
+  },
+  {
+   "file": "main",
+   "offset": 432133,
+   "class": "app.TQkyOx",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 9,
+   "msgRaw": "9",
+   "handler": "post_25_9"
+  },
+  {
+   "file": "main",
+   "offset": 432171,
+   "class": "app.TQkyOx",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 10,
+   "msgRaw": "10",
+   "handler": "post_25_10"
+  },
+  {
+   "file": "main",
+   "offset": 432211,
+   "class": "app.TQkyOx",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 11,
+   "msgRaw": "11",
+   "handler": "post_25_11"
+  },
+  {
+   "file": "main",
+   "offset": 432251,
+   "class": "app.TQkyOx",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 12,
+   "msgRaw": "12",
+   "handler": "post_25_12"
+  },
+  {
+   "file": "main",
+   "offset": 432291,
+   "class": "app.TQkyOx",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 15,
+   "msgRaw": "15",
+   "handler": "post_25_15"
+  },
+  {
+   "file": "main",
+   "offset": 468907,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_32_1"
+  },
+  {
+   "file": "main",
+   "offset": 468945,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "post_32_2"
+  },
+  {
+   "file": "main",
+   "offset": 468983,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "post_32_3"
+  },
+  {
+   "file": "main",
+   "offset": 469021,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "post_32_4"
+  },
+  {
+   "file": "main",
+   "offset": 469059,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 5,
+   "msgRaw": "5",
+   "handler": "post_32_5"
+  },
+  {
+   "file": "main",
+   "offset": 469097,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 15,
+   "msgRaw": "15",
+   "handler": "post_32_15"
+  },
+  {
+   "file": "main",
+   "offset": 469137,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 16,
+   "msgRaw": "16",
+   "handler": "post_32_16"
+  },
+  {
+   "file": "main",
+   "offset": 469177,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 17,
+   "msgRaw": "17",
+   "handler": "post_32_17"
+  },
+  {
+   "file": "main",
+   "offset": 469217,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 18,
+   "msgRaw": "18",
+   "handler": "post_32_18"
+  },
+  {
+   "file": "main",
+   "offset": 469257,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 19,
+   "msgRaw": "19",
+   "handler": "post_32_19"
+  },
+  {
+   "file": "main",
+   "offset": 469297,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 20,
+   "msgRaw": "20",
+   "handler": "post_32_20"
+  },
+  {
+   "file": "main",
+   "offset": 469337,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 24,
+   "msgRaw": "24",
+   "handler": "post_32_24"
+  },
+  {
+   "file": "main",
+   "offset": 469377,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 25,
+   "msgRaw": "25",
+   "handler": "post_32_25"
+  },
+  {
+   "file": "main",
+   "offset": 469417,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 26,
+   "msgRaw": "26",
+   "handler": "post_32_26"
+  },
+  {
+   "file": "main",
+   "offset": 469457,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 27,
+   "msgRaw": "27",
+   "handler": "post_32_27"
+  },
+  {
+   "file": "main",
+   "offset": 469497,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 28,
+   "msgRaw": "28",
+   "handler": "post_32_28"
+  },
+  {
+   "file": "main",
+   "offset": 469537,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 29,
+   "msgRaw": "29",
+   "handler": "post_32_29"
+  },
+  {
+   "file": "main",
+   "offset": 469577,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 35,
+   "msgRaw": "35",
+   "handler": "post_32_35"
+  },
+  {
+   "file": "main",
+   "offset": 469617,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 38,
+   "msgRaw": "38",
+   "handler": "post_updatePlatformFuli"
+  },
+  {
+   "file": "main",
+   "offset": 469670,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 40,
+   "msgRaw": "40",
+   "handler": "post_updatePlatformFuli"
+  },
+  {
+   "file": "main",
+   "offset": 469723,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 42,
+   "msgRaw": "42",
+   "handler": "post_updatePlatformFuli"
+  },
+  {
+   "file": "main",
+   "offset": 469776,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 44,
+   "msgRaw": "44",
+   "handler": "post_updatePlatformFuli"
+  },
+  {
+   "file": "main",
+   "offset": 469829,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 46,
+   "msgRaw": "46",
+   "handler": "post_updatePlatformFuli"
+  },
+  {
+   "file": "main",
+   "offset": 469882,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 48,
+   "msgRaw": "48",
+   "handler": "post_updatePlatformFuli"
+  },
+  {
+   "file": "main",
+   "offset": 469935,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 51,
+   "msgRaw": "51",
+   "handler": "post_updatePlatformFuli"
+  },
+  {
+   "file": "main",
+   "offset": 469988,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 56,
+   "msgRaw": "56",
+   "handler": "post_updatePlatformFuli"
+  },
+  {
+   "file": "main",
+   "offset": 470041,
+   "class": "app.FuLi4366Mgr",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 61,
+   "msgRaw": "61",
+   "handler": "post_updatePlatformFuli"
+  },
+  {
+   "file": "main",
+   "offset": 815157,
+   "class": "app.ThgMu",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_8_1"
+  },
+  {
+   "file": "main",
+   "offset": 815194,
+   "class": "app.ThgMu",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "post_8_2"
+  },
+  {
+   "file": "main",
+   "offset": 815231,
+   "class": "app.ThgMu",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "post_8_3"
+  },
+  {
+   "file": "main",
+   "offset": 815268,
+   "class": "app.ThgMu",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "post_8_4"
+  },
+  {
+   "file": "main",
+   "offset": 815305,
+   "class": "app.ThgMu",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 6,
+   "msgRaw": "6",
+   "handler": "post_8_6"
+  },
+  {
+   "file": "main",
+   "offset": 815342,
+   "class": "app.ThgMu",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 7,
+   "msgRaw": "7",
+   "handler": "post_8_7"
+  },
+  {
+   "file": "main",
+   "offset": 815379,
+   "class": "app.ThgMu",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 10,
+   "msgRaw": "10",
+   "handler": "post_8_10"
+  },
+  {
+   "file": "main",
+   "offset": 815418,
+   "class": "app.ThgMu",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 11,
+   "msgRaw": "11",
+   "handler": "post_8_11"
+  },
+  {
+   "file": "main",
+   "offset": 815457,
+   "class": "app.ThgMu",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 12,
+   "msgRaw": "12",
+   "handler": "post_8_12"
+  },
+  {
+   "file": "main",
+   "offset": 815496,
+   "class": "app.ThgMu",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 13,
+   "msgRaw": "13",
+   "handler": "post_8_13"
+  },
+  {
+   "file": "main",
+   "offset": 928897,
+   "class": "app.UyfaJ",
+   "sys": 49,
+   "sysName": "Boss",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_49_1"
+  },
+  {
+   "file": "main",
+   "offset": 928935,
+   "class": "app.UyfaJ",
+   "sys": 49,
+   "sysName": "Boss",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "post_49_2"
+  },
+  {
+   "file": "main",
+   "offset": 928973,
+   "class": "app.UyfaJ",
+   "sys": 49,
+   "sysName": "Boss",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "post_49_3"
+  },
+  {
+   "file": "main",
+   "offset": 929011,
+   "class": "app.UyfaJ",
+   "sys": 49,
+   "sysName": "Boss",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "post_49_4"
+  },
+  {
+   "file": "main",
+   "offset": 929049,
+   "class": "app.UyfaJ",
+   "sys": 49,
+   "sysName": "Boss",
+   "msg": 6,
+   "msgRaw": "6",
+   "handler": "post_49_6"
+  },
+  {
+   "file": "main",
+   "offset": 1008440,
+   "class": "app.ChatMgr",
+   "sys": 9,
+   "sysName": "Chat",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "postChatInfo"
+  },
+  {
+   "file": "main",
+   "offset": 1008481,
+   "class": "app.ChatMgr",
+   "sys": 9,
+   "sysName": "Chat",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "postSystemChat"
+  },
+  {
+   "file": "main",
+   "offset": 1008524,
+   "class": "app.ChatMgr",
+   "sys": 9,
+   "sysName": "Chat",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "postPrivateChat"
+  },
+  {
+   "file": "main",
+   "offset": 1008568,
+   "class": "app.ChatMgr",
+   "sys": 9,
+   "sysName": "Chat",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "postChatState"
+  },
+  {
+   "file": "main",
+   "offset": 1008610,
+   "class": "app.ChatMgr",
+   "sys": 9,
+   "sysName": "Chat",
+   "msg": 6,
+   "msgRaw": "6",
+   "handler": "post_LookItem"
+  },
+  {
+   "file": "main",
+   "offset": 1008652,
+   "class": "app.ChatMgr",
+   "sys": 9,
+   "sysName": "Chat",
+   "msg": 11,
+   "msgRaw": "11",
+   "handler": "post_9_11"
+  },
+  {
+   "file": "main",
+   "offset": 1008691,
+   "class": "app.ChatMgr",
+   "sys": 9,
+   "sysName": "Chat",
+   "msg": 12,
+   "msgRaw": "12",
+   "handler": "post_9_12"
+  },
+  {
+   "file": "main",
+   "offset": 1008730,
+   "class": "app.ChatMgr",
+   "sys": 9,
+   "sysName": "Chat",
+   "msg": 15,
+   "msgRaw": "15",
+   "handler": "post_9_15"
+  },
+  {
+   "file": "main",
+   "offset": 1284653,
+   "class": "app.hADk",
+   "sys": 15,
+   "sysName": "Drop",
+   "msg": 10,
+   "msgRaw": "10",
+   "handler": "g_15_10"
+  },
+  {
+   "file": "main",
+   "offset": 1284690,
+   "class": "app.hADk",
+   "sys": 15,
+   "sysName": "Drop",
+   "msg": 11,
+   "msgRaw": "11",
+   "handler": "g_15_11"
+  },
+  {
+   "file": "main",
+   "offset": 1284727,
+   "class": "app.hADk",
+   "sys": 15,
+   "sysName": "Drop",
+   "msg": 12,
+   "msgRaw": "12",
+   "handler": "post_g_15_12"
+  },
+  {
+   "file": "main",
+   "offset": 1284769,
+   "class": "app.hADk",
+   "sys": 15,
+   "sysName": "Drop",
+   "msg": 13,
+   "msgRaw": "13",
+   "handler": "post_g_15_13"
+  },
+  {
+   "file": "main",
+   "offset": 1307391,
+   "class": "app.AchievementMgr",
+   "sys": 28,
+   "sysName": "Achievement",
+   "msg": 1,
+   "msgRaw": "t.AchievementProtocol.SC_AchievementList",
+   "handler": "post_AchievemnetInfo"
+  },
+  {
+   "file": "main",
+   "offset": 1307479,
+   "class": "app.AchievementMgr",
+   "sys": 28,
+   "sysName": "Achievement",
+   "msg": 2,
+   "msgRaw": "t.AchievementProtocol.SC_AchievementGetGift",
+   "handler": "post_AchievemnetResult"
+  },
+  {
+   "file": "main",
+   "offset": 1307572,
+   "class": "app.AchievementMgr",
+   "sys": 28,
+   "sysName": "Achievement",
+   "msg": 3,
+   "msgRaw": "t.AchievementProtocol.SC_AchievementRedPot",
+   "handler": "post_AchievemnetRedPot"
+  },
+  {
+   "file": "main",
+   "offset": 1307664,
+   "class": "app.AchievementMgr",
+   "sys": 28,
+   "sysName": "Achievement",
+   "msg": 11,
+   "msgRaw": "t.AchievementProtocol.SC_AchieveGetMedalData",
+   "handler": "post_AchieveGetMedalData"
+  },
+  {
+   "file": "main",
+   "offset": 1307760,
+   "class": "app.AchievementMgr",
+   "sys": 28,
+   "sysName": "Achievement",
+   "msg": 12,
+   "msgRaw": "t.AchievementProtocol.SC_AchieveUpMedalLevel",
+   "handler": "post_AchieveMedalUpLevel"
+  },
+  {
+   "file": "main",
+   "offset": 1382527,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "post_g_0_3"
+  },
+  {
+   "file": "main",
+   "offset": 1382566,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "post_g_0_4"
+  },
+  {
+   "file": "main",
+   "offset": 1382605,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 5,
+   "msgRaw": "5",
+   "handler": "post_g_0_5"
+  },
+  {
+   "file": "main",
+   "offset": 1382644,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 6,
+   "msgRaw": "6",
+   "handler": "post_g_0_6"
+  },
+  {
+   "file": "main",
+   "offset": 1382683,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 7,
+   "msgRaw": "7",
+   "handler": "g_0_7"
+  },
+  {
+   "file": "main",
+   "offset": 1382717,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 8,
+   "msgRaw": "8",
+   "handler": "g_0_8"
+  },
+  {
+   "file": "main",
+   "offset": 1382751,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 9,
+   "msgRaw": "9",
+   "handler": "g_0_9"
+  },
+  {
+   "file": "main",
+   "offset": 1382785,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 10,
+   "msgRaw": "10",
+   "handler": "post_g_0_10"
+  },
+  {
+   "file": "main",
+   "offset": 1382826,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 13,
+   "msgRaw": "13",
+   "handler": "post_g_0_13"
+  },
+  {
+   "file": "main",
+   "offset": 1382867,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 14,
+   "msgRaw": "14",
+   "handler": "g_0_14"
+  },
+  {
+   "file": "main",
+   "offset": 1382903,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 15,
+   "msgRaw": "15",
+   "handler": "g_0_15"
+  },
+  {
+   "file": "main",
+   "offset": 1382939,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 18,
+   "msgRaw": "18",
+   "handler": "g_0_18"
+  },
+  {
+   "file": "main",
+   "offset": 1382975,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 19,
+   "msgRaw": "19",
+   "handler": "g_0_19"
+  },
+  {
+   "file": "main",
+   "offset": 1383011,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 20,
+   "msgRaw": "20",
+   "handler": "g_0_20"
+  },
+  {
+   "file": "main",
+   "offset": 1383047,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 24,
+   "msgRaw": "24",
+   "handler": "g_0_24"
+  },
+  {
+   "file": "main",
+   "offset": 1383083,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 25,
+   "msgRaw": "25",
+   "handler": "g_0_25"
+  },
+  {
+   "file": "main",
+   "offset": 1383119,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 26,
+   "msgRaw": "26",
+   "handler": "g_0_26"
+  },
+  {
+   "file": "main",
+   "offset": 1383155,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 27,
+   "msgRaw": "27",
+   "handler": "g_0_27"
+  },
+  {
+   "file": "main",
+   "offset": 1383191,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 28,
+   "msgRaw": "28",
+   "handler": "g_0_28"
+  },
+  {
+   "file": "main",
+   "offset": 1383227,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 30,
+   "msgRaw": "30",
+   "handler": "g_0_30"
+  },
+  {
+   "file": "main",
+   "offset": 1383263,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 32,
+   "msgRaw": "32",
+   "handler": "g_0_32"
+  },
+  {
+   "file": "main",
+   "offset": 1383299,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 35,
+   "msgRaw": "35",
+   "handler": "post_g_0_35"
+  },
+  {
+   "file": "main",
+   "offset": 1383340,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 40,
+   "msgRaw": "40",
+   "handler": "g_0_40"
+  },
+  {
+   "file": "main",
+   "offset": 1383376,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 41,
+   "msgRaw": "41",
+   "handler": "post_g_0_41"
+  },
+  {
+   "file": "main",
+   "offset": 1383417,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 53,
+   "msgRaw": "53",
+   "handler": "g_0_53"
+  },
+  {
+   "file": "main",
+   "offset": 1383453,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 54,
+   "msgRaw": "54",
+   "handler": "g_0_54"
+  },
+  {
+   "file": "main",
+   "offset": 1383489,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 55,
+   "msgRaw": "55",
+   "handler": "g_0_55"
+  },
+  {
+   "file": "main",
+   "offset": 1383525,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 66,
+   "msgRaw": "66",
+   "handler": "g_0_66"
+  },
+  {
+   "file": "main",
+   "offset": 1383561,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 67,
+   "msgRaw": "67",
+   "handler": "g_0_67"
+  },
+  {
+   "file": "main",
+   "offset": 1383597,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 68,
+   "msgRaw": "68",
+   "handler": "g_0_68"
+  },
+  {
+   "file": "main",
+   "offset": 1383633,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 69,
+   "msgRaw": "69",
+   "handler": "g_0_69"
+  },
+  {
+   "file": "main",
+   "offset": 1383669,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 70,
+   "msgRaw": "70",
+   "handler": "post_0_70"
+  },
+  {
+   "file": "main",
+   "offset": 1383708,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 71,
+   "msgRaw": "71",
+   "handler": "post_s_0_71"
+  },
+  {
+   "file": "main",
+   "offset": 1383749,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 72,
+   "msgRaw": "72",
+   "handler": "post_0_72"
+  },
+  {
+   "file": "main",
+   "offset": 1383788,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 73,
+   "msgRaw": "73",
+   "handler": "post_0_73"
+  },
+  {
+   "file": "main",
+   "offset": 1383827,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 74,
+   "msgRaw": "74",
+   "handler": "post_0_74"
+  },
+  {
+   "file": "main",
+   "offset": 1383866,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 75,
+   "msgRaw": "75",
+   "handler": "post_0_75"
+  },
+  {
+   "file": "main",
+   "offset": 1383905,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 251,
+   "msgRaw": "251",
+   "handler": "g_0_251"
+  },
+  {
+   "file": "main",
+   "offset": 1383943,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 252,
+   "msgRaw": "252",
+   "handler": "g_0_252"
+  },
+  {
+   "file": "main",
+   "offset": 1383981,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 253,
+   "msgRaw": "253",
+   "handler": "post_g_0_253"
+  },
+  {
+   "file": "main",
+   "offset": 1384024,
+   "class": "app.Nzfh",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 254,
+   "msgRaw": "254",
+   "handler": "g_0_254"
+  },
+  {
+   "file": "main",
+   "offset": 1471328,
+   "class": "app.ForgeMgr",
+   "sys": 19,
+   "sysName": "Forge",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_19_1"
+  },
+  {
+   "file": "main",
+   "offset": 1471366,
+   "class": "app.ForgeMgr",
+   "sys": 19,
+   "sysName": "Forge",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "post_19_2"
+  },
+  {
+   "file": "main",
+   "offset": 1471404,
+   "class": "app.ForgeMgr",
+   "sys": 19,
+   "sysName": "Forge",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "post_19_3"
+  },
+  {
+   "file": "main",
+   "offset": 1471442,
+   "class": "app.ForgeMgr",
+   "sys": 19,
+   "sysName": "Forge",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "post_19_4"
+  },
+  {
+   "file": "main",
+   "offset": 1471480,
+   "class": "app.ForgeMgr",
+   "sys": 19,
+   "sysName": "Forge",
+   "msg": 5,
+   "msgRaw": "5",
+   "handler": "post_19_5"
+  },
+  {
+   "file": "main",
+   "offset": 1471518,
+   "class": "app.ForgeMgr",
+   "sys": 19,
+   "sysName": "Forge",
+   "msg": 6,
+   "msgRaw": "6",
+   "handler": "post_19_6"
+  },
+  {
+   "file": "main",
+   "offset": 1471556,
+   "class": "app.ForgeMgr",
+   "sys": 19,
+   "sysName": "Forge",
+   "msg": 7,
+   "msgRaw": "7",
+   "handler": "post_19_7"
+  },
+  {
+   "file": "main",
+   "offset": 1471594,
+   "class": "app.ForgeMgr",
+   "sys": 19,
+   "sysName": "Forge",
+   "msg": 8,
+   "msgRaw": "8",
+   "handler": "post_19_8"
+  },
+  {
+   "file": "main",
+   "offset": 1573340,
+   "class": "app.KWGP",
+   "sys": 41,
+   "sysName": "Friends",
+   "msg": 3,
+   "msgRaw": "t.FriendProtocol.sc_friend_list",
+   "handler": "post_gFriendsList"
+  },
+  {
+   "file": "main",
+   "offset": 1573416,
+   "class": "app.KWGP",
+   "sys": 41,
+   "sysName": "Friends",
+   "msg": 8,
+   "msgRaw": "t.FriendProtocol.sc_friend_req_info",
+   "handler": "postReqList"
+  },
+  {
+   "file": "main",
+   "offset": 1573490,
+   "class": "app.KWGP",
+   "sys": 41,
+   "sysName": "Friends",
+   "msg": 7,
+   "msgRaw": "t.FriendProtocol.sc_friend_del_friend",
+   "handler": "post_gDelRqInfo"
+  },
+  {
+   "file": "main",
+   "offset": 1573570,
+   "class": "app.KWGP",
+   "sys": 41,
+   "sysName": "Friends",
+   "msg": 9,
+   "msgRaw": "t.FriendProtocol.sc_friend_reprot_list",
+   "handler": "post_Report"
+  },
+  {
+   "file": "main",
+   "offset": 1618519,
+   "class": "app.FuBenMgr",
+   "sys": 20,
+   "sysName": "FUBEN",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "post_g20_4"
+  },
+  {
+   "file": "main",
+   "offset": 1618558,
+   "class": "app.FuBenMgr",
+   "sys": 20,
+   "sysName": "FUBEN",
+   "msg": 5,
+   "msgRaw": "5",
+   "handler": "post_20_5"
+  },
+  {
+   "file": "main",
+   "offset": 1653976,
+   "class": "app.GhostMgr",
+   "sys": 31,
+   "sysName": "ghost",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_31_1"
+  },
+  {
+   "file": "main",
+   "offset": 1654014,
+   "class": "app.GhostMgr",
+   "sys": 31,
+   "sysName": "ghost",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "post_31_2"
+  },
+  {
+   "file": "main",
+   "offset": 1684677,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 1,
+   "msgRaw": "t.GuildProtocol.SC_GuildInfo",
+   "handler": "post_GuildInfo"
+  },
+  {
+   "file": "main",
+   "offset": 1684747,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 2,
+   "msgRaw": "t.GuildProtocol.SC_GuildMember",
+   "handler": "post_GuildMembers"
+  },
+  {
+   "file": "main",
+   "offset": 1684822,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 3,
+   "msgRaw": "t.GuildProtocol.SC_GuildList",
+   "handler": "post_GuildList"
+  },
+  {
+   "file": "main",
+   "offset": 1684892,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 4,
+   "msgRaw": "t.GuildProtocol.SC_AddGuild",
+   "handler": "post_GuildCreate"
+  },
+  {
+   "file": "main",
+   "offset": 1684963,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 5,
+   "msgRaw": "t.GuildProtocol.SC_DelGuild",
+   "handler": "post_GuildDel"
+  },
+  {
+   "file": "main",
+   "offset": 1685031,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 6,
+   "msgRaw": "t.GuildProtocol.SC_JoinApplyMsgList",
+   "handler": "post_ApplyInfos"
+  },
+  {
+   "file": "main",
+   "offset": 1685109,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 7,
+   "msgRaw": "t.GuildProtocol.SC_AddGuildGuildManager",
+   "handler": "post_Meanager"
+  },
+  {
+   "file": "main",
+   "offset": 1685189,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 8,
+   "msgRaw": "t.GuildProtocol.SC_UpdateMemo",
+   "handler": "post_Notice"
+  },
+  {
+   "file": "main",
+   "offset": 1685257,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 9,
+   "msgRaw": "t.GuildProtocol.SC_GuildDonate",
+   "handler": "post_GuildDonate"
+  },
+  {
+   "file": "main",
+   "offset": 1685331,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 10,
+   "msgRaw": "t.GuildProtocol.SC_JoinApply",
+   "handler": "post_GuildJoinApply"
+  },
+  {
+   "file": "main",
+   "offset": 1685406,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 11,
+   "msgRaw": "t.GuildProtocol.SC_DeleteMember",
+   "handler": "post_DelMember"
+  },
+  {
+   "file": "main",
+   "offset": 1685479,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 12,
+   "msgRaw": "t.GuildProtocol.SC_ChangeGuildPos",
+   "handler": "post_ChangeGuildPos"
+  },
+  {
+   "file": "main",
+   "offset": 1685559,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 13,
+   "msgRaw": "t.GuildProtocol.SC_LeaderChange",
+   "handler": "post_LeaderChange"
+  },
+  {
+   "file": "main",
+   "offset": 1685635,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 14,
+   "msgRaw": "t.GuildProtocol.SC_LeftGuild",
+   "handler": "post_LeftGuild"
+  },
+  {
+   "file": "main",
+   "offset": 1685705,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 15,
+   "msgRaw": "t.GuildProtocol.SC_SetAddMemberFlag",
+   "handler": "post_SetAddMemberFlag"
+  },
+  {
+   "file": "main",
+   "offset": 1685789,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 16,
+   "msgRaw": "t.GuildProtocol.SC_GuildUpdateBuild",
+   "handler": "post_GuildUpdateBuild"
+  },
+  {
+   "file": "main",
+   "offset": 1685873,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 17,
+   "msgRaw": "t.GuildProtocol.SC_DealGuildApply",
+   "handler": "post_DealGuildApply"
+  },
+  {
+   "file": "main",
+   "offset": 1685953,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 18,
+   "msgRaw": "t.GuildProtocol.SC_ImpeachmentLeader",
+   "handler": "post_ImpeachmentLeader"
+  },
+  {
+   "file": "main",
+   "offset": 1686039,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 19,
+   "msgRaw": "t.GuildProtocol.SC_DeclareWar",
+   "handler": "post_DeclareWar"
+  },
+  {
+   "file": "main",
+   "offset": 1686111,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 20,
+   "msgRaw": "t.GuildProtocol.SC_ApplySuccess",
+   "handler": "post_ApproveSuccess"
+  },
+  {
+   "file": "main",
+   "offset": 1686189,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 21,
+   "msgRaw": "t.GuildProtocol.SC_GuildDonateNum",
+   "handler": "post_ShowGuildDonateNum"
+  },
+  {
+   "file": "main",
+   "offset": 1686273,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 22,
+   "msgRaw": "t.GuildProtocol.SC_DeclareWarList",
+   "handler": "post_DeclareWarList"
+  },
+  {
+   "file": "main",
+   "offset": 1686353,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 23,
+   "msgRaw": "t.GuildProtocol.SC_guildLog",
+   "handler": "post_LogList"
+  },
+  {
+   "file": "main",
+   "offset": 1686420,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 24,
+   "msgRaw": "t.GuildProtocol.SC_GuildRedPos",
+   "handler": "post_UpdateRedPos"
+  },
+  {
+   "file": "main",
+   "offset": 1686495,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 25,
+   "msgRaw": "25",
+   "handler": "post_10_25"
+  },
+  {
+   "file": "main",
+   "offset": 1686535,
+   "class": "app.bfhrJ",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 26,
+   "msgRaw": "26",
+   "handler": "post_10_26"
+  },
+  {
+   "file": "main",
+   "offset": 1771913,
+   "class": "app.XwoNAr",
+   "sys": 17,
+   "sysName": "Setting",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_17_1"
+  },
+  {
+   "file": "main",
+   "offset": 1771951,
+   "class": "app.XwoNAr",
+   "sys": 17,
+   "sysName": "Setting",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "post_17_2"
+  },
+  {
+   "file": "main",
+   "offset": 1771989,
+   "class": "app.XwoNAr",
+   "sys": 17,
+   "sysName": "Setting",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "post_17_3"
+  },
+  {
+   "file": "main",
+   "offset": 1772027,
+   "class": "app.XwoNAr",
+   "sys": 17,
+   "sysName": "Setting",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "post_17_4"
+  },
+  {
+   "file": "main",
+   "offset": 1772065,
+   "class": "app.XwoNAr",
+   "sys": 17,
+   "sysName": "Setting",
+   "msg": 5,
+   "msgRaw": "5",
+   "handler": "post_17_5"
+  },
+  {
+   "file": "main",
+   "offset": 1772103,
+   "class": "app.XwoNAr",
+   "sys": 17,
+   "sysName": "Setting",
+   "msg": 7,
+   "msgRaw": "7",
+   "handler": "post_17_7"
+  },
+  {
+   "file": "main",
+   "offset": 1772141,
+   "class": "app.XwoNAr",
+   "sys": 17,
+   "sysName": "Setting",
+   "msg": 11,
+   "msgRaw": "11",
+   "handler": "post_17_11"
+  },
+  {
+   "file": "main",
+   "offset": 1772181,
+   "class": "app.XwoNAr",
+   "sys": 17,
+   "sysName": "Setting",
+   "msg": 12,
+   "msgRaw": "12",
+   "handler": "post_17_12"
+  },
+  {
+   "file": "main",
+   "offset": 1791501,
+   "class": "app.KFManager",
+   "sys": 33,
+   "sysName": "kuafu",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_g_33_1"
+  },
+  {
+   "file": "main",
+   "offset": 1794541,
+   "class": "app.MailMgr",
+   "sys": 50,
+   "sysName": "Mail",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_50_1"
+  },
+  {
+   "file": "main",
+   "offset": 1794579,
+   "class": "app.MailMgr",
+   "sys": 50,
+   "sysName": "Mail",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "post_50_2"
+  },
+  {
+   "file": "main",
+   "offset": 1794617,
+   "class": "app.MailMgr",
+   "sys": 50,
+   "sysName": "Mail",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "post_50_3"
+  },
+  {
+   "file": "main",
+   "offset": 1794655,
+   "class": "app.MailMgr",
+   "sys": 50,
+   "sysName": "Mail",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "post_50_4"
+  },
+  {
+   "file": "main",
+   "offset": 1794693,
+   "class": "app.MailMgr",
+   "sys": 50,
+   "sysName": "Mail",
+   "msg": 6,
+   "msgRaw": "6",
+   "handler": "post_50_6"
+  },
+  {
+   "file": "main",
+   "offset": 1994314,
+   "class": "app.PetSettingMgr",
+   "sys": 34,
+   "sysName": "petSetting",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "postPetNum"
+  },
+  {
+   "file": "main",
+   "offset": 1995311,
+   "class": "app.PetSettingTwoMgr",
+   "sys": 35,
+   "sysName": "petSetting2",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_35_1"
+  },
+  {
+   "file": "main",
+   "offset": 1995349,
+   "class": "app.PetSettingTwoMgr",
+   "sys": 35,
+   "sysName": "petSetting2",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "post_35_2"
+  },
+  {
+   "file": "main",
+   "offset": 1995387,
+   "class": "app.PetSettingTwoMgr",
+   "sys": 35,
+   "sysName": "petSetting2",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "post_35_3"
+  },
+  {
+   "file": "main",
+   "offset": 1995425,
+   "class": "app.PetSettingTwoMgr",
+   "sys": 35,
+   "sysName": "petSetting2",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "post_35_4"
+  },
+  {
+   "file": "main",
+   "offset": 2580776,
+   "class": "app.XZAqnu",
+   "sys": 13,
+   "sysName": "PrivateDeals",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_13_1"
+  },
+  {
+   "file": "main",
+   "offset": 2580814,
+   "class": "app.XZAqnu",
+   "sys": 13,
+   "sysName": "PrivateDeals",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "post_13_2"
+  },
+  {
+   "file": "main",
+   "offset": 2580852,
+   "class": "app.XZAqnu",
+   "sys": 13,
+   "sysName": "PrivateDeals",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "post_13_3"
+  },
+  {
+   "file": "main",
+   "offset": 2580890,
+   "class": "app.XZAqnu",
+   "sys": 13,
+   "sysName": "PrivateDeals",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "post_13_4"
+  },
+  {
+   "file": "main",
+   "offset": 2580928,
+   "class": "app.XZAqnu",
+   "sys": 13,
+   "sysName": "PrivateDeals",
+   "msg": 5,
+   "msgRaw": "5",
+   "handler": "post_13_5"
+  },
+  {
+   "file": "main",
+   "offset": 2580966,
+   "class": "app.XZAqnu",
+   "sys": 13,
+   "sysName": "PrivateDeals",
+   "msg": 6,
+   "msgRaw": "6",
+   "handler": "post_13_6"
+  },
+  {
+   "file": "main",
+   "offset": 2581004,
+   "class": "app.XZAqnu",
+   "sys": 13,
+   "sysName": "PrivateDeals",
+   "msg": 7,
+   "msgRaw": "7",
+   "handler": "post_13_7"
+  },
+  {
+   "file": "main",
+   "offset": 2581042,
+   "class": "app.XZAqnu",
+   "sys": 13,
+   "sysName": "PrivateDeals",
+   "msg": 8,
+   "msgRaw": "8",
+   "handler": "post_13_8"
+  },
+  {
+   "file": "main",
+   "offset": 2581080,
+   "class": "app.XZAqnu",
+   "sys": 13,
+   "sysName": "PrivateDeals",
+   "msg": 9,
+   "msgRaw": "9",
+   "handler": "post_13_9"
+  },
+  {
+   "file": "main",
+   "offset": 2581118,
+   "class": "app.XZAqnu",
+   "sys": 13,
+   "sysName": "PrivateDeals",
+   "msg": 10,
+   "msgRaw": "10",
+   "handler": "post_13_10"
+  },
+  {
+   "file": "main",
+   "offset": 2731671,
+   "class": "app.TKZUv",
+   "sys": 255,
+   "sysName": "Login",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "g_255_1"
+  },
+  {
+   "file": "main",
+   "offset": 2731707,
+   "class": "app.TKZUv",
+   "sys": 255,
+   "sysName": "Login",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "g_255_2"
+  },
+  {
+   "file": "main",
+   "offset": 2731743,
+   "class": "app.TKZUv",
+   "sys": 255,
+   "sysName": "Login",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "g_255_3"
+  },
+  {
+   "file": "main",
+   "offset": 2731779,
+   "class": "app.TKZUv",
+   "sys": 255,
+   "sysName": "Login",
+   "msg": 5,
+   "msgRaw": "5",
+   "handler": "g_255_5"
+  },
+  {
+   "file": "main",
+   "offset": 2731815,
+   "class": "app.TKZUv",
+   "sys": 255,
+   "sysName": "Login",
+   "msg": 8,
+   "msgRaw": "8",
+   "handler": "g_255_8"
+  },
+  {
+   "file": "main",
+   "offset": 2731851,
+   "class": "app.TKZUv",
+   "sys": 255,
+   "sysName": "Login",
+   "msg": 9,
+   "msgRaw": "9",
+   "handler": "g_255_9"
+  },
+  {
+   "file": "main",
+   "offset": 2740369,
+   "class": "app.PKRX",
+   "sys": 1,
+   "sysName": "Move",
+   "msg": 6,
+   "msgRaw": "6",
+   "handler": "postFlyShoes"
+  },
+  {
+   "file": "main",
+   "offset": 2740410,
+   "class": "app.PKRX",
+   "sys": 1,
+   "sysName": "Move",
+   "msg": 7,
+   "msgRaw": "7",
+   "handler": "post_1_7"
+  },
+  {
+   "file": "main",
+   "offset": 2750939,
+   "class": "app.BlessMgr",
+   "sys": 18,
+   "sysName": "Bless",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_18_1"
+  },
+  {
+   "file": "main",
+   "offset": 2752676,
+   "class": "app.CircleMgr",
+   "sys": 11,
+   "sysName": "Circle",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_11_1"
+  },
+  {
+   "file": "main",
+   "offset": 2752714,
+   "class": "app.CircleMgr",
+   "sys": 11,
+   "sysName": "Circle",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "post_11_2"
+  },
+  {
+   "file": "main",
+   "offset": 2752752,
+   "class": "app.CircleMgr",
+   "sys": 11,
+   "sysName": "Circle",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "post_11_3"
+  },
+  {
+   "file": "main",
+   "offset": 2922167,
+   "class": "app.bPGzk",
+   "sys": 7,
+   "sysName": "Equip",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_7_1"
+  },
+  {
+   "file": "main",
+   "offset": 2922204,
+   "class": "app.bPGzk",
+   "sys": 7,
+   "sysName": "Equip",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "post_7_2"
+  },
+  {
+   "file": "main",
+   "offset": 2922241,
+   "class": "app.bPGzk",
+   "sys": 7,
+   "sysName": "Equip",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "post_7_3"
+  },
+  {
+   "file": "main",
+   "offset": 2922278,
+   "class": "app.bPGzk",
+   "sys": 7,
+   "sysName": "Equip",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "post_7_4"
+  },
+  {
+   "file": "main",
+   "offset": 2922315,
+   "class": "app.bPGzk",
+   "sys": 7,
+   "sysName": "Equip",
+   "msg": 5,
+   "msgRaw": "5",
+   "handler": "post_7_5"
+  },
+  {
+   "file": "main",
+   "offset": 2922352,
+   "class": "app.bPGzk",
+   "sys": 7,
+   "sysName": "Equip",
+   "msg": 7,
+   "msgRaw": "7",
+   "handler": "post_7_7"
+  },
+  {
+   "file": "main",
+   "offset": 2922389,
+   "class": "app.bPGzk",
+   "sys": 7,
+   "sysName": "Equip",
+   "msg": 8,
+   "msgRaw": "8",
+   "handler": "post_7_8"
+  },
+  {
+   "file": "main",
+   "offset": 2922426,
+   "class": "app.bPGzk",
+   "sys": 7,
+   "sysName": "Equip",
+   "msg": 15,
+   "msgRaw": "15",
+   "handler": "post_7_15"
+  },
+  {
+   "file": "main",
+   "offset": 2931078,
+   "class": "app.rTRv",
+   "sys": 51,
+   "sysName": "Fashion",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_51_1"
+  },
+  {
+   "file": "main",
+   "offset": 2931116,
+   "class": "app.rTRv",
+   "sys": 51,
+   "sysName": "Fashion",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "post_51_2"
+  },
+  {
+   "file": "main",
+   "offset": 2931154,
+   "class": "app.rTRv",
+   "sys": 51,
+   "sysName": "Fashion",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "post_51_3"
+  },
+  {
+   "file": "main",
+   "offset": 2931192,
+   "class": "app.rTRv",
+   "sys": 51,
+   "sysName": "Fashion",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "post_51_4"
+  },
+  {
+   "file": "main",
+   "offset": 2939879,
+   "class": "app.MeridiansMgr",
+   "sys": 11,
+   "sysName": "Circle",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "post_11_4"
+  },
+  {
+   "file": "main",
+   "offset": 2964439,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 7,
+   "msgRaw": "7",
+   "handler": "post_26_7"
+  },
+  {
+   "file": "main",
+   "offset": 2964477,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 8,
+   "msgRaw": "8",
+   "handler": "post_26_8"
+  },
+  {
+   "file": "main",
+   "offset": 2964515,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 28,
+   "msgRaw": "28",
+   "handler": "post_26_28"
+  },
+  {
+   "file": "main",
+   "offset": 2964555,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 40,
+   "msgRaw": "40",
+   "handler": "post_26_40"
+  },
+  {
+   "file": "main",
+   "offset": 2964595,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 44,
+   "msgRaw": "44",
+   "handler": "post_26_44"
+  },
+  {
+   "file": "main",
+   "offset": 2964635,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 45,
+   "msgRaw": "45",
+   "handler": "post_26_45"
+  },
+  {
+   "file": "main",
+   "offset": 2964675,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 46,
+   "msgRaw": "46",
+   "handler": "post_26_46"
+  },
+  {
+   "file": "main",
+   "offset": 2964715,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 78,
+   "msgRaw": "78",
+   "handler": "post_26_78"
+  },
+  {
+   "file": "main",
+   "offset": 2964755,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 79,
+   "msgRaw": "79",
+   "handler": "post_26_79"
+  },
+  {
+   "file": "main",
+   "offset": 2964795,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 80,
+   "msgRaw": "80",
+   "handler": "post_26_80"
+  },
+  {
+   "file": "main",
+   "offset": 2964835,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 81,
+   "msgRaw": "81",
+   "handler": "post_26_81"
+  },
+  {
+   "file": "main",
+   "offset": 2964875,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 65,
+   "msgRaw": "65",
+   "handler": "post_26_65"
+  },
+  {
+   "file": "main",
+   "offset": 2964915,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 66,
+   "msgRaw": "66",
+   "handler": "post_26_66"
+  },
+  {
+   "file": "main",
+   "offset": 2964955,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 82,
+   "msgRaw": "82",
+   "handler": "post_26_82"
+  },
+  {
+   "file": "main",
+   "offset": 2964995,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 83,
+   "msgRaw": "83",
+   "handler": "post_26_83"
+  },
+  {
+   "file": "main",
+   "offset": 2965035,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 85,
+   "msgRaw": "85",
+   "handler": "post_26_85"
+  },
+  {
+   "file": "main",
+   "offset": 2965075,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 86,
+   "msgRaw": "86",
+   "handler": "post_26_86"
+  },
+  {
+   "file": "main",
+   "offset": 2965115,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 87,
+   "msgRaw": "87",
+   "handler": "post_26_65"
+  },
+  {
+   "file": "main",
+   "offset": 2965155,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 93,
+   "msgRaw": "93",
+   "handler": "post_26_93"
+  },
+  {
+   "file": "main",
+   "offset": 2965195,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 94,
+   "msgRaw": "94",
+   "handler": "post_26_94"
+  },
+  {
+   "file": "main",
+   "offset": 2965235,
+   "class": "app.edHC",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 95,
+   "msgRaw": "95",
+   "handler": "post_26_95"
+  },
+  {
+   "file": "main",
+   "offset": 2991659,
+   "class": "app.StrengthenMgr",
+   "sys": 29,
+   "sysName": "strengthen",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_StrengthenData"
+  },
+  {
+   "file": "main",
+   "offset": 2991707,
+   "class": "app.StrengthenMgr",
+   "sys": 29,
+   "sysName": "strengthen",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "post_StrengthenUpdate"
+  },
+  {
+   "file": "main",
+   "offset": 3012306,
+   "class": "app.TitleMgr",
+   "sys": 54,
+   "sysName": "Title",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_54_1"
+  },
+  {
+   "file": "main",
+   "offset": 3012344,
+   "class": "app.TitleMgr",
+   "sys": 54,
+   "sysName": "Title",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "post_54_2"
+  },
+  {
+   "file": "main",
+   "offset": 3012382,
+   "class": "app.TitleMgr",
+   "sys": 54,
+   "sysName": "Title",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "post_54_3"
+  },
+  {
+   "file": "main",
+   "offset": 3012420,
+   "class": "app.TitleMgr",
+   "sys": 54,
+   "sysName": "Title",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "post_54_4"
+  },
+  {
+   "file": "main",
+   "offset": 3012458,
+   "class": "app.TitleMgr",
+   "sys": 54,
+   "sysName": "Title",
+   "msg": 5,
+   "msgRaw": "5",
+   "handler": "post_54_5"
+  },
+  {
+   "file": "main",
+   "offset": 3012496,
+   "class": "app.TitleMgr",
+   "sys": 54,
+   "sysName": "Title",
+   "msg": 6,
+   "msgRaw": "6",
+   "handler": "post_54_6"
+  },
+  {
+   "file": "main",
+   "offset": 3012534,
+   "class": "app.TitleMgr",
+   "sys": 54,
+   "sysName": "Title",
+   "msg": 7,
+   "msgRaw": "7",
+   "handler": "post_54_7"
+  },
+  {
+   "file": "main",
+   "offset": 3012572,
+   "class": "app.TitleMgr",
+   "sys": 54,
+   "sysName": "Title",
+   "msg": 8,
+   "msgRaw": "8",
+   "handler": "post_54_8"
+  },
+  {
+   "file": "main",
+   "offset": 3465748,
+   "class": "app.ShopMgr",
+   "sys": 12,
+   "sysName": "Shop",
+   "msg": 1,
+   "msgRaw": "t.ShopProtocol.sc_responseShopList",
+   "handler": "post_onReceiveshopList"
+  },
+  {
+   "file": "main",
+   "offset": 3465832,
+   "class": "app.ShopMgr",
+   "sys": 12,
+   "sysName": "Shop",
+   "msg": 2,
+   "msgRaw": "t.ShopProtocol.sc_responseBuyGood",
+   "handler": "post_onReceivesBuyGoods"
+  },
+  {
+   "file": "main",
+   "offset": 3465916,
+   "class": "app.ShopMgr",
+   "sys": 12,
+   "sysName": "Shop",
+   "msg": 3,
+   "msgRaw": "t.ShopProtocol.sc_responseOpenShop",
+   "handler": "post_onReceivesOpenShopView"
+  },
+  {
+   "file": "main",
+   "offset": 3497509,
+   "class": "app.BuffMgr",
+   "sys": 4,
+   "sysName": "Buff",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "g_4_1"
+  },
+  {
+   "file": "main",
+   "offset": 3497543,
+   "class": "app.BuffMgr",
+   "sys": 4,
+   "sysName": "Buff",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "g_4_2"
+  },
+  {
+   "file": "main",
+   "offset": 3497577,
+   "class": "app.BuffMgr",
+   "sys": 4,
+   "sysName": "Buff",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "g_4_3"
+  },
+  {
+   "file": "main",
+   "offset": 3497611,
+   "class": "app.BuffMgr",
+   "sys": 4,
+   "sysName": "Buff",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "g_4_4"
+  },
+  {
+   "file": "main",
+   "offset": 3497645,
+   "class": "app.BuffMgr",
+   "sys": 4,
+   "sysName": "Buff",
+   "msg": 5,
+   "msgRaw": "5",
+   "handler": "g_4_5"
+  },
+  {
+   "file": "main",
+   "offset": 3497679,
+   "class": "app.BuffMgr",
+   "sys": 4,
+   "sysName": "Buff",
+   "msg": 6,
+   "msgRaw": "6",
+   "handler": "post_4_6"
+  },
+  {
+   "file": "main",
+   "offset": 3502002,
+   "class": "app.NGcJ",
+   "sys": 5,
+   "sysName": "Skill",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "postg_5_1"
+  },
+  {
+   "file": "main",
+   "offset": 3502040,
+   "class": "app.NGcJ",
+   "sys": 5,
+   "sysName": "Skill",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "postg_5_2"
+  },
+  {
+   "file": "main",
+   "offset": 3502078,
+   "class": "app.NGcJ",
+   "sys": 5,
+   "sysName": "Skill",
+   "msg": 5,
+   "msgRaw": "5",
+   "handler": "postg_5_5"
+  },
+  {
+   "file": "main",
+   "offset": 3502116,
+   "class": "app.NGcJ",
+   "sys": 5,
+   "sysName": "Skill",
+   "msg": 6,
+   "msgRaw": "6",
+   "handler": "post_g_5_6"
+  },
+  {
+   "file": "main",
+   "offset": 3502155,
+   "class": "app.NGcJ",
+   "sys": 5,
+   "sysName": "Skill",
+   "msg": 7,
+   "msgRaw": "7",
+   "handler": "g_5_7"
+  },
+  {
+   "file": "main",
+   "offset": 3502189,
+   "class": "app.NGcJ",
+   "sys": 5,
+   "sysName": "Skill",
+   "msg": 18,
+   "msgRaw": "18",
+   "handler": "g_5_18"
+  },
+  {
+   "file": "main",
+   "offset": 3502225,
+   "class": "app.NGcJ",
+   "sys": 5,
+   "sysName": "Skill",
+   "msg": 19,
+   "msgRaw": "19",
+   "handler": "g_5_19"
+  },
+  {
+   "file": "main",
+   "offset": 3509840,
+   "class": "app.SoldierSoulMgr",
+   "sys": 58,
+   "sysName": "SoldierSoul",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_58_1"
+  },
+  {
+   "file": "main",
+   "offset": 3509878,
+   "class": "app.SoldierSoulMgr",
+   "sys": 58,
+   "sysName": "SoldierSoul",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "post_58_2"
+  },
+  {
+   "file": "main",
+   "offset": 3509916,
+   "class": "app.SoldierSoulMgr",
+   "sys": 58,
+   "sysName": "SoldierSoul",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "post_58_3"
+  },
+  {
+   "file": "main",
+   "offset": 3509954,
+   "class": "app.SoldierSoulMgr",
+   "sys": 58,
+   "sysName": "SoldierSoul",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "post_58_4"
+  },
+  {
+   "file": "main",
+   "offset": 3559250,
+   "class": "app.VrAZQ",
+   "sys": 6,
+   "sysName": "Task",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_6_1"
+  },
+  {
+   "file": "main",
+   "offset": 3559287,
+   "class": "app.VrAZQ",
+   "sys": 6,
+   "sysName": "Task",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "post_6_2"
+  },
+  {
+   "file": "main",
+   "offset": 3559324,
+   "class": "app.VrAZQ",
+   "sys": 6,
+   "sysName": "Task",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "post_6_3"
+  },
+  {
+   "file": "main",
+   "offset": 3559361,
+   "class": "app.VrAZQ",
+   "sys": 6,
+   "sysName": "Task",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "post_6_4"
+  },
+  {
+   "file": "main",
+   "offset": 3559398,
+   "class": "app.VrAZQ",
+   "sys": 6,
+   "sysName": "Task",
+   "msg": 5,
+   "msgRaw": "5",
+   "handler": "post_6_5"
+  },
+  {
+   "file": "main",
+   "offset": 3559435,
+   "class": "app.VrAZQ",
+   "sys": 6,
+   "sysName": "Task",
+   "msg": 6,
+   "msgRaw": "6",
+   "handler": "post_6_6"
+  },
+  {
+   "file": "main",
+   "offset": 3624054,
+   "class": "app.Qskf",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 1,
+   "msgRaw": "t.TeamProtocol.sc_enTeamSystemsInitTeam",
+   "handler": "post_onReceiveMyTeamMsg"
+  },
+  {
+   "file": "main",
+   "offset": 3624144,
+   "class": "app.Qskf",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 2,
+   "msgRaw": "t.TeamProtocol.sc_enTeamSystemsAddMember",
+   "handler": "post_onReceiveAddMbMsg"
+  },
+  {
+   "file": "main",
+   "offset": 3624234,
+   "class": "app.Qskf",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 3,
+   "msgRaw": "t.TeamProtocol.sc_enTeamSystemsDelMember",
+   "handler": "post_onReceiveDelMbMsg"
+  },
+  {
+   "file": "main",
+   "offset": 3624324,
+   "class": "app.Qskf",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 4,
+   "msgRaw": "t.TeamProtocol.sc_enTeamSystemsApplyJoinTeam",
+   "handler": "post_onReceiveAppJoinMsg"
+  },
+  {
+   "file": "main",
+   "offset": 3624420,
+   "class": "app.Qskf",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 5,
+   "msgRaw": "t.TeamProtocol.sc_enTeamSystemsSetCaptin",
+   "handler": "post_onReceiveSetLeadMsg"
+  },
+  {
+   "file": "main",
+   "offset": 3624512,
+   "class": "app.Qskf",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 6,
+   "msgRaw": "t.TeamProtocol.sc_enTeamSystemsMemberLogout",
+   "handler": "post_onReceiveDelMbMsg"
+  },
+  {
+   "file": "main",
+   "offset": 3624605,
+   "class": "app.Qskf",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 7,
+   "msgRaw": "t.TeamProtocol.sc_enTeamSystemsDestroyTeam",
+   "handler": "post_onReceiveDestroyMsg"
+  },
+  {
+   "file": "main",
+   "offset": 3624699,
+   "class": "app.Qskf",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 11,
+   "msgRaw": "t.TeamProtocol.sc_enTeamSystemcNearTeamList",
+   "handler": "post_onReceiveNearTeamListMsg"
+  },
+  {
+   "file": "main",
+   "offset": 3624799,
+   "class": "app.Qskf",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 9,
+   "msgRaw": "t.TeamProtocol.sc_enTeamSystemcIsTeam",
+   "handler": "post_onReceiveTeamState"
+  },
+  {
+   "file": "main",
+   "offset": 3624887,
+   "class": "app.Qskf",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 12,
+   "msgRaw": "t.TeamProtocol.sc_enTeamSystemcTeamOnlineState",
+   "handler": "post_onReceiveUpdateOnlineState"
+  },
+  {
+   "file": "main",
+   "offset": 3624983,
+   "class": "app.Qskf",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 14,
+   "msgRaw": "t.TeamProtocol.sc_enTeamSystemsTeamInvite",
+   "handler": "post_onReceiveTeamInvite"
+  },
+  {
+   "file": "main",
+   "offset": 3782336,
+   "class": "app.TradeLineMgr",
+   "sys": 27,
+   "sysName": "TradeLine",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_27_1"
+  },
+  {
+   "file": "main",
+   "offset": 3782374,
+   "class": "app.TradeLineMgr",
+   "sys": 27,
+   "sysName": "TradeLine",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "post_27_2"
+  },
+  {
+   "file": "main",
+   "offset": 3782412,
+   "class": "app.TradeLineMgr",
+   "sys": 27,
+   "sysName": "TradeLine",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "post_27_3"
+  },
+  {
+   "file": "main",
+   "offset": 3782450,
+   "class": "app.TradeLineMgr",
+   "sys": 27,
+   "sysName": "TradeLine",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "post_27_4"
+  },
+  {
+   "file": "main",
+   "offset": 3782488,
+   "class": "app.TradeLineMgr",
+   "sys": 27,
+   "sysName": "TradeLine",
+   "msg": 6,
+   "msgRaw": "6",
+   "handler": "post_27_6"
+  },
+  {
+   "file": "main",
+   "offset": 3782526,
+   "class": "app.TradeLineMgr",
+   "sys": 27,
+   "sysName": "TradeLine",
+   "msg": 7,
+   "msgRaw": "7",
+   "handler": "post_27_7"
+  },
+  {
+   "file": "main",
+   "offset": 3782564,
+   "class": "app.TradeLineMgr",
+   "sys": 27,
+   "sysName": "TradeLine",
+   "msg": 8,
+   "msgRaw": "8",
+   "handler": "post_27_8"
+  },
+  {
+   "file": "main",
+   "offset": 3782602,
+   "class": "app.TradeLineMgr",
+   "sys": 27,
+   "sysName": "TradeLine",
+   "msg": 9,
+   "msgRaw": "9",
+   "handler": "post_27_9"
+  },
+  {
+   "file": "main",
+   "offset": 3955854,
+   "class": "app.WarehouseMgr",
+   "sys": 23,
+   "sysName": "Warehouse",
+   "msg": 1,
+   "msgRaw": "1",
+   "handler": "post_23_1"
+  },
+  {
+   "file": "main",
+   "offset": 3955892,
+   "class": "app.WarehouseMgr",
+   "sys": 23,
+   "sysName": "Warehouse",
+   "msg": 2,
+   "msgRaw": "2",
+   "handler": "post_23_2"
+  },
+  {
+   "file": "main",
+   "offset": 3955930,
+   "class": "app.WarehouseMgr",
+   "sys": 23,
+   "sysName": "Warehouse",
+   "msg": 3,
+   "msgRaw": "3",
+   "handler": "post_23_3"
+  },
+  {
+   "file": "main",
+   "offset": 3955968,
+   "class": "app.WarehouseMgr",
+   "sys": 23,
+   "sysName": "Warehouse",
+   "msg": 4,
+   "msgRaw": "4",
+   "handler": "post_23_4"
+  },
+  {
+   "file": "main",
+   "offset": 3956006,
+   "class": "app.WarehouseMgr",
+   "sys": 23,
+   "sysName": "Warehouse",
+   "msg": 6,
+   "msgRaw": "6",
+   "handler": "post_23_6"
+  }
+ ],
+ "unresolvedRegistrations": [],
+ "sendSites": [
+  {
+   "file": "main",
+   "offset": 433354,
+   "class": "app.TQkyOx",
+   "method": "send_25_1",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": [
+    "writeInt",
+    "writeByte",
+    "writeByte",
+    "writeByte",
+    "writeByte",
+    "writeInt",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 434429,
+   "class": "app.TQkyOx",
+   "method": "send_25_2",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": [
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 460465,
+   "class": "app.TQkyOx",
+   "method": "send_25_3",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 460582,
+   "class": "app.TQkyOx",
+   "method": "send_25_4",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 4,
+   "msgRaw": "4",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 460728,
+   "class": "app.TQkyOx",
+   "method": "send_25_5",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 5,
+   "msgRaw": "5",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 460874,
+   "class": "app.TQkyOx",
+   "method": "send_25_6",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 6,
+   "msgRaw": "6",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 461020,
+   "class": "app.TQkyOx",
+   "method": "send_25_7",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 7,
+   "msgRaw": "7",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 461166,
+   "class": "app.TQkyOx",
+   "method": "send_25_8",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 8,
+   "msgRaw": "8",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 461312,
+   "class": "app.TQkyOx",
+   "method": "send_25_9",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 9,
+   "msgRaw": "9",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 461458,
+   "class": "app.TQkyOx",
+   "method": "send_25_10",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 10,
+   "msgRaw": "10",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 461606,
+   "class": "app.TQkyOx",
+   "method": "send_25_11",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 11,
+   "msgRaw": "11",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 465921,
+   "class": "app.TQkyOx",
+   "method": "send_25_15",
+   "sys": 25,
+   "sysName": "Actvity",
+   "msg": 15,
+   "msgRaw": "15",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 471252,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_1",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 471848,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_2",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 471994,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_3",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 472111,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_4",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 4,
+   "msgRaw": "4",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 472228,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_5",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 5,
+   "msgRaw": "5",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 472374,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_6",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 6,
+   "msgRaw": "6",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 474568,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_7",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 7,
+   "msgRaw": "7",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 474991,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_8",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 8,
+   "msgRaw": "8",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 475108,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_9",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 9,
+   "msgRaw": "9",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 475254,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_10",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 10,
+   "msgRaw": "10",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 476443,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_11",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 11,
+   "msgRaw": "11",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 476562,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_14",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 14,
+   "msgRaw": "14",
+   "writes": [
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 477206,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_12",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 12,
+   "msgRaw": "12",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 477542,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_13",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 13,
+   "msgRaw": "13",
+   "writes": [
+    "writeByte",
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 477752,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_15",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 15,
+   "msgRaw": "15",
+   "writes": [
+    "writeInt",
+    "writeInt",
+    "writeInt",
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 478189,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_16",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 16,
+   "msgRaw": "16",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 478480,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_17",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 17,
+   "msgRaw": "17",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 478773,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_18",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 18,
+   "msgRaw": "18",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 479066,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_19",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 19,
+   "msgRaw": "19",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 479413,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_20",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 20,
+   "msgRaw": "20",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 479810,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_24",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 24,
+   "msgRaw": "24",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 480176,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_25",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 25,
+   "msgRaw": "25",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 480473,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_26",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 26,
+   "msgRaw": "26",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 480771,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_27",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 27,
+   "msgRaw": "27",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 481126,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_28",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 28,
+   "msgRaw": "28",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 481481,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_29",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 29,
+   "msgRaw": "29",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 481833,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_35",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 35,
+   "msgRaw": "35",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 481981,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_36",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 36,
+   "msgRaw": "36",
+   "writes": [
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 482565,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_37",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 37,
+   "msgRaw": "37",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 482713,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_38",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 38,
+   "msgRaw": "38",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 482861,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_39",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 39,
+   "msgRaw": "39",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 483009,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_40",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 40,
+   "msgRaw": "40",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 483157,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_41",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 41,
+   "msgRaw": "41",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 483276,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_42",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 42,
+   "msgRaw": "42",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 483395,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_43",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 43,
+   "msgRaw": "43",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 483610,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_44",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 44,
+   "msgRaw": "44",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 483758,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_45",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 45,
+   "msgRaw": "45",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 483877,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_46",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 46,
+   "msgRaw": "46",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 484025,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_47",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 47,
+   "msgRaw": "47",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 484145,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_48",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 48,
+   "msgRaw": "48",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 484294,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_50",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 50,
+   "msgRaw": "50",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 484414,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_51",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 51,
+   "msgRaw": "51",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 484563,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_55",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 55,
+   "msgRaw": "55",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 484712,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_56",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 56,
+   "msgRaw": "56",
+   "writes": [
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 484929,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_60",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 60,
+   "msgRaw": "60",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 485049,
+   "class": "app.FuLi4366Mgr",
+   "method": "send_32_61",
+   "sys": 32,
+   "sysName": "platform4366",
+   "msg": 61,
+   "msgRaw": "61",
+   "writes": [
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 817968,
+   "class": "app.ThgMu",
+   "method": "send_8_2",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 819908,
+   "class": "app.ThgMu",
+   "method": "send_8_1",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": [
+    "writeShort",
+    "writeShort",
+    "writeShort",
+    "writeByte",
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 822516,
+   "class": "app.ThgMu",
+   "method": "send_8_3",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 825777,
+   "class": "app.ThgMu",
+   "method": "send_8_5",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 5,
+   "msgRaw": "5",
+   "writes": [
+    "writeShort"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 825957,
+   "class": "app.ThgMu",
+   "method": "send_8_6",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 6,
+   "msgRaw": "6",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 826139,
+   "class": "app.ThgMu",
+   "method": "send_8_7",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 7,
+   "msgRaw": "7",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 826608,
+   "class": "app.ThgMu",
+   "method": "send_8_8",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 8,
+   "msgRaw": "8",
+   "writes": [
+    "writeByte",
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 827118,
+   "class": "app.ThgMu",
+   "method": "send_8_9",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 9,
+   "msgRaw": "9",
+   "writes": [
+    "writeByte",
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 827293,
+   "class": "app.ThgMu",
+   "method": "send_8_10",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 10,
+   "msgRaw": "10",
+   "writes": [
+    "writeInt",
+    "writeString",
+    "writeString"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 827803,
+   "class": "app.ThgMu",
+   "method": "send_8_11",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 11,
+   "msgRaw": "11",
+   "writes": [
+    "writeInt",
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 828296,
+   "class": "app.ThgMu",
+   "method": "send_8_12",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 12,
+   "msgRaw": "12",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 828595,
+   "class": "app.ThgMu",
+   "method": "send_8_13",
+   "sys": 8,
+   "sysName": "Bag",
+   "msg": 13,
+   "msgRaw": "13",
+   "writes": [
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 929215,
+   "class": "app.UyfaJ",
+   "method": "send_49_1",
+   "sys": 49,
+   "sysName": "Boss",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 929332,
+   "class": "app.UyfaJ",
+   "method": "send_49_2",
+   "sys": 49,
+   "sysName": "Boss",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": [
+    "writeInt",
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1009291,
+   "class": "app.ChatMgr",
+   "method": "s_9_1",
+   "sys": 9,
+   "sysName": "Chat",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": [
+    "writeByte",
+    "writeString",
+    "writeString",
+    "writeByte",
+    "writeDouble",
+    "writeUnsignedShort",
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1015189,
+   "class": "app.ChatMgr",
+   "method": "lookItem",
+   "sys": 9,
+   "sysName": "Chat",
+   "msg": 6,
+   "msgRaw": "6",
+   "writes": [
+    "writeDouble",
+    "writeNumber"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1022321,
+   "class": "app.ChatMgr",
+   "method": "requestKFNotice",
+   "sys": 9,
+   "sysName": "Chat",
+   "msg": 11,
+   "msgRaw": "11",
+   "writes": [
+    "writeByte",
+    "writeInt",
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1284939,
+   "class": "app.hADk",
+   "method": "s_15_9",
+   "sys": 15,
+   "sysName": "Drop",
+   "msg": 9,
+   "msgRaw": "9",
+   "writes": [
+    "writeByte",
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1285236,
+   "class": "app.hADk",
+   "method": "s_15_10",
+   "sys": 15,
+   "sysName": "Drop",
+   "msg": 10,
+   "msgRaw": "10",
+   "writes": [
+    "writeByte",
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1310837,
+   "class": "app.AchievementMgr",
+   "method": "sendAchievementList",
+   "sys": 28,
+   "sysName": "Achievement",
+   "msg": 1,
+   "msgRaw": "t.AchievementProtocol.CS_AchievementList",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1311032,
+   "class": "app.AchievementMgr",
+   "method": "sendAchievementGetGift",
+   "sys": 28,
+   "sysName": "Achievement",
+   "msg": 2,
+   "msgRaw": "t.AchievementProtocol.CS_AchievementGetGift",
+   "writes": [
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1311232,
+   "class": "app.AchievementMgr",
+   "method": "sendRedDot",
+   "sys": 28,
+   "sysName": "Achievement",
+   "msg": 3,
+   "msgRaw": "t.AchievementProtocol.CS_AchievementRedPot",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1311391,
+   "class": "app.AchievementMgr",
+   "method": "sendMedalGetData",
+   "sys": 28,
+   "sysName": "Achievement",
+   "msg": 11,
+   "msgRaw": "t.AchievementProtocol.CS_AchieveGetMedalData",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1311558,
+   "class": "app.AchievementMgr",
+   "method": "sendMedalUpLevel",
+   "sys": 28,
+   "sysName": "Achievement",
+   "msg": 12,
+   "msgRaw": "t.AchievementProtocol.CS_AchieveUpMedalLevel",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1385019,
+   "class": "app.Nzfh",
+   "method": "s_0_1",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": [
+    "writeUnsignedInt",
+    "writeUnsignedInt",
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1385406,
+   "class": "app.Nzfh",
+   "method": "s_0_2",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": [
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1385609,
+   "class": "app.Nzfh",
+   "method": "s_0_24",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 24,
+   "msgRaw": "24",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1385775,
+   "class": "app.Nzfh",
+   "method": "s_0_25_YY",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 25,
+   "msgRaw": "25",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1412677,
+   "class": "app.Nzfh",
+   "method": "send_0_28",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 28,
+   "msgRaw": "28",
+   "writes": [
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1417656,
+   "class": "app.Nzfh",
+   "method": "s_0_21",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 21,
+   "msgRaw": "21",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1417889,
+   "class": "app.Nzfh",
+   "method": "s_0_5",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 5,
+   "msgRaw": "5",
+   "writes": [
+    "writeNumber",
+    "writeShort"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1418087,
+   "class": "app.Nzfh",
+   "method": "s_0_5_1",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 5,
+   "msgRaw": "5",
+   "writes": [
+    "writeNumber",
+    "writeShort",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1418318,
+   "class": "app.Nzfh",
+   "method": "send_0_22",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 22,
+   "msgRaw": "22",
+   "writes": [
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1420168,
+   "class": "app.Nzfh",
+   "method": "send_0_23",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 23,
+   "msgRaw": "23",
+   "writes": [
+    "writeShort",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1425614,
+   "class": "app.Nzfh",
+   "method": "s_0_26",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 26,
+   "msgRaw": "26",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1425780,
+   "class": "app.Nzfh",
+   "method": "s_0_27",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 27,
+   "msgRaw": "27",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1425946,
+   "class": "app.Nzfh",
+   "method": "s_0_29",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 29,
+   "msgRaw": "29",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1428480,
+   "class": "app.Nzfh",
+   "method": "s_0_30_360",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 30,
+   "msgRaw": "30",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1428621,
+   "class": "app.Nzfh",
+   "method": "s_0_31_7game",
+   "sys": 0,
+   "sysName": "Default",
+   "msg": 31,
+   "msgRaw": "31",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1471760,
+   "class": "app.ForgeMgr",
+   "method": "send_19_1",
+   "sys": 19,
+   "sysName": "Forge",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": [
+    "writeUnsignedShort",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1472298,
+   "class": "app.ForgeMgr",
+   "method": "send_19_2",
+   "sys": 19,
+   "sysName": "Forge",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1473145,
+   "class": "app.ForgeMgr",
+   "method": "send_19_3",
+   "sys": 19,
+   "sysName": "Forge",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1479804,
+   "class": "app.ForgeMgr",
+   "method": "send_19_4",
+   "sys": 19,
+   "sysName": "Forge",
+   "msg": 4,
+   "msgRaw": "4",
+   "writes": [
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1480015,
+   "class": "app.ForgeMgr",
+   "method": "send_19_5",
+   "sys": 19,
+   "sysName": "Forge",
+   "msg": 5,
+   "msgRaw": "5",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1481037,
+   "class": "app.ForgeMgr",
+   "method": "send_19_6",
+   "sys": 19,
+   "sysName": "Forge",
+   "msg": 6,
+   "msgRaw": "6",
+   "writes": [
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1481700,
+   "class": "app.ForgeMgr",
+   "method": "send_19_7",
+   "sys": 19,
+   "sysName": "Forge",
+   "msg": 7,
+   "msgRaw": "7",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1481817,
+   "class": "app.ForgeMgr",
+   "method": "send_19_8",
+   "sys": 19,
+   "sysName": "Forge",
+   "msg": 8,
+   "msgRaw": "8",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1573775,
+   "class": "app.KWGP",
+   "method": "sendFriendsList",
+   "sys": 41,
+   "sysName": "Friends",
+   "msg": 3,
+   "msgRaw": "t.FriendProtocol.cs_friend_list",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1573957,
+   "class": "app.KWGP",
+   "method": "sendAddFriend",
+   "sys": 41,
+   "sysName": "Friends",
+   "msg": 1,
+   "msgRaw": "t.FriendProtocol.cs_friend_add_friend",
+   "writes": [
+    "writeUnsignedInt",
+    "writeString"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1574192,
+   "class": "app.KWGP",
+   "method": "sendAllAddFriend",
+   "sys": 41,
+   "sysName": "Friends",
+   "msg": 9,
+   "msgRaw": "t.FriendProtocol.cs_friend_all_add_friend",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1574356,
+   "class": "app.KWGP",
+   "method": "sendResponseFriend",
+   "sys": 41,
+   "sysName": "Friends",
+   "msg": 2,
+   "msgRaw": "t.FriendProtocol.cs_friend_add_rutrun_friend",
+   "writes": [
+    "writeByte",
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1574600,
+   "class": "app.KWGP",
+   "method": "sendAddBlackList",
+   "sys": 41,
+   "sysName": "Friends",
+   "msg": 4,
+   "msgRaw": "t.FriendProtocol.cs_friend_add_blacklist",
+   "writes": [
+    "writeUnsignedInt",
+    "writeString"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1574841,
+   "class": "app.KWGP",
+   "method": "sendDeleteFirends",
+   "sys": 41,
+   "sysName": "Friends",
+   "msg": 7,
+   "msgRaw": "t.FriendProtocol.cs_friend_del_friend",
+   "writes": [
+    "writeByte",
+    "writeUnsignedInt",
+    "writeString"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1575221,
+   "class": "app.KWGP",
+   "method": "sendAddConcern",
+   "sys": 41,
+   "sysName": "Friends",
+   "msg": 5,
+   "msgRaw": "t.FriendProtocol.cs_friend_add_concern",
+   "writes": [
+    "writeUnsignedInt",
+    "writeString"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1575458,
+   "class": "app.KWGP",
+   "method": "sendSetConcernColor",
+   "sys": 41,
+   "sysName": "Friends",
+   "msg": 6,
+   "msgRaw": "t.FriendProtocol.cs_friend_set_concern_color",
+   "writes": [
+    "writeByte",
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1575701,
+   "class": "app.KWGP",
+   "method": "sendReport",
+   "sys": 41,
+   "sysName": "Friends",
+   "msg": 8,
+   "msgRaw": "t.FriendProtocol.cs_friend_req_report_info",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1618724,
+   "class": "app.FuBenMgr",
+   "method": "send_20_1",
+   "sys": 20,
+   "sysName": "FUBEN",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": [
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1618869,
+   "class": "app.FuBenMgr",
+   "method": "send_20_2",
+   "sys": 20,
+   "sysName": "FUBEN",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": [
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1619014,
+   "class": "app.FuBenMgr",
+   "method": "send_20_3",
+   "sys": 20,
+   "sysName": "FUBEN",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": [
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1654180,
+   "class": "app.GhostMgr",
+   "method": "send_31_1",
+   "sys": 31,
+   "sysName": "ghost",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1654297,
+   "class": "app.GhostMgr",
+   "method": "send_31_2",
+   "sys": 31,
+   "sysName": "ghost",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": [
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1695968,
+   "class": "app.bfhrJ",
+   "method": "sendGuildLog",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 23,
+   "msgRaw": "t.GuildProtocol.CS_GuildLog",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1696114,
+   "class": "app.bfhrJ",
+   "method": "sendCreateGuild",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 4,
+   "msgRaw": "t.GuildProtocol.CS_AddGuild",
+   "writes": [
+    "writeString"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1696294,
+   "class": "app.bfhrJ",
+   "method": "sendGuildInfo",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 1,
+   "msgRaw": "t.GuildProtocol.CS_GuildInfo",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1696689,
+   "class": "app.bfhrJ",
+   "method": "sendGuildMember",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 2,
+   "msgRaw": "t.GuildProtocol.CS_GuildMember",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1696841,
+   "class": "app.bfhrJ",
+   "method": "sendGuildList",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 3,
+   "msgRaw": "t.GuildProtocol.CS_GuildList",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1696989,
+   "class": "app.bfhrJ",
+   "method": "sendGuildAppList",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 6,
+   "msgRaw": "t.GuildProtocol.CS_JoinApplyMsgList",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1697147,
+   "class": "app.bfhrJ",
+   "method": "sendDelGuild",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 5,
+   "msgRaw": "t.GuildProtocol.CS_DelGuild",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1697293,
+   "class": "app.bfhrJ",
+   "method": "sendGuildBuilds",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 7,
+   "msgRaw": "t.GuildProtocol.CS_GuildBuilds",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1697445,
+   "class": "app.bfhrJ",
+   "method": "sendUpdateGuildNotice",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 8,
+   "msgRaw": "t.GuildProtocol.CS_UpdateMemo",
+   "writes": [
+    "writeString"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1698417,
+   "class": "app.bfhrJ",
+   "method": "sendGuildDonate",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 9,
+   "msgRaw": "t.GuildProtocol.CS_GuildDonate",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1698598,
+   "class": "app.bfhrJ",
+   "method": "sendJoinGuildAppy",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 10,
+   "msgRaw": "t.GuildProtocol.CS_JoinApply",
+   "writes": [
+    "writeUnsignedInt",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1698854,
+   "class": "app.bfhrJ",
+   "method": "sendDelMember",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 11,
+   "msgRaw": "t.GuildProtocol.CS_DeleteMember",
+   "writes": [
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1699041,
+   "class": "app.bfhrJ",
+   "method": "sendSetChangeGuildPos",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 12,
+   "msgRaw": "t.GuildProtocol.SC_ChangeGuildPos",
+   "writes": [
+    "writeUnsignedInt",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1699269,
+   "class": "app.bfhrJ",
+   "method": "sendLeaderChange",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 13,
+   "msgRaw": "t.GuildProtocol.SC_LeaderChange",
+   "writes": [
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1699459,
+   "class": "app.bfhrJ",
+   "method": "sendLeftChange",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 14,
+   "msgRaw": "t.GuildProtocol.SC_LeftGuild",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1699608,
+   "class": "app.bfhrJ",
+   "method": "sendSetAddMemberFlag",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 15,
+   "msgRaw": "t.GuildProtocol.CS_SetAddMemberFlag",
+   "writes": [
+    "writeByte",
+    "writeUnsignedShort"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1699839,
+   "class": "app.bfhrJ",
+   "method": "sendGuildUpdateBuild",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 16,
+   "msgRaw": "t.GuildProtocol.CS_GuildUpdateBuild",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1700030,
+   "class": "app.bfhrJ",
+   "method": "sendDealGuildApply",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 17,
+   "msgRaw": "t.GuildProtocol.CS_DealGuildApply",
+   "writes": [
+    "writeByte",
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1700255,
+   "class": "app.bfhrJ",
+   "method": "sendImpeachmentLeader",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 18,
+   "msgRaw": "t.GuildProtocol.CS_ImpeachmentLeader",
+   "writes": [
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1700455,
+   "class": "app.bfhrJ",
+   "method": "sendDeclareWar",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 19,
+   "msgRaw": "t.GuildProtocol.CS_DeclareWar",
+   "writes": [
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1700641,
+   "class": "app.bfhrJ",
+   "method": "sendGuildDonateNum",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 21,
+   "msgRaw": "t.GuildProtocol.CS_GuildDonateNum",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1700799,
+   "class": "app.bfhrJ",
+   "method": "getDeclareWarList",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 22,
+   "msgRaw": "t.GuildProtocol.SC_DeclareWarList",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1701203,
+   "class": "app.bfhrJ",
+   "method": "send_10_24",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 24,
+   "msgRaw": "24",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1701738,
+   "class": "app.bfhrJ",
+   "method": "send_10_25",
+   "sys": 10,
+   "sysName": "Guild",
+   "msg": 25,
+   "msgRaw": "25",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1772553,
+   "class": "app.XwoNAr",
+   "method": "send_17_1",
+   "sys": 17,
+   "sysName": "Setting",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1773094,
+   "class": "app.XwoNAr",
+   "method": "send_17_2",
+   "sys": 17,
+   "sysName": "Setting",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": [
+    "writeInt",
+    "writeInt",
+    "writeInt",
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1774769,
+   "class": "app.XwoNAr",
+   "method": "send_17_4",
+   "sys": 17,
+   "sysName": "Setting",
+   "msg": 4,
+   "msgRaw": "4",
+   "writes": [
+    "writeByte",
+    "writeShort",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1774978,
+   "class": "app.XwoNAr",
+   "method": "send_17_5",
+   "sys": 17,
+   "sysName": "Setting",
+   "msg": 5,
+   "msgRaw": "5",
+   "writes": [
+    "writeByte",
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1775157,
+   "class": "app.XwoNAr",
+   "method": "send_17_6",
+   "sys": 17,
+   "sysName": "Setting",
+   "msg": 6,
+   "msgRaw": "6",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1775303,
+   "class": "app.XwoNAr",
+   "method": "send_17_7",
+   "sys": 17,
+   "sysName": "Setting",
+   "msg": 7,
+   "msgRaw": "7",
+   "writes": [
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1789539,
+   "class": "app.XwoNAr",
+   "method": "send_17_3",
+   "sys": 17,
+   "sysName": "Setting",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": [
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1789996,
+   "class": "app.XwoNAr",
+   "method": "send_17_11",
+   "sys": 17,
+   "sysName": "Setting",
+   "msg": 11,
+   "msgRaw": "11",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1790203,
+   "class": "app.XwoNAr",
+   "method": "send_17_12",
+   "sys": 17,
+   "sysName": "Setting",
+   "msg": 12,
+   "msgRaw": "12",
+   "writes": [
+    "writeInt",
+    "writeInt",
+    "writeInt",
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1790810,
+   "class": "app.XwoNAr",
+   "method": "send_17_13",
+   "sys": 17,
+   "sysName": "Setting",
+   "msg": 13,
+   "msgRaw": "13",
+   "writes": [
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1791669,
+   "class": "app.KFManager",
+   "method": "s_33_1",
+   "sys": 33,
+   "sysName": "kuafu",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1794859,
+   "class": "app.MailMgr",
+   "method": "send_50_1",
+   "sys": 50,
+   "sysName": "Mail",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": [
+    "writeByte",
+    "writeDouble"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1795095,
+   "class": "app.MailMgr",
+   "method": "send_50_2",
+   "sys": 50,
+   "sysName": "Mail",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": [
+    "writeDouble"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1795243,
+   "class": "app.MailMgr",
+   "method": "send_50_3",
+   "sys": 50,
+   "sysName": "Mail",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": [
+    "writeDouble"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1795391,
+   "class": "app.MailMgr",
+   "method": "send_50_4",
+   "sys": 50,
+   "sysName": "Mail",
+   "msg": 4,
+   "msgRaw": "4",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1795508,
+   "class": "app.MailMgr",
+   "method": "send_50_5",
+   "sys": 50,
+   "sysName": "Mail",
+   "msg": 5,
+   "msgRaw": "5",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1798134,
+   "class": "app.MailMgr",
+   "method": "send_50_6",
+   "sys": 50,
+   "sysName": "Mail",
+   "msg": 6,
+   "msgRaw": "6",
+   "writes": [
+    "writeByte",
+    "writeDouble"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1994481,
+   "class": "app.PetSettingMgr",
+   "method": "send_34_1",
+   "sys": 34,
+   "sysName": "petSetting",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 1994724,
+   "class": "app.PetSettingMgr",
+   "method": "send_34_2",
+   "sys": 34,
+   "sysName": "petSetting",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1994841,
+   "class": "app.PetSettingMgr",
+   "method": "send_34_3",
+   "sys": 34,
+   "sysName": "petSetting",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1995591,
+   "class": "app.PetSettingTwoMgr",
+   "method": "send_35_1",
+   "sys": 35,
+   "sysName": "petSetting2",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 1996129,
+   "class": "app.PetSettingTwoMgr",
+   "method": "send_35_2",
+   "sys": 35,
+   "sysName": "petSetting2",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": [
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2580196,
+   "class": "app.PkMgr",
+   "method": "s_24_3",
+   "sys": 24,
+   "sysName": "PK",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2581286,
+   "class": "app.XZAqnu",
+   "method": "send_13_1",
+   "sys": 13,
+   "sysName": "PrivateDeals",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": [
+    "writeUnsignedInt",
+    "writeString"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2582465,
+   "class": "app.XZAqnu",
+   "method": "send_13_2",
+   "sys": 13,
+   "sysName": "PrivateDeals",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": [
+    "writeUnsignedInt",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2582733,
+   "class": "app.XZAqnu",
+   "method": "send_13_3",
+   "sys": 13,
+   "sysName": "PrivateDeals",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": [
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2583575,
+   "class": "app.XZAqnu",
+   "method": "send_13_4",
+   "sys": 13,
+   "sysName": "PrivateDeals",
+   "msg": 4,
+   "msgRaw": "4",
+   "writes": [
+    "writeByte",
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2584138,
+   "class": "app.XZAqnu",
+   "method": "send_13_5",
+   "sys": 13,
+   "sysName": "PrivateDeals",
+   "msg": 5,
+   "msgRaw": "5",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2584533,
+   "class": "app.XZAqnu",
+   "method": "send_13_6",
+   "sys": 13,
+   "sysName": "PrivateDeals",
+   "msg": 6,
+   "msgRaw": "6",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2584973,
+   "class": "app.XZAqnu",
+   "method": "send_13_7",
+   "sys": 13,
+   "sysName": "PrivateDeals",
+   "msg": 7,
+   "msgRaw": "7",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2733834,
+   "class": "app.TKZUv",
+   "method": "s_255_3",
+   "sys": 255,
+   "sysName": "Login",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2733949,
+   "class": "app.TKZUv",
+   "method": "s_255_6",
+   "sys": 255,
+   "sysName": "Login",
+   "msg": 6,
+   "msgRaw": "6",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2734304,
+   "class": "app.TKZUv",
+   "method": "s_255_4",
+   "sys": 255,
+   "sysName": "Login",
+   "msg": 4,
+   "msgRaw": "4",
+   "writes": [
+    "writeString",
+    "writeByte",
+    "writeByte",
+    "writeByte",
+    "writeByte",
+    "writeString",
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2740575,
+   "class": "app.PKRX",
+   "method": "s_1_1",
+   "sys": 1,
+   "sysName": "Move",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": [
+    "writeShort",
+    "writeShort",
+    "writeShort",
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2740863,
+   "class": "app.PKRX",
+   "method": "s_1_2",
+   "sys": 1,
+   "sysName": "Move",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": [
+    "writeShort",
+    "writeShort",
+    "writeShort",
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2741151,
+   "class": "app.PKRX",
+   "method": "s_1_4",
+   "sys": 1,
+   "sysName": "Move",
+   "msg": 5,
+   "msgRaw": "5",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2741293,
+   "class": "app.PKRX",
+   "method": "send_1_7",
+   "sys": 1,
+   "sysName": "Move",
+   "msg": 7,
+   "msgRaw": "7",
+   "writes": [
+    "writeNumber",
+    "writeShort"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2741695,
+   "class": "app.PKRX",
+   "method": "s_1_6",
+   "sys": 1,
+   "sysName": "Move",
+   "msg": 6,
+   "msgRaw": "6",
+   "writes": [
+    "writeByte",
+    "writeByte",
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2751105,
+   "class": "app.BlessMgr",
+   "method": "send_18_1",
+   "sys": 18,
+   "sysName": "Bless",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2752918,
+   "class": "app.CircleMgr",
+   "method": "send_11_1",
+   "sys": 11,
+   "sysName": "Circle",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2753035,
+   "class": "app.CircleMgr",
+   "method": "send_11_2",
+   "sys": 11,
+   "sysName": "Circle",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2753152,
+   "class": "app.CircleMgr",
+   "method": "send_11_3",
+   "sys": 11,
+   "sysName": "Circle",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2922593,
+   "class": "app.bPGzk",
+   "method": "send_7_1",
+   "sys": 7,
+   "sysName": "Equip",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2922741,
+   "class": "app.bPGzk",
+   "method": "send_7_2",
+   "sys": 7,
+   "sysName": "Equip",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2922920,
+   "class": "app.bPGzk",
+   "method": "send_7_3",
+   "sys": 7,
+   "sysName": "Equip",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2923036,
+   "class": "app.bPGzk",
+   "method": "send_7_5",
+   "sys": 7,
+   "sysName": "Equip",
+   "msg": 5,
+   "msgRaw": "5",
+   "writes": [
+    "writeUnsignedInt",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2924507,
+   "class": "app.bPGzk",
+   "method": "send_7_7",
+   "sys": 7,
+   "sysName": "Equip",
+   "msg": 7,
+   "msgRaw": "7",
+   "writes": [
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2924659,
+   "class": "app.bPGzk",
+   "method": "send_7_8",
+   "sys": 7,
+   "sysName": "Equip",
+   "msg": 8,
+   "msgRaw": "8",
+   "writes": [
+    "writeUnsignedInt",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2925090,
+   "class": "app.bPGzk",
+   "method": "send_7_15",
+   "sys": 7,
+   "sysName": "Equip",
+   "msg": 15,
+   "msgRaw": "15",
+   "writes": [
+    "writeUnsignedInt",
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2931358,
+   "class": "app.rTRv",
+   "method": "send_51_1",
+   "sys": 51,
+   "sysName": "Fashion",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2931475,
+   "class": "app.rTRv",
+   "method": "send_51_2",
+   "sys": 51,
+   "sysName": "Fashion",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": [
+    "writeInt",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2931651,
+   "class": "app.rTRv",
+   "method": "send_51_3",
+   "sys": 51,
+   "sysName": "Fashion",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": [
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2931796,
+   "class": "app.rTRv",
+   "method": "send_51_4",
+   "sys": 51,
+   "sysName": "Fashion",
+   "msg": 4,
+   "msgRaw": "4",
+   "writes": [
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2940045,
+   "class": "app.MeridiansMgr",
+   "method": "send_11_4",
+   "sys": 11,
+   "sysName": "Circle",
+   "msg": 4,
+   "msgRaw": "4",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2965731,
+   "class": "app.edHC",
+   "method": "send_26_4",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 4,
+   "msgRaw": "4",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2965848,
+   "class": "app.edHC",
+   "method": "send_26_6",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 6,
+   "msgRaw": "6",
+   "writes": [
+    "writeByte",
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2966227,
+   "class": "app.edHC",
+   "method": "send_26_40",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 40,
+   "msgRaw": "40",
+   "writes": [
+    "writeString"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2968152,
+   "class": "app.edHC",
+   "method": "send_26_45",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 45,
+   "msgRaw": "45",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2969225,
+   "class": "app.edHC",
+   "method": "send_26_46",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 46,
+   "msgRaw": "46",
+   "writes": [
+    "writeInt",
+    "writeString"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2969851,
+   "class": "app.edHC",
+   "method": "sendNearPlayerList",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 44,
+   "msgRaw": "44",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2971908,
+   "class": "app.edHC",
+   "method": "send_26_61",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 61,
+   "msgRaw": "61",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2972056,
+   "class": "app.edHC",
+   "method": "send_26_62",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 62,
+   "msgRaw": "62",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2972204,
+   "class": "app.edHC",
+   "method": "send_26_63",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 63,
+   "msgRaw": "63",
+   "writes": [
+    "writeString"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2972915,
+   "class": "app.edHC",
+   "method": "send_26_64",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 64,
+   "msgRaw": "64",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2973034,
+   "class": "app.edHC",
+   "method": "send_26_65",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 65,
+   "msgRaw": "65",
+   "writes": [
+    "writeShort",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2974051,
+   "class": "app.edHC",
+   "method": "send_26_73",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 73,
+   "msgRaw": "73",
+   "writes": [
+    "writeShort",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2974231,
+   "class": "app.edHC",
+   "method": "send_26_66",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 66,
+   "msgRaw": "66",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2974739,
+   "class": "app.edHC",
+   "method": "send_26_67",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 67,
+   "msgRaw": "67",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2979186,
+   "class": "app.edHC",
+   "method": "send_26_7",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 7,
+   "msgRaw": "7",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2979679,
+   "class": "app.edHC",
+   "method": "send_26_8",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 8,
+   "msgRaw": "8",
+   "writes": [
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2981467,
+   "class": "app.edHC",
+   "method": "send_26_68",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 68,
+   "msgRaw": "68",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2981586,
+   "class": "app.edHC",
+   "method": "send_26_69",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 69,
+   "msgRaw": "69",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2982333,
+   "class": "app.edHC",
+   "method": "send_26_70",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 70,
+   "msgRaw": "70",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 2982452,
+   "class": "app.edHC",
+   "method": "send_26_71",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 71,
+   "msgRaw": "71",
+   "writes": [
+    "writeByte",
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2983576,
+   "class": "app.edHC",
+   "method": "send_26_72",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 72,
+   "msgRaw": "72",
+   "writes": [
+    "writeShort",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2986606,
+   "class": "app.edHC",
+   "method": "send_26_94",
+   "sys": 26,
+   "sysName": "Global",
+   "msg": 94,
+   "msgRaw": "94",
+   "writes": [
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2996728,
+   "class": "app.StrengthenMgr",
+   "method": "sendStrengthenInit",
+   "sys": 29,
+   "sysName": "strengthen",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 2996883,
+   "class": "app.StrengthenMgr",
+   "method": "sendStrengthenInfo",
+   "sys": 29,
+   "sysName": "strengthen",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": [
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3014740,
+   "class": "app.TitleMgr",
+   "method": "send54_1",
+   "sys": 54,
+   "sysName": "Title",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 3014856,
+   "class": "app.TitleMgr",
+   "method": "send54_2",
+   "sys": 54,
+   "sysName": "Title",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": [
+    "writeShort"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3016898,
+   "class": "app.TitleMgr",
+   "method": "send54_3",
+   "sys": 54,
+   "sysName": "Title",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 3017014,
+   "class": "app.TitleMgr",
+   "method": "send54_4",
+   "sys": 54,
+   "sysName": "Title",
+   "msg": 4,
+   "msgRaw": "4",
+   "writes": [
+    "writeShort"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3467768,
+   "class": "app.ShopMgr",
+   "method": "sendShopList",
+   "sys": 12,
+   "sysName": "Shop",
+   "msg": 1,
+   "msgRaw": "t.ShopProtocol.cs_requestShopList",
+   "writes": [
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3467980,
+   "class": "app.ShopMgr",
+   "method": "sendBuyShop",
+   "sys": 12,
+   "sysName": "Shop",
+   "msg": 2,
+   "msgRaw": "t.ShopProtocol.cs_requestBuyGood",
+   "writes": [
+    "writeByte",
+    "writeByte",
+    "writeByte",
+    "writeNumber",
+    "writeInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3502389,
+   "class": "app.NGcJ",
+   "method": "s_5_1",
+   "sys": 5,
+   "sysName": "Skill",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 3502769,
+   "class": "app.NGcJ",
+   "method": "send_5_3",
+   "sys": 5,
+   "sysName": "Skill",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": [
+    "writeShort"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3503645,
+   "class": "app.NGcJ",
+   "method": "s_5_2",
+   "sys": 5,
+   "sysName": "Skill",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": [
+    "writeShort",
+    "writeNumber",
+    "writeShort",
+    "writeShort",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3504083,
+   "class": "app.NGcJ",
+   "method": "s_5_6",
+   "sys": 5,
+   "sysName": "Skill",
+   "msg": 6,
+   "msgRaw": "6",
+   "writes": [
+    "writeNumber",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3504349,
+   "class": "app.NGcJ",
+   "method": "s_5_18",
+   "sys": 5,
+   "sysName": "Skill",
+   "msg": 18,
+   "msgRaw": "18",
+   "writes": [
+    "writeShort"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3504494,
+   "class": "app.NGcJ",
+   "method": "s_5_19",
+   "sys": 5,
+   "sysName": "Skill",
+   "msg": 19,
+   "msgRaw": "19",
+   "writes": [
+    "writeShort"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3510333,
+   "class": "app.SoldierSoulMgr",
+   "method": "send_58_1",
+   "sys": 58,
+   "sysName": "SoldierSoul",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3510784,
+   "class": "app.SoldierSoulMgr",
+   "method": "send_58_2",
+   "sys": 58,
+   "sysName": "SoldierSoul",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": [
+    "writeByte",
+    "writeByte",
+    "writeByte",
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3511989,
+   "class": "app.SoldierSoulMgr",
+   "method": "send_58_3",
+   "sys": 58,
+   "sysName": "SoldierSoul",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": [
+    "writeByte",
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3512792,
+   "class": "app.SoldierSoulMgr",
+   "method": "send_58_4",
+   "sys": 58,
+   "sysName": "SoldierSoul",
+   "msg": 4,
+   "msgRaw": "4",
+   "writes": [
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3560162,
+   "class": "app.VrAZQ",
+   "method": "send_6_1",
+   "sys": 6,
+   "sysName": "Task",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 3562743,
+   "class": "app.VrAZQ",
+   "method": "send_6_2",
+   "sys": 6,
+   "sysName": "Task",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": [
+    "writeInt",
+    "writeInt",
+    "writeNumber"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3565719,
+   "class": "app.VrAZQ",
+   "method": "send_6_5",
+   "sys": 6,
+   "sysName": "Task",
+   "msg": 5,
+   "msgRaw": "5",
+   "writes": [
+    "writeInt",
+    "writeByte",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3631018,
+   "class": "app.Qskf",
+   "method": "onSendMyTeamList",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 1,
+   "msgRaw": "t.TeamProtocol.cc_enTeamSystemsInitTeam",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 3631180,
+   "class": "app.Qskf",
+   "method": "onSendNearList",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 11,
+   "msgRaw": "t.TeamProtocol.cs_enTeamSystemcNearTeamList",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 3631344,
+   "class": "app.Qskf",
+   "method": "onSendInviteJoinTeam",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 2,
+   "msgRaw": "t.TeamProtocol.cs_enTeamSystemcInviteJoinTeam",
+   "writes": [
+    "writeString",
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3631585,
+   "class": "app.Qskf",
+   "method": "onSendleaveTeam",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 3,
+   "msgRaw": "t.TeamProtocol.cs_enTeamSystemcLeaveTeam",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 3631747,
+   "class": "app.Qskf",
+   "method": "onSendApplyJoinTeam",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 4,
+   "msgRaw": "t.TeamProtocol.cs_enTeamSystemcApplyJoinTeam",
+   "writes": [
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3631953,
+   "class": "app.Qskf",
+   "method": "onSendSetTeamLeadTeam",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 5,
+   "msgRaw": "t.TeamProtocol.cs_enTeamSystemcSetCaptin",
+   "writes": [
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3632157,
+   "class": "app.Qskf",
+   "method": "onSendDelMember",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 6,
+   "msgRaw": "t.TeamProtocol.cs_enTeamSystemcKickMember",
+   "writes": [
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3632356,
+   "class": "app.Qskf",
+   "method": "onSendSetDestroyLeader",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 7,
+   "msgRaw": "t.TeamProtocol.cs_enTeamSystemcDestroyTeam",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 3632527,
+   "class": "app.Qskf",
+   "method": "onSendAllowableTeam",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 10,
+   "msgRaw": "t.TeamProtocol.cs_enTeamSysteAutoTeam",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3632727,
+   "class": "app.Qskf",
+   "method": "onSendNeedConfirmTeam",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 14,
+   "msgRaw": "t.TeamProtocol.cs_enTeamSysteConfirmTeam",
+   "writes": [
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3632930,
+   "class": "app.Qskf",
+   "method": "onSendApplyJoinTeamReply",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 8,
+   "msgRaw": "t.TeamProtocol.cs_enTeamSystemcApplyJoinTeamReply",
+   "writes": [
+    "writeUnsignedInt",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3633177,
+   "class": "app.Qskf",
+   "method": "onSendGetTeamState",
+   "sys": 16,
+   "sysName": "Team",
+   "msg": 9,
+   "msgRaw": "t.TeamProtocol.cs_enTeamSystemcIsTeam",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 3782768,
+   "class": "app.TradeLineMgr",
+   "method": "send_27_1",
+   "sys": 27,
+   "sysName": "TradeLine",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 3783905,
+   "class": "app.TradeLineMgr",
+   "method": "send_27_2",
+   "sys": 27,
+   "sysName": "TradeLine",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 3784433,
+   "class": "app.TradeLineMgr",
+   "method": "send_27_3",
+   "sys": 27,
+   "sysName": "TradeLine",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": [
+    "writeNumber",
+    "writeInt",
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3784851,
+   "class": "app.TradeLineMgr",
+   "method": "send_27_4",
+   "sys": 27,
+   "sysName": "TradeLine",
+   "msg": 4,
+   "msgRaw": "4",
+   "writes": [
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3785240,
+   "class": "app.TradeLineMgr",
+   "method": "send_27_6",
+   "sys": 27,
+   "sysName": "TradeLine",
+   "msg": 6,
+   "msgRaw": "6",
+   "writes": [
+    "writeByte",
+    "writeNumber"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3785658,
+   "class": "app.TradeLineMgr",
+   "method": "send_27_7",
+   "sys": 27,
+   "sysName": "TradeLine",
+   "msg": 7,
+   "msgRaw": "7",
+   "writes": [
+    "writeByte",
+    "writeNumber"
+   ]
+  },
+  {
+   "file": "main",
+   "offset": 3786076,
+   "class": "app.TradeLineMgr",
+   "method": "send_27_8",
+   "sys": 27,
+   "sysName": "TradeLine",
+   "msg": 8,
+   "msgRaw": "8",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 3957204,
+   "class": "app.WarehouseMgr",
+   "method": "send_23_1",
+   "sys": 23,
+   "sysName": "Warehouse",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 3958404,
+   "class": "app.WarehouseMgr",
+   "method": "send_23_2",
+   "sys": 23,
+   "sysName": "Warehouse",
+   "msg": 2,
+   "msgRaw": "2",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 3958927,
+   "class": "app.WarehouseMgr",
+   "method": "send_23_3",
+   "sys": 23,
+   "sysName": "Warehouse",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": []
+  },
+  {
+   "file": "main",
+   "offset": 3959914,
+   "class": "app.WarehouseMgr",
+   "method": "send_23_6",
+   "sys": 23,
+   "sysName": "Warehouse",
+   "msg": 6,
+   "msgRaw": "6",
+   "writes": []
+  },
+  {
+   "file": "lib",
+   "offset": 29993,
+   "class": "app.ubnV",
+   "method": "sendCheckAccount",
+   "sys": 255,
+   "sysName": "Login",
+   "msg": 1,
+   "msgRaw": "1",
+   "writes": [
+    "writeCmd",
+    "writeString",
+    "writeString",
+    "writeInt",
+    "writeInt"
+   ]
+  },
+  {
+   "file": "lib",
+   "offset": 30185,
+   "class": "app.ubnV",
+   "method": "KfsendCheckAccount",
+   "sys": 255,
+   "sysName": "Login",
+   "msg": 9,
+   "msgRaw": "9",
+   "writes": [
+    "writeCmd",
+    "writeUnsignedInt",
+    "writeUnsignedInt"
+   ]
+  },
+  {
+   "file": "lib",
+   "offset": 31720,
+   "class": "app.ubnV",
+   "method": "dispatch",
+   "sys": 255,
+   "sysName": "Login",
+   "msg": 3,
+   "msgRaw": "3",
+   "writes": [
+    "writeCmd"
+   ]
+  },
+  {
+   "file": "lib",
+   "offset": 35518,
+   "class": "app.ubnV",
+   "method": "s_255_4",
+   "sys": 255,
+   "sysName": "Login",
+   "msg": 4,
+   "msgRaw": "4",
+   "writes": [
+    "writeCmd",
+    "writeString",
+    "writeByte",
+    "writeByte",
+    "writeByte",
+    "writeByte",
+    "writeString",
+    "writeInt"
+   ]
+  },
+  {
+   "file": "lib",
+   "offset": 35916,
+   "class": "app.ubnV",
+   "method": "s_255_6",
+   "sys": 255,
+   "sysName": "Login",
+   "msg": 6,
+   "msgRaw": "6",
+   "writes": [
+    "writeCmd",
+    "writeByte"
+   ]
+  },
+  {
+   "file": "lib",
+   "offset": 36021,
+   "class": "app.ubnV",
+   "method": "s_255_88",
+   "sys": 255,
+   "sysName": "Login",
+   "msg": 88,
+   "msgRaw": "88",
+   "writes": [
+    "writeCmd"
+   ]
+  }
+ ],
+ "handlers": [
+  {
+   "file": "main",
+   "offset": 434574,
+   "class": "app.TQkyOx",
+   "method": "post_25_1",
+   "reads": [
+    "readShort",
+    "readUnsignedShort"
+   ],
+   "bodyBytes": 744
+  },
+  {
+   "file": "main",
+   "offset": 435364,
+   "class": "app.TQkyOx",
+   "method": "post_25_2",
+   "reads": [
+    "readShort",
+    "readUnsignedShort"
+   ],
+   "bodyBytes": 845
+  },
+  {
+   "file": "main",
+   "offset": 436255,
+   "class": "app.TQkyOx",
+   "method": "post_25_3",
+   "reads": [],
+   "bodyBytes": 339
+  },
+  {
+   "file": "main",
+   "offset": 436640,
+   "class": "app.TQkyOx",
+   "method": "post_25_4",
+   "reads": [],
+   "bodyBytes": 424
+  },
+  {
+   "file": "main",
+   "offset": 437110,
+   "class": "app.TQkyOx",
+   "method": "post_25_5",
+   "reads": [
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 227
+  },
+  {
+   "file": "main",
+   "offset": 445743,
+   "class": "app.TQkyOx",
+   "method": "post_25_6",
+   "reads": [
+    "readUnsignedInt",
+    "readByte",
+    "readInt",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readInt",
+    "readInt",
+    "readInt",
+    "readByte"
+   ],
+   "bodyBytes": 3892
+  },
+  {
+   "file": "main",
+   "offset": 453090,
+   "class": "app.TQkyOx",
+   "method": "post_25_7",
+   "reads": [
+    "readInt",
+    "readByte",
+    "readUnsignedInt",
+    "readShort",
+    "readString",
+    "readString",
+    "readString",
+    "readString",
+    "readUnsignedShort",
+    "readUnsignedShort",
+    "readUnsignedInt",
+    "readString",
+    "readString",
+    "readString",
+    "readByte",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 1617
+  },
+  {
+   "file": "main",
+   "offset": 459004,
+   "class": "app.TQkyOx",
+   "method": "post_25_8",
+   "reads": [
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 363
+  },
+  {
+   "file": "main",
+   "offset": 459413,
+   "class": "app.TQkyOx",
+   "method": "post_25_9",
+   "reads": [],
+   "bodyBytes": 93
+  },
+  {
+   "file": "main",
+   "offset": 459552,
+   "class": "app.TQkyOx",
+   "method": "post_25_10",
+   "reads": [],
+   "bodyBytes": 111
+  },
+  {
+   "file": "main",
+   "offset": 459710,
+   "class": "app.TQkyOx",
+   "method": "post_25_11",
+   "reads": [
+    "readUnsignedInt",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 170
+  },
+  {
+   "file": "main",
+   "offset": 459927,
+   "class": "app.TQkyOx",
+   "method": "post_25_12",
+   "reads": [
+    "readUnsignedShort",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 267
+  },
+  {
+   "file": "main",
+   "offset": 460241,
+   "class": "app.TQkyOx",
+   "method": "post_25_15",
+   "reads": [
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 177
+  },
+  {
+   "file": "main",
+   "offset": 470222,
+   "class": "app.FuLi4366Mgr",
+   "method": "post_updatePlatformFuli",
+   "reads": [],
+   "bodyBytes": 61
+  },
+  {
+   "file": "main",
+   "offset": 471369,
+   "class": "app.FuLi4366Mgr",
+   "method": "post_32_1",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readByte",
+    "readShort",
+    "readUnsignedInt",
+    "readByte"
+   ],
+   "bodyBytes": 433
+  },
+  {
+   "file": "main",
+   "offset": 474685,
+   "class": "app.FuLi4366Mgr",
+   "method": "post_32_2",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 260
+  },
+  {
+   "file": "main",
+   "offset": 476271,
+   "class": "app.FuLi4366Mgr",
+   "method": "post_32_3",
+   "reads": [],
+   "bodyBytes": 126
+  },
+  {
+   "file": "main",
+   "offset": 477035,
+   "class": "app.FuLi4366Mgr",
+   "method": "post_32_4",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 125
+  },
+  {
+   "file": "main",
+   "offset": 477354,
+   "class": "app.FuLi4366Mgr",
+   "method": "post_32_5",
+   "reads": [],
+   "bodyBytes": 142
+  },
+  {
+   "file": "main",
+   "offset": 477986,
+   "class": "app.FuLi4366Mgr",
+   "method": "post_32_15",
+   "reads": [],
+   "bodyBytes": 156
+  },
+  {
+   "file": "main",
+   "offset": 478308,
+   "class": "app.FuLi4366Mgr",
+   "method": "post_32_16",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 125
+  },
+  {
+   "file": "main",
+   "offset": 478599,
+   "class": "app.FuLi4366Mgr",
+   "method": "post_32_17",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 127
+  },
+  {
+   "file": "main",
+   "offset": 478892,
+   "class": "app.FuLi4366Mgr",
+   "method": "post_32_18",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 127
+  },
+  {
+   "file": "main",
+   "offset": 479214,
+   "class": "app.FuLi4366Mgr",
+   "method": "post_32_19",
+   "reads": [
+    "readByte",
+    "readInt"
+   ],
+   "bodyBytes": 152
+  },
+  {
+   "file": "main",
+   "offset": 479561,
+   "class": "app.FuLi4366Mgr",
+   "method": "post_32_20",
+   "reads": [
+    "readByte",
+    "readInt"
+   ],
+   "bodyBytes": 154
+  },
+  {
+   "file": "main",
+   "offset": 479958,
+   "class": "app.FuLi4366Mgr",
+   "method": "post_32_24",
+   "reads": [],
+   "bodyBytes": 171
+  },
+  {
+   "file": "main",
+   "offset": 480295,
+   "class": "app.FuLi4366Mgr",
+   "method": "post_32_25",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 131
+  },
+  {
+   "file": "main",
+   "offset": 480592,
+   "class": "app.FuLi4366Mgr",
+   "method": "post_32_26",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 132
+  },
+  {
+   "file": "main",
+   "offset": 480919,
+   "class": "app.FuLi4366Mgr",
+   "method": "post_32_27",
+   "reads": [
+    "readByte",
+    "readInt"
+   ],
+   "bodyBytes": 160
+  },
+  {
+   "file": "main",
+   "offset": 481274,
+   "class": "app.FuLi4366Mgr",
+   "method": "post_32_28",
+   "reads": [
+    "readByte",
+    "readInt"
+   ],
+   "bodyBytes": 160
+  },
+  {
+   "file": "main",
+   "offset": 481600,
+   "class": "app.FuLi4366Mgr",
+   "method": "post_32_29",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 135
+  },
+  {
+   "file": "main",
+   "offset": 482197,
+   "class": "app.FuLi4366Mgr",
+   "method": "post_32_35",
+   "reads": [
+    "readUnsignedInt",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readUnsignedInt",
+    "readByte"
+   ],
+   "bodyBytes": 321
+  },
+  {
+   "file": "main",
+   "offset": 818084,
+   "class": "app.ThgMu",
+   "method": "post_8_2",
+   "reads": [
+    "readInt",
+    "readInt",
+    "readInt",
+    "readShort"
+   ],
+   "bodyBytes": 1686
+  },
+  {
+   "file": "main",
+   "offset": 820225,
+   "class": "app.ThgMu",
+   "method": "post_8_1",
+   "reads": [
+    "readByte",
+    "readUnsignedByte",
+    "readUnsignedByte"
+   ],
+   "bodyBytes": 564
+  },
+  {
+   "file": "main",
+   "offset": 822664,
+   "class": "app.ThgMu",
+   "method": "post_8_3",
+   "reads": [],
+   "bodyBytes": 932
+  },
+  {
+   "file": "main",
+   "offset": 824057,
+   "class": "app.ThgMu",
+   "method": "post_8_4",
+   "reads": [
+    "readShort",
+    "readBoolean",
+    "readUnsignedByte"
+   ],
+   "bodyBytes": 1443
+  },
+  {
+   "file": "main",
+   "offset": 825545,
+   "class": "app.ThgMu",
+   "method": "post_8_6",
+   "reads": [],
+   "bodyBytes": 187
+  },
+  {
+   "file": "main",
+   "offset": 826255,
+   "class": "app.ThgMu",
+   "method": "post_8_10",
+   "reads": [],
+   "bodyBytes": 308
+  },
+  {
+   "file": "main",
+   "offset": 826931,
+   "class": "app.ThgMu",
+   "method": "post_8_7",
+   "reads": [
+    "readShort",
+    "readByte"
+   ],
+   "bodyBytes": 142
+  },
+  {
+   "file": "main",
+   "offset": 827615,
+   "class": "app.ThgMu",
+   "method": "post_8_11",
+   "reads": [
+    "readBoolean",
+    "readByte"
+   ],
+   "bodyBytes": 142
+  },
+  {
+   "file": "main",
+   "offset": 828013,
+   "class": "app.ThgMu",
+   "method": "post_8_12",
+   "reads": [
+    "readInt",
+    "readInt",
+    "readInt"
+   ],
+   "bodyBytes": 237
+  },
+  {
+   "file": "main",
+   "offset": 828414,
+   "class": "app.ThgMu",
+   "method": "post_8_13",
+   "reads": [
+    "readInt",
+    "readInt"
+   ],
+   "bodyBytes": 135
+  },
+  {
+   "file": "main",
+   "offset": 929555,
+   "class": "app.UyfaJ",
+   "method": "post_49_1",
+   "reads": [
+    "readInt",
+    "readInt",
+    "readInt",
+    "readInt",
+    "readInt",
+    "readInt"
+   ],
+   "bodyBytes": 504
+  },
+  {
+   "file": "main",
+   "offset": 930105,
+   "class": "app.UyfaJ",
+   "method": "post_49_2",
+   "reads": [
+    "readByte",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 246
+  },
+  {
+   "file": "main",
+   "offset": 930397,
+   "class": "app.UyfaJ",
+   "method": "post_49_3",
+   "reads": [
+    "readByte",
+    "readInt",
+    "readByte",
+    "readUnsignedInt",
+    "readByte",
+    "readByte",
+    "readString",
+    "readString",
+    "readByte",
+    "readInt",
+    "readInt",
+    "readNumber"
+   ],
+   "bodyBytes": 478
+  },
+  {
+   "file": "main",
+   "offset": 930921,
+   "class": "app.UyfaJ",
+   "method": "post_49_4",
+   "reads": [
+    "readByte",
+    "readInt"
+   ],
+   "bodyBytes": 375
+  },
+  {
+   "file": "main",
+   "offset": 931629,
+   "class": "app.UyfaJ",
+   "method": "post_49_6",
+   "reads": [
+    "readString",
+    "readByte",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 382
+  },
+  {
+   "file": "main",
+   "offset": 1014738,
+   "class": "app.ChatMgr",
+   "method": "postChatInfo",
+   "reads": [],
+   "bodyBytes": 93
+  },
+  {
+   "file": "main",
+   "offset": 1014880,
+   "class": "app.ChatMgr",
+   "method": "postChatState",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 259
+  },
+  {
+   "file": "main",
+   "offset": 1015367,
+   "class": "app.ChatMgr",
+   "method": "post_LookItem",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 172
+  },
+  {
+   "file": "main",
+   "offset": 1018192,
+   "class": "app.ChatMgr",
+   "method": "postSystemChat",
+   "reads": [
+    "readUnsignedShort",
+    "readString"
+   ],
+   "bodyBytes": 3159
+  },
+  {
+   "file": "main",
+   "offset": 1021835,
+   "class": "app.ChatMgr",
+   "method": "postPrivateChat",
+   "reads": [],
+   "bodyBytes": 2
+  },
+  {
+   "file": "main",
+   "offset": 1022843,
+   "class": "app.ChatMgr",
+   "method": "post_9_11",
+   "reads": [
+    "readByte",
+    "readInt",
+    "readByte",
+    "readUnsignedInt",
+    "readString"
+   ],
+   "bodyBytes": 407
+  },
+  {
+   "file": "main",
+   "offset": 1023296,
+   "class": "app.ChatMgr",
+   "method": "post_9_12",
+   "reads": [],
+   "bodyBytes": 56
+  },
+  {
+   "file": "main",
+   "offset": 1023398,
+   "class": "app.ChatMgr",
+   "method": "post_9_15",
+   "reads": [
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 1591
+  },
+  {
+   "file": "main",
+   "offset": 1285535,
+   "class": "app.hADk",
+   "method": "g_15_10",
+   "reads": [],
+   "bodyBytes": 53
+  },
+  {
+   "file": "main",
+   "offset": 1285632,
+   "class": "app.hADk",
+   "method": "g_15_11",
+   "reads": [
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 94
+  },
+  {
+   "file": "main",
+   "offset": 1285770,
+   "class": "app.hADk",
+   "method": "post_g_15_12",
+   "reads": [
+    "readByte",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 130
+  },
+  {
+   "file": "main",
+   "offset": 1285949,
+   "class": "app.hADk",
+   "method": "post_g_15_13",
+   "reads": [
+    "readByte",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 221
+  },
+  {
+   "file": "main",
+   "offset": 1307984,
+   "class": "app.AchievementMgr",
+   "method": "post_AchieveGetMedalData",
+   "reads": [
+    "readInt",
+    "readByte",
+    "readInt",
+    "readInt"
+   ],
+   "bodyBytes": 516
+  },
+  {
+   "file": "main",
+   "offset": 1308561,
+   "class": "app.AchievementMgr",
+   "method": "post_AchieveMedalUpLevel",
+   "reads": [
+    "readInt",
+    "readByte"
+   ],
+   "bodyBytes": 103
+  },
+  {
+   "file": "main",
+   "offset": 1308725,
+   "class": "app.AchievementMgr",
+   "method": "post_AchievemnetRedPot",
+   "reads": [
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 209
+  },
+  {
+   "file": "main",
+   "offset": 1309169,
+   "class": "app.AchievementMgr",
+   "method": "post_AchievemnetInfo",
+   "reads": [
+    "readByte",
+    "readInt",
+    "readInt",
+    "readInt",
+    "readInt",
+    "readInt",
+    "readInt",
+    "readByte"
+   ],
+   "bodyBytes": 463
+  },
+  {
+   "file": "main",
+   "offset": 1310510,
+   "class": "app.AchievementMgr",
+   "method": "post_AchievemnetResult",
+   "reads": [
+    "readInt",
+    "readByte"
+   ],
+   "bodyBytes": 268
+  },
+  {
+   "file": "main",
+   "offset": 1386471,
+   "class": "app.Nzfh",
+   "method": "post_g_0_3",
+   "reads": [
+    "readNumber",
+    "readShort",
+    "readString",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 2401
+  },
+  {
+   "file": "main",
+   "offset": 1389388,
+   "class": "app.Nzfh",
+   "method": "g_0_67",
+   "reads": [
+    "readUnsignedByte",
+    "readNumber",
+    "readString",
+    "readShort",
+    "readShort",
+    "readUnsignedInt",
+    "readByte",
+    "readUnsignedShort",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readShort",
+    "readUnsignedShort",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedShort",
+    "readUnsignedInt",
+    "readUnsignedByte",
+    "readByte",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 1731
+  },
+  {
+   "file": "main",
+   "offset": 1391242,
+   "class": "app.Nzfh",
+   "method": "g_0_68",
+   "reads": [
+    "readUnsignedByte",
+    "readNumber",
+    "readString",
+    "readShort",
+    "readShort",
+    "readUnsignedInt",
+    "readByte",
+    "readUnsignedByte",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readShort",
+    "readUnsignedShort",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readNumber",
+    "readUnsignedShort",
+    "readUnsignedByte"
+   ],
+   "bodyBytes": 1708
+  },
+  {
+   "file": "main",
+   "offset": 1392993,
+   "class": "app.Nzfh",
+   "method": "g_0_69",
+   "reads": [
+    "readNumber",
+    "readString",
+    "readUnsignedShort",
+    "readShort",
+    "readShort",
+    "readUnsignedInt",
+    "readByte"
+   ],
+   "bodyBytes": 836
+  },
+  {
+   "file": "main",
+   "offset": 1393872,
+   "class": "app.Nzfh",
+   "method": "post_0_70",
+   "reads": [
+    "readByte",
+    "readInt"
+   ],
+   "bodyBytes": 886
+  },
+  {
+   "file": "main",
+   "offset": 1394804,
+   "class": "app.Nzfh",
+   "method": "post_g_0_4",
+   "reads": [
+    "readNumber",
+    "readString",
+    "readShort",
+    "readShort",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedShort",
+    "readByte",
+    "readByte",
+    "readUnsignedShort",
+    "readUnsignedInt",
+    "readUnsignedShort",
+    "readUnsignedShort",
+    "readInt",
+    "readInt",
+    "readShort",
+    "readUnsignedShort",
+    "readByte",
+    "readUnsignedInt",
+    "readInt",
+    "readUnsignedInt",
+    "readByte",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readInt",
+    "readUnsignedShort",
+    "readUnsignedShort",
+    "readShort",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedShort",
+    "readUnsignedShort",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedByte",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readInt",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 4260
+  },
+  {
+   "file": "main",
+   "offset": 1399111,
+   "class": "app.Nzfh",
+   "method": "post_g_0_5",
+   "reads": [
+    "readNumber"
+   ],
+   "bodyBytes": 960
+  },
+  {
+   "file": "main",
+   "offset": 1400118,
+   "class": "app.Nzfh",
+   "method": "post_g_0_6",
+   "reads": [
+    "readNumber",
+    "readUnsignedByte"
+   ],
+   "bodyBytes": 411
+  },
+  {
+   "file": "main",
+   "offset": 1400576,
+   "class": "app.Nzfh",
+   "method": "g_0_7",
+   "reads": [
+    "readUnsignedByte"
+   ],
+   "bodyBytes": 1423
+  },
+  {
+   "file": "main",
+   "offset": 1402372,
+   "class": "app.Nzfh",
+   "method": "g_0_9",
+   "reads": [
+    "readNumber",
+    "readShort",
+    "readShort",
+    "readUnsignedByte"
+   ],
+   "bodyBytes": 350
+  },
+  {
+   "file": "main",
+   "offset": 1402764,
+   "class": "app.Nzfh",
+   "method": "post_g_0_10",
+   "reads": [],
+   "bodyBytes": 36
+  },
+  {
+   "file": "main",
+   "offset": 1402848,
+   "class": "app.Nzfh",
+   "method": "g_0_14",
+   "reads": [
+    "readNumber",
+    "readShort",
+    "readShort",
+    "readUnsignedByte",
+    "readUnsignedInt",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 677
+  },
+  {
+   "file": "main",
+   "offset": 1403568,
+   "class": "app.Nzfh",
+   "method": "g_0_15",
+   "reads": [
+    "readNumber",
+    "readShort",
+    "readShort",
+    "readUnsignedByte"
+   ],
+   "bodyBytes": 326
+  },
+  {
+   "file": "main",
+   "offset": 1403937,
+   "class": "app.Nzfh",
+   "method": "g_0_18",
+   "reads": [
+    "readNumber",
+    "readShort",
+    "readUnsignedByte",
+    "readUnsignedByte",
+    "readNumber",
+    "readShort",
+    "readShort"
+   ],
+   "bodyBytes": 1217
+  },
+  {
+   "file": "main",
+   "offset": 1405197,
+   "class": "app.Nzfh",
+   "method": "g_0_32",
+   "reads": [
+    "readNumber",
+    "readUnsignedShort",
+    "readUnsignedShort",
+    "readUnsignedShort"
+   ],
+   "bodyBytes": 469
+  },
+  {
+   "file": "main",
+   "offset": 1405709,
+   "class": "app.Nzfh",
+   "method": "g_0_19",
+   "reads": [
+    "readNumber",
+    "readNumber",
+    "readUnsignedShort",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 745
+  },
+  {
+   "file": "main",
+   "offset": 1406497,
+   "class": "app.Nzfh",
+   "method": "g_0_8",
+   "reads": [
+    "readUnsignedShort",
+    "readUnsignedShort"
+   ],
+   "bodyBytes": 320
+  },
+  {
+   "file": "main",
+   "offset": 1407117,
+   "class": "app.Nzfh",
+   "method": "post_g_0_13",
+   "reads": [
+    "readInt",
+    "readInt",
+    "readInt"
+   ],
+   "bodyBytes": 2452
+  },
+  {
+   "file": "main",
+   "offset": 1410162,
+   "class": "app.Nzfh",
+   "method": "g_0_24",
+   "reads": [
+    "readBoolean",
+    "readUnsignedByte",
+    "readByte",
+    "readBoolean",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 451
+  },
+  {
+   "file": "main",
+   "offset": 1410656,
+   "class": "app.Nzfh",
+   "method": "g_0_20",
+   "reads": [
+    "readNumber"
+   ],
+   "bodyBytes": 224
+  },
+  {
+   "file": "main",
+   "offset": 1410923,
+   "class": "app.Nzfh",
+   "method": "g_0_25",
+   "reads": [
+    "readNumber",
+    "readUnsignedByte"
+   ],
+   "bodyBytes": 220
+  },
+  {
+   "file": "main",
+   "offset": 1411186,
+   "class": "app.Nzfh",
+   "method": "g_0_26",
+   "reads": [
+    "readNumber",
+    "readUnsignedByte",
+    "readUnsignedByte",
+    "readUnsignedShort",
+    "readInt"
+   ],
+   "bodyBytes": 573
+  },
+  {
+   "file": "main",
+   "offset": 1411802,
+   "class": "app.Nzfh",
+   "method": "g_0_27",
+   "reads": [
+    "readNumber",
+    "readUnsignedShort",
+    "readUnsignedShort",
+    "readUnsignedByte",
+    "readUnsignedInt",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 704
+  },
+  {
+   "file": "main",
+   "offset": 1412549,
+   "class": "app.Nzfh",
+   "method": "g_0_28",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 85
+  },
+  {
+   "file": "main",
+   "offset": 1412855,
+   "class": "app.Nzfh",
+   "method": "g_0_30",
+   "reads": [
+    "readNumber",
+    "readUnsignedShort",
+    "readUnsignedShort",
+    "readUnsignedShort",
+    "readUnsignedShort"
+   ],
+   "bodyBytes": 600
+  },
+  {
+   "file": "main",
+   "offset": 1413498,
+   "class": "app.Nzfh",
+   "method": "post_g_0_35",
+   "reads": [
+    "readNumber",
+    "readNumber",
+    "readByte"
+   ],
+   "bodyBytes": 933
+  },
+  {
+   "file": "main",
+   "offset": 1414479,
+   "class": "app.Nzfh",
+   "method": "post_g_0_41",
+   "reads": [
+    "readString",
+    "readUnsignedByte",
+    "readInt"
+   ],
+   "bodyBytes": 242
+  },
+  {
+   "file": "main",
+   "offset": 1414769,
+   "class": "app.Nzfh",
+   "method": "g_0_40",
+   "reads": [
+    "readNumber",
+    "readString"
+   ],
+   "bodyBytes": 359
+  },
+  {
+   "file": "main",
+   "offset": 1415171,
+   "class": "app.Nzfh",
+   "method": "g_0_53",
+   "reads": [
+    "readNumber",
+    "readUnsignedShort",
+    "readUnsignedShort",
+    "readUnsignedShort",
+    "readString"
+   ],
+   "bodyBytes": 234
+  },
+  {
+   "file": "main",
+   "offset": 1415448,
+   "class": "app.Nzfh",
+   "method": "g_0_54",
+   "reads": [
+    "readNumber",
+    "readShort",
+    "readShort",
+    "readUnsignedShort",
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 572
+  },
+  {
+   "file": "main",
+   "offset": 1416063,
+   "class": "app.Nzfh",
+   "method": "g_0_55",
+   "reads": [
+    "readNumber",
+    "readShort",
+    "readShort",
+    "readUnsignedShort",
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 642
+  },
+  {
+   "file": "main",
+   "offset": 1416748,
+   "class": "app.Nzfh",
+   "method": "g_0_66",
+   "reads": [
+    "readNumber",
+    "readShort"
+   ],
+   "bodyBytes": 82
+  },
+  {
+   "file": "main",
+   "offset": 1417166,
+   "class": "app.Nzfh",
+   "method": "g_0_251",
+   "reads": [],
+   "bodyBytes": 160
+  },
+  {
+   "file": "main",
+   "offset": 1417370,
+   "class": "app.Nzfh",
+   "method": "g_0_252",
+   "reads": [],
+   "bodyBytes": 160
+  },
+  {
+   "file": "main",
+   "offset": 1417574,
+   "class": "app.Nzfh",
+   "method": "g_0_254",
+   "reads": [
+    "readString"
+   ],
+   "bodyBytes": 38
+  },
+  {
+   "file": "main",
+   "offset": 1417793,
+   "class": "app.Nzfh",
+   "method": "post_g_0_253",
+   "reads": [],
+   "bodyBytes": 2
+  },
+  {
+   "file": "main",
+   "offset": 1420764,
+   "class": "app.Nzfh",
+   "method": "post_s_0_71",
+   "reads": [
+    "readShort",
+    "readByte",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readString",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readString",
+    "readString",
+    "readString",
+    "readUnsignedInt",
+    "readShort"
+   ],
+   "bodyBytes": 1003
+  },
+  {
+   "file": "main",
+   "offset": 1421815,
+   "class": "app.Nzfh",
+   "method": "post_0_72",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readString"
+   ],
+   "bodyBytes": 394
+  },
+  {
+   "file": "main",
+   "offset": 1422255,
+   "class": "app.Nzfh",
+   "method": "post_0_73",
+   "reads": [
+    "readNumber"
+   ],
+   "bodyBytes": 186
+  },
+  {
+   "file": "main",
+   "offset": 1422487,
+   "class": "app.Nzfh",
+   "method": "post_0_74",
+   "reads": [
+    "readByte",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readString"
+   ],
+   "bodyBytes": 405
+  },
+  {
+   "file": "main",
+   "offset": 1426363,
+   "class": "app.Nzfh",
+   "method": "post_0_75",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 83
+  },
+  {
+   "file": "main",
+   "offset": 1471946,
+   "class": "app.ForgeMgr",
+   "method": "post_19_1",
+   "reads": [],
+   "bodyBytes": 2
+  },
+  {
+   "file": "main",
+   "offset": 1472444,
+   "class": "app.ForgeMgr",
+   "method": "post_19_2",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 655
+  },
+  {
+   "file": "main",
+   "offset": 1473262,
+   "class": "app.ForgeMgr",
+   "method": "post_19_3",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 82
+  },
+  {
+   "file": "main",
+   "offset": 1480195,
+   "class": "app.ForgeMgr",
+   "method": "post_19_4",
+   "reads": [
+    "readByte",
+    "readNumber",
+    "readByte",
+    "readString",
+    "readString"
+   ],
+   "bodyBytes": 359
+  },
+  {
+   "file": "main",
+   "offset": 1480600,
+   "class": "app.ForgeMgr",
+   "method": "post_19_5",
+   "reads": [
+    "readByte",
+    "readNumber",
+    "readString",
+    "readString"
+   ],
+   "bodyBytes": 391
+  },
+  {
+   "file": "main",
+   "offset": 1481182,
+   "class": "app.ForgeMgr",
+   "method": "post_19_6",
+   "reads": [
+    "readByte",
+    "readInt",
+    "readShort"
+   ],
+   "bodyBytes": 388
+  },
+  {
+   "file": "main",
+   "offset": 1481997,
+   "class": "app.ForgeMgr",
+   "method": "post_19_7",
+   "reads": [
+    "readInt",
+    "readInt",
+    "readInt",
+    "readShort"
+   ],
+   "bodyBytes": 262
+  },
+  {
+   "file": "main",
+   "offset": 1482305,
+   "class": "app.ForgeMgr",
+   "method": "post_19_8",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 271
+  },
+  {
+   "file": "main",
+   "offset": 1534154,
+   "class": "app.ForgeUpStarView",
+   "method": "post_19_8",
+   "reads": [],
+   "bodyBytes": 250
+  },
+  {
+   "file": "main",
+   "offset": 1568767,
+   "class": "app.SynthesisView",
+   "method": "post_19_1",
+   "reads": [],
+   "bodyBytes": 166
+  },
+  {
+   "file": "main",
+   "offset": 1575113,
+   "class": "app.KWGP",
+   "method": "post_gDelRqInfo",
+   "reads": [
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 56
+  },
+  {
+   "file": "main",
+   "offset": 1575860,
+   "class": "app.KWGP",
+   "method": "post_Report",
+   "reads": [
+    "readByte",
+    "readUnsignedInt",
+    "readString",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readByte"
+   ],
+   "bodyBytes": 607
+  },
+  {
+   "file": "main",
+   "offset": 1576515,
+   "class": "app.KWGP",
+   "method": "post_gFriendsList",
+   "reads": [
+    "readInt",
+    "readByte",
+    "readUnsignedInt",
+    "readString",
+    "readByte",
+    "readInt",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readString",
+    "readUnsignedInt",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 976
+  },
+  {
+   "file": "main",
+   "offset": 1578716,
+   "class": "app.KWGP",
+   "method": "postReqList",
+   "reads": [
+    "readUnsignedInt",
+    "readString",
+    "readInt",
+    "readByte",
+    "readByte",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 478
+  },
+  {
+   "file": "main",
+   "offset": 1619159,
+   "class": "app.FuBenMgr",
+   "method": "post_g20_4",
+   "reads": [
+    "readInt"
+   ],
+   "bodyBytes": 81
+  },
+  {
+   "file": "main",
+   "offset": 1619287,
+   "class": "app.FuBenMgr",
+   "method": "post_20_5",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 229
+  },
+  {
+   "file": "main",
+   "offset": 1654685,
+   "class": "app.GhostMgr",
+   "method": "post_31_1",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readInt",
+    "readInt"
+   ],
+   "bodyBytes": 301
+  },
+  {
+   "file": "main",
+   "offset": 1655032,
+   "class": "app.GhostMgr",
+   "method": "post_31_2",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readInt",
+    "readInt"
+   ],
+   "bodyBytes": 370
+  },
+  {
+   "file": "main",
+   "offset": 1664875,
+   "class": "app.GhostView",
+   "method": "post_31_2",
+   "reads": [],
+   "bodyBytes": 242
+  },
+  {
+   "file": "main",
+   "offset": 1686703,
+   "class": "app.bfhrJ",
+   "method": "post_UpdateRedPos",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 235
+  },
+  {
+   "file": "main",
+   "offset": 1687191,
+   "class": "app.bfhrJ",
+   "method": "post_LogList",
+   "reads": [
+    "readByte",
+    "readUnsignedInt",
+    "readByte",
+    "readString",
+    "readString",
+    "readInt",
+    "readInt"
+   ],
+   "bodyBytes": 559
+  },
+  {
+   "file": "main",
+   "offset": 1689718,
+   "class": "app.bfhrJ",
+   "method": "post_ApproveSuccess",
+   "reads": [
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 65
+  },
+  {
+   "file": "main",
+   "offset": 1689839,
+   "class": "app.bfhrJ",
+   "method": "post_DeclareWar",
+   "reads": [
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 68
+  },
+  {
+   "file": "main",
+   "offset": 1689959,
+   "class": "app.bfhrJ",
+   "method": "post_ShowGuildDonateNum",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 253
+  },
+  {
+   "file": "main",
+   "offset": 1690545,
+   "class": "app.bfhrJ",
+   "method": "post_ImpeachmentLeader",
+   "reads": [],
+   "bodyBytes": 2
+  },
+  {
+   "file": "main",
+   "offset": 1690606,
+   "class": "app.bfhrJ",
+   "method": "post_DealGuildApply",
+   "reads": [],
+   "bodyBytes": 2
+  },
+  {
+   "file": "main",
+   "offset": 1690664,
+   "class": "app.bfhrJ",
+   "method": "post_GuildUpdateBuild",
+   "reads": [],
+   "bodyBytes": 2
+  },
+  {
+   "file": "main",
+   "offset": 1690724,
+   "class": "app.bfhrJ",
+   "method": "post_SetAddMemberFlag",
+   "reads": [
+    "readByte",
+    "readUnsignedShort"
+   ],
+   "bodyBytes": 175
+  },
+  {
+   "file": "main",
+   "offset": 1690957,
+   "class": "app.bfhrJ",
+   "method": "post_LeftGuild",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 58
+  },
+  {
+   "file": "main",
+   "offset": 1691066,
+   "class": "app.bfhrJ",
+   "method": "post_LeaderChange",
+   "reads": [],
+   "bodyBytes": 2
+  },
+  {
+   "file": "main",
+   "offset": 1691122,
+   "class": "app.bfhrJ",
+   "method": "post_ChangeGuildPos",
+   "reads": [],
+   "bodyBytes": 2
+  },
+  {
+   "file": "main",
+   "offset": 1691180,
+   "class": "app.bfhrJ",
+   "method": "post_DelMember",
+   "reads": [],
+   "bodyBytes": 2
+  },
+  {
+   "file": "main",
+   "offset": 1691233,
+   "class": "app.bfhrJ",
+   "method": "post_GuildJoinApply",
+   "reads": [
+    "readUnsignedInt",
+    "readByte"
+   ],
+   "bodyBytes": 111
+  },
+  {
+   "file": "main",
+   "offset": 1691400,
+   "class": "app.bfhrJ",
+   "method": "post_GuildDonate",
+   "reads": [],
+   "bodyBytes": 2
+  },
+  {
+   "file": "main",
+   "offset": 1691455,
+   "class": "app.bfhrJ",
+   "method": "post_Notice",
+   "reads": [],
+   "bodyBytes": 2
+  },
+  {
+   "file": "main",
+   "offset": 1691505,
+   "class": "app.bfhrJ",
+   "method": "post_Meanager",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 256
+  },
+  {
+   "file": "main",
+   "offset": 1691909,
+   "class": "app.bfhrJ",
+   "method": "post_GuildInfo",
+   "reads": [
+    "readByte",
+    "readUnsignedInt",
+    "readString",
+    "readString",
+    "readString",
+    "readUnsignedShort",
+    "readInt",
+    "readInt",
+    "readInt",
+    "readInt",
+    "readByte",
+    "readByte",
+    "readUnsignedShort"
+   ],
+   "bodyBytes": 611
+  },
+  {
+   "file": "main",
+   "offset": 1692667,
+   "class": "app.bfhrJ",
+   "method": "post_GuildMembers",
+   "reads": [
+    "readInt",
+    "readUnsignedInt",
+    "readString",
+    "readInt",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readInt",
+    "readByte",
+    "readUnsignedInt",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 613
+  },
+  {
+   "file": "main",
+   "offset": 1693737,
+   "class": "app.bfhrJ",
+   "method": "post_GuildList",
+   "reads": [
+    "readInt",
+    "readString",
+    "readUnsignedInt",
+    "readInt",
+    "readString",
+    "readInt",
+    "readInt",
+    "readInt",
+    "readByte",
+    "readInt",
+    "readByte",
+    "readBoolean"
+   ],
+   "bodyBytes": 656
+  },
+  {
+   "file": "main",
+   "offset": 1694831,
+   "class": "app.bfhrJ",
+   "method": "post_GuildCreate",
+   "reads": [
+    "readByte",
+    "readInt"
+   ],
+   "bodyBytes": 247
+  },
+  {
+   "file": "main",
+   "offset": 1695131,
+   "class": "app.bfhrJ",
+   "method": "post_GuildDel",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 190
+  },
+  {
+   "file": "main",
+   "offset": 1695371,
+   "class": "app.bfhrJ",
+   "method": "post_ApplyInfos",
+   "reads": [
+    "readInt",
+    "readUnsignedInt",
+    "readString",
+    "readInt",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 451
+  },
+  {
+   "file": "main",
+   "offset": 1700993,
+   "class": "app.bfhrJ",
+   "method": "post_DeclareWarList",
+   "reads": [
+    "readByte",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 154
+  },
+  {
+   "file": "main",
+   "offset": 1701322,
+   "class": "app.bfhrJ",
+   "method": "post_10_25",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 369
+  },
+  {
+   "file": "main",
+   "offset": 1701857,
+   "class": "app.bfhrJ",
+   "method": "post_10_26",
+   "reads": [
+    "readString",
+    "readString"
+   ],
+   "bodyBytes": 105
+  },
+  {
+   "file": "main",
+   "offset": 1772670,
+   "class": "app.XwoNAr",
+   "method": "post_17_1",
+   "reads": [
+    "readInt"
+   ],
+   "bodyBytes": 215
+  },
+  {
+   "file": "main",
+   "offset": 1773329,
+   "class": "app.XwoNAr",
+   "method": "post_17_2",
+   "reads": [
+    "readInt"
+   ],
+   "bodyBytes": 539
+  },
+  {
+   "file": "main",
+   "offset": 1773914,
+   "class": "app.XwoNAr",
+   "method": "post_17_3",
+   "reads": [],
+   "bodyBytes": 289
+  },
+  {
+   "file": "main",
+   "offset": 1774555,
+   "class": "app.XwoNAr",
+   "method": "post_17_5",
+   "reads": [
+    "readInt"
+   ],
+   "bodyBytes": 168
+  },
+  {
+   "file": "main",
+   "offset": 1775480,
+   "class": "app.XwoNAr",
+   "method": "post_17_4",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 1001
+  },
+  {
+   "file": "main",
+   "offset": 1776527,
+   "class": "app.XwoNAr",
+   "method": "post_17_7",
+   "reads": [],
+   "bodyBytes": 2
+  },
+  {
+   "file": "main",
+   "offset": 1790115,
+   "class": "app.XwoNAr",
+   "method": "post_17_11",
+   "reads": [],
+   "bodyBytes": 41
+  },
+  {
+   "file": "main",
+   "offset": 1790440,
+   "class": "app.XwoNAr",
+   "method": "post_17_12",
+   "reads": [
+    "readInt"
+   ],
+   "bodyBytes": 323
+  },
+  {
+   "file": "main",
+   "offset": 1792289,
+   "class": "app.KFManager",
+   "method": "post_g_33_1",
+   "reads": [
+    "readByte",
+    "readString",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 465
+  },
+  {
+   "file": "main",
+   "offset": 1795625,
+   "class": "app.MailMgr",
+   "method": "post_50_1",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readDouble",
+    "readUnsignedInt",
+    "readString",
+    "readString",
+    "readUnsignedInt",
+    "readByte",
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 992
+  },
+  {
+   "file": "main",
+   "offset": 1796872,
+   "class": "app.MailMgr",
+   "method": "post_50_3",
+   "reads": [
+    "readUnsignedShort",
+    "readDouble"
+   ],
+   "bodyBytes": 183
+  },
+  {
+   "file": "main",
+   "offset": 1797101,
+   "class": "app.MailMgr",
+   "method": "post_50_2",
+   "reads": [
+    "readDouble",
+    "readUnsignedInt",
+    "readString",
+    "readString",
+    "readUnsignedInt",
+    "readByte",
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 759
+  },
+  {
+   "file": "main",
+   "offset": 1797906,
+   "class": "app.MailMgr",
+   "method": "post_50_4",
+   "reads": [
+    "readUnsignedShort",
+    "readDouble"
+   ],
+   "bodyBytes": 182
+  },
+  {
+   "file": "main",
+   "offset": 1798355,
+   "class": "app.MailMgr",
+   "method": "post_50_6",
+   "reads": [
+    "readByte",
+    "readDouble"
+   ],
+   "bodyBytes": 174
+  },
+  {
+   "file": "main",
+   "offset": 1994627,
+   "class": "app.PetSettingMgr",
+   "method": "postPetNum",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 50
+  },
+  {
+   "file": "main",
+   "offset": 1995708,
+   "class": "app.PetSettingTwoMgr",
+   "method": "post_35_1",
+   "reads": [
+    "readInt",
+    "readUnsignedShort",
+    "readUnsignedShort",
+    "readInt"
+   ],
+   "bodyBytes": 375
+  },
+  {
+   "file": "main",
+   "offset": 1996282,
+   "class": "app.PetSettingTwoMgr",
+   "method": "post_35_2",
+   "reads": [
+    "readUnsignedShort",
+    "readUnsignedShort",
+    "readInt"
+   ],
+   "bodyBytes": 279
+  },
+  {
+   "file": "main",
+   "offset": 1996607,
+   "class": "app.PetSettingTwoMgr",
+   "method": "post_35_3",
+   "reads": [
+    "readUnsignedShort",
+    "readUnsignedShort"
+   ],
+   "bodyBytes": 121
+  },
+  {
+   "file": "main",
+   "offset": 1996774,
+   "class": "app.PetSettingTwoMgr",
+   "method": "post_35_4",
+   "reads": [
+    "readUnsignedShort",
+    "readUnsignedShort",
+    "readInt"
+   ],
+   "bodyBytes": 279
+  },
+  {
+   "file": "main",
+   "offset": 2581547,
+   "class": "app.XZAqnu",
+   "method": "post_13_1",
+   "reads": [
+    "readUnsignedInt",
+    "readString"
+   ],
+   "bodyBytes": 463
+  },
+  {
+   "file": "main",
+   "offset": 2582649,
+   "class": "app.XZAqnu",
+   "method": "post_13_2",
+   "reads": [
+    "readString"
+   ],
+   "bodyBytes": 38
+  },
+  {
+   "file": "main",
+   "offset": 2582944,
+   "class": "app.XZAqnu",
+   "method": "post_13_3",
+   "reads": [
+    "readUnsignedInt",
+    "readString",
+    "readInt",
+    "readByte"
+   ],
+   "bodyBytes": 585
+  },
+  {
+   "file": "main",
+   "offset": 2583751,
+   "class": "app.XZAqnu",
+   "method": "post_13_4",
+   "reads": [
+    "readBoolean",
+    "readByte",
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 341
+  },
+  {
+   "file": "main",
+   "offset": 2584255,
+   "class": "app.XZAqnu",
+   "method": "post_13_5",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 232
+  },
+  {
+   "file": "main",
+   "offset": 2584650,
+   "class": "app.XZAqnu",
+   "method": "post_13_6",
+   "reads": [
+    "readBoolean",
+    "readByte",
+    "readInt"
+   ],
+   "bodyBytes": 277
+  },
+  {
+   "file": "main",
+   "offset": 2585090,
+   "class": "app.XZAqnu",
+   "method": "post_13_7",
+   "reads": [
+    "readBoolean",
+    "readByte",
+    "readInt"
+   ],
+   "bodyBytes": 277
+  },
+  {
+   "file": "main",
+   "offset": 2585413,
+   "class": "app.XZAqnu",
+   "method": "post_13_8",
+   "reads": [
+    "readBoolean",
+    "readBoolean"
+   ],
+   "bodyBytes": 107
+  },
+  {
+   "file": "main",
+   "offset": 2585566,
+   "class": "app.XZAqnu",
+   "method": "post_13_9",
+   "reads": [],
+   "bodyBytes": 2
+  },
+  {
+   "file": "main",
+   "offset": 2585614,
+   "class": "app.XZAqnu",
+   "method": "post_13_10",
+   "reads": [],
+   "bodyBytes": 2
+  },
+  {
+   "file": "main",
+   "offset": 2734992,
+   "class": "app.TKZUv",
+   "method": "g_255_1",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 606
+  },
+  {
+   "file": "main",
+   "offset": 2735929,
+   "class": "app.TKZUv",
+   "method": "g_255_2",
+   "reads": [
+    "readUnsignedInt",
+    "readByte",
+    "readInt",
+    "readByte"
+   ],
+   "bodyBytes": 2195
+  },
+  {
+   "file": "main",
+   "offset": 2738168,
+   "class": "app.TKZUv",
+   "method": "g_255_5",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readUTF"
+   ],
+   "bodyBytes": 170
+  },
+  {
+   "file": "main",
+   "offset": 2738382,
+   "class": "app.TKZUv",
+   "method": "g_255_3",
+   "reads": [
+    "readInt",
+    "readByte"
+   ],
+   "bodyBytes": 453
+  },
+  {
+   "file": "main",
+   "offset": 2738879,
+   "class": "app.TKZUv",
+   "method": "g_255_8",
+   "reads": [],
+   "bodyBytes": 130
+  },
+  {
+   "file": "main",
+   "offset": 2739053,
+   "class": "app.TKZUv",
+   "method": "g_255_9",
+   "reads": [
+    "readInt"
+   ],
+   "bodyBytes": 125
+  },
+  {
+   "file": "main",
+   "offset": 2741472,
+   "class": "app.PKRX",
+   "method": "post_1_7",
+   "reads": [
+    "readInt"
+   ],
+   "bodyBytes": 65
+  },
+  {
+   "file": "main",
+   "offset": 2741924,
+   "class": "app.PKRX",
+   "method": "postFlyShoes",
+   "reads": [
+    "readShort"
+   ],
+   "bodyBytes": 90
+  },
+  {
+   "file": "main",
+   "offset": 2751251,
+   "class": "app.BlessMgr",
+   "method": "post_18_1",
+   "reads": [
+    "readInt"
+   ],
+   "bodyBytes": 35
+  },
+  {
+   "file": "main",
+   "offset": 2753298,
+   "class": "app.CircleMgr",
+   "method": "post_11_1",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 162
+  },
+  {
+   "file": "main",
+   "offset": 2753506,
+   "class": "app.CircleMgr",
+   "method": "post_11_2",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 93
+  },
+  {
+   "file": "main",
+   "offset": 2753645,
+   "class": "app.CircleMgr",
+   "method": "post_11_3",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 36
+  },
+  {
+   "file": "main",
+   "offset": 2923219,
+   "class": "app.bPGzk",
+   "method": "post_7_1",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 311
+  },
+  {
+   "file": "main",
+   "offset": 2923575,
+   "class": "app.bPGzk",
+   "method": "post_7_2",
+   "reads": [],
+   "bodyBytes": 96
+  },
+  {
+   "file": "main",
+   "offset": 2923716,
+   "class": "app.bPGzk",
+   "method": "post_7_3",
+   "reads": [
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 359
+  },
+  {
+   "file": "main",
+   "offset": 2924120,
+   "class": "app.bPGzk",
+   "method": "post_7_4",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 194
+  },
+  {
+   "file": "main",
+   "offset": 2924359,
+   "class": "app.bPGzk",
+   "method": "post_7_5",
+   "reads": [],
+   "bodyBytes": 103
+  },
+  {
+   "file": "main",
+   "offset": 2924842,
+   "class": "app.bPGzk",
+   "method": "post_7_7",
+   "reads": [],
+   "bodyBytes": 79
+  },
+  {
+   "file": "main",
+   "offset": 2924966,
+   "class": "app.bPGzk",
+   "method": "post_7_8",
+   "reads": [],
+   "bodyBytes": 79
+  },
+  {
+   "file": "main",
+   "offset": 2925282,
+   "class": "app.bPGzk",
+   "method": "post_7_15",
+   "reads": [
+    "readByte",
+    "readInt",
+    "readByte",
+    "readUnsignedInt",
+    "readByte",
+    "readByte",
+    "readString",
+    "readString",
+    "readByte",
+    "readInt",
+    "readInt",
+    "readNumber"
+   ],
+   "bodyBytes": 446
+  },
+  {
+   "file": "main",
+   "offset": 2931941,
+   "class": "app.rTRv",
+   "method": "post_51_1",
+   "reads": [
+    "readByte",
+    "readInt",
+    "readByte",
+    "readInt"
+   ],
+   "bodyBytes": 257
+  },
+  {
+   "file": "main",
+   "offset": 2932244,
+   "class": "app.rTRv",
+   "method": "post_51_2",
+   "reads": [
+    "readInt",
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 695
+  },
+  {
+   "file": "main",
+   "offset": 2932985,
+   "class": "app.rTRv",
+   "method": "post_51_3",
+   "reads": [
+    "readByte",
+    "readInt",
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 950
+  },
+  {
+   "file": "main",
+   "offset": 2933981,
+   "class": "app.rTRv",
+   "method": "post_51_4",
+   "reads": [
+    "readByte",
+    "readInt",
+    "readInt"
+   ],
+   "bodyBytes": 412
+  },
+  {
+   "file": "main",
+   "offset": 2940162,
+   "class": "app.MeridiansMgr",
+   "method": "post_11_4",
+   "reads": [
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 98
+  },
+  {
+   "file": "main",
+   "offset": 2966056,
+   "class": "app.edHC",
+   "method": "post_26_28",
+   "reads": [
+    "readInt",
+    "readUnsignedShort"
+   ],
+   "bodyBytes": 124
+  },
+  {
+   "file": "main",
+   "offset": 2967195,
+   "class": "app.edHC",
+   "method": "post_26_79",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 136
+  },
+  {
+   "file": "main",
+   "offset": 2967378,
+   "class": "app.edHC",
+   "method": "post_26_44",
+   "reads": [
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readString",
+    "readByte",
+    "readUnsignedInt",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readString",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 727
+  },
+  {
+   "file": "main",
+   "offset": 2969405,
+   "class": "app.edHC",
+   "method": "post_26_46",
+   "reads": [
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 73
+  },
+  {
+   "file": "main",
+   "offset": 2969525,
+   "class": "app.edHC",
+   "method": "post_26_40",
+   "reads": [],
+   "bodyBytes": 2
+  },
+  {
+   "file": "main",
+   "offset": 2969574,
+   "class": "app.edHC",
+   "method": "post_26_45",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readInt"
+   ],
+   "bodyBytes": 230
+  },
+  {
+   "file": "main",
+   "offset": 2969978,
+   "class": "app.edHC",
+   "method": "post_26_7",
+   "reads": [],
+   "bodyBytes": 2
+  },
+  {
+   "file": "main",
+   "offset": 2970026,
+   "class": "app.edHC",
+   "method": "post_26_8",
+   "reads": [
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 125
+  },
+  {
+   "file": "main",
+   "offset": 2970197,
+   "class": "app.edHC",
+   "method": "post_26_78",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 60
+  },
+  {
+   "file": "main",
+   "offset": 2972354,
+   "class": "app.edHC",
+   "method": "post_26_80",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 410
+  },
+  {
+   "file": "main",
+   "offset": 2972811,
+   "class": "app.edHC",
+   "method": "post_26_81",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 57
+  },
+  {
+   "file": "main",
+   "offset": 2973214,
+   "class": "app.edHC",
+   "method": "post_26_65",
+   "reads": [
+    "readShort",
+    "readByte",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readString",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readString",
+    "readString",
+    "readByte"
+   ],
+   "bodyBytes": 790
+  },
+  {
+   "file": "main",
+   "offset": 2974350,
+   "class": "app.edHC",
+   "method": "post_26_66",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 342
+  },
+  {
+   "file": "main",
+   "offset": 2979303,
+   "class": "app.edHC",
+   "method": "post_26_82",
+   "reads": [
+    "readByte",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 329
+  },
+  {
+   "file": "main",
+   "offset": 2981300,
+   "class": "app.edHC",
+   "method": "post_26_83",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 120
+  },
+  {
+   "file": "main",
+   "offset": 2981991,
+   "class": "app.edHC",
+   "method": "post_26_85",
+   "reads": [
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readInt"
+   ],
+   "bodyBytes": 295
+  },
+  {
+   "file": "main",
+   "offset": 2983756,
+   "class": "app.edHC",
+   "method": "post_26_86",
+   "reads": [
+    "readShort",
+    "readByte",
+    "readInt",
+    "readInt",
+    "readString"
+   ],
+   "bodyBytes": 294
+  },
+  {
+   "file": "main",
+   "offset": 2986242,
+   "class": "app.edHC",
+   "method": "post_26_93",
+   "reads": [
+    "readByte",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 176
+  },
+  {
+   "file": "main",
+   "offset": 2986465,
+   "class": "app.edHC",
+   "method": "post_26_95",
+   "reads": [
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 94
+  },
+  {
+   "file": "main",
+   "offset": 2986761,
+   "class": "app.edHC",
+   "method": "post_26_94",
+   "reads": [
+    "readUnsignedInt",
+    "readString",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readByte",
+    "readByte",
+    "readUnsignedShort",
+    "readUnsignedInt",
+    "readUnsignedShort",
+    "readUnsignedShort",
+    "readInt",
+    "readShort",
+    "readUnsignedInt",
+    "readUnsignedShort",
+    "readUnsignedShort",
+    "readShort",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readInt",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 2556
+  },
+  {
+   "file": "main",
+   "offset": 2991885,
+   "class": "app.StrengthenMgr",
+   "method": "post_StrengthenData",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readByte",
+    "readInt"
+   ],
+   "bodyBytes": 640
+  },
+  {
+   "file": "main",
+   "offset": 2993056,
+   "class": "app.StrengthenMgr",
+   "method": "post_StrengthenUpdate",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readByte",
+    "readInt"
+   ],
+   "bodyBytes": 3355
+  },
+  {
+   "file": "main",
+   "offset": 3012738,
+   "class": "app.TitleMgr",
+   "method": "post_54_1",
+   "reads": [
+    "readInt",
+    "readShort",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 546
+  },
+  {
+   "file": "main",
+   "offset": 3013685,
+   "class": "app.TitleMgr",
+   "method": "post_54_2",
+   "reads": [
+    "readShort",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 238
+  },
+  {
+   "file": "main",
+   "offset": 3014107,
+   "class": "app.TitleMgr",
+   "method": "post_54_3",
+   "reads": [
+    "readShort"
+   ],
+   "bodyBytes": 291
+  },
+  {
+   "file": "main",
+   "offset": 3014444,
+   "class": "app.TitleMgr",
+   "method": "post_54_4",
+   "reads": [
+    "readShort",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 250
+  },
+  {
+   "file": "main",
+   "offset": 3015002,
+   "class": "app.TitleMgr",
+   "method": "post_54_5",
+   "reads": [
+    "readInt",
+    "readShort",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 561
+  },
+  {
+   "file": "main",
+   "offset": 3015969,
+   "class": "app.TitleMgr",
+   "method": "post_54_6",
+   "reads": [
+    "readShort",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 242
+  },
+  {
+   "file": "main",
+   "offset": 3016257,
+   "class": "app.TitleMgr",
+   "method": "post_54_7",
+   "reads": [
+    "readShort"
+   ],
+   "bodyBytes": 296
+  },
+  {
+   "file": "main",
+   "offset": 3016599,
+   "class": "app.TitleMgr",
+   "method": "post_54_8",
+   "reads": [
+    "readShort",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 253
+  },
+  {
+   "file": "main",
+   "offset": 3466057,
+   "class": "app.ShopMgr",
+   "method": "post_onReceivesOpenShopView",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readNumber"
+   ],
+   "bodyBytes": 179
+  },
+  {
+   "file": "main",
+   "offset": 3466300,
+   "class": "app.ShopMgr",
+   "method": "post_onReceiveshopList",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readByte",
+    "readInt",
+    "readByte",
+    "readInt",
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 548
+  },
+  {
+   "file": "main",
+   "offset": 3467543,
+   "class": "app.ShopMgr",
+   "method": "post_onReceivesBuyGoods",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readInt",
+    "readInt"
+   ],
+   "bodyBytes": 165
+  },
+  {
+   "file": "main",
+   "offset": 3498109,
+   "class": "app.BuffMgr",
+   "method": "g_4_1",
+   "reads": [
+    "readNumber"
+   ],
+   "bodyBytes": 280
+  },
+  {
+   "file": "main",
+   "offset": 3498431,
+   "class": "app.BuffMgr",
+   "method": "g_4_2",
+   "reads": [
+    "readNumber",
+    "readUnsignedByte",
+    "readUnsignedByte"
+   ],
+   "bodyBytes": 263
+  },
+  {
+   "file": "main",
+   "offset": 3498736,
+   "class": "app.BuffMgr",
+   "method": "g_4_3",
+   "reads": [
+    "readNumber",
+    "readUnsignedByte"
+   ],
+   "bodyBytes": 223
+  },
+  {
+   "file": "main",
+   "offset": 3499001,
+   "class": "app.BuffMgr",
+   "method": "g_4_4",
+   "reads": [
+    "readUnsignedByte"
+   ],
+   "bodyBytes": 192
+  },
+  {
+   "file": "main",
+   "offset": 3499235,
+   "class": "app.BuffMgr",
+   "method": "g_4_5",
+   "reads": [
+    "readNumber",
+    "readUnsignedShort",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 530
+  },
+  {
+   "file": "main",
+   "offset": 3499862,
+   "class": "app.BuffMgr",
+   "method": "post_4_6",
+   "reads": [
+    "readUnsignedShort",
+    "readInt"
+   ],
+   "bodyBytes": 163
+  },
+  {
+   "file": "main",
+   "offset": 3502502,
+   "class": "app.NGcJ",
+   "method": "postg_5_1",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 221
+  },
+  {
+   "file": "main",
+   "offset": 3503002,
+   "class": "app.NGcJ",
+   "method": "postg_5_2",
+   "reads": [],
+   "bodyBytes": 543
+  },
+  {
+   "file": "main",
+   "offset": 3504639,
+   "class": "app.NGcJ",
+   "method": "postg_5_5",
+   "reads": [
+    "readUnsignedShort",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 169
+  },
+  {
+   "file": "main",
+   "offset": 3504854,
+   "class": "app.NGcJ",
+   "method": "post_g_5_6",
+   "reads": [
+    "readNumber"
+   ],
+   "bodyBytes": 225
+  },
+  {
+   "file": "main",
+   "offset": 3505126,
+   "class": "app.NGcJ",
+   "method": "g_5_7",
+   "reads": [
+    "readNumber",
+    "readInt",
+    "readInt",
+    "readInt",
+    "readInt"
+   ],
+   "bodyBytes": 414
+  },
+  {
+   "file": "main",
+   "offset": 3505582,
+   "class": "app.NGcJ",
+   "method": "g_5_18",
+   "reads": [
+    "readNumber"
+   ],
+   "bodyBytes": 210
+  },
+  {
+   "file": "main",
+   "offset": 3505835,
+   "class": "app.NGcJ",
+   "method": "g_5_19",
+   "reads": [
+    "readNumber"
+   ],
+   "bodyBytes": 210
+  },
+  {
+   "file": "main",
+   "offset": 3510479,
+   "class": "app.SoldierSoulMgr",
+   "method": "post_58_1",
+   "reads": [
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 259
+  },
+  {
+   "file": "main",
+   "offset": 3511091,
+   "class": "app.SoldierSoulMgr",
+   "method": "post_58_2",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readByte"
+   ],
+   "bodyBytes": 852
+  },
+  {
+   "file": "main",
+   "offset": 3512197,
+   "class": "app.SoldierSoulMgr",
+   "method": "post_58_3",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readString",
+    "readString"
+   ],
+   "bodyBytes": 549
+  },
+  {
+   "file": "main",
+   "offset": 3512969,
+   "class": "app.SoldierSoulMgr",
+   "method": "post_58_4",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readByte",
+    "readString",
+    "readString"
+   ],
+   "bodyBytes": 303
+  },
+  {
+   "file": "main",
+   "offset": 3560278,
+   "class": "app.VrAZQ",
+   "method": "post_6_1",
+   "reads": [
+    "readInt"
+   ],
+   "bodyBytes": 403
+  },
+  {
+   "file": "main",
+   "offset": 3562987,
+   "class": "app.VrAZQ",
+   "method": "post_6_2",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 1815
+  },
+  {
+   "file": "main",
+   "offset": 3564896,
+   "class": "app.VrAZQ",
+   "method": "post_6_3",
+   "reads": [
+    "readInt",
+    "readInt"
+   ],
+   "bodyBytes": 218
+  },
+  {
+   "file": "main",
+   "offset": 3565159,
+   "class": "app.VrAZQ",
+   "method": "post_6_4",
+   "reads": [],
+   "bodyBytes": 515
+  },
+  {
+   "file": "main",
+   "offset": 3566511,
+   "class": "app.VrAZQ",
+   "method": "post_6_5",
+   "reads": [
+    "readByte",
+    "readByte",
+    "readByte",
+    "readInt",
+    "readInt",
+    "readInt"
+   ],
+   "bodyBytes": 685
+  },
+  {
+   "file": "main",
+   "offset": 3567241,
+   "class": "app.VrAZQ",
+   "method": "post_6_6",
+   "reads": [],
+   "bodyBytes": 97
+  },
+  {
+   "file": "main",
+   "offset": 3625204,
+   "class": "app.Qskf",
+   "method": "post_onReceiveTeamState",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 55
+  },
+  {
+   "file": "main",
+   "offset": 3626376,
+   "class": "app.Qskf",
+   "method": "post_onReceiveUpdateOnlineState",
+   "reads": [
+    "readUnsignedInt",
+    "readString",
+    "readInt",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 707
+  },
+  {
+   "file": "main",
+   "offset": 3627151,
+   "class": "app.Qskf",
+   "method": "post_onReceiveNearTeamListMsg",
+   "reads": [
+    "readByte",
+    "readUnsignedInt",
+    "readString",
+    "readInt",
+    "readByte",
+    "readByte",
+    "readString"
+   ],
+   "bodyBytes": 427
+  },
+  {
+   "file": "main",
+   "offset": 3627644,
+   "class": "app.Qskf",
+   "method": "post_onReceiveMyTeamMsg",
+   "reads": [
+    "readByte",
+    "readUnsignedInt",
+    "readString",
+    "readInt",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 1000
+  },
+  {
+   "file": "main",
+   "offset": 3628976,
+   "class": "app.Qskf",
+   "method": "post_onReceiveAddMbMsg",
+   "reads": [
+    "readUnsignedInt",
+    "readString",
+    "readInt",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readByte",
+    "readInt",
+    "readUnsignedInt",
+    "readUnsignedInt",
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 558
+  },
+  {
+   "file": "main",
+   "offset": 3629593,
+   "class": "app.Qskf",
+   "method": "post_onReceiveDelMbMsg",
+   "reads": [
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 236
+  },
+  {
+   "file": "main",
+   "offset": 3629888,
+   "class": "app.Qskf",
+   "method": "post_onReceiveAppJoinMsg",
+   "reads": [
+    "readUnsignedInt",
+    "readString"
+   ],
+   "bodyBytes": 250
+  },
+  {
+   "file": "main",
+   "offset": 3630199,
+   "class": "app.Qskf",
+   "method": "post_onReceiveSetLeadMsg",
+   "reads": [
+    "readUnsignedInt"
+   ],
+   "bodyBytes": 140
+  },
+  {
+   "file": "main",
+   "offset": 3630400,
+   "class": "app.Qskf",
+   "method": "post_onReceiveDestroyMsg",
+   "reads": [],
+   "bodyBytes": 133
+  },
+  {
+   "file": "main",
+   "offset": 3630600,
+   "class": "app.Qskf",
+   "method": "post_onReceiveTeamInvite",
+   "reads": [
+    "readUnsignedInt",
+    "readString"
+   ],
+   "bodyBytes": 357
+  },
+  {
+   "file": "main",
+   "offset": 3782885,
+   "class": "app.TradeLineMgr",
+   "method": "post_27_1",
+   "reads": [
+    "readUnsignedInt",
+    "readInt"
+   ],
+   "bodyBytes": 763
+  },
+  {
+   "file": "main",
+   "offset": 3784022,
+   "class": "app.TradeLineMgr",
+   "method": "post_27_2",
+   "reads": [
+    "readInt"
+   ],
+   "bodyBytes": 365
+  },
+  {
+   "file": "main",
+   "offset": 3784649,
+   "class": "app.TradeLineMgr",
+   "method": "post_27_3",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 156
+  },
+  {
+   "file": "main",
+   "offset": 3785038,
+   "class": "app.TradeLineMgr",
+   "method": "post_27_4",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 156
+  },
+  {
+   "file": "main",
+   "offset": 3785456,
+   "class": "app.TradeLineMgr",
+   "method": "post_27_6",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 156
+  },
+  {
+   "file": "main",
+   "offset": 3785874,
+   "class": "app.TradeLineMgr",
+   "method": "post_27_7",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 156
+  },
+  {
+   "file": "main",
+   "offset": 3786193,
+   "class": "app.TradeLineMgr",
+   "method": "post_27_8",
+   "reads": [
+    "readInt"
+   ],
+   "bodyBytes": 458
+  },
+  {
+   "file": "main",
+   "offset": 3786697,
+   "class": "app.TradeLineMgr",
+   "method": "post_27_9",
+   "reads": [
+    "readByte"
+   ],
+   "bodyBytes": 100
+  },
+  {
+   "file": "main",
+   "offset": 3957321,
+   "class": "app.WarehouseMgr",
+   "method": "post_23_1",
+   "reads": [
+    "readInt"
+   ],
+   "bodyBytes": 517
+  },
+  {
+   "file": "main",
+   "offset": 3958553,
+   "class": "app.WarehouseMgr",
+   "method": "post_23_2",
+   "reads": [],
+   "bodyBytes": 328
+  },
+  {
+   "file": "main",
+   "offset": 3959076,
+   "class": "app.WarehouseMgr",
+   "method": "post_23_3",
+   "reads": [],
+   "bodyBytes": 379
+  },
+  {
+   "file": "main",
+   "offset": 3959501,
+   "class": "app.WarehouseMgr",
+   "method": "post_23_4",
+   "reads": [
+    "readUnsignedShort"
+   ],
+   "bodyBytes": 367
+  },
+  {
+   "file": "main",
+   "offset": 3960031,
+   "class": "app.WarehouseMgr",
+   "method": "post_23_6",
+   "reads": [],
+   "bodyBytes": 184
+  }
+ ]
+}
