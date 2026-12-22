@@ -11,7 +11,8 @@
       "category": "Game",
       "target": [
         "AppImage"
-      ]
+      ],
+      "icon": "build/icon.png"
     },
     "mac": {
       "category": "public.app-category.games",
@@ -32,13 +33,17 @@
             "arm64"
           ]
         }
-      ]
+      ],
+      "icon": "build/icon.png"
     },
     "nsis": {
       "allowToChangeInstallationDirectory": true,
-      "oneClick": false
+      "oneClick": false,
+      "artifactName": "HeiBaiChuanQi-${version}-win-setup.${ext}",
+      "shortcutName": "HeiBaiChuanQi",
+      "uninstallDisplayName": "HeiBaiChuanQi"
     },
-    "productName": "黑白传奇",
+    "productName": "HeiBaiChuanQi",
     "publish": [
       {
         "provider": "generic",
@@ -49,7 +54,12 @@
       "target": [
         "nsis",
         "portable"
-      ]
+      ],
+      "icon": "build/icon.png"
+    },
+    "artifactName": "HeiBaiChuanQi-${version}-${os}-${arch}.${ext}",
+    "portable": {
+      "artifactName": "HeiBaiChuanQi-${version}-win-portable.${ext}"
     }
   },
   "dependencies": {
@@ -77,5 +87,5 @@
     "start": "electron .",
     "test": "node --test test/policy.test.js"
   },
-  "version": "0.1.0"
+  "version": "0.1.1"
 }

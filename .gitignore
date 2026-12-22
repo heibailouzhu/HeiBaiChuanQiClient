@@ -13,3 +13,4 @@ engine/analysis/classes/
 .env.*
 *.token
 .token
+dist-download/
