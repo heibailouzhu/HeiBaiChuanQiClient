@@ -11,6 +11,9 @@
 // 账号/token 只在内存, 不进 URL/不落盘。0/13 下发 mapFile 后按图自动
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
+// 配置包:默认 assetBase 下 resource_Publish/cfg/config.xml(zip 内
+// config.json)异步加载(?config=<url> 覆盖,?config=off 关闭),成功后
+// HUD 技能格补真实技能名/图标名,失败不崩页只在状态栏警告。
 // 零区实测须楼主当次批准。
 import { Application, Assets, Container, Graphics, Sprite, Spritesheet, Text } from "pixi.js";
 import { egretToPixiSpritesheet, parseMapTiles, visibleTiles } from "../src/assets.mjs";
@@ -26,12 +29,35 @@ import {
   actionFileFor, actionCodeForEvent, eventRecog, diffEntityViews, gridToPixel,
 } from "../src/entity_view.mjs";
 import { BrowserTransport } from "../src/browser_transport.mjs";
+import { loadConfigPackage } from "../src/config_package.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
 let manifestUrl = new URL(params.get("manifest") || "./manifest.json", location.href);
 let manifest = await (await fetch(manifestUrl)).json();
 const assetUrl = (rel) => new URL(manifest.assetBase + rel, manifestUrl).href;
+
+// ---- 配置包: 异步加载不阻塞首帧, 到达后 HUD 技能格补名 ----
+let configTables = null;
+let configNotice = "配置包加载中…";
+let configInfo = { loaded: false };
+if (params.get("config") === "off") {
+  configNotice = "配置包已关闭 (?config=off)";
+} else {
+  const configUrl = params.get("config")
+    ? new URL(params.get("config"), location.href).href
+    : assetUrl("resource_Publish/cfg/config.xml");
+  loadConfigPackage(configUrl).then((pkg) => {
+    configTables = pkg.tables;
+    configInfo = { loaded: true, format: pkg.format,
+      tableCount: pkg.tableCount, counts: pkg.counts };
+    configNotice = `配置包已加载 ${pkg.tableCount} 表`
+      + ` (物品 ${pkg.counts.StdItems}/技能 ${pkg.counts.SkillConf})`;
+  }).catch((e) => {
+    configInfo = { loaded: false, error: e.message };
+    configNotice = `⚠ 配置包加载失败 (${e.message}), 技能名占位显示`;
+  });
+}
 
 let grid = parseMapTiles(manifest.map.files);
 const mcJson = await (await fetch(assetUrl(manifest.body.json))).json();
@@ -465,7 +491,7 @@ function updateGameHud() {
   gameHud = hudStateFor({
     self: entityScene.store.self,
     skills: replay ? replay.skills : (ses?.skills ?? []),
-    target,
+    target, tables: configTables,
   });
   gameHudEl.hidden = !gameHud.visible;
   if (!gameHud.visible) return;
@@ -535,13 +561,13 @@ app.ticker.add((ticker) => {
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
-          ? `回放 ${replay.name} ${replay.index}/${replay.frames.length}${replay.done ? " 完成" : ""}  地图 ${manifest.map.name} ${mapNotice}\n`
+          ? `回放 ${replay.name} ${replay.index}/${replay.frames.length}${replay.done ? " 完成" : ""}  地图 ${manifest.map.name} ${mapNotice}\n${configNotice}\n`
           : `live ${live.transport?.state ?? "未连接"}  ${live.status}  清单地图 ${manifest.map.name}\n`
             + `WASD 移动(Shift 走)  F/点击 锁怪  1-6 技能\n`)
         + [...entityScene.views.values()].slice(0, 8)
             .map((vs) => `${vs.view.name} (${vs.view.gx},${vs.view.gy}) dir${vs.view.dir} ${vs.action || ""}`).join("\n")
       : `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${1 + clones.length}\n`
-        + `地图 ${manifest.map.name} ${grid.cols}x${grid.rows}  位置 ${hero.x.toFixed(0)},${hero.y.toFixed(0)}\n`
+        + `地图 ${manifest.map.name} ${grid.cols}x${grid.rows}  位置 ${hero.x.toFixed(0)},${hero.y.toFixed(0)}  ${configNotice}\n`
         + `方向 ${hero.dir}  动作 ${hero.action}  帧 ${hero.frame}\n`
         + `WASD 移动(Shift 走)  1-6 动作 a/c/h/d/s/s1  空格 300 分身`;
   }
@@ -551,6 +577,7 @@ app.ticker.add((ticker) => {
     dir: hero.dir, x: hero.x, y: hero.y,
     map: manifest.map.name, mapNotice, cols: grid.cols, rows: grid.rows,
     actions: actionNames.size, backend: app.renderer.name,
+    config: configInfo,
     ...(entityScene ? {
       ...(replay ? { replay: replay.name, replayIndex: replay.index,
         replayTotal: replay.frames.length, replayDone: replay.done } : {}),

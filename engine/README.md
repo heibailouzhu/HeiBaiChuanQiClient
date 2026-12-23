@@ -139,3 +139,12 @@
   99 技能等级表,物品名与图标无缺失(木剑/1元代金券/狮子吼
   样本正确)。下一步:背包面板渲染 + 配置包加载(浏览器解
   config.xml zip);真实连接渲染待楼主批准零区实测。
+- `src/config_package.mjs` 配置包加载(2026-12-24):config.xml
+  实为 zip(单条目 config.json,deflate,532KB->5.9MB,242 表),
+  本层浏览器/Node 共用解包(central directory、store/deflate、
+  CRC32/大小校验、64MiB 上限、加密/zip64 报错)-> ConfigTables;
+  切片页默认 assetBase 下 resource_Publish/cfg/config.xml 异步
+  加载(?config= 覆盖/off 关闭),失败降级占位名不崩页。验证:
+  新增 6 项全套 90 项;真实包本地核对 242 表/1379 物品/99 技能;
+  headless 回放 254/254 配置包已加载无报错。下一步:背包面板
+  渲染;真实连接渲染待楼主批准零区实测。

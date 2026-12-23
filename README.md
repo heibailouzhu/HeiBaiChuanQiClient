@@ -91,6 +91,17 @@
   配置本体不入仓。本地真实表核对 1379 物品/99 技能名与图标
   无缺失,全套测试 84 项。下一步背包面板渲染+配置包加载;
   真实连接渲染待楼主批准零区实测。
+- 配置包加载完成(2026-12-24):`src/config_package.mjs` 浏览器/Node
+  共用解 config.xml zip(central directory 解析、store/deflate、
+  CRC32+解压大小校验、64MiB 上限防 zip bomb、加密/zip64 明确报错)
+  -> config.json -> ConfigTables,裸 JSON 字节亦可;切片页默认
+  assetBase 下 resource_Publish/cfg/config.xml 异步加载
+  (?config=<url> 覆盖、?config=off 关闭),失败不崩页、HUD 占位名。
+  验证:新增 6 项全套 90 项;本地真实 config.xml 核对 242 表/
+  1379 物品/99 技能,532KB->5.9MB 约 292ms;headless 回放零区
+  fixture 254/254 配置包已加载、HUD 状态栏显示表数、无报错
+  (CDN PixiJS 在 headless 代理不通,本地文件拦截应答验证)。
+  下一步背包面板渲染;真实连接渲染待楼主批准零区实测。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档
