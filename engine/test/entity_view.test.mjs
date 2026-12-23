@@ -1,0 +1,142 @@
+// 实体视图层测试: 格/像素换算、方向镜像、资源文件定位、视图差分,
+// 以及两份真实抓包 fixture 全程回放 -> 视图状态自洽。
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import * as C from "../src/codec.mjs";
+import { EntityStore, PROP } from "../src/entity.mjs";
+import { applyServerMessage } from "../src/combat.mjs";
+import {
+  CELL_SIZE, gridToPixel, pixelToGrid, resDirFor, mirrorXFor,
+  bodyResourceFor, actionFileFor, viewStateFor,
+  actionCodeForEvent, eventRecog, diffEntityViews,
+} from "../src/entity_view.mjs";
+
+const load = (name) => JSON.parse(fs.readFileSync(
+  new URL(`../fixtures/${name}`, import.meta.url), "utf8"));
+
+function replay(frames, onEvent) {
+  const store = new EntityStore();
+  for (const f of frames.filter((x) => x.dir === "S" && x.sys != null)) {
+    const buf = Buffer.from(f.hex, "hex");
+    const d = C.decodeServerPacket(buf, buf.readUInt16LE(0));
+    const ev = applyServerMessage(store, d.sys, d.msg, d.payload);
+    if (ev && onEvent) onEvent(ev, store);
+  }
+  return store;
+}
+
+test("格/像素: CELL_SIZE=64, grip2Point 中心对位, 往返一致", () => {
+  assert.equal(CELL_SIZE, 64);
+  assert.deepEqual(gridToPixel(108, 132), { x: 108 * 64 + 32, y: 132 * 64 + 32 });
+  assert.deepEqual(gridToGridCheck(108, 132), { gx: 108, gy: 132 });
+  function gridToGridCheck(gx, gy) {
+    const p = gridToPixel(gx, gy);
+    return pixelToGrid(p.x, p.y);
+  }
+  // D711 瓦片 74x50 (256px) -> 格子 296x200, 出生点 (108,132) 在图内
+  assert.equal(74 * 256 / CELL_SIZE, 296);
+  assert.equal(50 * 256 / CELL_SIZE, 200);
+});
+
+test("方向: 人类 8 向不镜像, 怪物 5-7 借 3-1 并镜像", () => {
+  for (let d = 0; d < 8; d++) {
+    assert.equal(resDirFor(d, { human: true }), d);
+    assert.equal(mirrorXFor(d, { human: true }), 1);
+  }
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((d) => resDirFor(d)),
+    [0, 1, 2, 3, 4, 3, 2, 1]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((d) => mirrorXFor(d)),
+    [1, 1, 1, 1, 1, -1, -1, -1]);
+  assert.equal(resDirFor(-1), 1); // -1 -> dir7 -> resDir1
+  assert.equal(mirrorXFor(9), 1); // 9 -> dir1
+});
+
+test("资源定位: 人类 body 三位补零+sex, 怪物 monster{bodyId}, NPC 单文件", () => {
+  const mk = (kind, props) => ({ kind, name: "x", recog: 1n, props: new Map(props) });
+  const self = mk("self", [[PROP.AP_BODY_ID, 9], [PROP.AP_SEX, 0],
+    [PROP.PROP_ACTOR_SOLDIERSOULAPPEARANCE, 9], [PROP.BODY_SUIT, 812]]);
+  assert.deepEqual(bodyResourceFor(self),
+    { human: true, dir: "res/body/", base: "body009_0", prefix: "body009_0", suit: 812 });
+  const player = mk("player", [[PROP.AP_BODY_ID, 2], [PROP.AP_SEX, 1]]);
+  assert.equal(bodyResourceFor(player).base, "body002_1");
+  const pig = mk("monster", [[PROP.AP_BODY_ID, 30046]]);
+  assert.equal(bodyResourceFor(pig).base, "monster30046");
+  const npc = mk("npc", [[PROP.AP_BODY_ID, 1000]]);
+  assert.equal(bodyResourceFor(npc).base, "npc1000");
+
+  const pigView = viewStateFor({ ...pig, props: new Map([
+    [PROP.AP_BODY_ID, 30046], [PROP.AP_X, 106], [PROP.AP_Y, 138],
+    [PROP.AP_DIR, 6], [PROP.AP_HP, 200], [PROP.AP_MAX_HP, 400]]) });
+  assert.equal(pigView.resDir, 2);
+  assert.equal(pigView.mirrorX, -1);
+  assert.equal(pigView.hpRatio, 0.5);
+  assert.deepEqual(actionFileFor(pigView, "a"),
+    { file: "res/monster/monster30046_2a", action: "monster30046_2a" });
+
+  const selfView = viewStateFor({ ...self, props: new Map([
+    ...self.props, [PROP.AP_X, 108], [PROP.AP_Y, 132], [PROP.AP_DIR, 3]]) });
+  assert.deepEqual(actionFileFor(selfView, "s"),
+    { file: "res/body/body009_0", action: "body009_0_3s" });
+  const npcView = viewStateFor({ ...npc, props: new Map([[PROP.AP_BODY_ID, 1000]]) });
+  assert.deepEqual(actionFileFor(npcView, "s"),
+    { file: "res/npc/npc1000", action: "npc1000" });
+});
+
+test("事件动作码映射", () => {
+  assert.equal(actionCodeForEvent({ type: "cast" }), "c");
+  assert.equal(actionCodeForEvent({ type: "normal-hit" }), "a");
+  assert.equal(actionCodeForEvent({ type: "under-attack" }), "h");
+  assert.equal(actionCodeForEvent({ type: "death" }), "d");
+  assert.equal(actionCodeForEvent({ type: "walk" }), "w");
+  assert.equal(actionCodeForEvent({ type: "run" }), "r");
+  assert.equal(actionCodeForEvent({ type: "damage" }), null);
+  assert.equal(eventRecog({ recog: 42n }), "42");
+  assert.equal(eventRecog({ type: "spawn", entity: { recog: 7n } }), "7");
+  assert.equal(eventRecog({ type: "action-ack" }), null);
+});
+
+test("进图 fixture 回放: 自己+5 野猪视图落在真实出生格, 资源文件对得上", () => {
+  const store = replay(load("capture-zero-20261222.json").fixtureA);
+  const { create, next } = diffEntityViews(new Map(), store);
+  assert.equal(create.length, 6);
+  const self = [...next.values()].find((v) => v.kind === "self");
+  assert.deepEqual([self.gx, self.gy, self.dir], [108, 132, 3]);
+  assert.deepEqual([self.x, self.y], [108 * 64 + 32, 132 * 64 + 32]);
+  assert.equal(self.body.base, "body009_0"); // bodyId 9 / 时装 9 / sex 0
+  const pigs = [...next.values()].filter((v) => v.kind === "monster");
+  assert.equal(pigs.length, 5);
+  assert.deepEqual(pigs.map((v) => [v.name, v.gx, v.gy]).sort(),
+    [["红野猪", 102, 140], ["红野猪", 108, 141], ["红野猪", 98, 138],
+     ["黑野猪", 106, 138], ["黑野猪", 111, 138]].sort());
+  assert.ok(pigs.every((v) => v.hpRatio === 1 && v.code === "s"));
+  // 无变化再差分: 不产生 create/update/remove
+  const again = diffEntityViews(next, store);
+  assert.deepEqual([again.create.length, again.update.length, again.remove.length],
+    [0, 0, 0]);
+});
+
+test("战斗 fixture 回放: 死亡视图 code=d, 消失进 remove, 差分全程可用", () => {
+  const frames = load("capture-combat-zero-20261223.json").frames;
+  const store = new EntityStore();
+  let prev = new Map();
+  let created = 0, removed = 0, sawDeadView = 0;
+  for (const f of frames.filter((x) => x.dir === "S")) {
+    const buf = Buffer.from(f.hex, "hex");
+    const d = C.decodeServerPacket(buf, buf.readUInt16LE(0));
+    applyServerMessage(store, d.sys, d.msg, d.payload);
+    const diff = diffEntityViews(prev, store);
+    created += diff.create.length;
+    removed += diff.remove.length;
+    sawDeadView += diff.update.filter((v) => v.dead && v.code === "d").length;
+    prev = diff.next;
+  }
+  assert.ok(created >= 48, `出生 ${created}`); // 49 次出生含 1 次同 recog 重发替换
+  assert.ok(removed >= 15, `消失 ${removed}`);
+  assert.ok(sawDeadView >= 15, `死亡视图 ${sawDeadView}`);
+  // 回放结束仍在场的实体视图坐标都在 D711 格子范围内 (296x200)
+  for (const v of prev.values()) {
+    assert.ok(v.gx >= 0 && v.gx < 296 && v.gy >= 0 && v.gy < 200,
+      `${v.name} (${v.gx},${v.gy}) 越界`);
+  }
+});

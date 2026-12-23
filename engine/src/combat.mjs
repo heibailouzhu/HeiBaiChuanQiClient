@@ -4,8 +4,9 @@
 //   app.BuffMgr (g_4_1..5, post_4_6), app.CharStatus.read/read2, app.UserSkill。
 // 旧客户端多处在实体不存在时提前返回、剩余字节不读; 一帧一包下无碍,
 // 新引擎一律按完整布局读完 (帧对齐 + 事件不丢), 语义标注见各函数。
-// 本批无真实抓包样本 (零区进图下发无战斗消息), 为源码布局 + 合成包验证;
-// 真实战斗抓包须楼主当次批准连零区后再补回归。
+// 真实样本回归: fixtures/capture-combat-zero-20261223.json (2026-12-23
+// 楼主批准零区战斗抓包, 18 杀; 0/19/20/24/26/35、4/1·4/4、5/2·5/7 实证,
+// 0/18/25/27/30/32/54/55/66、5/5、4/2·4/3·4/5·4/6 仍为合成验证)。
 import { PROP, decodeBuff } from "./entity.mjs";
 
 // CharStatus.read2 = read (id/remainSec/value) + endTime2:i32 (绝对到期, 0=无)
@@ -27,6 +28,14 @@ export function decodeCast(r) {
 export function decodeHit(r) {
   return { sourceRecog: r.u64(), targetRecog: r.u64(),
            effId: r.u16(), damage: r.u32() };
+}
+// 0/24 动作确认/拒绝 (自己发普攻锁定 5/6 或施法 5/2 后服务端回):
+//   flag:bool, unk:u8, code:i8 (0=接受), hasExtra:bool, [extra:u32]
+// 旧客户端: code==0 或 flag 为真 -> actionAccepted; 否则锁转身+拒绝下一动作。
+export function decodeActionAck(r) {
+  const flag = r.u8() !== 0, unk = r.u8(), code = r.i8(), hasExtra = r.u8() !== 0;
+  return { flag, unk, code, accepted: code === 0 || flag,
+           extra: hasExtra ? r.u32() : null };
 }
 // 0/20 受击动作: recog:u64 (自己不播, 由本地预测)
 export const decodeUnderAttack = (r) => ({ recog: r.u64() });
@@ -121,6 +130,8 @@ export function applyCombat(store, sys, msg, r, opts = {}) {
         return { type: "cast", ...m, applied: !!store.get(m.recog) }; }
       case 19: { const m = decodeHit(r);
         return { type: "hit", ...m, applied: !!store.get(m.targetRecog) }; }
+      case 24: { const m = decodeActionAck(r);
+        return { type: "action-ack", ...m, applied: true }; }
       case 20: { const m = decodeUnderAttack(r);
         return { type: "under-attack", ...m, applied: !!store.get(m.recog) }; }
       case 25: { const m = decodeIdle(r);
@@ -208,4 +219,12 @@ export function applyCombat(store, sys, msg, r, opts = {}) {
   }
   store.unknownCount++;
   return null;
+}
+
+// ---- 统一派发: 实体类消息走 EntityStore.apply, 其余走 applyCombat ----
+// 渲染层/回放只需调这一个入口, 不必自己维护消息分类表。
+const ENTITY_MSGS = new Set([3, 4, 5, 6, 7, 9, 14, 15, 67, 68, 69]);
+export function applyServerMessage(store, sys, msg, r, opts = {}) {
+  if (sys === 0 && ENTITY_MSGS.has(msg)) return store.apply(sys, msg, r);
+  return applyCombat(store, sys, msg, r, opts);
 }

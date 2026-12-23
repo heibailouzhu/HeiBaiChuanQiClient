@@ -1,0 +1,147 @@
+// 实体视图层纯逻辑: EntityStore 实体 -> 渲染层可直接消费的视图状态。
+// 无 PixiJS 依赖, 切片页(slice/)与测试共用。
+//
+// 证据 (main.min beautified):
+// - 格子尺寸 GameMapInfo._CELL_SIZE=64, grip2Point(g)=g*64+32,
+//   point2Grip(p)=floor(p/64)。D711 瓦片 74x50 -> 像素 18944x12800
+//   -> 格子 296x200, 与抓包出生坐标 (108,132) 量级自洽。
+// - 方向编号与精灵动作同号: getPosRangeByDir 中 dir 0/1/7 向北、
+//   1/2/3 向东、3/4/5 向南、5/6/7 向西, 与 scene.DIR_VECTORS 一致。
+// - 非人类实体资源只有 0-4 方向: getResDir(dir>4)=8-dir,
+//   且 scaleX=-1 镜像; 人类 body 文件含 8 方向不镜像。
+// - 资源文件: 人类 res/body/body{时装或bodyId:3位}_{sex},
+//   怪物/宠物 res/monster/monster{bodyId}_{resDir}{code} (每动作一文件),
+//   NPC res/npc/npc{bodyId} (单动作, 动作名即文件名)。
+import { PROP } from "./entity.mjs";
+
+export const CELL_SIZE = 64;
+
+// 格子坐标 -> 像素坐标 (格子中心, 实体脚下原点)
+export const gridToPixel = (gx, gy) => ({
+  x: gx * CELL_SIZE + CELL_SIZE / 2,
+  y: gy * CELL_SIZE + CELL_SIZE / 2,
+});
+export const pixelToGrid = (x, y) => ({
+  gx: Math.floor(x / CELL_SIZE),
+  gy: Math.floor(y / CELL_SIZE),
+});
+
+// 协议 dir (0-7) -> 资源文件里的方向号; 人类 8 向齐全, 其余 5-7 借 3-1 镜像
+export function resDirFor(dir, { human = false } = {}) {
+  const d = ((dir % 8) + 8) % 8;
+  return human || d <= 4 ? d : 8 - d;
+}
+export const mirrorXFor = (dir, { human = false } = {}) =>
+  !human && ((dir % 8) + 8) % 8 > 4 ? -1 : 1;
+
+const pad3 = (n) => String(n ?? 0).padStart(3, "0");
+
+// 实体 -> 身体资源定位。human 时 base 即完整文件名前缀 (含全部动作);
+// 非 human 时还需按 resDir+code 拼每动作文件 (见 actionFileFor)。
+// 注: BODY_SUIT(套装) 非 0 时旧客户端改走 bodysuit, 本层暂不处理,
+// 仍返回 body 文件并在 suit 字段透出, 待套装层接入时再切换。
+export function bodyResourceFor(entity) {
+  const bodyId = entity.props.get(PROP.AP_BODY_ID) ?? 0;
+  if (entity.kind === "self" || entity.kind === "player") {
+    const fashion = entity.props.get(PROP.PROP_ACTOR_SOLDIERSOULAPPEARANCE);
+    const sex = entity.props.get(PROP.AP_SEX) ?? 0;
+    const base = `body${pad3(fashion || bodyId)}_${sex}`;
+    return { human: true, dir: "res/body/", base, prefix: base,
+             suit: entity.props.get(PROP.BODY_SUIT) ?? 0 };
+  }
+  if (entity.kind === "npc") {
+    const base = `npc${bodyId}`;
+    return { human: false, dir: "res/npc/", base, prefix: base, suit: 0 };
+  }
+  // monster / pet
+  const base = `monster${bodyId}`;
+  return { human: false, dir: "res/monster/", base, prefix: base, suit: 0 };
+}
+
+// 给定视图状态与动作码, 返回要加载的资源文件 (相对 assetBase, 无扩展名)
+// 与文件内动作名。人类: 一个文件含 {prefix}_{dir}{code} 全部动作;
+// 怪物: 每动作一文件 {base}_{resDir}{code}, 动作名同文件名;
+// NPC: 单文件单动作, 忽略 dir/code。
+export function actionFileFor(view, code) {
+  const { body } = view;
+  if (body.human) {
+    return { file: body.dir + body.base, action: `${body.prefix}_${view.dir}${code}` };
+  }
+  if (view.kind === "npc") {
+    return { file: body.dir + body.base, action: body.base };
+  }
+  const name = `${body.base}_${view.resDir}${code}`;
+  return { file: body.dir + name, action: name };
+}
+
+// 实体 -> 视图状态。code 为当前应播动作码 (站立 s / 死亡 d);
+//  transient 动作 (攻击/受击/移动) 由渲染层按事件临时覆盖, 见
+// actionCodeForEvent。hpRatio 无上限信息时为 null。
+export function viewStateFor(entity) {
+  const gx = entity.props.get(PROP.AP_X) ?? 0;
+  const gy = entity.props.get(PROP.AP_Y) ?? 0;
+  const dir = ((entity.props.get(PROP.AP_DIR) ?? 0) % 8 + 8) % 8;
+  const body = bodyResourceFor(entity);
+  const hp = entity.props.get(PROP.AP_HP);
+  const maxHp = entity.props.get(PROP.AP_MAX_HP);
+  const { x, y } = gridToPixel(gx, gy);
+  return {
+    recog: String(entity.recog),
+    kind: entity.kind,
+    name: entity.name ?? "",
+    gx, gy, x, y, dir,
+    resDir: resDirFor(dir, body),
+    mirrorX: mirrorXFor(dir, body),
+    code: entity.dead ? "d" : "s",
+    dead: !!entity.dead,
+    hp: hp ?? null,
+    maxHp: maxHp ?? null,
+    hpRatio: hp != null && maxHp ? Math.max(0, Math.min(1, hp / maxHp)) : null,
+    body,
+  };
+}
+
+// 渲染事件 -> 临时动作码; 无动作语义的事件返回 null。
+// 旧客户端: 施法播 c、普攻播 a、受击播 h、死亡播 d、走 w、跑 r、待机 s。
+export function actionCodeForEvent(ev) {
+  switch (ev?.type) {
+    case "cast": return "c";
+    case "normal-hit": return "a";
+    case "under-attack": return "h";
+    case "death": return "d";
+    case "walk": return "w";
+    case "run": return "r";
+    case "idle": return "s";
+    default: return null;
+  }
+}
+// 事件动作应作用的实体 recog (字符串); 无则 null。
+export function eventRecog(ev) {
+  const r = ev?.recog ?? ev?.entity?.recog;
+  return r == null ? null : String(r);
+}
+
+const viewKey = (v) => JSON.stringify([
+  v.kind, v.name, v.gx, v.gy, v.dir, v.code, v.hp, v.maxHp, v.body.base,
+]);
+
+// prev: Map<recog, viewState>; store: EntityStore。
+// 返回 { create, update, remove, next } —— next 为本轮全量视图 Map,
+// 渲染层据 create/update/remove 增删改精灵, 无变化实体不进 update。
+export function diffEntityViews(prev, store) {
+  const next = new Map();
+  for (const entity of store.entities.values()) {
+    const v = viewStateFor(entity);
+    next.set(v.recog, v);
+  }
+  const create = [], update = [], remove = [];
+  for (const [recog, v] of next) {
+    const old = prev.get(recog);
+    if (!old) create.push(v);
+    else if (viewKey(old) !== viewKey(v)) update.push(v);
+  }
+  for (const recog of prev.keys()) {
+    if (!next.has(recog)) remove.push(recog);
+  }
+  return { create, update, remove, next };
+}

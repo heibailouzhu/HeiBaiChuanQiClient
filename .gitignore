@@ -16,3 +16,5 @@ engine/analysis/classes/
 
 # 垂直切片本地清单(含本地资源路径,不入仓)
 engine/slice/manifest.json
+
+engine/slice/manifest-*.json

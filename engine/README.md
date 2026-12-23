@@ -49,5 +49,31 @@
   read 多 endTime2:i32,别混)、按 type/group 删 4/2·4/3(需 BuffConf 映射)、
   值更新 4/5、buff CD 4/6。`applyCombat` 把战斗消息折叠进 EntityStore
   并返回渲染事件。布局逐项核 main.min handler;零区进图抓包无战斗样本,
-  本批为合成包验证(全套 41 项),真实战斗抓包须楼主当次批准连零区补回归。
-  下一步:切片页接 EntityStore 按真实出生位置渲染。
+  本批为合成包验证(全套 41 项)。
+- 零区战斗抓包验证(2026-12-23 晚,楼主批准,只连 9001,
+  `tools/capture_combat.mjs`):无头登录进石墓一层,走位到野猪旁,
+  普攻锁定 5/6 + 战士技能施法 5/2(7/89/3/4/6/2)两轮共 18 杀。
+  抓到并逐包验证恰好读完:0/19 命中 x2、0/20 受击、0/24 动作确认
+  (本轮新增 `decodeActionAck`:flag/unk/code/hasExtra/[extra],走位确认
+  flag+unk1、锁定确认 flag+unk0、施法确认 code0、拒绝 code1+0/8 纠正)、
+  0/26 普攻(怪打自己)、0/35 死亡(flag 0/1 两种)、0/5 消失、0/6 属性、
+  4/1·4/4 buff、5/2 技能更新(半月/攻杀触发时下发)、5/7 伤害结算
+  (hp=伤害量,nowHp 回写)。脱敏 fixture
+  `fixtures/capture-combat-zero-20261223.json`(371 帧,不含账号/token/角色名),
+  回归 `test/combat-fixture.test.mjs`,全套 46 项。
+  关键契约(实测):①普攻不发 5/2,发 5/6 锁定(recog:u64+dir:u8,17B),
+  服务端自动攻击;5/2 skillId=0 被拒。②走位 1/2 坐标是当前格+方向,
+  非目的地,坐标不符 0/24 拒绝+0/8 纠正;服务端不广播自己走位,客户端
+  乐观更新。③自己施法不回播 0/18(战士技能多为开关/被动,伤害靠普攻
+  触发),5/5 CD 与 4/2·4/3·4/5·4/6 本轮未出现,仍为合成验证。
+- `src/entity_view.mjs` + 切片回放(2026-12-23 晚):实体视图层
+  (格64px/grip2Point中心对位、协议dir与精灵同号、怪物5-7方向借3-1镜像、
+  人类body{时装或bodyId}_{sex}/怪物monster{bodyId}_{resDir}{code}/NPC单文件
+  资源定位、视图差分 create/update/remove、事件动作码),`combat.mjs` 新增
+  `applyServerMessage` 统一派发。切片页回放模式
+  `?replay=zero|combat&speed=帧/秒`(须 D711 清单):fixture 经 EntityStore
+  折叠按真实出生格渲染自己+野猪(名牌/血条/死亡动作/消失移除)。
+  本地 headless 实测:zero 254/254 自己(108,132)+5野猪位置正确;
+  combat 336/336 完成无异常(修复瓦片 Assets.unload 与在途加载竞态崩渲染)。
+  全套测试 52 项。下一步:UI 系统与协议接入无头状态机合并
+  (登录->进图->移动/攻击真实连接渲染,零区实测须楼主当次批准)。
