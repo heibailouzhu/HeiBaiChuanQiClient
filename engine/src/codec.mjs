@@ -196,3 +196,20 @@ export function decodeSkillList(r) {
   }
   return skills;
 }
+
+// ---- 背包 C->S (app.ThgMu send_8_*) ----
+// 8/2 拉背包全量 / 8/12 拉使用次数剩余 (空载荷, 进图后旧客户端主动拉)
+export const encodeBagRequest = (salt, pid) => encodeClientPacket(salt, pid, 8, 2);
+export const encodeSurplusUseRequest = (salt, pid) => encodeClientPacket(salt, pid, 8, 12);
+// 8/13 查单个物品使用次数剩余: itemId:i32
+export const encodeSurplusUseQuery = (salt, pid, itemId) =>
+  encodeClientPacket(salt, pid, 8, 13, w => w.i32(itemId));
+// 8/8 使用物品: series:f64, flag:u8 (默认 1), arg:i32 (默认 0)
+export const encodeUseItem = (salt, pid, series, flag = true, arg = 0) =>
+  encodeClientPacket(salt, pid, 8, 8, w => w.f64(series).u8(flag ? 1 : 0).i32(arg));
+// 8/3 丢弃/删除物品: series:f64
+export const encodeDiscardItem = (salt, pid, series) =>
+  encodeClientPacket(salt, pid, 8, 3, w => w.f64(series));
+// 8/5 拆分堆叠: series:f64, count:i16
+export const encodeSplitItem = (salt, pid, series, count) =>
+  encodeClientPacket(salt, pid, 8, 5, w => w.f64(series).i16(count));
