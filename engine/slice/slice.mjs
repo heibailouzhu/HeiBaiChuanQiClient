@@ -478,7 +478,7 @@ function updateGameHud() {
     + barHtml("exp", gameHud.exp, "EXP")
     + `<div class="slots">${gameHud.skillSlots.map((s) => s.empty
         ? `<div class="slot off">${s.key}<br>空</div>`
-        : `<div class="slot ${s.ready ? "ready" : "off"}">${s.key} 技能${s.skillId}`
+        : `<div class="slot ${s.ready ? "ready" : "off"}">${s.key} ${esc(s.name)}`
           + `<br>Lv.${s.level ?? "?"}${s.cdMs ? ` CD${(s.cdMs / 1000).toFixed(1)}s` : ""}</div>`
       ).join("")}</div>`;
 }

@@ -67,16 +67,22 @@ export function mergeSkills(list = [], updates) {
 // 技能栏格: 前 SKILL_SLOT_COUNT 个已学技能依次入格 (与切片页 1-6
 // 键位一致), 不足补空格。ready=已开启且未禁用且 CD 快照已归零;
 // skillId=0 不入格 (普攻走 5/6 锁定, 不是技能, 见 session.useSkill)。
-export function skillSlotsFor(skills = [], count = SKILL_SLOT_COUNT) {
+export function skillSlotsFor(skills = [], count = SKILL_SLOT_COUNT, tables = null) {
   const learned = (skills ?? []).filter((s) => s?.skillId);
   return Array.from({ length: count }, (_, i) => {
     const s = learned[i];
     if (!s) return { slot: i + 1, key: String(i + 1), empty: true,
-                     skillId: null, level: null, ready: false, cdMs: 0 };
+                     skillId: null, level: null, ready: false, cdMs: 0,
+                     name: "", iconName: "" };
     const cdMs = Math.max(0, s.resumeTickDelta ?? 0);
+    // tables 为 ConfigTables (可选): 补技能名/图标资源名,
+    // 未传或表内无此技能时 name 回退占位, 不猜名字。
+    const view = tables?.skillView(s.skillId, s.level ?? 1) ?? null;
     return {
       slot: i + 1, key: String(i + 1), empty: false,
       skillId: s.skillId, level: s.level ?? null,
+      name: view?.displayName ?? `技能${s.skillId}`,
+      iconName: view?.iconName ?? "",
       isOpen: !!s.isOpen, isDisable: !!s.isDisable,
       cdMs, ready: !!s.isOpen && !s.isDisable && cdMs === 0,
     };
@@ -100,8 +106,9 @@ export function targetHudFor(target) {
 // 主入口: { self, skills, target } -> HUD 状态。self 未下发时
 // visible=false (登录/选角阶段不显示底部 HUD), 其余字段给空值,
 // 渲染层可无条件读。货币/背包格数透出供背包页下一步使用。
-export function hudStateFor({ self = null, skills = [], target = null } = {}) {
-  const slots = skillSlotsFor(mergeSkills(skills, self?.skills));
+export function hudStateFor({ self = null, skills = [], target = null, tables = null } = {}) {
+  const slots = skillSlotsFor(mergeSkills(skills, self?.skills),
+    SKILL_SLOT_COUNT, tables);
   if (!self) {
     return { visible: false, name: "", level: null, job: null, circle: null,
              hp: barFor(null, null), mp: barFor(null, null),

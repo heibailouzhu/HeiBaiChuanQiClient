@@ -123,3 +123,19 @@
   fixture 从默认 D001 清单自动切 D711(74x50),254/254 完成、6 实体
   纹理齐全。本轮未连服务器;下一步 UI 系统(HUD/背包/技能栏),
   真实连接渲染仍待楼主批准零区实测。
+
+- UI 第一块 HUD + 背包解码(2026-12-24 凌晨,详见根 README):
+  `src/hud.mjs`(血蓝经验/技能栏/目标名牌,全套 74 项)、
+  `src/bag.mjs`(userItem+sys8 全消息+BagStore,全套 79 项,
+  合成包验证,真实字节待零区实测核对)。
+- `src/config_tables.mjs` 配置表消费层(2026-12-24):前端
+  config.json 的 StdItems/SkillConf/SkillsLevelConf 三表 ->
+  物品名/图标资源名/quality_<showQuality> 格子底(核旧客户端
+  ItemBase)、技能名/图标(skillName)/等级 CD(等级行缺失回退
+  不高于该级最高级)、`bagCellsFor` 背包页签格子视图(数量>1
+  才显示、+星数、未知物品占位不崩);HUD 技能格可选接 tables
+  补名/图标。配置本体不入仓,调用方传解析后对象。验证:新增
+  5 项全套 84 项;本地真实 config.json 核对 1379 物品/99 技能/
+  99 技能等级表,物品名与图标无缺失(木剑/1元代金券/狮子吼
+  样本正确)。下一步:背包面板渲染 + 配置包加载(浏览器解
+  config.xml zip);真实连接渲染待楼主批准零区实测。
