@@ -1,0 +1,266 @@
+// 无头会话状态机: 把帧层/登录/选角/进图/保活/移动/攻击与
+// EntityStore+战斗派发合并成一个与传输无关的会话对象。
+// 渲染层(浏览器 WebSocket)与无头工具(RawWS)共用: 调用方负责
+// 建连, 把收到的每一帧喂 handleFrame(), 把 send 回调发出的字节
+// 原样送出 (一帧一包, docs/30c 实证)。本层不连服务器、不存凭证
+// 到磁盘、不打日志; account/token 只在内存里供 255/1 与重连重发。
+//
+// 状态: idle -> await-salt -> await-roles -> roles -> entering
+//       -> in-game; 255/1 错误 -> error; handleClose -> closed。
+// 契约证据:
+// - 握手 FIRST_KEY 后服务端回 salt:u16, 之后每包带 salt,
+//   错 salt 服务端立即断开 (docs/30c)。
+// - 登录/建角阶段 255/88 空包心跳每 2s, 进游戏停; 游戏中
+//   服务端 0/10 约 1s 一次, 客户端回 0/2 timerSec (docs/30b)。
+// - pid 从 0 起每包 +1, 重连不清 (docs/30b); 重连走完整
+//   255/1 -> 255/2 -> 0/1, 已选角色自动重进图。
+// - 走位包坐标是当前格+方向, 服务端步进一格(走)/两格(跑),
+//   不广播自己走位, 客户端乐观更新, 被拒时 0/8 纠正
+//   (2026-12-23 零区战斗抓包实测)。
+// - 普攻发 5/6 锁定目标 (recog+dir), 服务端自动攻击;
+//   5/2 是技能施法, skillId=0 被拒。
+import * as C from "./codec.mjs";
+import { EntityStore, PROP } from "./entity.mjs";
+import { applyServerMessage } from "./combat.mjs";
+import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
+
+export const HEARTBEAT_MS = 2000;
+
+export class GameSession {
+  // send(bytes): 传输层发送一帧; onEvent(ev): 状态/游戏事件;
+  // now(): 毫秒时钟 (测试可注入)。
+  constructor({ send, onEvent = () => {}, now = () => Date.now() } = {}) {
+    if (typeof send !== "function") throw new TypeError("send callback required");
+    this._send = send;
+    this._onEvent = onEvent;
+    this._now = now;
+    this.state = "idle";
+    this.salt = null;
+    this.pid = 0;
+    this.accountId = null;
+    this.roles = [];
+    this.selectedRoleId = null;
+    this.store = new EntityStore();
+    this.map = null;
+    this.skills = [];
+    this.targetRecog = null;
+    this.loginError = null;
+    this.decodeErrors = 0;
+    this._creds = null; // {account, token, serverId} 仅内存
+    this._lastHeartbeatAt = 0;
+    this._pendingMove = null;
+  }
+
+  _emit(ev) { this._onEvent(ev); return ev; }
+  _setState(state) {
+    if (this.state === state) return;
+    this.state = state;
+    this._emit({ type: "state", state });
+  }
+  _packet(encode, ...args) {
+    const bytes = encode(this.salt, this.pid++, ...args);
+    this._send(bytes);
+    return bytes;
+  }
+
+  // 传输层建连成功后调用: 发 FIRST_KEY, 等 salt。
+  connect(account, token, serverId = 1) {
+    this._creds = { account, token, serverId };
+    this.salt = null;
+    this._setState("await-salt");
+    this._send(C.encodeFirstKey());
+  }
+
+  // 断线重连: 传输层重新建连后调用。pid 不清、已选角色保留,
+  // 收到 255/2 后自动重发 0/1 (旧客户端 reLogin 行为)。
+  reconnect() {
+    if (!this._creds) throw new Error("reconnect before connect");
+    this.store = new EntityStore();
+    this.map = null;
+    this.skills = [];
+    this.targetRecog = null;
+    this._pendingMove = null;
+    const { account, token, serverId } = this._creds;
+    this.connect(account, token, serverId);
+  }
+
+  handleClose() {
+    this._setState("closed");
+    this._emit({ type: "closed" });
+  }
+
+  // 登录/建角阶段心跳: 调用方周期 tick (如每 500ms), 到点发 255/88。
+  tick(nowMs = this._now()) {
+    if (this.state !== "await-roles" && this.state !== "roles") return false;
+    if (nowMs - this._lastHeartbeatAt < HEARTBEAT_MS) return false;
+    this._lastHeartbeatAt = nowMs;
+    this._packet(C.encodeHeartbeat);
+    return true;
+  }
+
+  enterGame(roleId = this.selectedRoleId ?? this.roles[0]?.id) {
+    if (this.state !== "roles") throw new Error(`enterGame in state ${this.state}`);
+    if (roleId == null) throw new Error("no role to enter");
+    this.selectedRoleId = roleId;
+    this._packet(C.encodeEnterGame, this.accountId, roleId);
+    this._setState("entering");
+  }
+
+  createRole(name, sex, job) {
+    if (this.state !== "roles" && this.state !== "await-roles")
+      throw new Error(`createRole in state ${this.state}`);
+    this._packet(C.encodeCreateRole, name, sex, job);
+  }
+  randomName(sex) { this._packet(C.encodeRandomName, sex); }
+
+  get self() { return this.store.self; }
+  get selfPos() {
+    const s = this.self;
+    return s ? { x: s.props.get(PROP.AP_X), y: s.props.get(PROP.AP_Y),
+                 dir: s.props.get(PROP.AP_DIR) } : null;
+  }
+
+  // 走/跑一格(两格): 发当前坐标+方向, 乐观更新自己位置。
+  move(dir, { run = false } = {}) {
+    const s = this.self;
+    if (this.state !== "in-game" || !s) throw new Error(`move in state ${this.state}`);
+    const d = ((dir % 8) + 8) % 8;
+    const x = s.props.get(PROP.AP_X), y = s.props.get(PROP.AP_Y);
+    this._packet(run ? C.encodeRun : C.encodeWalk,
+      x, y, d, this._now() % 100000000);
+    const v = DIR_VECTORS[d], steps = run ? 2 : 1;
+    const to = { x: x + v.x * steps, y: y + v.y * steps };
+    s.props.set(PROP.AP_X, to.x);
+    s.props.set(PROP.AP_Y, to.y);
+    s.props.set(PROP.AP_DIR, d);
+    this._pendingMove = { from: { x, y }, to, dir: d, run };
+    return to;
+  }
+
+  _dirToward(recog) {
+    const p = this.selfPos, t = this.store.get(recog);
+    if (!p || !t) return p?.dir ?? 4;
+    return dirFromVector(
+      t.props.get(PROP.AP_X) - p.x, t.props.get(PROP.AP_Y) - p.y) ?? p.dir ?? 4;
+  }
+
+  // 普攻: 5/6 锁定目标, 服务端自动攻击。
+  lockTarget(recog) {
+    if (this.state !== "in-game") throw new Error(`lockTarget in state ${this.state}`);
+    this.targetRecog = recog;
+    this._packet(C.encodeLockTarget, recog, this._dirToward(recog));
+  }
+
+  // 技能施法 5/2。skillId=0 是普攻的错误发法 (会被 0/24 拒绝),
+  // 普攻请用 lockTarget。
+  useSkill(skillId, recog = this.targetRecog) {
+    if (this.state !== "in-game") throw new Error(`useSkill in state ${this.state}`);
+    if (!skillId) throw new RangeError("skillId=0 rejected by server; use lockTarget for normal attack");
+    const t = recog != null ? this.store.get(recog) : null;
+    const p = this.selfPos;
+    const tx = t?.props.get(PROP.AP_X) ?? p.x;
+    const ty = t?.props.get(PROP.AP_Y) ?? p.y;
+    this._packet(C.encodeUseSkill, skillId, recog ?? 0n, tx, ty,
+      recog != null ? this._dirToward(recog) : (p.dir ?? 4));
+  }
+
+  chat(channel, content, target = "") {
+    this._packet(C.encodeChat, channel, content, target);
+  }
+
+  // 传输层每收到一帧调用一次。返回本帧事件 (未知/忽略为 null)。
+  // 解码失败不抛: 进图初始化洪峰里单包异常不能拖垮会话,
+  // 计数并以 decode-error 事件透出 (旧客户端静默丢弃)。
+  handleFrame(bytes) {
+    const buf = bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes);
+    if (this.state === "await-salt") {
+      this.salt = C.decodeSalt(buf);
+      const { account, token, serverId } = this._creds;
+      this._packet(C.encodeCheckAccount, account, token, serverId);
+      this._lastHeartbeatAt = this._now();
+      this._setState("await-roles");
+      return this._emit({ type: "salt", salt: this.salt });
+    }
+    let d;
+    try {
+      d = C.decodeServerPacket(buf, this.salt);
+    } catch (e) {
+      this.decodeErrors++;
+      return this._emit({ type: "decode-error", error: String(e.message || e) });
+    }
+    try {
+      return this._dispatch(d.sys, d.msg, d.payload);
+    } catch (e) {
+      this.decodeErrors++;
+      return this._emit({ type: "decode-error", sys: d.sys, msg: d.msg,
+                          error: String(e.message || e) });
+    }
+  }
+
+  _dispatch(sys, msg, r) {
+    if (sys === 255) {
+      switch (msg) {
+        case 1: {
+          const { code } = C.decodeLoginError(r);
+          this.loginError = Math.abs(code);
+          this._setState("error");
+          return this._emit({ type: "login-error", code: this.loginError });
+        }
+        case 2: {
+          const rl = C.decodeRoleList(r); // 尾部 6 字节容忍不读 (30c)
+          this.accountId = rl.accountId;
+          this.roles = rl.roles;
+          this._setState("roles");
+          const ev = this._emit({ type: "role-list", ...rl });
+          // 重连后自动重进已选角色
+          if (this.selectedRoleId != null &&
+              this.roles.some((x) => x.id === this.selectedRoleId)) {
+            this.enterGame(this.selectedRoleId);
+          }
+          return ev;
+        }
+        case 3: {
+          const res = C.decodeCreateRoleResult(r);
+          if (res.error === 0) {
+            this._packet(C.encodeCreateRoleAck);
+            this._setState("await-roles");
+          }
+          return this._emit({ type: "create-role-result", ...res });
+        }
+        case 5:
+          return this._emit({ type: "random-name", ...C.decodeRandomName(r) });
+        default:
+          this.store.unknownCount++;
+          return null;
+      }
+    }
+    if (sys === 0 && msg === 10) { // 保活: 回 0/2
+      this._packet(C.encodeTimeReply, Math.floor(this._now() / 1000));
+      return { type: "time-ping" };
+    }
+    if (sys === 0 && msg === 13) {
+      this.map = C.decodeMapChange(r);
+      return this._emit({ type: "map", ...this.map });
+    }
+    if (sys === 0 && msg === 8) { // 位置纠正 (走位被拒等)
+      const p = C.decodePositionCorrect(r);
+      const s = this.self;
+      if (s) { s.props.set(PROP.AP_X, p.x); s.props.set(PROP.AP_Y, p.y); }
+      this._pendingMove = null;
+      return this._emit({ type: "pos-correct", ...p });
+    }
+    if (sys === 5 && msg === 1) {
+      this.skills = C.decodeSkillList(r);
+      return this._emit({ type: "skill-list", skills: this.skills });
+    }
+    if (sys === 9 && msg === 1) {
+      return this._emit({ type: "chat", ...C.decodeChatMessage(r) });
+    }
+    const ev = applyServerMessage(this.store, sys, msg, r);
+    if (ev?.type === "self-create" && this.state === "entering") {
+      this._setState("in-game");
+    }
+    if (ev) this._emit(ev);
+    return ev;
+  }
+}

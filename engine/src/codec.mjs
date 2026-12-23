@@ -119,6 +119,12 @@ export const encodeRun = (salt, pid, x, y, dir, timerMs) =>
 // C->S 5/2 NGcJ.s_5_2 施法/攻击: skillId:i16, targetRecog:u64, targetX:i16, targetY:i16, dir:u8
 export const encodeUseSkill = (salt, pid, skillId, targetRecog, targetX, targetY, dir) =>
   encodeClientPacket(salt, pid, 5, 2, w => w.i16(skillId).u64(targetRecog).i16(targetX).i16(targetY).u8(dir));
+// C->S 5/6 普攻锁定目标: recog:u64, dir:u8 (旧客户端 SAM_NORMHIT 只发这条,
+// 服务端自动攻击; 5/2 skillId=0 会被 0/24 拒绝, 2026-12-23 零区实测)
+export const encodeLockTarget = (salt, pid, targetRecog, dir) =>
+  encodeClientPacket(salt, pid, 5, 6, w => w.u64(targetRecog).u8(dir));
+// C->S 255/3 建角成功后回空包, 服务端再下发 255/2 角色列表
+export const encodeCreateRoleAck = (salt, pid) => encodeClientPacket(salt, pid, 255, 3);
 // C->S 9/1 ChatMgr.s_9_1 聊天: channel:u8, content, target, isGood:u8, [createTime:f64, wSeries:u16, btServer:u8, btReserve:u8]
 export const encodeChat = (salt, pid, channel, content, target = "", item = null) =>
   encodeClientPacket(salt, pid, 9, 1, w => {

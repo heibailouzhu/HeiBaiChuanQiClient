@@ -77,3 +77,19 @@
   combat 336/336 完成无异常(修复瓦片 Assets.unload 与在途加载竞态崩渲染)。
   全套测试 52 项。下一步:UI 系统与协议接入无头状态机合并
   (登录->进图->移动/攻击真实连接渲染,零区实测须楼主当次批准)。
+
+- `src/session.mjs` — 无头会话状态机(2026-12-23 晚):传输无关
+  GameSession,调用方建连后把每帧喂 `handleFrame()`,出站字节经
+  send 回调原样送出(一帧一包)。状态 idle->await-salt->
+  await-roles->roles->entering->in-game(+error/closed);
+  登录/建角/随机名、心跳 tick(255/88 登录阶段每 2s,游戏中
+  0/10 自动回 0/2)、重连(pid 不清、新 salt 重发 255/1、
+  255/2 后自动重进已选角色)、移动(当前坐标+方向、乐观更新、
+  0/8 纠正)、普攻 `lockTarget` 5/6、技能 `useSkill` 5/2
+  (skillId=0 抛错防误发)、聊天 9/1;入站统一派发
+  EntityStore/战斗/切图/技能表/聊天,未知与坏包计数不崩。
+  codec 新增 `encodeLockTarget`/`encodeCreateRoleAck`。
+  验证:合成登录流+零区 fixture 全程经会话回放至 in-game
+  (自己 108,132、自己+5 野猪、保活回 10/10、pid 严格递增),
+  全套测试 59 项。下一步:切片页接 GameSession 真实连接
+  (浏览器 WS;零区实测须楼主当次批准)+ UI 系统。
