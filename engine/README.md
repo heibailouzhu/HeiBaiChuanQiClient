@@ -109,5 +109,17 @@
   自动重进+手动关闭不重连,新增 5 项,全套 64 项;CI 改为
   `node --test engine/test/*.test.mjs`(此前漏 session 测试)。
   本轮未连任何服务器;真实连接渲染(零区)须楼主当次批准。
-  下一步:按 0/13 mapFile 自动生成/加载资源清单(免手工 ?manifest=)
-  + UI 系统(HUD/背包/技能栏)。
+  下一步:按 0/13 mapFile 自动加载资源清单 + UI 系统(HUD/背包/技能栏)。
+
+- `src/map_manifest.mjs` 按图自动切清单(2026-12-24 凌晨):0/13 下发
+  mapFile 后自动加载同目录 `manifest-<图小写>.json`(?manifestDir= 可改
+  目录),免手工 ?manifest=。mapFile 只收单段名防目录穿越,清单须自证
+  图名一致/瓦片非空/字段齐全才切换;404/坏清单保留当前图继续渲染并
+  HUD 警告生成命令;快速切图只认最后一次(迟到丢弃),同图并发合并
+  fetch,成功入缓存切回不重拉,失败不缓存可重试。切片 live 与回放
+  共用:切换时清瓦片层/实体精灵缓存并按新图网格重排。生成清单:
+  `node engine/tools/make_slice_manifest.mjs <web资源根> engine/slice/manifest-<图小写>.json <图>`
+  (含本地路径不入仓)。验证:新增 5 项全套 69 项;headless 回放零区
+  fixture 从默认 D001 清单自动切 D711(74x50),254/254 完成、6 实体
+  纹理齐全。本轮未连服务器;下一步 UI 系统(HUD/背包/技能栏),
+  真实连接渲染仍待楼主批准零区实测。

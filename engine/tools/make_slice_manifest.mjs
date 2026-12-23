@@ -31,4 +31,6 @@ const manifest = {
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify(manifest));
 console.log(`manifest -> ${out}`);
+if (!out.endsWith(`manifest-${map.toLowerCase()}.json`))
+  console.log(`hint: 切片按图自动切换认 manifest-${map.toLowerCase()}.json 同目录命名`);
 console.log(`map ${map}: ${grid.cols}x${grid.rows} tiles, missing ${grid.missing.length}, body ${body}`);

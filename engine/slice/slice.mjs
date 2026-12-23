@@ -8,14 +8,17 @@
 // 须先用 make_slice_manifest 生成 D711 清单并 ?manifest= 指定)。
 // live 模式:?live=1 显示登录面板, 浏览器 WS 接 GameSession 真实连接渲染
 // (WASD/方向键移动, Shift 走, F 或点击锁最近怪, 1-6 放已学技能)。
-// 账号/token 只在内存, 不进 URL/不落盘; 清单地图须与所在图一致,
-// 不一致 HUD 警告 (按图自动加载清单为下一门)。零区实测须楼主当次批准。
+// 账号/token 只在内存, 不进 URL/不落盘。0/13 下发 mapFile 后按图自动
+// 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
+// 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
+// 零区实测须楼主当次批准。
 import { Application, Assets, Container, Graphics, Sprite, Spritesheet, Text } from "pixi.js";
 import { egretToPixiSpritesheet, parseMapTiles, visibleTiles } from "../src/assets.mjs";
 import {
   dirFromVector, pickAction, frameAt, cameraFor, tileWindowDiff,
 } from "../src/scene.mjs";
-import { decodeServerPacket } from "../src/codec.mjs";
+import { decodeServerPacket, decodeMapChange } from "../src/codec.mjs";
+import { MapManifestLoader } from "../src/map_manifest.mjs";
 import { EntityStore } from "../src/entity.mjs";
 import { applyServerMessage } from "../src/combat.mjs";
 import {
@@ -25,11 +28,11 @@ import { BrowserTransport } from "../src/browser_transport.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
-const manifestUrl = new URL(params.get("manifest") || "./manifest.json", location.href);
-const manifest = await (await fetch(manifestUrl)).json();
+let manifestUrl = new URL(params.get("manifest") || "./manifest.json", location.href);
+let manifest = await (await fetch(manifestUrl)).json();
 const assetUrl = (rel) => new URL(manifest.assetBase + rel, manifestUrl).href;
 
-const grid = parseMapTiles(manifest.map.files);
+let grid = parseMapTiles(manifest.map.files);
 const mcJson = await (await fetch(assetUrl(manifest.body.json))).json();
 const sheetData = egretToPixiSpritesheet(mcJson, { image: assetUrl(manifest.body.png) });
 
@@ -159,6 +162,34 @@ const live = liveMode ? {
 if (live) hero.sprite.visible = false;
 const entityScene = replay || live; // {store, prevViews, views, sheets}
 
+// ---- 按图自动切清单: 0/13 mapFile -> manifest-<图>.json ----
+let mapNotice = "";
+const manifestLoader = new MapManifestLoader({
+  fetchImpl: (url) => fetch(url),
+  baseUrl: params.get("manifestDir")
+    ? new URL(params.get("manifestDir"), location.href).href
+    : new URL("./", manifestUrl).href,
+  initial: manifest,
+  initialUrl: manifestUrl.href,
+  onSwitch: (next, url) => {
+    manifest = next;
+    manifestUrl = new URL(url);
+    grid = parseMapTiles(manifest.map.files);
+    for (const s of loadedTiles.values()) s.destroy();
+    loadedTiles.clear(); // 在途瓦片回来时 placeholder 已不在表内, 不会贴上
+    entityScene?.sheets.clear(); // assetBase 可能变, 精灵图按新清单重拉
+    hero.x = Math.min(hero.x, grid.widthPx);
+    hero.y = Math.min(hero.y, grid.heightPx);
+    mapNotice = `已切地图清单 ${manifest.map.name} ${grid.cols}x${grid.rows}`;
+  },
+  onError: (err, map) => {
+    mapNotice = `⚠ 地图 ${map} 清单加载失败 (${err.message}), 仍用 ${manifest.map.name} 瓦片;`
+      + ` 先跑 make_slice_manifest 生成 manifest-${String(map).toLowerCase()}.json`;
+  },
+});
+const ensureMap = (mapFile) => manifestLoader.ensure(mapFile)
+  .then(() => mapNotice);
+
 if (replay) {
   const file = replayName === "combat"
     ? "../fixtures/capture-combat-zero-20261223.json"
@@ -235,7 +266,10 @@ function stepReplay(dt, now) {
     const f = replay.frames[replay.index++];
     const buf = hexBytes(f.hex);
     const d = decodeServerPacket(buf, buf[0] | (buf[1] << 8));
-    const ev = applyServerMessage(replay.store, d.sys, d.msg, d.payload);
+    const ev = (d.sys === 0 && d.msg === 13)
+      ? { type: "map", ...decodeMapChange(d.payload) }
+      : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
+    if (ev?.type === "map") ensureMap(ev.mapFile);
     noteEventAction(ev, now);
   }
   replay.done = replay.index >= replay.frames.length;
@@ -332,10 +366,9 @@ if (live) {
             setStatus(`已登录, ${ev.roles.length} 个角色, 选角进图`);
           } else if (ev.type === "login-error") setStatus(`登录失败 code=${ev.code}`);
           else if (ev.type === "map") {
-            const mismatch = ev.mapFile && manifest.map.name &&
-              ev.mapFile !== manifest.map.name;
-            setStatus(`地图 ${ev.mapName} (${ev.mapFile})` +
-              (mismatch ? ` ⚠ 与清单 ${manifest.map.name} 不一致, 瓦片不对位` : ""));
+            setStatus(`地图 ${ev.mapName} (${ev.mapFile}), 切清单中…`);
+            ensureMap(ev.mapFile).then((notice) =>
+              setStatus(`地图 ${ev.mapName} (${ev.mapFile}) ${notice}`));
           } else if (ev.type === "transport-close")
             setStatus(ev.manual ? "已断开" : "连接断开, 自动重连中…");
           else if (ev.type === "decode-error")
@@ -462,7 +495,7 @@ app.ticker.add((ticker) => {
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
-          ? `回放 ${replay.name} ${replay.index}/${replay.frames.length}${replay.done ? " 完成" : ""}  地图 ${manifest.map.name}\n`
+          ? `回放 ${replay.name} ${replay.index}/${replay.frames.length}${replay.done ? " 完成" : ""}  地图 ${manifest.map.name} ${mapNotice}\n`
           : `live ${live.transport?.state ?? "未连接"}  ${live.status}  清单地图 ${manifest.map.name}\n`
             + `WASD 移动(Shift 走)  F/点击 锁怪  1-6 技能\n`)
         + [...entityScene.views.values()].slice(0, 8)
@@ -476,7 +509,7 @@ app.ticker.add((ticker) => {
     fps: fpsAvg, tiles: loadedTiles.size, tilesLoading,
     entities: 1 + clones.length, action: hero.action, frame: hero.frame,
     dir: hero.dir, x: hero.x, y: hero.y,
-    map: manifest.map.name, cols: grid.cols, rows: grid.rows,
+    map: manifest.map.name, mapNotice, cols: grid.cols, rows: grid.rows,
     actions: actionNames.size, backend: app.renderer.name,
     ...(entityScene ? {
       ...(replay ? { replay: replay.name, replayIndex: replay.index,
