@@ -1,10 +1,10 @@
 # HeiBaiChuanQiClient 黑白传奇客户端
 
-两条腿并行、分支隔离：`main` 本分支只放总览与文档；微端壳在 `shell` 分支（Actions 三端打包），自有引擎实验室在 `engine` 分支。
+两条腿并行、分支隔离：本分支 `engine` 只含自有引擎实验室；微端壳在 `shell` 分支；总览与文档在 `main`。
 
 ## 1. shell/ 微端壳（三端先行）
 - 桌面 Electron（Mac / Windows）、安卓 Capacitor，内嵌现有 Egret H5 客户端，默认指向官网 `http://chuanqi.heibailou.com`（`shell/config/default.json`，切 HTTPS 前须先完成 WSS）。
-- GitHub Actions 三端打包：`.github/workflows/build.yml`（push shell 分支或手动触发），产物在 Actions Artifacts 下载。
+- GitHub Actions 三端打包：`.github/workflows/build.yml`（push main 或手动触发），产物在 Actions Artifacts 下载。
   - Mac：dmg + zip（**未签名/未公证先行**，首次打开需右键打开或在系统设置放行；公证后补）
   - Windows：NSIS 安装包 + portable 免安装版（未签名，SmartScreen 会提示）
   - Android：debug APK（可直接安装测试；正式签名后补）
@@ -24,7 +24,11 @@
 - 垂直切片第一步完成（2026-12-23）：单图 D001+单角色 body000_0 的 PixiJS 8
   渲染页（engine 分支 `slice/`+`src/scene.mjs`，全套测试 29 项），瓦片流式
   加载、anchor 对位、8 向动作播放、300 分身压测本地实测通过（headless
-  软件渲染，GPU 帧率待真机确认）。下一步实体/属性解码接协议。
+  软件渲染，GPU 帧率待真机确认）。实体/属性解码已完成(见下)。
+- 实体/属性解码完成(2026-12-23):160 项属性表、自己/玩家/怪物/宠物/NPC
+  出生、属性变化、移动/消失、buff 与 EntityStore 实体表(engine 分支
+  `src/entity.mjs`,全套测试 35 项),零区抓包回放全部恰好读完。
+  下一步战斗消息解码与切片页接实体表。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档
