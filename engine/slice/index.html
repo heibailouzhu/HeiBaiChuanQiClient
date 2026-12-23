@@ -12,6 +12,20 @@
         font:13px/1.8 sans-serif;width:240px}
   #live input,#live select{width:100%;box-sizing:border-box;margin:2px 0}
   #live button{margin:4px 4px 0 0}
+  #gamehud{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:2;
+        color:#eee;background:rgba(0,0,0,.65);padding:8px 12px;border-radius:8px;
+        font:13px/1.5 sans-serif;min-width:520px;max-width:92vw}
+  #gamehud .bar{position:relative;height:14px;background:#333;border-radius:3px;margin:2px 0;overflow:hidden}
+  #gamehud .bar>i{position:absolute;left:0;top:0;bottom:0}
+  #gamehud .bar>span{position:absolute;inset:0;text-align:center;font-size:11px;line-height:14px;text-shadow:0 0 3px #000}
+  #gamehud .hp>i{background:#c0392b} #gamehud .mp>i{background:#2471a3}
+  #gamehud .exp{height:8px} #gamehud .exp>i{background:#b7950b}
+  #gamehud .exp>span{font-size:9px;line-height:8px}
+  #gamehud .slots{display:flex;gap:6px;margin-top:6px}
+  #gamehud .slot{width:52px;height:44px;border:1px solid #666;border-radius:6px;
+        text-align:center;font-size:11px;padding-top:3px;background:rgba(255,255,255,.06)}
+  #gamehud .slot.ready{border-color:#f1c40f}
+  #gamehud .slot.off{opacity:.45}
 </style>
 <script type="importmap">
 {"imports":{"pixi.js":"https://cdn.jsdelivr.net/npm/pixi.js@8.23.0/dist/pixi.min.mjs"}}
@@ -31,6 +45,7 @@
   <button id="live-enter" disabled>进图</button>
   <div id="live-status">未连接</div>
 </div>
+<div id="gamehud" hidden></div>
 <script type="module" src="./slice.mjs"></script>
 </body>
 </html>

@@ -17,7 +17,8 @@ import { egretToPixiSpritesheet, parseMapTiles, visibleTiles } from "../src/asse
 import {
   dirFromVector, pickAction, frameAt, cameraFor, tileWindowDiff,
 } from "../src/scene.mjs";
-import { decodeServerPacket, decodeMapChange } from "../src/codec.mjs";
+import { decodeServerPacket, decodeMapChange, decodeSkillList } from "../src/codec.mjs";
+import { hudStateFor } from "../src/hud.mjs";
 import { MapManifestLoader } from "../src/map_manifest.mjs";
 import { EntityStore } from "../src/entity.mjs";
 import { applyServerMessage } from "../src/combat.mjs";
@@ -148,7 +149,7 @@ const replay = replayName ? {
   name: replayName,
   speed: Number(params.get("speed") || 20),
   frames: [], index: 0, acc: 0, done: false,
-  store: new EntityStore(), prevViews: new Map(), views: new Map(),
+  store: new EntityStore(), prevViews: new Map(), views: new Map(), skills: [],
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -268,7 +269,9 @@ function stepReplay(dt, now) {
     const d = decodeServerPacket(buf, buf[0] | (buf[1] << 8));
     const ev = (d.sys === 0 && d.msg === 13)
       ? { type: "map", ...decodeMapChange(d.payload) }
-      : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
+      : (d.sys === 5 && d.msg === 1)
+        ? (replay.skills = decodeSkillList(d.payload), { type: "skill-list" })
+        : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     noteEventAction(ev, now);
   }
@@ -444,6 +447,42 @@ addEventListener("keydown", (ev) => {
 addEventListener("keyup", (ev) => keys.delete(ev.key.toLowerCase()));
 if (!replay && !live && params.get("clones") === "300") setClones(true);
 
+// ---- 底部游戏 HUD (src/hud.mjs 纯逻辑, 回放/live 共用) ----
+const gameHudEl = document.getElementById("gamehud");
+let gameHud = null;
+const esc = (t) => String(t ?? "").replace(/[&<>"]/g,
+  (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function barHtml(cls, bar, label) {
+  const pct = bar.ratio == null ? 0 : (bar.ratio * 100).toFixed(1);
+  return `<div class="bar ${cls}"><i style="width:${pct}%"></i>`
+    + `<span>${label} ${esc(bar.text)}</span></div>`;
+}
+function updateGameHud() {
+  if (!entityScene) { gameHudEl.hidden = true; gameHud = null; return; }
+  const ses = live?.transport?.session;
+  const target = ses?.targetRecog != null
+    ? entityScene.store.get(ses.targetRecog) : null;
+  gameHud = hudStateFor({
+    self: entityScene.store.self,
+    skills: replay ? replay.skills : (ses?.skills ?? []),
+    target,
+  });
+  gameHudEl.hidden = !gameHud.visible;
+  if (!gameHud.visible) return;
+  const t = gameHud.target;
+  gameHudEl.innerHTML =
+    `<div>${esc(gameHud.name)} Lv.${gameHud.level ?? "?"}`
+    + `${gameHud.circle ? ` ${gameHud.circle}转` : ""}`
+    + `${t ? `　目标 ${esc(t.name)} Lv.${t.level ?? "?"} 血 ${esc(t.hp.text)}` : ""}</div>`
+    + barHtml("hp", gameHud.hp, "HP") + barHtml("mp", gameHud.mp, "MP")
+    + barHtml("exp", gameHud.exp, "EXP")
+    + `<div class="slots">${gameHud.skillSlots.map((s) => s.empty
+        ? `<div class="slot off">${s.key}<br>空</div>`
+        : `<div class="slot ${s.ready ? "ready" : "off"}">${s.key} 技能${s.skillId}`
+          + `<br>Lv.${s.level ?? "?"}${s.cdMs ? ` CD${(s.cdMs / 1000).toFixed(1)}s` : ""}</div>`
+      ).join("")}</div>`;
+}
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -492,6 +531,7 @@ app.ticker.add((ticker) => {
 
   if (now - hudAt > 250) {
     hudAt = now;
+    updateGameHud();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
@@ -516,7 +556,7 @@ app.ticker.add((ticker) => {
         replayTotal: replay.frames.length, replayDone: replay.done } : {}),
       ...(live ? { live: true, sessionState: live.transport?.state ?? null,
         status: live.status } : {}),
-      entities: entityScene.views.size,
+      entities: entityScene.views.size, gameHud,
       viewList: [...entityScene.views.values()].map((vs) => ({
         name: vs.view.name, kind: vs.view.kind, gx: vs.view.gx, gy: vs.view.gy,
         x: vs.view.x, y: vs.view.y, dir: vs.view.dir, dead: vs.view.dead,
