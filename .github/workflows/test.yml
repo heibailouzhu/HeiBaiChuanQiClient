@@ -14,4 +14,4 @@ jobs:
         with:
           node-version: 22
       - name: Engine tests (codec + fixture regression)
-        run: node --test engine/test/codec.test.mjs engine/test/fixture.test.mjs engine/test/assets.test.mjs engine/test/scene.test.mjs engine/test/entity.test.mjs engine/test/combat.test.mjs engine/test/combat-fixture.test.mjs engine/test/entity_view.test.mjs
+        run: node --test engine/test/*.test.mjs

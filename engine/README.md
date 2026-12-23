@@ -93,3 +93,21 @@
   (自己 108,132、自己+5 野猪、保活回 10/10、pid 严格递增),
   全套测试 59 项。下一步:切片页接 GameSession 真实连接
   (浏览器 WS;零区实测须楼主当次批准)+ UI 系统。
+
+- `src/browser_transport.mjs` + 切片 live 模式(2026-12-24 凌晨):
+  浏览器 WS 传输层把 GameSession 接到真实 WebSocket(一帧一包、
+  binaryType=arraybuffer、Blob 帧保序链、心跳 500ms tick、断线退避
+  1/2/5/10s 重连走 session.reconnect()、手动 close 不重连、URL 只收
+  ws/wss 且带 token/password 查询或 userinfo 直接拒绝、未 open 的
+  send 计数丢弃不崩)。切片页 `?live=1`:登录面板(网关 URL/账号/
+  token 密码框/serverId/选角/进图,token 提交后即清、只留内存),
+  实体渲染与回放模式共用 entityScene 视图层,WASD/方向键格子移动
+  (Shift 走,步频节流)、F 或点击锁最近怪、1-6 放已学技能,0/13
+  mapFile 与清单地图不一致时 HUD 警告。验证:假 WebSocket 喂零区
+  fixture 全程(建连->FIRST_KEY->salt->登录->选角->进图洪峰->
+  in-game->保活 0/2x10->移动/锁定出站)+Blob 保序+重连 pid 延续
+  自动重进+手动关闭不重连,新增 5 项,全套 64 项;CI 改为
+  `node --test engine/test/*.test.mjs`(此前漏 session 测试)。
+  本轮未连任何服务器;真实连接渲染(零区)须楼主当次批准。
+  下一步:按 0/13 mapFile 自动生成/加载资源清单(免手工 ?manifest=)
+  + UI 系统(HUD/背包/技能栏)。

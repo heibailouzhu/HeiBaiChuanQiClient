@@ -6,6 +6,10 @@
 // 回放模式:?replay=zero|combat[&speed=帧/秒,默认20] 把脱敏抓包 fixture
 // 经 EntityStore+applyServerMessage 折叠后按真实出生格渲染(石墓一层 D711,
 // 须先用 make_slice_manifest 生成 D711 清单并 ?manifest= 指定)。
+// live 模式:?live=1 显示登录面板, 浏览器 WS 接 GameSession 真实连接渲染
+// (WASD/方向键移动, Shift 走, F 或点击锁最近怪, 1-6 放已学技能)。
+// 账号/token 只在内存, 不进 URL/不落盘; 清单地图须与所在图一致,
+// 不一致 HUD 警告 (按图自动加载清单为下一门)。零区实测须楼主当次批准。
 import { Application, Assets, Container, Graphics, Sprite, Spritesheet, Text } from "pixi.js";
 import { egretToPixiSpritesheet, parseMapTiles, visibleTiles } from "../src/assets.mjs";
 import {
@@ -15,8 +19,9 @@ import { decodeServerPacket } from "../src/codec.mjs";
 import { EntityStore } from "../src/entity.mjs";
 import { applyServerMessage } from "../src/combat.mjs";
 import {
-  actionFileFor, actionCodeForEvent, eventRecog, diffEntityViews,
+  actionFileFor, actionCodeForEvent, eventRecog, diffEntityViews, gridToPixel,
 } from "../src/entity_view.mjs";
+import { BrowserTransport } from "../src/browser_transport.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -143,6 +148,17 @@ const replay = replayName ? {
   store: new EntityStore(), prevViews: new Map(), views: new Map(),
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
+// ---- live 模式: BrowserTransport + GameSession ----
+const liveMode = params.get("live") === "1" && !replay;
+const EMPTY_STORE = new EntityStore();
+const live = liveMode ? {
+  transport: null, prevViews: new Map(), views: new Map(), sheets: new Map(),
+  status: "未连接", lastMoveAt: 0,
+  get store() { return this.transport?.store ?? EMPTY_STORE; },
+} : null;
+if (live) hero.sprite.visible = false;
+const entityScene = replay || live; // {store, prevViews, views, sheets}
+
 if (replay) {
   const file = replayName === "combat"
     ? "../fixtures/capture-combat-zero-20261223.json"
@@ -156,8 +172,8 @@ const hexBytes = (hex) => Uint8Array.from(
   { length: hex.length / 2 }, (_, i) => parseInt(hex.substr(i * 2, 2), 16));
 
 function loadSheet(file) {
-  if (!replay.sheets.has(file)) {
-    replay.sheets.set(file, (async () => {
+  if (!entityScene.sheets.has(file)) {
+    entityScene.sheets.set(file, (async () => {
       try {
         const mc = await (await fetch(assetUrl(file + ".json"))).json();
         const data = egretToPixiSpritesheet(mc, { image: assetUrl(file + ".png") });
@@ -168,7 +184,7 @@ function loadSheet(file) {
       } catch { return null; } // 资源缺失只留名牌/血条, 不崩回放
     })());
   }
-  return replay.sheets.get(file);
+  return entityScene.sheets.get(file);
 }
 
 function makeViewSprite(view) {
@@ -195,21 +211,21 @@ function drawHpBar(vs) {
   hpBar.rect(-24, -100, 48 * view.hpRatio, 5)
     .fill(view.hpRatio > 0.3 ? 0x33cc33 : 0xcc3333);
 }
-function syncReplayViews() {
-  const diff = diffEntityViews(replay.prevViews, replay.store);
-  replay.prevViews = diff.next;
+function syncEntityViews() {
+  const diff = diffEntityViews(entityScene.prevViews, entityScene.store);
+  entityScene.prevViews = diff.next;
   for (const view of diff.create) {
     const vs = makeViewSprite(view);
-    replay.views.set(view.recog, vs);
+    entityScene.views.set(view.recog, vs);
     drawHpBar(vs);
   }
   for (const view of diff.update) {
-    const vs = replay.views.get(view.recog);
+    const vs = entityScene.views.get(view.recog);
     if (vs) { vs.view = view; vs.name.text = view.name; drawHpBar(vs); }
   }
   for (const recog of diff.remove) {
-    const vs = replay.views.get(recog);
-    if (vs) { vs.container.destroy({ children: true }); replay.views.delete(recog); }
+    const vs = entityScene.views.get(recog);
+    if (vs) { vs.container.destroy({ children: true }); entityScene.views.delete(recog); }
   }
 }
 function stepReplay(dt, now) {
@@ -220,17 +236,23 @@ function stepReplay(dt, now) {
     const buf = hexBytes(f.hex);
     const d = decodeServerPacket(buf, buf[0] | (buf[1] << 8));
     const ev = applyServerMessage(replay.store, d.sys, d.msg, d.payload);
-    const code = actionCodeForEvent(ev);
-    const recog = eventRecog(ev);
-    if (code && recog) {
-      syncReplayViews();
-      const vs = replay.views.get(recog);
-      if (vs && code !== "d") { vs.code = code; vs.codeUntil = now + 700; }
-    }
+    noteEventAction(ev, now);
   }
   replay.done = replay.index >= replay.frames.length;
-  syncReplayViews();
-  for (const vs of replay.views.values()) {
+  stepEntityViews(now);
+}
+function noteEventAction(ev, now) {
+  const code = actionCodeForEvent(ev);
+  const recog = eventRecog(ev);
+  if (code && recog) {
+    syncEntityViews();
+    const vs = entityScene.views.get(recog);
+    if (vs && code !== "d") { vs.code = code; vs.codeUntil = now + 700; }
+  }
+}
+function stepEntityViews(now) {
+  syncEntityViews();
+  for (const vs of entityScene.views.values()) {
     const { view } = vs;
     const code = view.dead ? "d"
       : (now < vs.codeUntil ? vs.code : view.code);
@@ -260,17 +282,125 @@ function stepReplay(dt, now) {
     vs.container.zIndex = view.y;
   }
 }
-function replayFocus() {
-  const self = replay.store.self;
-  const vs = (self && replay.views.get(String(self.recog)))
-    || replay.views.values().next().value;
+function entityFocus() {
+  const self = entityScene.store.self;
+  const vs = (self && entityScene.views.get(String(self.recog)))
+    || entityScene.views.values().next().value;
   return vs ? vs.view : hero;
+}
+
+// ---- live 登录面板与操作 ----
+function nearestMonster(maxDistPx = Infinity, from = null) {
+  const ses = live.transport?.session;
+  const pos = ses?.selfPos;
+  if (!pos) return null;
+  const origin = from ?? gridToPixel(pos.x, pos.y);
+  let best = null, bestD = maxDistPx;
+  for (const e of live.store.entities.values()) {
+    if (e.kind !== "monster" || e.dead) continue;
+    const v = live.views.get(String(e.recog))?.view;
+    if (!v) continue;
+    const d = Math.hypot(v.x - origin.x, v.y - origin.y);
+    if (d < bestD) { bestD = d; best = e; }
+  }
+  return best;
+}
+if (live) {
+  const panel = document.getElementById("live");
+  panel.hidden = false;
+  const $ = (id) => document.getElementById(id);
+  const setStatus = (t) => { live.status = t; $("live-status").textContent = t; };
+  $("live-connect").addEventListener("click", () => {
+    try {
+      live.transport?.close();
+      live.prevViews = new Map();
+      for (const vs of live.views.values()) vs.container.destroy({ children: true });
+      live.views = new Map();
+      const transport = new BrowserTransport({
+        url: $("live-url").value.trim(),
+        onEvent: (ev) => {
+          noteEventAction(ev, performance.now());
+          if (ev.type === "state") setStatus(`状态 ${ev.state}`);
+          else if (ev.type === "role-list") {
+            const sel = $("live-role");
+            sel.replaceChildren(...ev.roles.map((r) => {
+              const o = document.createElement("option");
+              o.value = r.id; o.textContent = `${r.name} Lv${r.level}`;
+              return o;
+            }));
+            $("live-enter").disabled = ev.roles.length === 0;
+            setStatus(`已登录, ${ev.roles.length} 个角色, 选角进图`);
+          } else if (ev.type === "login-error") setStatus(`登录失败 code=${ev.code}`);
+          else if (ev.type === "map") {
+            const mismatch = ev.mapFile && manifest.map.name &&
+              ev.mapFile !== manifest.map.name;
+            setStatus(`地图 ${ev.mapName} (${ev.mapFile})` +
+              (mismatch ? ` ⚠ 与清单 ${manifest.map.name} 不一致, 瓦片不对位` : ""));
+          } else if (ev.type === "transport-close")
+            setStatus(ev.manual ? "已断开" : "连接断开, 自动重连中…");
+          else if (ev.type === "decode-error")
+            setStatus(`坏包计数 ${transport.session.decodeErrors}`);
+        },
+      });
+      live.transport = transport;
+      transport.connect($("live-account").value.trim(),
+        $("live-token").value, Number($("live-server").value || 1));
+      $("live-token").value = ""; // token 只留内存 (session), 面板即清
+      setStatus("连接中…");
+    } catch (e) { setStatus(`连接失败: ${e.message}`); }
+  });
+  $("live-enter").addEventListener("click", () => {
+    try { live.transport.session.enterGame(Number($("live-role").value)); }
+    catch (e) { setStatus(e.message); }
+  });
+  $("live-disconnect").addEventListener("click", () => live.transport?.close());
+  app.canvas.addEventListener("pointerdown", (ev) => {
+    const ses = live.transport?.session;
+    if (ses?.state !== "in-game") return;
+    const worldPt = { x: ev.clientX - world.position.x,
+                      y: ev.clientY - world.position.y };
+    const m = nearestMonster(128, worldPt);
+    if (m) ses.lockTarget(m.recog);
+  });
+}
+function liveKeyAction(ev) {
+  const ses = live.transport?.session;
+  if (!ses || ses.state !== "in-game") return;
+  if (ev.key.toLowerCase() === "f") {
+    const m = nearestMonster();
+    if (m) ses.lockTarget(m.recog);
+    return;
+  }
+  const idx = Number(ev.key) - 1;
+  if (idx >= 0 && idx < 6 && ses.skills[idx]) {
+    try { ses.useSkill(ses.skills[idx].id ?? ses.skills[idx].skillId); }
+    catch { /* 技能形状未定版, 失败不崩页面 */ }
+  }
+}
+function stepLiveMove(now) {
+  const ses = live.transport?.session;
+  if (!ses || ses.state !== "in-game") return;
+  const vx = (keys.has("d") || keys.has("arrowright") ? 1 : 0)
+    - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
+  const vy = (keys.has("s") || keys.has("arrowdown") ? 1 : 0)
+    - (keys.has("w") || keys.has("arrowup") ? 1 : 0);
+  if (!vx && !vy) return;
+  const walk = keys.has("shift");
+  if (now - live.lastMoveAt < (walk ? 320 : 240)) return; // 步频节流
+  live.lastMoveAt = now;
+  const dir = dirFromVector(vx, vy);
+  try { ses.move(dir, { run: !walk }); } catch { /* 状态变化竞态 */ }
+  const selfVs = live.views.get(String(ses.self?.recog));
+  if (selfVs) { selfVs.code = walk ? "w" : "r"; selfVs.codeUntil = now + 400; }
 }
 
 const keys = new Set();
 let oneShotUntil = 0;
 addEventListener("keydown", (ev) => {
+  if (ev.target instanceof HTMLInputElement ||
+      ev.target instanceof HTMLSelectElement) return;
   keys.add(ev.key.toLowerCase());
+  if (live) { liveKeyAction(ev); return; }
   const codes = { 1: "a", 2: "c", 3: "h", 4: "d", 5: "s", 6: "s1" };
   if (codes[ev.key]) {
     playAction(hero, codes[ev.key], performance.now(), { restart: true });
@@ -279,7 +409,7 @@ addEventListener("keydown", (ev) => {
   if (ev.key === " ") { ev.preventDefault(); setClones(clones.length === 0); }
 });
 addEventListener("keyup", (ev) => keys.delete(ev.key.toLowerCase()));
-if (!replay && params.get("clones") === "300") setClones(true);
+if (!replay && !live && params.get("clones") === "300") setClones(true);
 
 let fpsAvg = 0;
 let hudAt = 0;
@@ -290,6 +420,9 @@ app.ticker.add((ticker) => {
 
   if (replay) {
     stepReplay(dt, now);
+  } else if (live) {
+    stepLiveMove(now);
+    stepEntityViews(now);
   } else {
   let vx = (keys.has("d") || keys.has("arrowright") ? 1 : 0)
     - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
@@ -319,17 +452,20 @@ app.ticker.add((ticker) => {
   for (const c of clones) stepEntity(c, now);
   }
 
-  const cam = cameraFor(replay ? replayFocus() : hero, { w: app.screen.width, h: app.screen.height },
+  const cam = cameraFor(entityScene ? entityFocus() : hero, { w: app.screen.width, h: app.screen.height },
     { w: grid.widthPx, h: grid.heightPx });
   world.position.set(-cam.x, -cam.y);
   syncTiles(cam);
 
   if (now - hudAt > 250) {
     hudAt = now;
-    hud.textContent = replay
-      ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${replay.views.size}\n`
-        + `回放 ${replay.name} ${replay.index}/${replay.frames.length}${replay.done ? " 完成" : ""}  地图 ${manifest.map.name}\n`
-        + [...replay.views.values()].slice(0, 8)
+    hud.textContent = entityScene
+      ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
+        + (replay
+          ? `回放 ${replay.name} ${replay.index}/${replay.frames.length}${replay.done ? " 完成" : ""}  地图 ${manifest.map.name}\n`
+          : `live ${live.transport?.state ?? "未连接"}  ${live.status}  清单地图 ${manifest.map.name}\n`
+            + `WASD 移动(Shift 走)  F/点击 锁怪  1-6 技能\n`)
+        + [...entityScene.views.values()].slice(0, 8)
             .map((vs) => `${vs.view.name} (${vs.view.gx},${vs.view.gy}) dir${vs.view.dir} ${vs.action || ""}`).join("\n")
       : `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${1 + clones.length}\n`
         + `地图 ${manifest.map.name} ${grid.cols}x${grid.rows}  位置 ${hero.x.toFixed(0)},${hero.y.toFixed(0)}\n`
@@ -342,11 +478,13 @@ app.ticker.add((ticker) => {
     dir: hero.dir, x: hero.x, y: hero.y,
     map: manifest.map.name, cols: grid.cols, rows: grid.rows,
     actions: actionNames.size, backend: app.renderer.name,
-    ...(replay ? {
-      replay: replay.name, replayIndex: replay.index,
-      replayTotal: replay.frames.length, replayDone: replay.done,
-      entities: replay.views.size,
-      viewList: [...replay.views.values()].map((vs) => ({
+    ...(entityScene ? {
+      ...(replay ? { replay: replay.name, replayIndex: replay.index,
+        replayTotal: replay.frames.length, replayDone: replay.done } : {}),
+      ...(live ? { live: true, sessionState: live.transport?.state ?? null,
+        status: live.status } : {}),
+      entities: entityScene.views.size,
+      viewList: [...entityScene.views.values()].map((vs) => ({
         name: vs.view.name, kind: vs.view.kind, gx: vs.view.gx, gy: vs.view.gy,
         x: vs.view.x, y: vs.view.y, dir: vs.view.dir, dead: vs.view.dead,
         action: vs.action, hasTexture: !!vs.sprite.texture && vs.frame >= 0,
