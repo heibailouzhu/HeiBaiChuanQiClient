@@ -29,6 +29,7 @@ import { validateChatSend } from "./chat_panel.mjs";
 import { TaskStore, CONVEY_CD_MS } from "./task.mjs";
 import { TeamStore } from "./team.mjs";
 import { GuildStore } from "./guild.mjs";
+import { ActivityStore } from "./activity.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -58,6 +59,7 @@ export class GameSession {
     this._lastConvey = null; // {taskID, taskState, mapID, at}
     this.team = new TeamStore();
     this.guild = new GuildStore();
+    this.activity = new ActivityStore({ now: this._now });
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -100,7 +102,8 @@ export class GameSession {
     this.tasks = new TaskStore();
     this._lastConvey = null;
     this.team = new TeamStore();
-    this.guild = new GuildStore();
+    this.guild.clear();
+    this.activity.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -417,6 +420,57 @@ export class GameSession {
       this._guildId(guildId, "declareGuildWar"));
   }
 
+  // 活动: 25/1,2 全量由服务端下发 (旧客户端无拉全量包),
+  // 本层不自动发; 打开活动页签拉单条 25/2, 操作发 25/1
+  // (参数布局需配置 ActivityType, 经 setActivityTables
+  // 注入; 无配置带参数时拒绝, 同旧 send_25_1 无配置不发)。
+  setActivityTables(tables) {
+    this.activity.setConfProviders({
+      confFor: (id) => tables?.activityConf(id) ?? null,
+      buttonColorFor: (id) => tables?.activityView(id)?.buttoncolor ?? null,
+    });
+  }
+  _activityId(id, what) {
+    if (this.state !== "in-game" && this.state !== "entering")
+      throw new Error(`${what} in state ${this.state}`);
+    if (!Number.isInteger(id) || id <= 0)
+      throw new RangeError(`${what} id must be positive integer`);
+    return id;
+  }
+  requestActivity(actId) {
+    this._packet(C.encodeActivityRequest,
+      this._activityId(actId, "requestActivity"));
+  }
+  operateActivity(actId, operate, params = null) {
+    this._activityId(actId, "operateActivity");
+    if (!Number.isInteger(operate) || operate < 0 || operate > 255)
+      throw new RangeError("operateActivity operate must be 0-255");
+    const type = this.activity.confFor?.(actId)?.ActivityType
+      ?? this.activity.getActivityInfo(actId)?.activityType ?? null;
+    if (params?.length && type == null)
+      throw new RangeError(
+        `operateActivity ${actId} needs activity config for params`);
+    this._packet(C.encodeActivityOperate, actId, operate, params, type);
+  }
+  // YY 礼包领取 25/3 (空) / 25/4-11 (u8): 渠道残留,
+  // 只发游戏包, 不跳第三方 (旧 openYYVip 不复刻)。
+  claimActivityGift25_3() {
+    if (this.state !== "in-game")
+      throw new Error(`claimActivityGift25_3 in state ${this.state}`);
+    this._packet(C.encodeActivity25_3);
+  }
+  claimActivityGift(msg, dayOrIndex) {
+    if (this.state !== "in-game")
+      throw new Error(`claimActivityGift in state ${this.state}`);
+    this._packet(C.encodeActivityGift, msg, dayOrIndex);
+  }
+  requestActivitySecretScores() {
+    if (this.state !== "in-game" && this.state !== "entering")
+      throw new Error(
+        `requestActivitySecretScores in state ${this.state}`);
+    this._packet(C.encodeActivitySecretScores);
+  }
+
   get self() { return this.store.self; }
   get selfPos() {
     const s = this.self;
@@ -581,6 +635,17 @@ export class GameSession {
     if (sys === 10) {
       const ev = this.guild.apply(sys, msg, r);
       if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 25) {
+      const ev = this.activity.apply(sys, msg, r);
+      if (ev) {
+        // 25/8 旧客户端自动回 send_25_2(actId) 拉详情
+        if (ev.autoRequest && this.state === "in-game")
+          this._packet(C.encodeActivityRequest, ev.id);
+        return this._emit(ev);
+      }
       this.store.unknownCount++;
       return null;
     }

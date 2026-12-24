@@ -374,3 +374,44 @@ export const encodeGuildDealApply = (salt, pid, roleId, agree) =>
 // 10/19 宣战: guildId:u32
 export const encodeGuildDeclareWar = (salt, pid, guildId) =>
   encodeClientPacket(salt, pid, 10, 19, w => w.u32(guildId));
+
+// ---- 活动 C->S (app.TQkyOx send_25_*, sys25) ----
+// 25/1 操作: actId:i32, operate:u8 (Operate c*), 参数按
+// 配置 ActivityType 分支: 鉴定/膜拜/鼓舞/累充/折扣/特惠/
+// 签到/七日/投资/WarTask/首充/兑换/二充 写 u8(param[0]);
+// War 写 u8(param[0])+u8(param[1]); 其余写 i32(param[0])
+// (旧条件 "...|| ISYR.IndividualsSports" 漏写比较恒真,
+// 本应 u8 的兜底分支永不达, 线上实际恒 i32, 复刻)。
+// params 为空不写参数; 无配置旧客户端不发包 (会话层校验)。
+const ACTIVITY_BYTE_PARAM_TYPES = new Set([
+  2, 4, 8, 10001, 10002, 10015, 10005, 10004, 10006, 15,
+  10003, 10017, 10021,
+]);
+export const encodeActivityOperate =
+  (salt, pid, actId, operate, params = null, activityType = null) =>
+  encodeClientPacket(salt, pid, 25, 1, w => {
+    w.i32(actId).u8(operate);
+    if (params && params.length) {
+      if (ACTIVITY_BYTE_PARAM_TYPES.has(activityType)) w.u8(params[0]);
+      else if (activityType === 14) w.u8(params[0]).u8(params[1] ?? 0);
+      else w.i32(params[0]);
+    }
+  });
+// 25/2 拉单个活动详情: actId:i32 (打开页签/25/8 回包时发)
+export const encodeActivityRequest = (salt, pid, actId) =>
+  encodeClientPacket(salt, pid, 25, 2, w => w.i32(actId));
+// 25/3 YY 新手礼包领取 (空载荷, 渠道残留)
+export const encodeActivity25_3 = (salt, pid) =>
+  encodeClientPacket(salt, pid, 25, 3);
+// 25/4-11 YY/VIP 礼包领取: dayOrIndex:u8 (渠道残留;
+// 4登录/5等级/6贵族/7YY会员新服/8每日/9每周/10VIP/
+// 11超玩, 旧还会跳第三方 openYYVip, 不复刻)
+export const encodeActivityGift = (salt, pid, msg, dayOrIndex) => {
+  if (!Number.isInteger(msg) || msg < 4 || msg > 11)
+    throw new RangeError(`activity gift msg ${msg} not in 4-11`);
+  return encodeClientPacket(salt, pid, 25, msg,
+    w => w.u8(dayOrIndex));
+};
+// 25/15 拉秘境三分数 (空载荷)
+export const encodeActivitySecretScores = (salt, pid) =>
+  encodeClientPacket(salt, pid, 25, 15);

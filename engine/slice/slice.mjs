@@ -32,6 +32,9 @@
 // 行会列表/入会申请/建筑/日志;live 打开拉 10/1 (旧客户端
 // 按需发 sendGuildInfo),刷新拉成员/列表/申请/建筑/日志,
 // 行按钮发申请加入/同意拒绝/踢人/转让,未入会可创建。
+// 活动面板:V 开关/Esc 关闭/?activity=1 直达,act/常驻两
+// 列表红点在前,名走活动配置表;全量由服务端下发无拉取
+// 包,live 行按钮拉单条 25/2,刷新拉秘境分数 25/15。
 // 背包面板:B 开关/Esc 关闭,三页签(道具/装备/材料)格子渲染
 // (真实图标:物品图+品质底走 itemIcon 图集,HUD 技能图标走 main
 // 图集,?icons=off 关闭;图集未到/帧缺失回退物品名文本占位),
@@ -65,6 +68,8 @@ import { TeamStore } from "../src/team.mjs";
 import { teamPanelStateFor } from "../src/team_panel.mjs";
 import { GuildStore } from "../src/guild.mjs";
 import { guildPanelStateFor } from "../src/guild_panel.mjs";
+import { ActivityStore } from "../src/activity.mjs";
+import { activityPanelStateFor } from "../src/activity_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -253,6 +258,7 @@ const replay = replayName ? {
   tasks: new TaskStore(), // fixture 无 sys6, 面板显示未加载
   team: new TeamStore(), // fixture 无 sys16, 面板显示未加载
   guild: new GuildStore(), // fixture 无 sys10, 面板显示未加载
+  activity: new ActivityStore(), // fixture 无 sys25, 面板显示未加载
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -387,6 +393,8 @@ function stepReplay(dt, now) {
                   ? replay.team.apply(d.sys, d.msg, d.payload)
                   : (d.sys === 10)
                     ? replay.guild.apply(d.sys, d.msg, d.payload)
+                    : (d.sys === 25)
+                      ? replay.activity.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     if (ev?.type === "other-player") {
@@ -587,17 +595,18 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "t") { toggleTaskPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "g") { toggleTeamPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "y") { toggleGuildPanel(); return; }
+  if (entityScene && ev.key.toLowerCase() === "v") { toggleActivityPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
   }
   if (entityScene && ev.key === "Escape"
       && (bagUi.open || roleUi.open || taskUi.open || teamUi.open
-          || guildUi.open)) {
+          || guildUi.open || activityUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
-    teamUi.open = false; guildUi.open = false;
+    teamUi.open = false; guildUi.open = false; activityUi.open = false;
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
-    updateTeamPanel(true); updateGuildPanel(true);
+    updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -1164,6 +1173,80 @@ guildPanelEl.addEventListener("click", (ev) => {
   } catch (e) { live.status = `行会操作失败: ${e.message}`; }
 });
 
+// ---- 活动面板 (src/activity_panel.mjs 纯逻辑, 回放/live 共用) ----
+const activityPanelEl = document.getElementById("activitypanel");
+const activityUi = { open: params.get("activity") === "1", signature: "" };
+let activityPanel = null;
+let activityTablesWired = null;
+function currentActivity() {
+  return replay ? replay.activity
+    : (live?.transport?.session?.activity ?? null);
+}
+function wireActivityTables() {
+  // 配置包异步到达后给回放/live 活动 Store 注入类型查询
+  if (!configTables || activityTablesWired === configTables) return;
+  activityTablesWired = configTables;
+  const providers = {
+    confFor: (id) => configTables.activityConf(id),
+    buttonColorFor: (id) =>
+      configTables.activityView(id)?.buttoncolor ?? null,
+  };
+  replay?.activity.setConfProviders(providers);
+  live?.transport?.session?.setActivityTables(configTables);
+}
+function toggleActivityPanel() {
+  activityUi.open = !activityUi.open;
+  updateActivityPanel(true);
+}
+function updateActivityPanel(force = false) {
+  if (!entityScene) { activityPanelEl.hidden = true; activityPanel = null; return; }
+  wireActivityTables();
+  activityPanel = activityPanelStateFor({
+    activity: currentActivity(), open: activityUi.open,
+    tables: configTables,
+  });
+  activityPanelEl.hidden = !activityPanel.open;
+  if (!activityPanel.open) { activityUi.signature = ""; return; }
+  if (!force && activityPanel.signature === activityUi.signature) return;
+  activityUi.signature = activityPanel.signature;
+  const rows = (list) => list.map((r) =>
+    `<div class="row">${esc(r.display)}`
+    + (live ? ` <button data-act="detail" data-role="${r.id}">详情</button>` : "")
+    + `</div>`).join("");
+  activityPanelEl.innerHTML =
+    `<div><b>活动</b> ${esc(activityPanel.summaryText)}`
+    + ` <button data-act="refresh">刷新</button>`
+    + ` <button data-act="close">关闭(V)</button></div>`
+    + (!activityPanel.loaded
+        ? `<div>活动未加载: 全量由服务端下发 25/1,25/2, 回放 fixture 无 sys25。</div>`
+        : "")
+    + (activityPanel.actRows.length
+        ? `<div><b>活动列表</b></div>` + rows(activityPanel.actRows) : "")
+    + (activityPanel.pRows.length
+        ? `<div><b>常驻活动</b></div>` + rows(activityPanel.pRows) : "")
+    + (activityPanel.secretScores
+        && (activityPanel.secretScores.secret
+            || activityPanel.secretScores.words
+            || activityPanel.secretScores.materials)
+        ? `<div>秘境分数 ${activityPanel.secretScores.secret}/`
+          + `${activityPanel.secretScores.words}/`
+          + `${activityPanel.secretScores.materials}</div>` : "");
+}
+activityPanelEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "close") { activityUi.open = false; updateActivityPanel(true); return; }
+  const ses = live?.transport?.session;
+  if (!ses) return; // 回放模式点击不发包
+  try {
+    if (act === "refresh") ses.requestActivitySecretScores();
+    else if (act === "detail") ses.requestActivity(Number(btn.dataset.role));
+    live.status = `活动操作 ${act} 已发`;
+    updateActivityPanel(true);
+  } catch (e) { live.status = `活动操作失败: ${e.message}`; }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -1219,6 +1302,7 @@ app.ticker.add((ticker) => {
     updateTaskPanel();
     updateTeamPanel();
     updateGuildPanel();
+    updateActivityPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
@@ -1274,6 +1358,12 @@ app.ticker.add((ticker) => {
         stats: rolePanel.stats,
         selected: rolePanel.selected?.name ?? null,
         summaryText: rolePanel.summaryText,
+      },
+      activityPanel: activityPanel && {
+        open: activityPanel.open, loaded: activityPanel.loaded,
+        actRows: activityPanel.actRows.map((r) => r.display),
+        pRows: activityPanel.pRows.map((r) => r.display),
+        summaryText: activityPanel.summaryText,
       },
       teamPanel: teamPanel && {
         open: teamPanel.open, loaded: teamPanel.loaded,

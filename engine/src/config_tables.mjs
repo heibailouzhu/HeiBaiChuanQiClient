@@ -1,7 +1,10 @@
 // 配置表消费层 (离线, 不连服务器): 前端 config.json (config.xml 内 zip)
 // 的 StdItems / SkillConf / SkillsLevelConf / TaskDisplayConfig 四表
-// -> 物品/技能名与图标资源名、任务显示文案, 供背包面板、HUD 技能栏
-// 与任务面板渲染。配置本体不入仓 (公开仓), 调用方负责拿到
+// + 活动三表 (ActivitiesConf/PActivitiesConf/ActivitiesShowConf 与
+// Activity<type>Config 详情表)
+// -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色,
+// 供背包面板、HUD 技能栏、任务/活动面板渲染。配置本体不入仓
+// (公开仓), 调用方负责拿到
 // config.json 对象后传入 (浏览器解 zip / 本地读文件)。
 // TaskDisplayConfig[taskID][taskState] 行: name/task/description
 // 富文本, tasktype 0 主线 1 支线, npcid/mark 任务 NPC 标记,
@@ -48,6 +51,61 @@ export class ConfigTables {
       }
       if (states.size) this.taskDisplay.set(Number(id), states);
     }
+    // 活动配置: 三表按旧 getActivitConf 顺序查 (Activities >
+    // PActivities > ActivitiesShow), 行含 Id/ActivityType/
+    // description/bg/isClosed; 详情表 Activity<type>Config[id]
+    // 含 name/buttoncolor 等 (部分表为嵌套结构, 只取直行)。
+    this.activityConfs = [raw.ActivitiesConf ?? {},
+                          raw.PActivitiesConf ?? {},
+                          raw.ActivitiesShowConf ?? {}]
+      .map((t) => {
+        const m = new Map();
+        for (const row of Object.values(t)) {
+          if (row?.Id != null) m.set(row.Id, row);
+        }
+        return m;
+      });
+    this.activityDetail = new Map(); // type -> Map(id -> row)
+    for (const [name, table] of Object.entries(raw)) {
+      const m = /^Activity(\d+)Config$/.exec(name);
+      if (!m || !table || typeof table !== "object") continue;
+      const rows = new Map();
+      for (const [id, row] of Object.entries(table)) {
+        if (row && typeof row === "object") rows.set(Number(id), row);
+      }
+      if (rows.size) this.activityDetail.set(Number(m[1]), rows);
+    }
+  }
+
+  // 活动配置行 (旧 getActivitConf): 三表按序, 无返回 null。
+  activityConf(id) {
+    for (const m of this.activityConfs) {
+      const row = m.get(id);
+      if (row) return row;
+    }
+    return null;
+  }
+  // 活动详情行 (旧 getActivityConfigById): 按类型查详情表。
+  activityDetailRow(id) {
+    const conf = this.activityConf(id);
+    if (!conf) return null;
+    return this.activityDetail.get(conf.ActivityType)?.get(id) ?? null;
+  }
+  // 活动视图: 名取详情表 name (缺失为 "" 由调用方占位),
+  // buttoncolor 为红点色 (旧 pActRed/actRed 存此值)。
+  activityView(id) {
+    const conf = this.activityConf(id);
+    if (!conf) return null;
+    const detail = this.activityDetailRow(id);
+    return {
+      id: conf.Id,
+      activityType: conf.ActivityType ?? null,
+      name: detail?.name ?? "",
+      description: conf.description ?? "",
+      bg: conf.bg ?? detail?.bg ?? null,
+      isClosed: !!conf.isClosed,
+      buttoncolor: detail?.buttoncolor ?? null,
+    };
   }
 
   // 物品视图: 表中无此 id 返回 null (调用方决定占位文案)。
