@@ -303,3 +303,74 @@ export const encodeTeamAuto = (salt, pid, on) =>
   encodeClientPacket(salt, pid, 16, 10, w => w.u8(on ? 1 : 0));
 export const encodeTeamNeedConfirm = (salt, pid, on) =>
   encodeClientPacket(salt, pid, 16, 14, w => w.u8(on ? 1 : 0));
+
+// ---- 行会 C->S (app.bfhrJ send*, sys10) ----
+// 空载荷拉取: 10/1 我的行会 / 10/2 成员 / 10/3 行会列表 /
+// 10/5 解散 / 10/6 入会申请列表 / 10/7 建筑 / 10/14 退会 /
+// 10/21 今日捐献次数 / 10/22 宣战列表 / 10/23 日志 /
+// 10/24 / 10/25 (后两者用途未核, 旧 send_10_24/25)
+export const encodeGuildInfoRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 10, 1);
+export const encodeGuildMembersRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 10, 2);
+export const encodeGuildListRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 10, 3);
+export const encodeGuildDelete = (salt, pid) =>
+  encodeClientPacket(salt, pid, 10, 5);
+export const encodeGuildApplicationsRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 10, 6);
+export const encodeGuildBuildsRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 10, 7);
+export const encodeGuildLeave = (salt, pid) =>
+  encodeClientPacket(salt, pid, 10, 14);
+export const encodeGuildDonateNumsRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 10, 21);
+export const encodeGuildWarListRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 10, 22);
+export const encodeGuildLogRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 10, 23);
+export const encodeGuild10_24 = (salt, pid) =>
+  encodeClientPacket(salt, pid, 10, 24);
+export const encodeGuild10_25 = (salt, pid) =>
+  encodeClientPacket(salt, pid, 10, 25);
+// 10/4 创建行会: name:string (旧渠道第三方文本过滤不复刻)
+export const encodeGuildCreate = (salt, pid, name) =>
+  encodeClientPacket(salt, pid, 10, 4, w => w.string(name));
+// 10/8 改公告: notice:string (旧渠道过滤/时间门不复刻)
+export const encodeGuildNotice = (salt, pid, notice) =>
+  encodeClientPacket(salt, pid, 10, 8, w => w.string(notice));
+// 10/9 捐献: type:u8 (GuildDonateConfig.type)
+export const encodeGuildDonate = (salt, pid, type) =>
+  encodeClientPacket(salt, pid, 10, 9, w => w.u8(type));
+// 10/10 申请加入: guildId:u32, flag:u8 (旧调用恒默认 0)
+export const encodeGuildJoinApply = (salt, pid, guildId, flag = 0) =>
+  encodeClientPacket(salt, pid, 10, 10,
+    w => w.u32(guildId).u8(flag));
+// 10/11 踢成员 / 10/13 转让会长 / 10/18 弹劾会长: roleId:u32
+// (旧 sendLeaderChange/sendLeftChange 误用 SC_ 枚举名,
+//  数值与 CS_ 相同 13/14, 线上无区别)
+export const encodeGuildKickMember = (salt, pid, roleId) =>
+  encodeClientPacket(salt, pid, 10, 11, w => w.u32(roleId));
+export const encodeGuildLeaderChange = (salt, pid, roleId) =>
+  encodeClientPacket(salt, pid, 10, 13, w => w.u32(roleId));
+export const encodeGuildImpeach = (salt, pid, roleId) =>
+  encodeClientPacket(salt, pid, 10, 18, w => w.u32(roleId));
+// 10/12 改职位: roleId:u32, post:u8 (GUILD_POST)
+export const encodeGuildChangePost = (salt, pid, roleId, post) =>
+  encodeClientPacket(salt, pid, 10, 12,
+    w => w.u32(roleId).u8(post));
+// 10/15 入会设置: isApp:u8 (是否需审批), setLv:u16 (等级门槛)
+export const encodeGuildSetAddFlag = (salt, pid, isApp, setLv) =>
+  encodeClientPacket(salt, pid, 10, 15,
+    w => w.u8(isApp ? 1 : 0).u16(setLv));
+// 10/16 升级建筑: type:u8 (旧按钮 1/2/3)
+export const encodeGuildUpdateBuild = (salt, pid, type) =>
+  encodeClientPacket(salt, pid, 10, 16, w => w.u8(type));
+// 10/17 处理入会申请: agree:u8 (1同意/0拒绝), roleId:u32
+// (注意顺序: 旧 sendDealGuildApply(roleId, agree) 先写 agree)
+export const encodeGuildDealApply = (salt, pid, roleId, agree) =>
+  encodeClientPacket(salt, pid, 10, 17,
+    w => w.u8(agree ? 1 : 0).u32(roleId));
+// 10/19 宣战: guildId:u32
+export const encodeGuildDeclareWar = (salt, pid, guildId) =>
+  encodeClientPacket(salt, pid, 10, 19, w => w.u32(guildId));

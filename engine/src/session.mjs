@@ -28,6 +28,7 @@ import { ChatStore } from "./chat.mjs";
 import { validateChatSend } from "./chat_panel.mjs";
 import { TaskStore, CONVEY_CD_MS } from "./task.mjs";
 import { TeamStore } from "./team.mjs";
+import { GuildStore } from "./guild.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -56,6 +57,7 @@ export class GameSession {
     this.tasks = new TaskStore();
     this._lastConvey = null; // {taskID, taskState, mapID, at}
     this.team = new TeamStore();
+    this.guild = new GuildStore();
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -98,6 +100,7 @@ export class GameSession {
     this.tasks = new TaskStore();
     this._lastConvey = null;
     this.team = new TeamStore();
+    this.guild = new GuildStore();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -318,6 +321,102 @@ export class GameSession {
     this._packet(C.encodeTeamNeedConfirm, !!on);
   }
 
+  // 行会: 进图后调用方主动拉 10/1 (旧客户端主界面/行会
+  // 页签打开时发 sendGuildInfo; 本层不自动发, 与
+  // requestBag 同理)。成员/列表/申请/建筑/日志/捐献
+  // 次数/宣战列表按页签拉。操作类校验 id, 避免误发。
+  _guildRequest(encode, what) {
+    if (this.state !== "in-game" && this.state !== "entering")
+      throw new Error(`${what} in state ${this.state}`);
+    this._packet(encode);
+  }
+  requestGuildInfo() { this._guildRequest(C.encodeGuildInfoRequest, "requestGuildInfo"); }
+  requestGuildMembers() { this._guildRequest(C.encodeGuildMembersRequest, "requestGuildMembers"); }
+  requestGuildList() { this._guildRequest(C.encodeGuildListRequest, "requestGuildList"); }
+  requestGuildApplications() { this._guildRequest(C.encodeGuildApplicationsRequest, "requestGuildApplications"); }
+  requestGuildBuilds() { this._guildRequest(C.encodeGuildBuildsRequest, "requestGuildBuilds"); }
+  requestGuildDonateNums() { this._guildRequest(C.encodeGuildDonateNumsRequest, "requestGuildDonateNums"); }
+  requestGuildWarList() { this._guildRequest(C.encodeGuildWarListRequest, "requestGuildWarList"); }
+  requestGuildLog() { this._guildRequest(C.encodeGuildLogRequest, "requestGuildLog"); }
+  _guildId(id, what) {
+    if (this.state !== "in-game")
+      throw new Error(`${what} in state ${this.state}`);
+    if (!Number.isInteger(id) || id <= 0)
+      throw new RangeError(`${what} id must be positive integer`);
+    return id;
+  }
+  createGuild(name) {
+    if (this.state !== "in-game")
+      throw new Error(`createGuild in state ${this.state}`);
+    if (!String(name ?? "").trim())
+      throw new RangeError("createGuild needs name");
+    this._packet(C.encodeGuildCreate, String(name).trim());
+  }
+  deleteGuild() {
+    if (this.state !== "in-game")
+      throw new Error(`deleteGuild in state ${this.state}`);
+    this._packet(C.encodeGuildDelete);
+  }
+  leaveGuild() {
+    if (this.state !== "in-game")
+      throw new Error(`leaveGuild in state ${this.state}`);
+    this._packet(C.encodeGuildLeave);
+  }
+  updateGuildNotice(notice) {
+    if (this.state !== "in-game")
+      throw new Error(`updateGuildNotice in state ${this.state}`);
+    this._packet(C.encodeGuildNotice, String(notice ?? ""));
+  }
+  donateGuild(type) {
+    if (this.state !== "in-game")
+      throw new Error(`donateGuild in state ${this.state}`);
+    this._packet(C.encodeGuildDonate, type);
+  }
+  applyJoinGuild(guildId) {
+    this._packet(C.encodeGuildJoinApply,
+      this._guildId(guildId, "applyJoinGuild"));
+  }
+  kickGuildMember(roleId) {
+    this._guildId(roleId, "kickGuildMember");
+    if (this.guild.membersLoaded && !this.guild.member(roleId))
+      throw new RangeError(`kickGuildMember ${roleId} not in guild`);
+    this._packet(C.encodeGuildKickMember, roleId);
+  }
+  changeGuildPost(roleId, post) {
+    this._guildId(roleId, "changeGuildPost");
+    if (!Number.isInteger(post) || post < 0 || post > 4)
+      throw new RangeError("changeGuildPost post must be 0-4");
+    this._packet(C.encodeGuildChangePost, roleId, post);
+  }
+  transferGuildLeader(roleId) {
+    this._packet(C.encodeGuildLeaderChange,
+      this._guildId(roleId, "transferGuildLeader"));
+  }
+  impeachGuildLeader(roleId) {
+    this._packet(C.encodeGuildImpeach,
+      this._guildId(roleId, "impeachGuildLeader"));
+  }
+  setGuildAddFlag(isApp, setLv) {
+    if (this.state !== "in-game")
+      throw new Error(`setGuildAddFlag in state ${this.state}`);
+    this._packet(C.encodeGuildSetAddFlag, !!isApp, setLv | 0);
+  }
+  upgradeGuildBuild(type) {
+    if (this.state !== "in-game")
+      throw new Error(`upgradeGuildBuild in state ${this.state}`);
+    this._packet(C.encodeGuildUpdateBuild, type);
+  }
+  // 回复入会申请 10/17 并移除本地申请
+  replyGuildApplication(roleId, agree) {
+    this._packet(C.encodeGuildDealApply,
+      this._guildId(roleId, "replyGuildApplication"), !!agree);
+    this.guild.removeApplication(roleId);
+  }
+  declareGuildWar(guildId) {
+    this._packet(C.encodeGuildDeclareWar,
+      this._guildId(guildId, "declareGuildWar"));
+  }
+
   get self() { return this.store.self; }
   get selfPos() {
     const s = this.self;
@@ -475,6 +574,12 @@ export class GameSession {
     }
     if (sys === 6) {
       const ev = this.tasks.apply(sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 10) {
+      const ev = this.guild.apply(sys, msg, r);
       if (ev) return this._emit(ev);
       this.store.unknownCount++;
       return null;

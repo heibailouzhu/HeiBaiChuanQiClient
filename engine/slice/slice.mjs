@@ -28,6 +28,10 @@
 // 进图初始化发),刷新发 16/1+16/9+16/11,行按钮发
 // 踢人/转让/申请/回复/接受邀请,开关发 16/10/16/14
 // (组队确认无回读,本地状态标注)。
+// 行会面板:Y 开关/Esc 关闭/?guild=1 直达,我的行会/成员/
+// 行会列表/入会申请/建筑/日志;live 打开拉 10/1 (旧客户端
+// 按需发 sendGuildInfo),刷新拉成员/列表/申请/建筑/日志,
+// 行按钮发申请加入/同意拒绝/踢人/转让,未入会可创建。
 // 背包面板:B 开关/Esc 关闭,三页签(道具/装备/材料)格子渲染
 // (真实图标:物品图+品质底走 itemIcon 图集,HUD 技能图标走 main
 // 图集,?icons=off 关闭;图集未到/帧缺失回退物品名文本占位),
@@ -59,6 +63,8 @@ import { TaskStore, CONVEY } from "../src/task.mjs";
 import { taskPanelStateFor } from "../src/task_panel.mjs";
 import { TeamStore } from "../src/team.mjs";
 import { teamPanelStateFor } from "../src/team_panel.mjs";
+import { GuildStore } from "../src/guild.mjs";
+import { guildPanelStateFor } from "../src/guild_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -246,6 +252,7 @@ const replay = replayName ? {
   chat: new ChatStore(), // fixture 有真实 9/1/9/2 系统消息
   tasks: new TaskStore(), // fixture 无 sys6, 面板显示未加载
   team: new TeamStore(), // fixture 无 sys16, 面板显示未加载
+  guild: new GuildStore(), // fixture 无 sys10, 面板显示未加载
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -378,6 +385,8 @@ function stepReplay(dt, now) {
                 ? replay.tasks.apply(d.sys, d.msg, d.payload)
                 : (d.sys === 16)
                   ? replay.team.apply(d.sys, d.msg, d.payload)
+                  : (d.sys === 10)
+                    ? replay.guild.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     if (ev?.type === "other-player") {
@@ -577,16 +586,18 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "h") { toggleChatPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "t") { toggleTaskPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "g") { toggleTeamPanel(); return; }
+  if (entityScene && ev.key.toLowerCase() === "y") { toggleGuildPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
   }
   if (entityScene && ev.key === "Escape"
-      && (bagUi.open || roleUi.open || taskUi.open || teamUi.open)) {
+      && (bagUi.open || roleUi.open || taskUi.open || teamUi.open
+          || guildUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
-    teamUi.open = false;
+    teamUi.open = false; guildUi.open = false;
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
-    updateTeamPanel(true);
+    updateTeamPanel(true); updateGuildPanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -1038,6 +1049,121 @@ teamPanelEl.addEventListener("click", (ev) => {
   } catch (e) { live.status = `队伍操作失败: ${e.message}`; }
 });
 
+// ---- 行会面板 (src/guild_panel.mjs 纯逻辑, 回放/live 共用) ----
+const guildPanelEl = document.getElementById("guildpanel");
+const guildUi = { open: params.get("guild") === "1", signature: "" };
+let guildPanel = null;
+function currentGuild() {
+  return replay ? replay.guild : (live?.transport?.session?.guild ?? null);
+}
+function toggleGuildPanel() {
+  guildUi.open = !guildUi.open;
+  if (guildUi.open && live?.transport?.session) {
+    try { live.transport.session.requestGuildInfo(); }
+    catch { /* 未进图, 刷新按钮可重试 */ }
+  }
+  updateGuildPanel(true);
+}
+function updateGuildPanel(force = false) {
+  if (!entityScene) { guildPanelEl.hidden = true; guildPanel = null; return; }
+  guildPanel = guildPanelStateFor({
+    guild: currentGuild(), open: guildUi.open,
+    selfRoleId: live?.transport?.session?.selectedRoleId ?? null,
+  });
+  guildPanelEl.hidden = !guildPanel.open;
+  if (!guildPanel.open) { guildUi.signature = ""; return; }
+  if (!force && guildPanel.signature === guildUi.signature) return;
+  guildUi.signature = guildPanel.signature;
+  const memberBtns = (r) => (live && !r.isSelf)
+    ? ` <button data-act="transfer" data-role="${r.roleId}">转让会长</button>`
+      + ` <button data-act="kick" data-role="${r.roleId}">踢出</button>`
+    : "";
+  guildPanelEl.innerHTML =
+    `<div><b>行会</b> ${esc(guildPanel.summaryText)}`
+    + (guildPanel.guildRed ? ` 红点${guildPanel.guildRed}` : "")
+    + ` <button data-act="refresh">刷新</button>`
+    + ` <button data-act="close">关闭(Y)</button></div>`
+    + (guildPanel.info && guildPanel.inGuild
+        ? `<div>公告: ${esc(guildPanel.info.guildNotice || "(无)")}</div>`
+          + `<div>会长 ${esc(guildPanel.info.guildLeader)}`
+          + ` 资金 ${guildPanel.info.guildMoney}`
+          + ` 我的贡献 ${guildPanel.info.memberDevote}</div>`
+          + (live ? `<div><button data-act="leave">退出行会</button></div>` : "")
+        : "")
+    + (!guildPanel.loaded
+        ? `<div>行会未加载: live 打开面板请求 10/1, 回放 fixture 无 sys10。</div>`
+        : "")
+    + (guildPanel.memberRows.length
+        ? `<div><b>成员</b></div>` + guildPanel.memberRows.map((r) =>
+            `<div class="row">${esc(r.display)}${memberBtns(r)}</div>`
+          ).join("")
+        : "")
+    + (guildPanel.applicationRows.length
+        ? `<div><b>入会申请</b></div>`
+          + guildPanel.applicationRows.map((r) =>
+            `<div class="row">${esc(r.display)}`
+            + (live
+                ? ` <button data-act="agree" data-role="${r.roleId}">同意</button>`
+                  + ` <button data-act="refuse" data-role="${r.roleId}">拒绝</button>`
+                : "")
+            + `</div>`).join("")
+        : "")
+    + (guildPanel.buildRows.length
+        ? `<div><b>建筑</b> `
+          + guildPanel.buildRows.map((r) => esc(r.display)).join(" / ")
+          + `</div>`
+        : "")
+    + `<div><b>行会列表</b></div>`
+    + (guildPanel.listLoaded
+        ? (guildPanel.guildRows.length
+            ? guildPanel.guildRows.map((r) =>
+                `<div class="row">${esc(r.display)}`
+                + (r.isWar ? " 宣战中" : "")
+                + (live && !r.isApply
+                    ? ` <button data-act="apply" data-role="${r.guildId}">申请</button>`
+                    : "")
+                + `</div>`).join("")
+            : `<div>暂无行会</div>`)
+        : `<div>未请求 (刷新拉 10/3)</div>`)
+    + (live && guildPanel.inGuild === false
+        ? `<div><input id="guild-create-name" placeholder="行会名">`
+          + ` <button data-act="create">创建行会</button></div>`
+        : "")
+    + (guildPanel.logRows.length
+        ? `<div><b>日志</b></div>` + guildPanel.logRows.slice(0, 20)
+            .map((r) => `<div class="row">${esc(r.display)}</div>`)
+            .join("")
+        : "");
+}
+guildPanelEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  const roleId = Number(btn.dataset.role || 0);
+  if (act === "close") { guildUi.open = false; updateGuildPanel(true); return; }
+  const ses = live?.transport?.session;
+  if (!ses) return; // 回放模式点击不发包
+  try {
+    if (act === "refresh") {
+      ses.requestGuildInfo(); ses.requestGuildMembers();
+      ses.requestGuildList(); ses.requestGuildApplications();
+      ses.requestGuildBuilds(); ses.requestGuildLog();
+      ses.requestGuildWarList();
+    } else if (act === "apply") ses.applyJoinGuild(roleId);
+    else if (act === "agree") ses.replyGuildApplication(roleId, true);
+    else if (act === "refuse") ses.replyGuildApplication(roleId, false);
+    else if (act === "kick") ses.kickGuildMember(roleId);
+    else if (act === "transfer") ses.transferGuildLeader(roleId);
+    else if (act === "leave") ses.leaveGuild();
+    else if (act === "create") {
+      ses.createGuild(
+        document.getElementById("guild-create-name")?.value ?? "");
+    }
+    live.status = `行会操作 ${act} 已发`;
+    updateGuildPanel(true);
+  } catch (e) { live.status = `行会操作失败: ${e.message}`; }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -1092,6 +1218,7 @@ app.ticker.add((ticker) => {
     updateChatPanel();
     updateTaskPanel();
     updateTeamPanel();
+    updateGuildPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
