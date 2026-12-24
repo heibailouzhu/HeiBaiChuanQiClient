@@ -39,6 +39,9 @@
 // 选中详情/附件;列表由服务端进图下发 50/1 无拉取包,live
 // 打开自动选中最新标已读+>120 清理 (旧 MailView),行按钮
 // 领取/删除,顶部一键领取/删除已完成。
+// 称号面板:N 开关/Esc 关闭/?title=1 直达,普通/自定义双轨
+// 列表+佩戴标记 (自己属性回读)+选中详情;live 打开拉
+// 54/1+54/3 双列表 (旧 TitleView.init),行按钮佩戴/卸下。
 // 活动面板:V 开关/Esc 关闭/?activity=1 直达,act/常驻两
 // 列表红点在前,名走活动配置表;全量由服务端下发无拉取
 // 包,live 行按钮拉单条 25/2,刷新拉秘境分数 25/15。
@@ -55,7 +58,7 @@ import {
 import { decodeServerPacket, decodeMapChange, decodeSkillList } from "../src/codec.mjs";
 import { hudStateFor } from "../src/hud.mjs";
 import { MapManifestLoader } from "../src/map_manifest.mjs";
-import { EntityStore } from "../src/entity.mjs";
+import { EntityStore, PROP } from "../src/entity.mjs";
 import { applyServerMessage } from "../src/combat.mjs";
 import {
   actionFileFor, actionCodeForEvent, eventRecog, diffEntityViews, gridToPixel,
@@ -81,6 +84,8 @@ import { FriendStore } from "../src/friend.mjs";
 import { friendPanelStateFor } from "../src/friend_panel.mjs";
 import { MailStore } from "../src/mail.mjs";
 import { mailPanelStateFor } from "../src/mail_panel.mjs";
+import { TitleStore } from "../src/title.mjs";
+import { titlePanelStateFor } from "../src/title_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -272,6 +277,7 @@ const replay = replayName ? {
   activity: new ActivityStore(), // fixture 无 sys25, 面板显示未加载
   friends: new FriendStore(), // fixture 有真实 41/3 空好友/关注列表
   mail: new MailStore(), // fixture 有真实 50/1 一封带附件邮件
+  titles: new TitleStore(), // fixture 有真实 54/2 两条称号新增
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -412,6 +418,8 @@ function stepReplay(dt, now) {
                         ? replay.friends.apply(d.sys, d.msg, d.payload)
                         : (d.sys === 50)
                           ? replay.mail.apply(d.sys, d.msg, d.payload)
+                          : (d.sys === 54)
+                            ? replay.titles.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     if (ev?.type === "other-player") {
@@ -615,6 +623,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "v") { toggleActivityPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "o") { toggleFriendPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "m") { toggleMailPanel(); return; }
+  if (entityScene && ev.key.toLowerCase() === "n") { toggleTitlePanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -622,13 +631,13 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key === "Escape"
       && (bagUi.open || roleUi.open || taskUi.open || teamUi.open
           || guildUi.open || activityUi.open || friendUi.open
-          || mailUi.open)) {
+          || mailUi.open || titleUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
-    friendUi.open = false; mailUi.open = false;
+    friendUi.open = false; mailUi.open = false; titleUi.open = false;
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
-    updateFriendPanel(true); updateMailPanel(true);
+    updateFriendPanel(true); updateMailPanel(true); updateTitlePanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -1441,6 +1450,113 @@ mailPanelEl.addEventListener("click", (ev) => {
   } catch (e) { live.status = `邮件操作失败: ${e.message}`; }
 });
 
+// ---- 称号面板 (src/title_panel.mjs 纯逻辑, 回放/live 共用) ----
+const titlePanelEl = document.getElementById("titlepanel");
+const titleUi = { open: params.get("title") === "1", signature: "",
+                  selected: null };
+let titlePanel = null;
+let titleTablesWired = null;
+function currentTitles() {
+  return replay ? replay.titles
+    : (live?.transport?.session?.titles ?? null);
+}
+function wireTitleTables() {
+  // 配置包异步到达后给回放/live 称号 Store 注入过滤查询
+  if (!configTables || titleTablesWired === configTables) return;
+  titleTablesWired = configTables;
+  replay?.titles.setConfProviders({
+    confFor: (track, id) => configTables.titleRow(id, track),
+  });
+  live?.transport?.session?.setTitleTables(configTables);
+}
+function wornTitleIds() {
+  const ses = live?.transport?.session;
+  if (ses) return { title: ses.wornTitleId,
+                    custom: ses.wornCustomTitleId };
+  const self = replay?.store?.self;
+  return {
+    title: self?.props.get(PROP.AP_ACTOR_HEAD_TITLE) ?? 0,
+    custom: self?.props.get(PROP.PROP_ACTOR_CURCUSTOMTITLE) ?? 0,
+  };
+}
+function toggleTitlePanel() {
+  titleUi.open = !titleUi.open;
+  if (titleUi.open) {
+    // 旧 TitleView/TitleView2.init 打开即拉双轨列表
+    const ses = live?.transport?.session;
+    if (ses) {
+      try { ses.requestTitles(); ses.requestCustomTitles(); }
+      catch { /* 未进图时打开面板不崩页 */ }
+    }
+  }
+  updateTitlePanel(true);
+}
+function updateTitlePanel(force = false) {
+  if (!entityScene) { titlePanelEl.hidden = true; titlePanel = null; return; }
+  wireTitleTables();
+  titlePanel = titlePanelStateFor({
+    titles: currentTitles(), tables: configTables,
+    open: titleUi.open, worn: wornTitleIds(),
+    selected: titleUi.selected,
+  });
+  titlePanelEl.hidden = !titlePanel.open;
+  if (!titlePanel.open) { titleUi.signature = ""; return; }
+  if (!force && titlePanel.signature === titleUi.signature) return;
+  titleUi.signature = titlePanel.signature;
+  const sel = titlePanel.selected;
+  titlePanelEl.innerHTML =
+    `<div><b>称号</b> ${esc(titlePanel.summaryText)}`
+    + ` <button data-act="close">关闭(N)</button></div>`
+    + (!titlePanel.loaded
+        ? `<div>称号未加载: 打开面板拉 54/1+54/3 列表。</div>` : "")
+    + titlePanel.sections.map((sec) =>
+        `<div><b>${esc(sec.label)}</b></div>`
+        + (sec.rows.length ? sec.rows.map((r) =>
+            `<div class="row" data-act="select" data-track="${r.track}"`
+            + ` data-id="${r.titleId}" style="cursor:pointer`
+            + `${sel?.track === r.track && sel?.titleId === r.titleId
+                ? ";background:rgba(255,255,255,.12)" : ""}">`
+            + `${esc(r.display)}`
+            + (live && !r.worn
+                ? ` <button data-act="wear" data-track="${r.track}"`
+                  + ` data-id="${r.titleId}">佩戴</button>` : "")
+            + (live && r.worn
+                ? ` <button data-act="unwear" data-track="${r.track}"`
+                  + `>卸下</button>` : "")
+            + `</div>`).join("")
+          : `<div>${sec.loaded ? "暂无" : "未加载"}</div>`)).join("")
+    + (sel ? `<div><b>${esc(sel.name)}</b> ${esc(sel.validity)}`
+        + `${sel.worn ? " 佩戴中" : ""}</div>`
+        + (sel.desc ? `<div>${esc(sel.desc)}</div>` : "")
+        + (sel.attr.length
+            ? `<div>属性 ${sel.attr.map((a) =>
+                `${a.type}:${a.value}`).join(" ")}</div>` : "")
+        : "");
+}
+titlePanelEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "close") { titleUi.open = false; updateTitlePanel(true); return; }
+  const track = btn.dataset.track;
+  const id = Number(btn.dataset.id);
+  if (act === "select") titleUi.selected = { track, titleId: id };
+  const ses = live?.transport?.session;
+  if (!ses) { updateTitlePanel(true); return; } // 回放点击不发包
+  try {
+    if (act === "wear") {
+      if (track === "custom") ses.wearCustomTitle(id);
+      else ses.wearTitle(id);
+    } else if (act === "unwear") {
+      if (track === "custom") ses.wearCustomTitle(0);
+      else ses.wearTitle(0);
+    }
+    if (act === "wear" || act === "unwear")
+      live.status = `称号操作 ${act} 已发`;
+    updateTitlePanel(true);
+  } catch (e) { live.status = `称号操作失败: ${e.message}`; }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -1499,6 +1615,7 @@ app.ticker.add((ticker) => {
     updateActivityPanel();
     updateFriendPanel();
     updateMailPanel();
+    updateTitlePanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay

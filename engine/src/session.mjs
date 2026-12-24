@@ -32,6 +32,7 @@ import { GuildStore } from "./guild.mjs";
 import { ActivityStore } from "./activity.mjs";
 import { FriendStore, FRIEND_STATE } from "./friend.mjs";
 import { MailStore } from "./mail.mjs";
+import { TitleStore } from "./title.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -64,6 +65,7 @@ export class GameSession {
     this.activity = new ActivityStore({ now: this._now });
     this.friends = new FriendStore();
     this.mail = new MailStore();
+    this.titles = new TitleStore();
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -110,6 +112,7 @@ export class GameSession {
     this.activity.clear();
     this.friends.clear();
     this.mail.clear();
+    this.titles.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -609,6 +612,53 @@ export class GameSession {
     return ids;
   }
 
+  // 称号: 双轨 (普通 TitleConfig/自定义 CustomisedTitleConfig),
+  // 打开面板旧客户端发 54/1/54/3 拉列表 (TitleView.init),
+  // 佩戴发 54/2/54/4 titleId, 卸下发 0; 佩戴状态回读自己
+  // 属性 AP_ACTOR_HEAD_TITLE/PROP_ACTOR_CURCUSTOMTITLE。
+  // 列表过滤需配置表, 经 setTitleTables 注入 (同活动先例);
+  // hideDisplayType 对应旧 ubnV.ihUJ (疑跨服标记, 未定性,
+  // 默认不隐藏)。
+  setTitleTables(tables, { hideDisplayType = false } = {}) {
+    this.titles.setConfProviders({
+      confFor: (track, id) => tables?.titleRow(id, track) ?? null,
+      hideDisplayType,
+    });
+  }
+  _titleInGame(what) {
+    if (this.state !== "in-game" && this.state !== "entering")
+      throw new Error(`${what} in state ${this.state}`);
+  }
+  _titleId(id, what) {
+    this._titleInGame(what);
+    if (!Number.isInteger(id) || id < 0 || id > 32767)
+      throw new RangeError(`${what} id must be integer 0-32767`);
+    return id;
+  }
+  requestTitles() {
+    this._titleInGame("requestTitles");
+    this._packet(C.encodeTitleListRequest);
+  }
+  requestCustomTitles() {
+    this._titleInGame("requestCustomTitles");
+    this._packet(C.encodeCustomTitleListRequest);
+  }
+  wearTitle(titleId) {
+    this._packet(C.encodeTitleWear,
+      this._titleId(titleId, "wearTitle"));
+  }
+  wearCustomTitle(titleId) {
+    this._packet(C.encodeCustomTitleWear,
+      this._titleId(titleId, "wearCustomTitle"));
+  }
+  // 当前佩戴 (自己属性回读, 无自己时 0)
+  get wornTitleId() {
+    return this.self?.props.get(PROP.AP_ACTOR_HEAD_TITLE) ?? 0;
+  }
+  get wornCustomTitleId() {
+    return this.self?.props.get(PROP.PROP_ACTOR_CURCUSTOMTITLE) ?? 0;
+  }
+
   get self() { return this.store.self; }
   get selfPos() {
     const s = this.self;
@@ -802,6 +852,12 @@ export class GameSession {
             this._packet(C.encodeMailRead, id);
         return this._emit(ev);
       }
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 54) {
+      const ev = this.titles.apply(sys, msg, r);
+      if (ev) return this._emit(ev);
       this.store.unknownCount++;
       return null;
     }

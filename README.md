@@ -272,6 +272,29 @@
   不删表本层直接折叠、邮件 id 为 f64(真实帧呈 denormal
   位形,回发 f64 原样保字节)。其余消息真实字节待楼主
   批准零区实测;下一步称号(sys54)等其余系统。
+- 称号系统完成(2026-12-24):`src/title.mjs` sys54 全注册
+  消息 1-8 双轨同构(普通 TitleConfig 54/1列表/2新增/3删除/
+  4期限更新,自定义 CustomisedTitleConfig 54/5-8;条目
+  titleId:i16+timer:u32 剩余秒,titleTime=0 永久)+TitleStore
+  (列表整表替换升序、配置注入后复刻无配置丢弃/displayType
+  隐藏并透出 dropped、未注入全保留标 unfiltered;新增不查
+  配置不去重;删除正向 splice 相邻重复隔删怪癖复刻;期限
+  更新所有同 id),config_tables 扩称号两表 titleView,codec
+  4 个发送 msg(54/1,54/3 拉列表/54/2,54/4 佩戴 i16,0 卸下),
+  会话 requestTitles/requestCustomTitles/wearTitle/
+  wearCustomTitle/setTitleTables+佩戴回读自己属性
+  AP_ACTOR_HEAD_TITLE/PROP_ACTOR_CURCUSTOMTITLE,
+  `title_panel` 双轨行+佩戴标记+选中详情+切片 N 开关/
+  ?title=1/live 打开拉双列表/行按钮佩戴卸下,全套测试
+  182 项;node 回放零区 fixture 254/254:fixture 含 sys54
+  真实帧 2 条(进图洪峰 54/2 新增 titleId14 第一战神/
+  23 物攻三甲,timer=0),恰好读完对齐错误 0,本地真实
+  config 核称号表 72/自定义 322 行(本机无 headless
+  浏览器,未做浏览器验证)。怪癖:displayType 隐藏条件
+  ubnV.ihUJ 语义未定性(疑跨服标记)默认不隐藏、两真实
+  称号均为 displayType=1;属性文案规则未核只透出
+  {type,value}。其余消息真实字节待楼主批准零区实测;
+  下一步时装(sys51)/兵魂(sys58)等其余系统。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

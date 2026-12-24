@@ -1,9 +1,11 @@
 // 配置表消费层 (离线, 不连服务器): 前端 config.json (config.xml 内 zip)
 // 的 StdItems / SkillConf / SkillsLevelConf / TaskDisplayConfig 四表
 // + 活动三表 (ActivitiesConf/PActivitiesConf/ActivitiesShowConf 与
-// Activity<type>Config 详情表)
-// -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色,
-// 供背包面板、HUD 技能栏、任务/活动面板渲染。配置本体不入仓
+// Activity<type>Config 详情表) + 称号两表 (TitleConfig/
+// CustomisedTitleConfig)
+// -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色、
+// 称号名/描述/图标/有效期, 供背包面板、HUD 技能栏、任务/活动/
+// 称号面板渲染。配置本体不入仓
 // (公开仓), 调用方负责拿到
 // config.json 对象后传入 (浏览器解 zip / 本地读文件)。
 // TaskDisplayConfig[taskID][taskState] 行: name/task/description
@@ -75,6 +77,41 @@ export class ConfigTables {
       }
       if (rows.size) this.activityDetail.set(Number(m[1]), rows);
     }
+    // 称号配置: TitleConfig (普通) / CustomisedTitleConfig
+    // (自定义), 行含 titleName/titleDesc/icon/titleTime
+    // (0=永久)/displayType/effect/attr[{type,value}]。
+    this.titleConfs = { title: new Map(), custom: new Map() };
+    for (const [track, table] of [["title", raw.TitleConfig],
+                                  ["custom", raw.CustomisedTitleConfig]]) {
+      for (const row of Object.values(table ?? {})) {
+        if (row?.id != null) this.titleConfs[track].set(row.id, row);
+      }
+    }
+  }
+
+  // 称号配置行 (旧 VlaoF.TitleConfig[id]/
+  // CustomisedTitleConfig[id]): 无返回 null, 列表过滤用。
+  titleRow(id, track = "title") {
+    return this.titleConfs[track]?.get(id) ?? null;
+  }
+  // 称号视图: 名/描述/图标资源名/有效期配置/属性原样透出
+  // (属性文案旧 AttributeData.getItemAttStrByType 规则未核,
+  // 只透出 {type,value} 不编造文案)。
+  titleView(id, track = "title") {
+    const row = this.titleRow(id, track);
+    if (!row) return null;
+    return {
+      id: row.id,
+      track,
+      name: row.titleName ?? "",
+      desc: row.titleDesc ?? "",
+      icon: row.icon ?? null,
+      titleTime: row.titleTime ?? null, // 0=永久
+      displayType: row.displayType ?? null,
+      effect: row.effect ?? null, // 非空播特效称号 (TitleItemView)
+      broadcast: !!row.broadcast,
+      attr: row.attr ?? [],
+    };
   }
 
   // 活动配置行 (旧 getActivitConf): 三表按序, 无返回 null。

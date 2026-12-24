@@ -475,3 +475,17 @@ export const encodeMailDeleteBatch = (salt, pid, ids) =>
     w.u8(ids.length);
     for (const id of ids) w.f64(id);
   });
+
+// ---- 称号 C->S (app.TitleMgr send54_*, sys54) ----
+// 54/1 拉普通称号列表 (空载荷, TitleView.init 发) /
+// 54/3 拉自定义称号列表 (空载荷, TitleView2.init 发)
+export const encodeTitleListRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 54, 1);
+export const encodeCustomTitleListRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 54, 3);
+// 54/2 佩戴普通称号: titleId:i16 (0=卸下) /
+// 54/4 佩戴自定义称号: titleId:i16 (0=卸下)
+export const encodeTitleWear = (salt, pid, titleId) =>
+  encodeClientPacket(salt, pid, 54, 2, w => w.i16(titleId));
+export const encodeCustomTitleWear = (salt, pid, titleId) =>
+  encodeClientPacket(salt, pid, 54, 4, w => w.i16(titleId));
