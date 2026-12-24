@@ -247,6 +247,31 @@
   恰好读完对齐错误 0(本机无 headless 浏览器,未做浏览器
   验证)。附近玩家走 sys26/44 未接入;其余消息真实字节
   待楼主批准零区实测;下一步邮件(sys50)/称号等其余系统。
+- 邮件系统完成(2026-12-24):`src/mail.mjs` sys50 全注册
+  消息 1/2/3/4/6(50/1 列表 flag:i8 仅 0 清表+count:i8 条目
+  id:f64/resource/title/content/time/status 0未读1已读2已领
+  +附件{type,userItem};50/2 新邮件推送;50/3 删除回包
+  count:u16 与 50/6 批量删除回包 count:i8 宽度不同;50/4
+  领取回包 count:u16 置 status=2、未读透出 markReadIds
+  会话自动补发 50/1 标已读;50/5 一键领取无回包 handler)
+  +MailStore(旧计数器 noRead/canGet 清表不重置与现算
+  get*Num 双轨、>120 从最旧挑已读无附件清理、filterMail
+  7 天过滤无调用方透出),codec 6 个发送 msg 全编码
+  (50/1 先 state 后 id、50/6 count:u8),会话 readMail
+  (已读不发包)/deleteMail/claimMailAttach/
+  deleteCompletedMails/claimAllMailAttach(旧面板门槛
+  返回 false)/deleteMails/cleanupOverflowMails API 带校验,
+  `mail_panel`+切片 M 开关/?mail=1/live 打开自动选中
+  最新标已读+>120 清理/行按钮领取删除/一键领取删除已
+  完成,全套测试 173 项;node 回放零区 fixture 254/254:
+  fixture 含 sys50 真实帧 1 条(进图洪峰服务端主动下发
+  50/1 flag=0 一封已领 GM 邮件带 1 附件物品301x999),
+  恰好读完对齐错误 0(本机无 headless 浏览器,未做浏览器
+  验证)。安全:旧邮件代码无第三方上报/跳转。怪癖:
+  attachIds setter 顺手清 deleteIds、删除回包旧面板未开
+  不删表本层直接折叠、邮件 id 为 f64(真实帧呈 denormal
+  位形,回发 f64 原样保字节)。其余消息真实字节待楼主
+  批准零区实测;下一步称号(sys54)等其余系统。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

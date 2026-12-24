@@ -35,6 +35,10 @@
 // 好友面板:O 开关/Esc 关闭/?friend=1 直达,好友/关注/
 // 黑名单/申请/仇人行;live 打开拉 41/3 三列表+41/8 仇人,
 // 行按钮删除/同意拒绝/全部接受,输入名字加好友/关注/黑名单。
+// 邮件面板:M 开关/Esc 关闭/?mail=1 直达,列表 time 降序+
+// 选中详情/附件;列表由服务端进图下发 50/1 无拉取包,live
+// 打开自动选中最新标已读+>120 清理 (旧 MailView),行按钮
+// 领取/删除,顶部一键领取/删除已完成。
 // 活动面板:V 开关/Esc 关闭/?activity=1 直达,act/常驻两
 // 列表红点在前,名走活动配置表;全量由服务端下发无拉取
 // 包,live 行按钮拉单条 25/2,刷新拉秘境分数 25/15。
@@ -75,6 +79,8 @@ import { ActivityStore } from "../src/activity.mjs";
 import { activityPanelStateFor } from "../src/activity_panel.mjs";
 import { FriendStore } from "../src/friend.mjs";
 import { friendPanelStateFor } from "../src/friend_panel.mjs";
+import { MailStore } from "../src/mail.mjs";
+import { mailPanelStateFor } from "../src/mail_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -265,6 +271,7 @@ const replay = replayName ? {
   guild: new GuildStore(), // fixture 无 sys10, 面板显示未加载
   activity: new ActivityStore(), // fixture 无 sys25, 面板显示未加载
   friends: new FriendStore(), // fixture 有真实 41/3 空好友/关注列表
+  mail: new MailStore(), // fixture 有真实 50/1 一封带附件邮件
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -403,6 +410,8 @@ function stepReplay(dt, now) {
                       ? replay.activity.apply(d.sys, d.msg, d.payload)
                       : (d.sys === 41)
                         ? replay.friends.apply(d.sys, d.msg, d.payload)
+                        : (d.sys === 50)
+                          ? replay.mail.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     if (ev?.type === "other-player") {
@@ -605,19 +614,21 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "y") { toggleGuildPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "v") { toggleActivityPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "o") { toggleFriendPanel(); return; }
+  if (entityScene && ev.key.toLowerCase() === "m") { toggleMailPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
   }
   if (entityScene && ev.key === "Escape"
       && (bagUi.open || roleUi.open || taskUi.open || teamUi.open
-          || guildUi.open || activityUi.open || friendUi.open)) {
+          || guildUi.open || activityUi.open || friendUi.open
+          || mailUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
-    friendUi.open = false;
+    friendUi.open = false; mailUi.open = false;
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
-    updateFriendPanel(true);
+    updateFriendPanel(true); updateMailPanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -1348,6 +1359,88 @@ friendPanelEl.addEventListener("click", (ev) => {
   } catch (e) { live.status = `好友操作失败: ${e.message}`; }
 });
 
+// ---- 邮件面板 (src/mail_panel.mjs 纯逻辑, 回放/live 共用) ----
+const mailPanelEl = document.getElementById("mailpanel");
+const mailUi = { open: params.get("mail") === "1", signature: "",
+                 selectedId: null };
+let mailPanel = null;
+function currentMail() {
+  return replay ? replay.mail
+    : (live?.transport?.session?.mail ?? null);
+}
+function toggleMailPanel() {
+  mailUi.open = !mailUi.open;
+  if (mailUi.open) {
+    // 旧 MailView.open 不拉列表 (服务端进图下发), 只自动
+    // 选中最新一封标已读 + >120 清理; 回放不发包。
+    const ses = live?.transport?.session;
+    const first = currentMail()?.sorted()[0];
+    if (first) mailUi.selectedId = first.id;
+    if (ses && first) {
+      try { ses.readMail(first.id); ses.cleanupOverflowMails(); }
+      catch { /* 未进图时打开面板不崩页 */ }
+    }
+  }
+  updateMailPanel(true);
+}
+function updateMailPanel(force = false) {
+  if (!entityScene) { mailPanelEl.hidden = true; mailPanel = null; return; }
+  mailPanel = mailPanelStateFor({
+    mail: currentMail(), open: mailUi.open,
+    selectedId: mailUi.selectedId,
+  });
+  mailPanelEl.hidden = !mailPanel.open;
+  if (!mailPanel.open) { mailUi.signature = ""; return; }
+  if (!force && mailPanel.signature === mailUi.signature) return;
+  mailUi.signature = mailPanel.signature;
+  const sel = mailPanel.selected;
+  mailPanelEl.innerHTML =
+    `<div><b>邮件</b> ${esc(mailPanel.summaryText)}`
+    + ` <button data-act="close">关闭(M)</button></div>`
+    + (!mailPanel.loaded
+        ? `<div>邮件未加载: 50/1 由服务端进图下发。</div>` : "")
+    + (live ? `<div><button data-act="claim-all">一键领取</button>`
+      + ` <button data-act="delete-completed">删除已完成</button></div>`
+      : "")
+    + mailPanel.rows.map((r) =>
+        `<div class="row" data-act="select" data-id="${r.id}"`
+        + ` style="cursor:pointer${sel?.id === r.id
+            ? ";background:rgba(255,255,255,.12)" : ""}">`
+        + `${esc(r.display)}`
+        + (live && r.canClaim
+            ? ` <button data-act="claim" data-id="${r.id}">领取</button>`
+            : "")
+        + (live
+            ? ` <button data-act="delete" data-id="${r.id}">删除</button>`
+            : "")
+        + `</div>`).join("")
+    + (sel ? `<div><b>${esc(sel.title)}</b> ${esc(sel.timeText)}`
+        + ` ${esc(sel.stateLabel)}</div>`
+        + `<div>${esc(sel.content)}</div>`
+        + sel.items.map((it) =>
+            `<div class="row">附件 ${esc(it.display)}</div>`).join("")
+        : "");
+}
+mailPanelEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "close") { mailUi.open = false; updateMailPanel(true); return; }
+  const id = Number(btn.dataset.id);
+  if (act === "select") mailUi.selectedId = id;
+  const ses = live?.transport?.session;
+  if (!ses) { updateMailPanel(true); return; } // 回放点击不发包
+  try {
+    if (act === "select") ses.readMail(id);
+    else if (act === "claim") ses.claimMailAttach(id);
+    else if (act === "delete") ses.deleteMail(id);
+    else if (act === "claim-all") ses.claimAllMailAttach();
+    else if (act === "delete-completed") ses.deleteCompletedMails();
+    live.status = `邮件操作 ${act} 已发`;
+    updateMailPanel(true);
+  } catch (e) { live.status = `邮件操作失败: ${e.message}`; }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -1405,6 +1498,7 @@ app.ticker.add((ticker) => {
     updateGuildPanel();
     updateActivityPanel();
     updateFriendPanel();
+    updateMailPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
@@ -1468,6 +1562,12 @@ app.ticker.add((ticker) => {
         concernRows: friendPanel.concernRows.map((r) => r.display),
         applications: friendPanel.applicationRows.map((r) => r.display),
         summaryText: friendPanel.summaryText,
+      },
+      mailPanel: mailPanel && {
+        open: mailPanel.open, loaded: mailPanel.loaded,
+        rows: mailPanel.rows.map((r) => r.display),
+        selected: mailPanel.selected?.title ?? null,
+        summaryText: mailPanel.summaryText,
       },
       activityPanel: activityPanel && {
         open: activityPanel.open, loaded: activityPanel.loaded,

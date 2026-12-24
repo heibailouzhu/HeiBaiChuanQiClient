@@ -31,6 +31,7 @@ import { TeamStore } from "./team.mjs";
 import { GuildStore } from "./guild.mjs";
 import { ActivityStore } from "./activity.mjs";
 import { FriendStore, FRIEND_STATE } from "./friend.mjs";
+import { MailStore } from "./mail.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -62,6 +63,7 @@ export class GameSession {
     this.guild = new GuildStore();
     this.activity = new ActivityStore({ now: this._now });
     this.friends = new FriendStore();
+    this.mail = new MailStore();
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -107,6 +109,7 @@ export class GameSession {
     this.guild.clear();
     this.activity.clear();
     this.friends.clear();
+    this.mail.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -539,6 +542,73 @@ export class GameSession {
     this._packet(C.encodeFriendSetConcernColor, roleId, color);
   }
 
+  // 邮件: 列表由服务端进图主动下发 50/1 (零区 fixture 实证),
+  // 无拉取包; 打开面板旧客户端不发包, 只自动选中最新一封并
+  // 标已读 + >120 清理 (切片层调 readMail/cleanupOverflowMails)。
+  _mailInGame(what) {
+    if (this.state !== "in-game" && this.state !== "entering")
+      throw new Error(`${what} in state ${this.state}`);
+  }
+  _mailId(id, what) {
+    this._mailInGame(what);
+    if (!Number.isFinite(id) || id <= 0)
+      throw new RangeError(`${what} id must be positive number`);
+    return id;
+  }
+  // 标已读 50/1: 已知且非未读的旧客户端不发包, 返回 false;
+  // 未知 id 仍发 (服务端为准)。本地同步标已读同旧 onSelected。
+  readMail(id) {
+    this._mailId(id, "readMail");
+    const known = this.mail.get(id);
+    if (known && known.status !== 0) return false;
+    this._packet(C.encodeMailRead, id);
+    this.mail.markReadLocal(id);
+    return true;
+  }
+  deleteMail(id) {
+    this._packet(C.encodeMailDelete, this._mailId(id, "deleteMail"));
+  }
+  claimMailAttach(id) {
+    this._packet(C.encodeMailClaimAttach,
+      this._mailId(id, "claimMailAttach"));
+  }
+  // 删除已完成 50/4 / 一键领取 50/5: 旧面板门槛 (列表空或
+  // 无可删/可领只弹提示不发包), 本层返回 false 明示未发。
+  deleteCompletedMails() {
+    this._mailInGame("deleteCompletedMails");
+    if (this.mail.size === 0 || this.mail.getCompleteNum() === 0)
+      return false;
+    this._packet(C.encodeMailDeleteCompleted);
+    return true;
+  }
+  claimAllMailAttach() {
+    this._mailInGame("claimAllMailAttach");
+    if (this.mail.size === 0
+        || (this.mail.getNoReadNum() === 0
+            && this.mail.getCanGetNum() === 0))
+      return false;
+    this._packet(C.encodeMailClaimAll);
+    return true;
+  }
+  // 批量删除 50/6: count 是 u8, 上限 255; 空列表不发
+  // (旧 >120 清理挑不到也发空包, 本层不复刻)。
+  deleteMails(ids) {
+    this._mailInGame("deleteMails");
+    if (!Array.isArray(ids) || ids.length === 0) return false;
+    if (ids.length > 255)
+      throw new RangeError("deleteMails at most 255 ids");
+    for (const id of ids) this._mailId(id, "deleteMails");
+    this._packet(C.encodeMailDeleteBatch, ids);
+    return true;
+  }
+  // >120 自动清理 (旧 onRefreshMail): 返回实际发出的 id 列表。
+  cleanupOverflowMails() {
+    this._mailInGame("cleanupOverflowMails");
+    const ids = this.mail.overflowCleanupIds();
+    if (ids.length) this._packet(C.encodeMailDeleteBatch, ids);
+    return ids;
+  }
+
   get self() { return this.store.self; }
   get selfPos() {
     const s = this.self;
@@ -720,6 +790,18 @@ export class GameSession {
     if (sys === 41) {
       const ev = this.friends.apply(sys, msg, r);
       if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 50) {
+      const ev = this.mail.apply(sys, msg, r);
+      if (ev) {
+        // 50/4 未读被领: 旧 MailView 逐封补发 50/1 标已读
+        if (ev.markReadIds?.length && this.state === "in-game")
+          for (const id of ev.markReadIds)
+            this._packet(C.encodeMailRead, id);
+        return this._emit(ev);
+      }
       this.store.unknownCount++;
       return null;
     }

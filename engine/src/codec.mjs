@@ -452,3 +452,26 @@ export const encodeFriendDelete = (salt, pid, type, roleId, nickName = "") =>
 export const encodeFriendSetConcernColor = (salt, pid, roleId, color) =>
   encodeClientPacket(salt, pid, 41, 6,
     w => w.u8(color).u32(roleId));
+
+// ---- 邮件 C->S (app.MailMgr send_50_*, sys50) ----
+// 50/1 标已读: state:u8 (旧调用恒 1), id:f64
+export const encodeMailRead = (salt, pid, id, state = 1) =>
+  encodeClientPacket(salt, pid, 50, 1, w => w.u8(state).f64(id));
+// 50/2 删除单封: id:f64
+export const encodeMailDelete = (salt, pid, id) =>
+  encodeClientPacket(salt, pid, 50, 2, w => w.f64(id));
+// 50/3 领取单封附件: id:f64
+export const encodeMailClaimAttach = (salt, pid, id) =>
+  encodeClientPacket(salt, pid, 50, 3, w => w.f64(id));
+// 50/4 删除已完成 (空载荷) / 50/5 一键领取 (空载荷, 无回包
+// handler, 结果经 50/4 attachIds 回)
+export const encodeMailDeleteCompleted = (salt, pid) =>
+  encodeClientPacket(salt, pid, 50, 4);
+export const encodeMailClaimAll = (salt, pid) =>
+  encodeClientPacket(salt, pid, 50, 5);
+// 50/6 批量删除: count:u8, id:f64[count] (旧 >120 清理用)
+export const encodeMailDeleteBatch = (salt, pid, ids) =>
+  encodeClientPacket(salt, pid, 50, 6, w => {
+    w.u8(ids.length);
+    for (const id of ids) w.f64(id);
+  });
