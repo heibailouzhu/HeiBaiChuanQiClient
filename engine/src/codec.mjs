@@ -489,3 +489,18 @@ export const encodeTitleWear = (salt, pid, titleId) =>
   encodeClientPacket(salt, pid, 54, 2, w => w.i16(titleId));
 export const encodeCustomTitleWear = (salt, pid, titleId) =>
   encodeClientPacket(salt, pid, 54, 4, w => w.i16(titleId));
+
+// ---- 时装 C->S (时装 Mgr send_51_*, sys51) ----
+// 51/1 拉时装列表 (空载荷, 进图初始化/打开面板发)
+export const encodeFashionListRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 51, 1);
+// 51/2 佩戴切换: id:i32, state:u8 (1佩戴/0卸下, 旧按钮按
+// 当前 state 取反)
+export const encodeFashionWear = (salt, pid, id, state) =>
+  encodeClientPacket(salt, pid, 51, 2,
+    w => w.i32(id).u8(state ? 1 : 0));
+// 51/3 激活: id:i32 / 51/4 升级: id:i32
+export const encodeFashionActivate = (salt, pid, id) =>
+  encodeClientPacket(salt, pid, 51, 3, w => w.i32(id));
+export const encodeFashionUpgrade = (salt, pid, id) =>
+  encodeClientPacket(salt, pid, 51, 4, w => w.i32(id));

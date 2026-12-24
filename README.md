@@ -295,6 +295,33 @@
   称号均为 displayType=1;属性文案规则未核只透出
   {type,value}。其余消息真实字节待楼主批准零区实测;
   下一步时装(sys51)/兵魂(sys58)等其余系统。
+- 时装系统完成(2026-12-24):`src/fashion.mjs` sys51 全注册
+  消息 1-4(51/1 列表 count:i8 条目 id:i32+state:i8+lv:i32
+  整表替换;51/2 佩戴回包 id+state+coverIdx,state=1 按
+  FashionsetConfig.cover[coverIdx-1] 清覆盖类佩戴;51/3
+  激活 result:i8,成功读 id+state+coverIdx 且 lv 硬编码 1,
+  失败 1/2 透出 Tips99/89;51/4 升级 result,成功读 id+lv,
+  失败 1/2/3 透出 Tips99/97/98)+FashionStore(cover 清除
+  需配置注入 typeFor+cover,未注入透出 coverApplied:false;
+  激活已拥有覆盖 undefined、count 负数清表怪癖复刻;佩戴
+  未知 id/coverIdx 越界旧代码抛错,本层透出不崩并标注
+  偏离),config_tables 扩时装三表 fashionView
+  (FashionattributeConfig[type][id]/FashionupgradeConfig
+  [id][lv]/FashionsetConfig,本地真实 config 核 3 类 17 行
+  type1:7/type2:2/type3:8、upgrade 17 id lv0-10/20、
+  cover=[[1,3],[2,3],[1,2,3]] openlv25),codec 4 个发送
+  msg(51/1 拉列表/51/2 佩戴切换 id+state/51/3 激活/51/4
+  升级),会话 requestFashions/setFashionWear/
+  toggleFashionWear/activateFashion/upgradeFashion/
+  setFashionTables API 带校验,`fashion_panel` 按 type 分节
+  全量配置行+已拥有 Lv/佩戴中+选中详情+切片 P 开关/
+  ?fashion=1/live 打开拉 51/1/行按钮激活佩戴卸下升级,
+  全套测试 193 项;零区两份 fixture 均无 sys51 真实帧,
+  本门为合成包验证,真实字节待楼主批准零区实测(本机无
+  headless 浏览器,未做浏览器验证)。安全:旧时装 Mgr/两
+  视图无第三方上报/跳转。怪癖:type 无文字文案只有
+  tabImg,面板标「类型<type>」不编造;属性文案规则未核
+  只透出 {type,value}。下一步兵魂(sys58)等其余系统。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

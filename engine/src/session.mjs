@@ -33,6 +33,7 @@ import { ActivityStore } from "./activity.mjs";
 import { FriendStore, FRIEND_STATE } from "./friend.mjs";
 import { MailStore } from "./mail.mjs";
 import { TitleStore } from "./title.mjs";
+import { FashionStore } from "./fashion.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -66,6 +67,7 @@ export class GameSession {
     this.friends = new FriendStore();
     this.mail = new MailStore();
     this.titles = new TitleStore();
+    this.fashions = new FashionStore();
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -113,6 +115,7 @@ export class GameSession {
     this.friends.clear();
     this.mail.clear();
     this.titles.clear();
+    this.fashions.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -659,6 +662,53 @@ export class GameSession {
     return this.self?.props.get(PROP.PROP_ACTOR_CURCUSTOMTITLE) ?? 0;
   }
 
+  // 时装: 打开面板/进图初始化旧客户端发 51/1 拉列表,
+  // 佩戴切换发 51/2 (id + state 取反), 激活 51/3, 升级
+  // 51/4。cover 清除需配置表, 经 setFashionTables 注入
+  // (同称号先例)。
+  setFashionTables(tables) {
+    this.fashions.setConfProviders({
+      typeFor: (id) => tables?.fashionRow(id)?.type ?? null,
+      cover: tables?.fashionCover ?? null,
+    });
+  }
+  _fashionInGame(what) {
+    if (this.state !== "in-game" && this.state !== "entering")
+      throw new Error(`${what} in state ${this.state}`);
+  }
+  _fashionId(id, what) {
+    this._fashionInGame(what);
+    if (!Number.isInteger(id) || id < 1 || id > 2147483647)
+      throw new RangeError(`${what} id must be integer 1-2147483647`);
+    return id;
+  }
+  requestFashions() {
+    this._fashionInGame("requestFashions");
+    this._packet(C.encodeFashionListRequest);
+  }
+  // state: 1 佩戴 / 0 卸下 (旧按钮按当前 state 取反发)
+  setFashionWear(id, state) {
+    const fid = this._fashionId(id, "setFashionWear");
+    if (state !== 0 && state !== 1)
+      throw new RangeError("setFashionWear state must be 0 or 1");
+    this._packet(C.encodeFashionWear, fid, state);
+  }
+  toggleFashionWear(id) {
+    const fid = this._fashionId(id, "toggleFashionWear");
+    const entry = this.fashions.getById(fid);
+    if (!entry)
+      throw new Error(`toggleFashionWear unowned fashion ${fid}`);
+    this._packet(C.encodeFashionWear, fid, entry.state ? 0 : 1);
+  }
+  activateFashion(id) {
+    this._packet(C.encodeFashionActivate,
+      this._fashionId(id, "activateFashion"));
+  }
+  upgradeFashion(id) {
+    this._packet(C.encodeFashionUpgrade,
+      this._fashionId(id, "upgradeFashion"));
+  }
+
   get self() { return this.store.self; }
   get selfPos() {
     const s = this.self;
@@ -857,6 +907,12 @@ export class GameSession {
     }
     if (sys === 54) {
       const ev = this.titles.apply(sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 51) {
+      const ev = this.fashions.apply(sys, msg, r);
       if (ev) return this._emit(ev);
       this.store.unknownCount++;
       return null;

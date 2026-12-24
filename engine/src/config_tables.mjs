@@ -2,7 +2,8 @@
 // 的 StdItems / SkillConf / SkillsLevelConf / TaskDisplayConfig 四表
 // + 活动三表 (ActivitiesConf/PActivitiesConf/ActivitiesShowConf 与
 // Activity<type>Config 详情表) + 称号两表 (TitleConfig/
-// CustomisedTitleConfig)
+// CustomisedTitleConfig) + 时装三表 (FashionattributeConfig/
+// FashionupgradeConfig/FashionsetConfig)
 // -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色、
 // 称号名/描述/图标/有效期, 供背包面板、HUD 技能栏、任务/活动/
 // 称号面板渲染。配置本体不入仓
@@ -87,6 +88,78 @@ export class ConfigTables {
         if (row?.id != null) this.titleConfs[track].set(row.id, row);
       }
     }
+    // 时装配置: FashionattributeConfig[type][id] 行含
+    // type/tabImg/name/con/display/wear/consume/itemId;
+    // FashionupgradeConfig[id][lv] 行含 consume/attribute;
+    // FashionsetConfig {cover,openlv,serveropenday}。
+    this.fashionConfs = new Map(); // id -> row
+    this.fashionByType = new Map(); // type -> [row] id 升序
+    for (const byId of Object.values(
+           raw.FashionattributeConfig ?? {})) {
+      for (const row of Object.values(byId ?? {})) {
+        if (row?.id == null) continue;
+        this.fashionConfs.set(row.id, row);
+        if (!this.fashionByType.has(row.type))
+          this.fashionByType.set(row.type, []);
+        this.fashionByType.get(row.type).push(row);
+      }
+    }
+    for (const rows of this.fashionByType.values())
+      rows.sort((a, b) => a.id - b.id);
+    this.fashionUpgrades = new Map(); // id -> Map(lv -> row)
+    for (const [id, byLv] of
+         Object.entries(raw.FashionupgradeConfig ?? {})) {
+      const levels = new Map();
+      for (const row of Object.values(byLv ?? {})) {
+        if (row?.lv != null) levels.set(row.lv, row);
+      }
+      if (levels.size) this.fashionUpgrades.set(Number(id), levels);
+    }
+    const fset = raw.FashionsetConfig ?? {};
+    this.fashionCover = Array.isArray(fset.cover) ? fset.cover : null;
+    this.fashionSet = { openlv: fset.openlv ?? null,
+                        serveropenday: fset.serveropenday ?? null };
+  }
+
+  // 时装配置行 (旧 VlaoF.FashionattributeConfig[type][id]
+  // 展平按 id 查): 无返回 null, cover 清除/面板用。
+  fashionRow(id) { return this.fashionConfs.get(id) ?? null; }
+  fashionTypes() {
+    return [...this.fashionByType.keys()].sort((a, b) => a - b);
+  }
+  fashionRowsByType(type) {
+    return this.fashionByType.get(type) ?? [];
+  }
+  fashionUpgradeRow(id, lv) {
+    return this.fashionUpgrades.get(id)?.get(lv) ?? null;
+  }
+  // 满级 (旧 Object.keys(upgrade[id]).length-1, 假设 lv 从
+  // 0 连续; 本层取最大 lv 键, 真实配置两者一致)。
+  fashionMaxLv(id) {
+    const levels = this.fashionUpgrades.get(id);
+    return levels ? Math.max(...levels.keys()) : null;
+  }
+  // 时装视图: 名/type/激活消耗 + 当前 lv 属性与下一级
+  // 消耗/属性原样透出 (属性文案规则未核, 只透出
+  // {type,value} 不编造文案; lv 为 null 时 attr 取 lv0 行)。
+  fashionView(id, lv = null) {
+    const row = this.fashionRow(id);
+    if (!row) return null;
+    const cur = this.fashionUpgradeRow(id, lv ?? 0);
+    const next = lv == null ? null
+      : this.fashionUpgradeRow(id, lv + 1);
+    return {
+      id: row.id, type: row.type ?? null,
+      name: row.name ?? "", tabImg: row.tabImg ?? null,
+      con: row.con ?? null, display: row.display ?? null,
+      wear: row.wear ?? null, itemId: row.itemId ?? null,
+      routeId: row.Routeid ?? null,
+      consume: row.consume ?? [],
+      maxLv: this.fashionMaxLv(id),
+      attr: cur?.attribute ?? [],
+      nextConsume: next?.consume ?? null,
+      nextAttr: next?.attribute ?? null,
+    };
   }
 
   // 称号配置行 (旧 VlaoF.TitleConfig[id]/

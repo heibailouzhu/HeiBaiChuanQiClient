@@ -42,6 +42,9 @@
 // 称号面板:N 开关/Esc 关闭/?title=1 直达,普通/自定义双轨
 // 列表+佩戴标记 (自己属性回读)+选中详情;live 打开拉
 // 54/1+54/3 双列表 (旧 TitleView.init),行按钮佩戴/卸下。
+// 时装面板:P 开关/Esc 关闭/?fashion=1 直达,按 type 分节
+// 全量配置行+已拥有 Lv/佩戴中+选中详情;live 打开拉 51/1
+// (旧 FashionNewView.init),行按钮激活/佩戴切换/升级。
 // 活动面板:V 开关/Esc 关闭/?activity=1 直达,act/常驻两
 // 列表红点在前,名走活动配置表;全量由服务端下发无拉取
 // 包,live 行按钮拉单条 25/2,刷新拉秘境分数 25/15。
@@ -86,6 +89,8 @@ import { MailStore } from "../src/mail.mjs";
 import { mailPanelStateFor } from "../src/mail_panel.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
+import { FashionStore } from "../src/fashion.mjs";
+import { fashionPanelStateFor } from "../src/fashion_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -278,6 +283,7 @@ const replay = replayName ? {
   friends: new FriendStore(), // fixture 有真实 41/3 空好友/关注列表
   mail: new MailStore(), // fixture 有真实 50/1 一封带附件邮件
   titles: new TitleStore(), // fixture 有真实 54/2 两条称号新增
+  fashions: new FashionStore(), // fixture 无 sys51, 面板显示未加载
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -420,6 +426,8 @@ function stepReplay(dt, now) {
                           ? replay.mail.apply(d.sys, d.msg, d.payload)
                           : (d.sys === 54)
                             ? replay.titles.apply(d.sys, d.msg, d.payload)
+                            : (d.sys === 51)
+                              ? replay.fashions.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     if (ev?.type === "other-player") {
@@ -624,6 +632,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "o") { toggleFriendPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "m") { toggleMailPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "n") { toggleTitlePanel(); return; }
+  if (entityScene && ev.key.toLowerCase() === "p") { toggleFashionPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -631,13 +640,15 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key === "Escape"
       && (bagUi.open || roleUi.open || taskUi.open || teamUi.open
           || guildUi.open || activityUi.open || friendUi.open
-          || mailUi.open || titleUi.open)) {
+          || mailUi.open || titleUi.open || fashionUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
+    fashionUi.open = false;
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
     updateFriendPanel(true); updateMailPanel(true); updateTitlePanel(true);
+    updateFashionPanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -1557,6 +1568,107 @@ titlePanelEl.addEventListener("click", (ev) => {
   } catch (e) { live.status = `称号操作失败: ${e.message}`; }
 });
 
+// ---- 时装面板 (src/fashion_panel.mjs 纯逻辑, 回放/live 共用) ----
+const fashionPanelEl = document.getElementById("fashionpanel");
+const fashionUi = { open: params.get("fashion") === "1",
+                    signature: "", selectedId: null };
+let fashionPanel = null;
+let fashionTablesWired = null;
+function currentFashions() {
+  return replay ? replay.fashions
+    : (live?.transport?.session?.fashions ?? null);
+}
+function wireFashionTables() {
+  // 配置包异步到达后给回放/live 时装 Store 注入 cover 查询
+  if (!configTables || fashionTablesWired === configTables) return;
+  fashionTablesWired = configTables;
+  replay?.fashions.setConfProviders({
+    typeFor: (id) => configTables.fashionRow(id)?.type ?? null,
+    cover: configTables.fashionCover,
+  });
+  live?.transport?.session?.setFashionTables(configTables);
+}
+function toggleFashionPanel() {
+  fashionUi.open = !fashionUi.open;
+  if (fashionUi.open) {
+    // 旧 FashionNewView.init 打开即拉 51/1 列表
+    const ses = live?.transport?.session;
+    if (ses) {
+      try { ses.requestFashions(); }
+      catch { /* 未进图时打开面板不崩页 */ }
+    }
+  }
+  updateFashionPanel(true);
+}
+function updateFashionPanel(force = false) {
+  if (!entityScene) { fashionPanelEl.hidden = true; fashionPanel = null; return; }
+  wireFashionTables();
+  fashionPanel = fashionPanelStateFor({
+    fashions: currentFashions(), tables: configTables,
+    open: fashionUi.open, selectedId: fashionUi.selectedId,
+  });
+  fashionPanelEl.hidden = !fashionPanel.open;
+  if (!fashionPanel.open) { fashionUi.signature = ""; return; }
+  if (!force && fashionPanel.signature === fashionUi.signature) return;
+  fashionUi.signature = fashionPanel.signature;
+  const sel = fashionPanel.selected;
+  fashionPanelEl.innerHTML =
+    `<div><b>时装</b> ${esc(fashionPanel.summaryText)}`
+    + ` <button data-act="close">关闭(P)</button></div>`
+    + (!fashionPanel.loaded
+        ? `<div>时装未加载: 打开面板拉 51/1 列表。</div>` : "")
+    + fashionPanel.sections.map((sec) =>
+        `<div><b>${esc(sec.label)}</b></div>`
+        + (sec.rows.length ? sec.rows.map((r) =>
+            `<div class="row" data-act="select" data-id="${r.id}"`
+            + ` style="cursor:pointer`
+            + `${sel?.id === r.id
+                ? ";background:rgba(255,255,255,.12)" : ""}">`
+            + `${esc(r.display)}`
+            + (live && !r.owned
+                ? ` <button data-act="activate" data-id="${r.id}">激活</button>` : "")
+            + (live && r.owned && !r.worn
+                ? ` <button data-act="wear" data-id="${r.id}">佩戴</button>` : "")
+            + (live && r.worn
+                ? ` <button data-act="unwear" data-id="${r.id}">卸下</button>` : "")
+            + (live && r.owned
+                ? ` <button data-act="upgrade" data-id="${r.id}">升级</button>` : "")
+            + `</div>`).join("")
+          : `<div>暂无</div>`)).join("")
+    + (sel ? `<div><b>${esc(sel.name)}</b>`
+        + `${sel.owned ? ` Lv${sel.lv}` : " 未激活"}`
+        + `${sel.maxLv != null ? `/${sel.maxLv}` : ""}`
+        + `${sel.worn ? " 佩戴中" : ""}</div>`
+        + (sel.attr.length
+            ? `<div>属性 ${sel.attr.map((a) =>
+                `${a.type}:${a.value}`).join(" ")}</div>` : "")
+        + (!sel.owned && sel.consume.length
+            ? `<div>激活消耗 ${sel.consume.map((c) =>
+                `${c.type}:${c.id}x${c.count}`).join(" ")}</div>` : "")
+        + (sel.owned && sel.nextConsume
+            ? `<div>升级消耗 ${sel.nextConsume.map((c) =>
+                `${c.type}:${c.id}x${c.count}`).join(" ")}</div>` : "")
+        : "");
+}
+fashionPanelEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "close") { fashionUi.open = false; updateFashionPanel(true); return; }
+  const id = Number(btn.dataset.id);
+  if (act === "select") fashionUi.selectedId = id;
+  const ses = live?.transport?.session;
+  if (!ses) { updateFashionPanel(true); return; } // 回放点击不发包
+  try {
+    if (act === "activate") ses.activateFashion(id);
+    else if (act === "wear") ses.setFashionWear(id, 1);
+    else if (act === "unwear") ses.setFashionWear(id, 0);
+    else if (act === "upgrade") ses.upgradeFashion(id);
+    if (act !== "select") live.status = `时装操作 ${act} 已发`;
+    updateFashionPanel(true);
+  } catch (e) { live.status = `时装操作失败: ${e.message}`; }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -1616,6 +1728,7 @@ app.ticker.add((ticker) => {
     updateFriendPanel();
     updateMailPanel();
     updateTitlePanel();
+    updateFashionPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
