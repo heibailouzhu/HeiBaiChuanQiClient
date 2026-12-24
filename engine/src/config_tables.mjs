@@ -10,9 +10,11 @@
 // + 成就/勋章三表 (AchievePageConfig/AchieveConfig/MedalConfig)
 // + 商店四表 (ShopConfig/ShopnameConfig/ShoptagConfig/
 //   NumericalIcon) + SuitConfig (打宝页签套装名)
+// + 转生/经脉四表 (ExchangCircleConfig/MeridiansConfig/
+//   MeridiansSetConfig/CircleLevel)
 // -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色、
 // 称号名/描述/图标/有效期, 供背包面板、HUD 技能栏、任务/活动/
-// 称号/兵魂/成就/商店面板渲染。配置本体不入仓
+// 称号/兵魂/成就/商店/转生经脉面板渲染。配置本体不入仓
 // (公开仓), 调用方负责拿到
 // config.json 对象后传入 (浏览器解 zip / 本地读文件)。
 // TaskDisplayConfig[taskID][taskState] 行: name/task/description
@@ -246,6 +248,35 @@ export class ConfigTables {
     }
     this.suitRows = Object.values(raw.SuitConfig ?? {})
       .filter((r) => r && typeof r === "object");
+    // 转生/经脉配置: ExchangCircleConfig[type]
+    // {type,value,useLimit,cost 标量}; MeridiansConfig
+    // [level]{level,circle,attrs,cost?[{type,id,
+    // count}]}; MeridiansSetConfig 扁平对象 {limit,
+    // equipOpen{openDay},...} 非行表; CircleLevel
+    // [level]{levellimit,openday,costlevel,item1/2/3
+    // ({type,id,count} 或 []),attrs}。
+    this.exchangeRows = new Map(); // type -> row
+    for (const [type, row] of
+         Object.entries(raw.ExchangCircleConfig ?? {})) {
+      if (row && typeof row === "object")
+        this.exchangeRows.set(row.type ?? Number(type), row);
+    }
+    this.meridiansRows = new Map(); // level -> row
+    for (const row of Object.values(raw.MeridiansConfig ?? {})) {
+      if (row?.level != null) this.meridiansRows.set(row.level, row);
+    }
+    const mset = raw.MeridiansSetConfig ?? {};
+    this.meridiansSet = {
+      limit: mset.limit ?? null,
+      equipOpen: mset.equipOpen ?? null,
+      equipOpenBS: mset.equipOpenBS ?? null,
+      openLimit: mset.openLimit ?? null,
+    };
+    this.circleLevelRows = new Map(); // level -> row
+    for (const row of Object.values(raw.CircleLevel ?? {})) {
+      if (row?.level != null)
+        this.circleLevelRows.set(row.level, row);
+    }
   }
 
   // 兵魂配置行 (旧 VlaoF.soulWptableConfig[type]): 无返回
@@ -465,6 +496,127 @@ export class ConfigTables {
       guildLevel: row.guildLevel ?? null,
       buytype: row.buytype ?? null,
       statictype: row.statictype ?? null,
+    };
+  }
+
+  // 消耗名/图标 (旧 ZAJw.sztgR(type,id): type=0
+  // qatEquipment 走 StdItems[id], 其余走
+  // NumericalIcon[type] 忽略 id): 缺行返回 null
+  // 字段 (旧返回 undefined, 调用方守卫)。
+  costNameIcon(type, id) {
+    const row = type === 0
+      ? this.items.get(id) ?? null
+      : this.numericalIcon(type);
+    return { name: row?.name ?? null, icon: row?.icon ?? null };
+  }
+  // 兑换配置行 (旧 VlaoF.ExchangCircleConfig), type
+  // 升序 (旧 RoleData for..in 整数键序即 idx 构建序)。
+  exchangeConfRows() {
+    return [...this.exchangeRows.values()]
+      .sort((a, b) => a.type - b.type);
+  }
+  exchangeRow(type) { return this.exchangeRows.get(type) ?? null; }
+  // 兑换行视图 (旧 RoleExchangItemView.dataChanged):
+  // type1 消耗物品 id=259 硬编码 (RoleData 构建),
+  // type2 消耗经验 (NumericalIcon[5]), 其余消耗
+  // 回收积分 (NumericalIcon[9]); cost 为标量数量,
+  // value 为兑换所得 (转生修为, 文案未核只透出)。
+  exchangeView(type) {
+    const row = this.exchangeRow(type);
+    if (!row) return null;
+    const kind = row.type === 1 ? "item"
+      : row.type === 2 ? "exp" : "recycle";
+    const itemId = kind === "item" ? 259 : null;
+    const nameIcon = kind === "item"
+      ? this.costNameIcon(0, itemId)
+      : this.costNameIcon(kind === "exp" ? 5 : 9, 0);
+    return {
+      type: row.type, value: row.value ?? null,
+      useLimit: row.useLimit ?? null, cost: row.cost ?? null,
+      costKind: kind, itemId,
+      costName: nameIcon.name, costIcon: nameIcon.icon,
+    };
+  }
+  // 经脉配置行 (旧 VlaoF.MeridiansConfig[level]) 与
+  // 上限 (MeridiansSetConfig.limit): 无返回 null。
+  meridiansRow(level) {
+    return this.meridiansRows.get(level) ?? null;
+  }
+  meridiansConfRows() {
+    return [...this.meridiansRows.values()]
+      .sort((a, b) => a.level - b.level);
+  }
+  meridiansLimit() { return this.meridiansSet.limit; }
+  // 经脉视图: 当前/下一级行 (旧 MeridiansView 用
+  // 属性105 当前等级渲染, 下一级 circle 转生门槛
+  // + cost[0] 消耗名走 costNameIcon; level%10==9
+  // 按钮突破文案; >=limit 满级隐藏升级)。attrs
+  // 只透出 {type,value} 不编造文案。level 为 null
+  // (属性未到) 时 cur/next 为 null 不冒充 0 级。
+  meridiansView(level) {
+    const limit = this.meridiansLimit();
+    if (level == null)
+      return { level: null, limit, isMax: null,
+               breakthrough: null, cur: null, next: null };
+    const cur = this.meridiansRow(level);
+    const isMax = limit != null && level >= limit;
+    const next = isMax ? null : this.meridiansRow(level + 1);
+    const costView = (c) => c && {
+      type: c.type, id: c.id, count: c.count,
+      ...this.costNameIcon(c.type, c.id),
+    };
+    return {
+      level, limit, isMax,
+      breakthrough: level % 10 === 9,
+      cur: cur && { level: cur.level, circle: cur.circle ?? null,
+                    attrs: cur.attrs ?? [] },
+      next: next && {
+        level: next.level, circle: next.circle ?? null,
+        attrs: next.attrs ?? [],
+        cost: (next.cost ?? []).map(costView),
+        levellimit: next.levellimit ?? null,
+        serveropenday: next.serveropenday ?? null,
+      },
+    };
+  }
+  // 转生配置行 (旧 VlaoF.CircleLevel[level]): 无 null。
+  circleLevelRow(level) {
+    return this.circleLevelRows.get(level) ?? null;
+  }
+  circleMaxLevel() {
+    return this.circleLevelRows.size
+      ? Math.max(...this.circleLevelRows.keys()) : null;
+  }
+  // 转生视图: 当前/下一转行 (旧 RoleCircleView 用
+  // 属性79 当前转渲染, 下一转 levellimit/openday/
+  // costlevel/item1-3 条件; item 空数组 [] 视作无
+  // 此项, 消耗名走 costNameIcon)。circle 为 null
+  // 时 cur/next 为 null 不冒充 0 转。
+  circleView(circle) {
+    const maxLevel = this.circleMaxLevel();
+    if (circle == null)
+      return { circle: null, maxLevel, isMax: null,
+               cur: null, next: null };
+    const cur = this.circleLevelRow(circle);
+    const next = this.circleLevelRow(circle + 1);
+    const items = next ? ["item1", "item2", "item3"]
+      .map((slot) => ({ slot, item: next[slot] }))
+      .filter(({ item }) => item && !Array.isArray(item)
+        && item.id != null)
+      .map(({ slot, item }) => ({
+        slot, type: item.type, id: item.id, count: item.count,
+        ...this.costNameIcon(item.type, item.id),
+      })) : [];
+    return {
+      circle, maxLevel, isMax: !next,
+      cur: cur && { level: cur.level, attrs: cur.attrs ?? [] },
+      next: next && {
+        level: next.level,
+        levellimit: next.levellimit ?? null,
+        openday: next.openday ?? null,
+        costlevel: next.costlevel ?? null,
+        items, attrs: next.attrs ?? [],
+      },
     };
   }
 

@@ -52,6 +52,11 @@
 // 当前页成就行 (可领取在前)+选中奖励+勋章节;live 打开
 // 拉 28/1 当前页 (旧 AchievementView),页签切页重拉,
 // 行按钮领取 28/2,勋章按钮拉 28/11/升级 28/12。
+// 转生/经脉面板:R 开关/Esc 关闭/?circle=1 直达,转生
+// 条件+兑换行+经脉节;live 打开拉 11/1 (旧
+// RoleExchangView),行按钮兑换 11/3/转生 11/2/经脉
+// 升级 11/4;开服天数/系统开放走 sys26 未接入,
+// 红点判定透出 null 不冒充。
 // 商店面板:I 开关/Esc 关闭/?shop=1 直达,类型/页签+
 // 商品行 (价格/限购剩余/热卖)+选中详情;live 打开拉
 // 12/1 当前类型页签 (旧 ShopView),切类型/页签重拉,
@@ -109,6 +114,8 @@ import { AchievementStore } from "../src/achievement.mjs";
 import { achievementPanelStateFor } from "../src/achievement_panel.mjs";
 import { ShopStore } from "../src/shop.mjs";
 import { shopPanelStateFor } from "../src/shop_panel.mjs";
+import { CircleStore } from "../src/circle.mjs";
+import { circlePanelStateFor } from "../src/circle_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -305,6 +312,7 @@ const replay = replayName ? {
   soldierSouls: new SoldierSoulStore(), // fixture 无 sys58, 面板显示未加载
   achievements: new AchievementStore(), // fixture 有真实 28/3 红点 x181
   shop: new ShopStore(), // fixture 无 sys12, 面板显示未加载
+  circle: new CircleStore(), // fixture 无 sys11, 面板显示未加载
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -455,6 +463,8 @@ function stepReplay(dt, now) {
                                   ? replay.achievements.apply(d.sys, d.msg, d.payload)
                                   : (d.sys === 12)
                                     ? replay.shop.apply(d.sys, d.msg, d.payload)
+                                    : (d.sys === 11)
+                                      ? replay.circle.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     if (ev?.type === "other-player") {
@@ -673,6 +683,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "u") { toggleSoulPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "k") { toggleAchievePanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "i") { toggleShopPanel(); return; }
+  if (entityScene && ev.key.toLowerCase() === "r") { toggleCirclePanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -681,17 +692,20 @@ addEventListener("keydown", (ev) => {
       && (bagUi.open || roleUi.open || taskUi.open || teamUi.open
           || guildUi.open || activityUi.open || friendUi.open
           || mailUi.open || titleUi.open || fashionUi.open
-          || soulUi.open || achieveUi.open || shopUi.open)) {
+          || soulUi.open || achieveUi.open || shopUi.open
+          || circleUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
     fashionUi.open = false; soulUi.open = false;
     achieveUi.open = false; shopUi.open = false;
+    circleUi.open = false;
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
     updateFriendPanel(true); updateMailPanel(true); updateTitlePanel(true);
     updateFashionPanel(true); updateSoulPanel(true);
     updateAchievePanel(true); updateShopPanel(true);
+    updateCirclePanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -2070,6 +2084,134 @@ shopPanelEl.addEventListener("click", (ev) => {
   } catch (e) { live.status = `商店操作失败: ${e.message}`; }
 });
 
+// ---- 转生/经脉面板 (src/circle_panel.mjs 纯逻辑, 回放/live 共用) ----
+const circlePanelEl = document.getElementById("circlepanel");
+const circleUi = { open: params.get("circle") === "1",
+                   signature: "" };
+let circlePanel = null;
+let circleTablesWired = null;
+function currentCircle() {
+  return replay ? replay.circle
+    : (live?.transport?.session?.circle ?? null);
+}
+function circleBag() {
+  return replay ? replay.bag
+    : (live?.transport?.session?.bag ?? null);
+}
+function wireCircleTables() {
+  // 配置包异步到达后给回放/live 转生 Store 注入配置查询
+  if (!configTables || circleTablesWired === configTables) return;
+  circleTablesWired = configTables;
+  const conf = {
+    exchangeRows: () => configTables.exchangeConfRows(),
+    meridiansRow: (lv) => configTables.meridiansRow(lv),
+    meridiansRows: () => configTables.meridiansConfRows(),
+    meridiansLimit: () => configTables.meridiansLimit(),
+    circleLevelRow: (lv) => configTables.circleLevelRow(lv),
+  };
+  replay?.circle.setConfProviders(conf);
+  live?.transport?.session?.setCircleTables(configTables);
+}
+function pullExchangeList() {
+  const ses = live?.transport?.session;
+  if (!ses) return;
+  try { ses.requestExchangeList(); }
+  catch { /* 未进图时打开面板不崩页 */ }
+}
+function toggleCirclePanel() {
+  circleUi.open = !circleUi.open;
+  // 旧 RoleExchangView 打开即拉兑换次数 11/1
+  if (circleUi.open) pullExchangeList();
+  updateCirclePanel(true);
+}
+function updateCirclePanel(force = false) {
+  if (!entityScene) { circlePanelEl.hidden = true; circlePanel = null; return; }
+  wireCircleTables();
+  const props = entityScene.store.self?.props;
+  const prop = (id) => props?.get(id) ?? null;
+  // 余额同旧 ZAJw.MPDpiB: 0 物品背包数/1 金币/
+  // 2 绑定金币/3 绑定元宝/4 元宝/5 经验 (L/H 合成);
+  // 其余 type 无接线返回 null 不冒充
+  const exp = props
+    ? Number((BigInt(prop(PROP.AP_EXP_H) ?? 0) << 32n)
+        | BigInt((prop(PROP.AP_EXP_L) ?? 0) >>> 0))
+    : null;
+  const balanceFor = (type, id) => {
+    if (!props) return null;
+    if (type === 0)
+      return circleBag()?.countByItemId.get(id) ?? 0;
+    if (type === 1) return prop(PROP.AP_NOT_BIND_COIN);
+    if (type === 2) return prop(PROP.AP_BIND_COIN);
+    if (type === 3) return prop(PROP.AP_BIND_YUANBAO);
+    if (type === 4) return prop(PROP.AP_NOT_BIND_YUANBAO);
+    if (type === 5) return exp;
+    return null;
+  };
+  circlePanel = circlePanelStateFor({
+    circle: currentCircle(), tables: configTables,
+    open: circleUi.open,
+    circleLv: prop(PROP.AP_ACTOR_CIRCLE),
+    level: prop(PROP.AP_LEVEL),
+    meridiansLv: prop(PROP.PROP_MERIDIANS_LEVEL),
+    // sectionOpenDay/systemOpen 走 sys26 未接入,
+    // 红点透出 null 不冒充 (见 circle.mjs)
+    exp, recycleIntegral: prop(PROP.PROP_RECYCLE_INTEGRAL),
+    itemCountFor: (id) =>
+      circleBag()?.countByItemId.get(id) ?? 0,
+    balanceFor,
+  });
+  circlePanelEl.hidden = !circlePanel.open;
+  if (!circlePanel.open) { circleUi.signature = ""; return; }
+  if (!force && circlePanel.signature === circleUi.signature) return;
+  circleUi.signature = circlePanel.signature;
+  circlePanelEl.innerHTML =
+    `<div><b>转生/经脉</b> ${esc(circlePanel.summaryText)}`
+    + ` <button data-act="close">关闭(R)</button>`
+    + (live ? ` <button data-act="refresh">刷新次数</button>` : "")
+    + `</div>`
+    + `<div class="row">${esc(circlePanel.circleText)}`
+    + (circlePanel.circleReady != null
+        ? ` ${circlePanel.circleReady ? "可转生" : "条件未满"}` : "")
+    + (live ? ` <button data-act="circleup">转生</button>` : "")
+    + `</div>`
+    + (circlePanel.rows.length ? circlePanel.rows.map((r) =>
+        `<div class="row">${esc(r.display)}`
+        + (live
+            ? ` <button data-act="exchange" data-id="${r.type}">兑换</button>`
+            : "")
+        + `</div>`).join("")
+      : `<div>兑换配置未加载</div>`)
+    + (circlePanel.unknownTypes.length
+        ? `<div>未知兑换 type: ${circlePanel.unknownTypes.join(",")}</div>`
+        : "")
+    + `<div class="row">${esc(circlePanel.meridiansText)}`
+    + (circlePanel.meridiansDot != null
+        ? ` ${circlePanel.meridiansDot ? "可升级" : "条件未满"}` : "")
+    + (live ? ` <button data-act="meridiansup">经脉升级</button>` : "")
+    + `</div>`
+    + (circlePanel.lastCircleResult != null
+        ? `<div>上次转生 result=${circlePanel.lastCircleResult}</div>` : "")
+    + (circlePanel.meridiansResult != null
+        ? `<div>上次经脉 result=${circlePanel.meridiansResult}</div>` : "");
+}
+circlePanelEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "close") { circleUi.open = false; updateCirclePanel(true); return; }
+  const ses = live?.transport?.session;
+  if (!ses) { updateCirclePanel(true); return; } // 回放点击不发包
+  try {
+    if (act === "refresh") ses.requestExchangeList();
+    else if (act === "exchange")
+      ses.exchangeCircle(Number(btn.dataset.id));
+    else if (act === "circleup") ses.requestCircleUp();
+    else if (act === "meridiansup") ses.requestMeridiansUp();
+    live.status = `转生/经脉操作 ${act} 已发`;
+    updateCirclePanel(true);
+  } catch (e) { live.status = `转生/经脉操作失败: ${e.message}`; }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -2133,6 +2275,7 @@ app.ticker.add((ticker) => {
     updateSoulPanel();
     updateAchievePanel();
     updateShopPanel();
+    updateCirclePanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
@@ -2216,6 +2359,13 @@ app.ticker.add((ticker) => {
         selected: achievePanel.selected?.name ?? null,
         medal: achievePanel.medal,
         summaryText: achievePanel.summaryText,
+      },
+      circlePanel: circlePanel && {
+        open: circlePanel.open, loaded: circlePanel.loaded,
+        rows: circlePanel.rows.map((r) => r.display),
+        circleText: circlePanel.circleText,
+        meridiansText: circlePanel.meridiansText,
+        summaryText: circlePanel.summaryText,
       },
       activityPanel: activityPanel && {
         open: activityPanel.open, loaded: activityPanel.loaded,

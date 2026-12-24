@@ -425,6 +425,50 @@
   校验无货币接线不拦只透出 price、页签渠道服/
   openlimit 过滤全显标注;下一步其余未接入系统从
   protocol-registry 挑下一个。
+- 转生/经脉系统完成(2026-12-25):`src/circle.mjs`
+  sys11 全注册消息 1-4(CircleMgr 1/2/3+MeridiansMgr
+  4;11/1 兑换次数 count:i8+{type/used:i8},
+  useTimes=useLimit-used 名为已用实为剩余、初始
+  =useLimit,兑换表 RoleData 从 ExchangCircleConfig
+  构建只构建一次、type1 id 硬编码 259;11/2 转生
+  result:i8,=1 旧自动 send_26_45 拉各转人数,
+  sys26 未接入只透出 autoRequestGlobal45 不假发;
+  11/3 兑换回包码只读丢弃无命名透出原值,但
+  RoleExchangView 无条件扣最近点击行剩余 1 钳制
+  >=0 不看码,本层 pending 折叠复刻;11/4 经脉
+  result+meridiansLevel:i8 旧存死字段,权威等级
+  是属性 PROP_MERIDIANS_LEVEL 105)+CircleStore+
+  红点派生同旧 getDot/getRedById/getZSRed
+  (SystemOpen[8]/limit/转生门槛/cost 余额,未注入
+  透出 null),config_tables 扩转生/经脉四表
+  (ExchangCircleConfig/MeridiansConfig/
+  MeridiansSetConfig 扁平对象/CircleLevel 转生
+  条件必需一并消费;本地真实 config 核兑换 3 行
+  type1/2/3 value100/30/10 useLimit50/5/1
+  cost1/200000/30、经脉 101 行 level0-100
+  circle 门槛 5-7 cost 恒单条内功丹 1015
+  count2-300、limit=100、CircleLevel 19 行
+  0-18 转,四表视图+消耗名全解析),codec 4 个
+  发送(11/1/11/2/11/4 空载荷、11/3 type:i8),
+  会话 requestExchangeList/requestCircleUp/
+  exchangeCircle(记 pending,type 校验 0-127)/
+  requestMeridiansUp/setCircleTables API 带校验,
+  `circle_panel` 转生节+兑换行+经脉节+切片
+  R 开关/?circle=1/live 打开拉 11/1/行按钮兑换/
+  转生/经脉升级,全套测试 236 项;零区两份
+  fixture 均无 sys11 真实帧,本门为合成包验证,
+  node 回放零区 fixture 254/254 无回归(本机无
+  headless 浏览器,未做浏览器验证)。安全:旧
+  Circle*/Meridians*/RoleCircle*/RoleExchang*
+  类 grep http/report/navigate/window.open 仅
+  MeridiansView.httpTxtParser(Egret 富文本解析器
+  非网络),无第三方上报/跳转。怪癖:11/1 未知
+  type 旧抛 TypeError 本层容忍暂存透出、used>
+  useLimit 时 useTimes 负照公式、兑换/经脉升级
+  按钮旧无客户端拦截、type2 按钮文案死赋值、
+  开服天数/系统开放走 sys26 未接入红点透出
+  null;下一步其余未接入系统从 protocol-registry
+  挑下一个,sys11 真实字节待楼主批准零区实测。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

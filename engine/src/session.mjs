@@ -37,6 +37,7 @@ import { FashionStore } from "./fashion.mjs";
 import { SoldierSoulStore } from "./soldier_soul.mjs";
 import { AchievementStore } from "./achievement.mjs";
 import { ShopStore } from "./shop.mjs";
+import { CircleStore } from "./circle.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -74,6 +75,7 @@ export class GameSession {
     this.soldierSouls = new SoldierSoulStore();
     this.achievements = new AchievementStore();
     this.shop = new ShopStore();
+    this.circle = new CircleStore();
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -125,6 +127,7 @@ export class GameSession {
     this.soldierSouls.clear();
     this.achievements.clear();
     this.shop.clear();
+    this.circle.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -876,6 +879,51 @@ export class GameSession {
     this._packet(C.encodeShopBuy, type, small, id, cog, count);
   }
 
+  // 转生/经脉: 打开兑换窗旧客户端发 11/1 拉次数,
+  // 转生按钮发 11/2, 兑换行发 11/3(type), 经脉
+  // 升级发 11/4。11/2 result=1 旧自动 send_26_45
+  // (sys26 Global 未接入, 只透出事件不补发, 见
+  // circle.mjs)。兑换表/红点需配置表, 经
+  // setCircleTables 注入 (同商店先例)。
+  setCircleTables(tables) {
+    this.circle.setConfProviders({
+      exchangeRows: () => tables?.exchangeConfRows() ?? [],
+      meridiansRow: (level) => tables?.meridiansRow(level) ?? null,
+      meridiansRows: () => tables?.meridiansConfRows() ?? null,
+      meridiansLimit: () => tables?.meridiansLimit() ?? null,
+      circleLevelRow: (level) =>
+        tables ? tables.circleLevelRow(level) : undefined,
+    });
+  }
+  _circleInGame(what) {
+    if (this.state !== "in-game" && this.state !== "entering")
+      throw new Error(`${what} in state ${this.state}`);
+  }
+  requestExchangeList() {
+    this._circleInGame("requestExchangeList");
+    this._packet(C.encodeExchangeListRequest);
+  }
+  requestCircleUp() {
+    this._circleInGame("requestCircleUp");
+    this._packet(C.encodeCircleUp);
+  }
+  // type 为 ExchangCircleConfig 行 type (真实 1/2/3),
+  // 发送 writeByte 故校验 i8 非负域 0-127 防截断;
+  // 发包前记 pending (旧静态 TYPE_EXCHANGE, 11/3
+  // 回包无条件扣该行剩余次数, 见 circle.mjs)。
+  exchangeCircle(type) {
+    this._circleInGame("exchangeCircle");
+    if (!Number.isInteger(type) || type < 0 || type > 127)
+      throw new RangeError(
+        "exchangeCircle type must be integer 0-127");
+    this.circle.noteExchangeSent(type);
+    this._packet(C.encodeExchangeCircle, type);
+  }
+  requestMeridiansUp() {
+    this._circleInGame("requestMeridiansUp");
+    this._packet(C.encodeMeridiansUp);
+  }
+
   get self() { return this.store.self; }
   get selfPos() {
     const s = this.self;
@@ -1114,6 +1162,14 @@ export class GameSession {
         }
         return this._emit(ev);
       }
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 11) {
+      const ev = this.circle.apply(sys, msg, r);
+      // 11/2 result=1 旧自动 send_26_45: sys26 未
+      // 接入, 只透出 ev.autoRequestGlobal45 不补发
+      if (ev) return this._emit(ev);
       this.store.unknownCount++;
       return null;
     }

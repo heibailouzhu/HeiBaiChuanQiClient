@@ -560,3 +560,18 @@ export const encodeShopBuy =
     encodeClientPacket(salt, pid, 12, 2,
       w => w.i8(shopType).i8(shopSmallType).i8(shopId)
         .u64(npcCog).i32(count));
+
+// ---- 转生/经脉 C->S (app.CircleMgr/MeridiansMgr, sys11) ----
+// 11/1 拉兑换次数 (RoleExchangView 打开时发, 空载荷) /
+// 11/2 转生 (RoleCircleView 按钮校验通过后发, 空载荷) /
+// 11/4 经脉升级 (MeridiansView 按钮发, 空载荷)
+export const encodeExchangeListRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 11, 1);
+export const encodeCircleUp = (salt, pid) =>
+  encodeClientPacket(salt, pid, 11, 2);
+export const encodeMeridiansUp = (salt, pid) =>
+  encodeClientPacket(salt, pid, 11, 4);
+// 11/3 兑换转生修为: type:i8 (ExchangCircleConfig 行
+// type, 真实配置 1/2/3; RoleExchangItemView 按钮发)
+export const encodeExchangeCircle = (salt, pid, type) =>
+  encodeClientPacket(salt, pid, 11, 3, w => w.i8(type));
