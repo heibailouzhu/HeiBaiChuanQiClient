@@ -20,6 +20,9 @@
 // 聊天面板:左下常驻 (回放/live 共用),页签综合/私聊/附近/行会/
 // 队伍/世界/系统,富文本标记剥纯文本;live Enter 聚焦输入框,
 // Enter/发送按钮发 9/1 (2s 冷却),私聊页签填目标名。H 开关。
+// 任务面板:T 开关/Esc 关闭/?task=1 直达,主线在前,文案走
+// TaskDisplayConfig;live 进图自动请求 6/1,点击任务行发
+// 6/5 传送 (有飞鞋走飞鞋,否则任务名;3s 去重在会话层)。
 // 背包面板:B 开关/Esc 关闭,三页签(道具/装备/材料)格子渲染
 // (真实图标:物品图+品质底走 itemIcon 图集,HUD 技能图标走 main
 // 图集,?icons=off 关闭;图集未到/帧缺失回退物品名文本占位),
@@ -47,6 +50,8 @@ import { rolePanelStateFor, otherRolePanelStateFor, roleSlotDetailText } from ".
 import { loadIconAtlases } from "../src/icon_atlas.mjs";
 import { ChatStore } from "../src/chat.mjs";
 import { chatPanelStateFor } from "../src/chat_panel.mjs";
+import { TaskStore, CONVEY } from "../src/task.mjs";
+import { taskPanelStateFor } from "../src/task_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -232,6 +237,7 @@ const replay = replayName ? {
   bag: new BagStore(), // fixture 无 sys8 时面板显示未加载, 有则真实折叠
   equip: new EquipStore(), // fixture 无 sys7 时角色面板显示未加载
   chat: new ChatStore(), // fixture 有真实 9/1/9/2 系统消息
+  tasks: new TaskStore(), // fixture 无 sys6, 面板显示未加载
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -240,6 +246,7 @@ const EMPTY_STORE = new EntityStore();
 const live = liveMode ? {
   transport: null, prevViews: new Map(), views: new Map(), sheets: new Map(),
   status: "未连接", lastMoveAt: 0, bagRequested: false, equipRequested: false,
+  taskRequested: false,
   get store() { return this.transport?.store ?? EMPTY_STORE; },
 } : null;
 if (live) hero.sprite.visible = false;
@@ -359,6 +366,8 @@ function stepReplay(dt, now) {
             ? replay.equip.apply(d.sys, d.msg, d.payload)
             : (d.sys === 9)
               ? replay.chat.apply(d.sys, d.msg, d.payload)
+              : (d.sys === 6)
+                ? replay.tasks.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     if (ev?.type === "other-player") {
@@ -443,6 +452,7 @@ if (live) {
       live.transport?.close();
       live.bagRequested = false;
       live.equipRequested = false;
+      live.taskRequested = false;
       live.prevViews = new Map();
       for (const vs of live.views.values()) vs.container.destroy({ children: true });
       live.views = new Map();
@@ -460,6 +470,11 @@ if (live) {
             if (ev.state === "in-game" && !live.equipRequested) {
               live.equipRequested = true;
               try { transport.session.requestEquip(); }
+              catch { /* 状态竞态, 面板刷新按钮可重试 */ }
+            }
+            if (ev.state === "in-game" && !live.taskRequested) {
+              live.taskRequested = true;
+              try { transport.session.requestTasks(); }
               catch { /* 状态竞态, 面板刷新按钮可重试 */ }
             }
           }
@@ -544,13 +559,16 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "b") { toggleBagPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "c") { toggleRolePanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "h") { toggleChatPanel(); return; }
+  if (entityScene && ev.key.toLowerCase() === "t") { toggleTaskPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
   }
-  if (entityScene && ev.key === "Escape" && (bagUi.open || roleUi.open)) {
-    bagUi.open = false; roleUi.open = false;
-    updateBagPanel(true); updateRolePanel(true); return;
+  if (entityScene && ev.key === "Escape"
+      && (bagUi.open || roleUi.open || taskUi.open)) {
+    bagUi.open = false; roleUi.open = false; taskUi.open = false;
+    updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
+    return;
   }
   if (live) { liveKeyAction(ev); return; }
   const codes = { 1: "a", 2: "c", 3: "h", 4: "d", 5: "s", 6: "s1" };
@@ -832,6 +850,61 @@ chatInputEl.addEventListener("keydown", (ev) => {
 });
 chatTargetEl.addEventListener("keydown", (ev) => ev.stopPropagation());
 
+// ---- 任务面板 (src/task_panel.mjs 纯逻辑, 回放/live 共用) ----
+const taskPanelEl = document.getElementById("taskpanel");
+const taskUi = { open: params.get("task") === "1", signature: "" };
+let taskPanel = null;
+function currentTasks() {
+  return replay ? replay.tasks : (live?.transport?.session?.tasks ?? null);
+}
+function toggleTaskPanel() {
+  taskUi.open = !taskUi.open;
+  updateTaskPanel(true);
+}
+function updateTaskPanel(force = false) {
+  if (!entityScene) { taskPanelEl.hidden = true; taskPanel = null; return; }
+  taskPanel = taskPanelStateFor({
+    tasks: currentTasks(), tables: configTables, open: taskUi.open,
+  });
+  taskPanelEl.hidden = !taskPanel.open;
+  if (!taskPanel.open) { taskUi.signature = ""; return; }
+  if (!force && taskPanel.signature === taskUi.signature) return;
+  taskUi.signature = taskPanel.signature;
+  taskPanelEl.innerHTML =
+    `<div><b>任务</b> ${esc(taskPanel.summaryText)}`
+    + ` <button data-act="refresh">刷新</button>`
+    + ` <button data-act="close">关闭(T)</button></div>`
+    + (taskPanel.loaded
+        ? (taskPanel.rows.length
+            ? taskPanel.rows.map((r) =>
+                `<div class="row" data-task="${r.taskID}"`
+                + ` data-state="${r.taskState}" data-fly="${r.flyshoes ? 1 : 0}"`
+                + ` title="${esc(r.desc)}">`
+                + `<span${r.color ? ` style="color:${esc(r.color)}"` : ""}>`
+                + `${esc(r.name)}</span> ${esc(r.target)}`
+                + (r.progress ? ` <b>${esc(r.progress)}</b>` : "")
+                + `</div>`).join("")
+            : `<div>暂无任务</div>`)
+        : `<div>任务未加载: live 进图自动请求 6/1, 回放 fixture 无 sys6。</div>`);
+}
+taskPanelEl.addEventListener("click", (ev) => {
+  const act = ev.target.closest("[data-act]")?.dataset.act;
+  if (act === "close") { taskUi.open = false; updateTaskPanel(true); return; }
+  if (act === "refresh") {
+    try { live?.transport?.session?.requestTasks(); } catch { /* 未进图忽略 */ }
+    return;
+  }
+  const row = ev.target.closest("[data-task]");
+  const ses = live?.transport?.session;
+  if (!row || !ses) return; // 回放模式点击不发包
+  try {
+    const sent = ses.conveyTask(Number(row.dataset.task),
+      row.dataset.fly === "1" ? CONVEY.FLY : CONVEY.NAME,
+      Number(row.dataset.state));
+    live.status = sent ? "已发任务传送 6/5" : "任务传送 3s 去重未发";
+  } catch (e) { live.status = `任务传送失败: ${e.message}`; }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -884,12 +957,13 @@ app.ticker.add((ticker) => {
     updateBagPanel();
     updateRolePanel();
     updateChatPanel();
+    updateTaskPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
           ? `回放 ${replay.name} ${replay.index}/${replay.frames.length}${replay.done ? " 完成" : ""}  地图 ${manifest.map.name} ${mapNotice}\n${configNotice}\n${iconNotice}\n`
           : `live ${live.transport?.state ?? "未连接"}  ${live.status}  清单地图 ${manifest.map.name}\n`
-            + `WASD 移动(Shift 走)  F/点击 锁怪  1-6 技能  B 背包  C 角色  H/Enter 聊天\n`)
+            + `WASD 移动(Shift 走)  F/点击 锁怪  1-6 技能  B 背包  C 角色  T 任务  H/Enter 聊天\n`)
         + [...entityScene.views.values()].slice(0, 8)
             .map((vs) => `${vs.view.name} (${vs.view.gx},${vs.view.gy}) dir${vs.view.dir} ${vs.action || ""}`).join("\n")
       : `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${1 + clones.length}\n`
@@ -939,6 +1013,12 @@ app.ticker.add((ticker) => {
         stats: rolePanel.stats,
         selected: rolePanel.selected?.name ?? null,
         summaryText: rolePanel.summaryText,
+      },
+      taskPanel: taskPanel && {
+        open: taskPanel.open, loaded: taskPanel.loaded,
+        rows: taskPanel.rows.map((r) => r.display),
+        main: taskPanel.main?.display ?? null,
+        summaryText: taskPanel.summaryText,
       },
       viewList: [...entityScene.views.values()].map((vs) => ({
         name: vs.view.name, kind: vs.view.kind, gx: vs.view.gx, gy: vs.view.gy,

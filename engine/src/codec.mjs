@@ -249,3 +249,18 @@ export const encodeLookItem = (salt, pid, series) =>
 // 9/11 拉跨服公告: 5:u8, srvid:i32, lastTime:u32 (已有公告的最后时间)
 export const encodeKfNoticeRequest = (salt, pid, srvid, lastTime = 0) =>
   encodeClientPacket(salt, pid, 9, 11, w => w.u8(5).i32(srvid).u32(lastTime));
+
+// ---- 任务 C->S (app.VrAZQ send_6_*) ----
+// 6/1 拉任务全量 (空载荷, MainTaskWin 初始化时发)
+export const encodeTaskListRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 6, 1);
+// 6/2 交/推进任务: taskID:i32, taskState:i32, npcRecog:u64
+// (writeNumber; TaskInfoWin 传 npcCog, 无 NPC 时 0)
+export const encodeTaskSubmit = (salt, pid, taskID, taskState, npcRecog = 0) =>
+  encodeClientPacket(salt, pid, 6, 2,
+    w => w.i32(taskID).i32(taskState).u64(npcRecog));
+// 6/5 点任务传送/寻路: taskID:i32 (配置行 id), conveyType:u8
+// (1 任务名/2 链接/3 飞鞋), arg:u8 (旧客户端恒 0)
+export const encodeTaskConvey = (salt, pid, taskID, conveyType, arg = 0) =>
+  encodeClientPacket(salt, pid, 6, 5,
+    w => w.i32(taskID).u8(conveyType).u8(arg));

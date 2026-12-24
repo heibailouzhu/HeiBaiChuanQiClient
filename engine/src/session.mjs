@@ -26,6 +26,7 @@ import { BagStore } from "./bag.mjs";
 import { EquipStore } from "./equip.mjs";
 import { ChatStore } from "./chat.mjs";
 import { validateChatSend } from "./chat_panel.mjs";
+import { TaskStore, CONVEY_CD_MS } from "./task.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -51,6 +52,8 @@ export class GameSession {
     this.equip = new EquipStore();
     this.chat = new ChatStore();
     this._lastChatSentAt = 0;
+    this.tasks = new TaskStore();
+    this._lastConvey = null; // {taskID, taskState, mapID, at}
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -90,6 +93,8 @@ export class GameSession {
     this.equip = new EquipStore();
     this.chat = new ChatStore();
     this._lastChatSentAt = 0;
+    this.tasks = new TaskStore();
+    this._lastConvey = null;
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -196,6 +201,34 @@ export class GameSession {
       throw new Error(`requestKfNotices in state ${this.state}`);
     const last = this.chat.kfNotices.at(-1)?.time ?? 0;
     this._packet(C.encodeKfNoticeRequest, this._creds?.serverId ?? 1, last);
+  }
+
+  // 任务: 进图后调用方主动拉 6/1 (旧客户端 MainTaskWin 初始化
+  // 发; 本层不自动发, 与 requestBag 同理)。交任务 6/2 带 NPC
+  // recog (无 NPC 传 0)。点任务传送 6/5 带本地去重: 同任务+
+  // 同状态+同地图 3s 内不重发 (旧客户端静默丢弃, 这里返回
+  // false 让调用方知道没发)。
+  requestTasks() {
+    if (this.state !== "in-game" && this.state !== "entering")
+      throw new Error(`requestTasks in state ${this.state}`);
+    this._packet(C.encodeTaskListRequest);
+  }
+  submitTask(taskID, taskState, npcRecog = 0) {
+    if (this.state !== "in-game")
+      throw new Error(`submitTask in state ${this.state}`);
+    this._packet(C.encodeTaskSubmit, taskID, taskState, npcRecog);
+  }
+  conveyTask(taskID, conveyType, taskState = 0, arg = 0) {
+    if (this.state !== "in-game")
+      throw new Error(`conveyTask in state ${this.state}`);
+    const now = this._now(), mapID = this.map?.mapID ?? null;
+    const last = this._lastConvey;
+    if (last && last.taskID === taskID && last.taskState === taskState
+        && last.mapID === mapID && now - last.at < CONVEY_CD_MS)
+      return false;
+    this._lastConvey = { taskID, taskState, mapID, at: now };
+    this._packet(C.encodeTaskConvey, taskID, conveyType, arg);
+    return true;
   }
 
   get self() { return this.store.self; }
@@ -349,6 +382,12 @@ export class GameSession {
     }
     if (sys === 9) {
       const ev = this.chat.apply(sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 6) {
+      const ev = this.tasks.apply(sys, msg, r);
       if (ev) return this._emit(ev);
       this.store.unknownCount++;
       return null;

@@ -1,7 +1,11 @@
 // 配置表消费层 (离线, 不连服务器): 前端 config.json (config.xml 内 zip)
-// 的 StdItems / SkillConf / SkillsLevelConf 三表 -> 物品/技能名与图标
-// 资源名, 供背包面板与 HUD 技能栏渲染。配置本体不入仓 (公开仓),
-// 调用方负责拿到 config.json 对象后传入 (浏览器解 zip / 本地读文件)。
+// 的 StdItems / SkillConf / SkillsLevelConf / TaskDisplayConfig 四表
+// -> 物品/技能名与图标资源名、任务显示文案, 供背包面板、HUD 技能栏
+// 与任务面板渲染。配置本体不入仓 (公开仓), 调用方负责拿到
+// config.json 对象后传入 (浏览器解 zip / 本地读文件)。
+// TaskDisplayConfig[taskID][taskState] 行: name/task/description
+// 富文本, tasktype 0 主线 1 支线, npcid/mark 任务 NPC 标记,
+// flyshoes 飞鞋, award 奖励 (type 区分物品/货币)。
 //
 // 证据 (旧客户端 main.min):
 // - app.ItemBase.dataChanged: StdItems[wItemId] 取 showQuality 拼
@@ -34,6 +38,15 @@ export class ConfigTables {
         if (row?.level != null) levels.set(row.level, row);
       }
       if (levels.size) this.skillLevels.set(Number(id), levels);
+    }
+    this.taskDisplay = new Map(); // taskID -> Map(taskState -> row)
+    for (const [id, byState] of
+         Object.entries(raw.TaskDisplayConfig ?? {})) {
+      const states = new Map();
+      for (const row of Object.values(byState ?? {})) {
+        if (row?.state != null) states.set(row.state, row);
+      }
+      if (states.size) this.taskDisplay.set(Number(id), states);
     }
   }
 
@@ -81,6 +94,30 @@ export class ConfigTables {
       commonCdMs: conf?.commonCd ?? null,
       vocation: conf?.vocation ?? null,
       isSwitch: !!conf?.isSwitch,
+    };
+  }
+
+  // 任务显示视图: 表中无此 (taskID, taskState) 返回 null。
+  // name/task/description 为富文本原文 (剥标记在 task_panel)。
+  taskView(taskID, taskState) {
+    const row = this.taskDisplay.get(taskID)?.get(taskState);
+    if (!row) return null;
+    return {
+      id: row.id ?? taskID,
+      state: row.state ?? taskState,
+      tasktype: row.tasktype ?? null, // 0 主线 1 支线
+      taskstate: row.taskstate ?? null,
+      name: row.name ?? "",
+      task: row.task ?? "",
+      description: row.description ?? "",
+      tips: row.tips ?? "",
+      npcName: row.NpcName ?? "",
+      npcid: row.npcid ?? null,
+      mark: row.mark ?? null,
+      flyshoes: !!row.flyshoes,
+      completeSign: !!row.completeSign,
+      award: row.award ?? [],
+      taskname: row.taskname ?? null, // 点击行为 {type,param1..4}
     };
   }
 }

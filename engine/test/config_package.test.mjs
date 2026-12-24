@@ -72,7 +72,8 @@ test("deflate zip: 挑 config.json 解包 -> ConfigTables 可查名", async () =
   assert.equal(pkg.entryName, "cfg/config.json");
   assert.equal(pkg.tableCount, 3);
   assert.deepEqual(pkg.counts,
-    { StdItems: 1, SkillConf: 1, SkillsLevelConf: 1 });
+    { StdItems: 1, SkillConf: 1, SkillsLevelConf: 1,
+      TaskDisplayConfig: 0 });
   assert.equal(pkg.tables.itemView(1).name, "木剑");
   assert.equal(pkg.tables.skillView(7, 1).iconName, "skillicon_zs7");
   assert.equal(pkg.uncompressedBytes, configJson.length);

@@ -199,3 +199,23 @@
   sys7 注册消息全覆盖。验证新增 4 项全套 127 项,headless
   回放零区 fixture 254/254 零控制台日志(fixture 无 sys7,
   他人/Boss 真实字节待批准零区实测)。下一步任务系统 sys6。
+
+- 任务系统(2026-12-24):`src/task.mjs` sys6 全消息
+  (6/1 全量整表替换、6/2 交任务结果 code0 带新状态/1-6
+  失败码、6/3 移除+discarded 透出、6/4 推送、6/5 传送
+  结果 flag/showInfo/startAi/taskID/taskState/npcId、6/6
+  只透出不入表同旧客户端)+TaskStore(主线在前排序同
+  sortFun、mainTask)+codec 发包 6/1 拉全量、6/2 交任务
+  (taskID/taskState/npcRecog u64)、6/5 传送(任务名/链接/
+  飞鞋);会话 requestTasks/submitTask/conveyTask(同任务+
+  同状态+同地图 3s 去重)。配置表消费层扩第四表
+  TaskDisplayConfig(`config_tables.taskView`),`src/
+  task_panel.mjs` 面板纯逻辑(剥富文本标记/进度/主线),
+  切片 T 开关/?task=1、live 进图自动请求 6/1、点击任务
+  行发 6/5 传送。验证:新增 7 项全套 134 项;真实
+  config.xml 核对 TaskDisplayConfig 69 任务 id/137 行
+  taskView 无缺失,样本主线「[主线]初来乍到 去找NPC老兵」
+  剥标记正确;headless 回放零区 fixture 254/254 任务
+  面板未加载态(fixture 无 sys6)、配置包 242 表、零
+  控制台报错。真实任务字节待楼主批准零区实测;下一步
+  行会/队伍等其余系统或活动 sys25。
