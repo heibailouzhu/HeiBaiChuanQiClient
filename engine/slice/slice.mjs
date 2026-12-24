@@ -14,6 +14,9 @@
 // 配置包:默认 assetBase 下 resource_Publish/cfg/config.xml(zip 内
 // config.json)异步加载(?config=<url> 覆盖,?config=off 关闭),成功后
 // HUD 技能格补真实技能名/图标名,失败不崩页只在状态栏警告。
+// 角色/装备面板:C 开关/Esc 关闭,属性行+16 槽位格子(真实图标同
+// 背包),单击看详情,live 双击脱下、进图自动请求装备 7/3;背包
+// 装备页签双击改为穿戴 7/1 (旧客户端 bagType=1 走 wearEquip)。
 // 背包面板:B 开关/Esc 关闭,三页签(道具/装备/材料)格子渲染
 // (真实图标:物品图+品质底走 itemIcon 图集,HUD 技能图标走 main
 // 图集,?icons=off 关闭;图集未到/帧缺失回退物品名文本占位),
@@ -36,6 +39,8 @@ import { BrowserTransport } from "../src/browser_transport.mjs";
 import { loadConfigPackage } from "../src/config_package.mjs";
 import { BagStore } from "../src/bag.mjs";
 import { bagPanelStateFor, bagCellDetailText } from "../src/bag_panel.mjs";
+import { EquipStore } from "../src/equip.mjs";
+import { rolePanelStateFor, roleSlotDetailText } from "../src/role_panel.mjs";
 import { loadIconAtlases } from "../src/icon_atlas.mjs";
 
 const hud = document.getElementById("hud");
@@ -220,6 +225,7 @@ const replay = replayName ? {
   frames: [], index: 0, acc: 0, done: false,
   store: new EntityStore(), prevViews: new Map(), views: new Map(), skills: [],
   bag: new BagStore(), // fixture 无 sys8 时面板显示未加载, 有则真实折叠
+  equip: new EquipStore(), // fixture 无 sys7 时角色面板显示未加载
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -227,7 +233,7 @@ const liveMode = params.get("live") === "1" && !replay;
 const EMPTY_STORE = new EntityStore();
 const live = liveMode ? {
   transport: null, prevViews: new Map(), views: new Map(), sheets: new Map(),
-  status: "未连接", lastMoveAt: 0, bagRequested: false,
+  status: "未连接", lastMoveAt: 0, bagRequested: false, equipRequested: false,
   get store() { return this.transport?.store ?? EMPTY_STORE; },
 } : null;
 if (live) hero.sprite.visible = false;
@@ -343,6 +349,8 @@ function stepReplay(dt, now) {
         ? (replay.skills = decodeSkillList(d.payload), { type: "skill-list" })
         : (d.sys === 8)
           ? replay.bag.apply(d.sys, d.msg, d.payload)
+          : (d.sys === 7)
+            ? replay.equip.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     noteEventAction(ev, now);
@@ -423,6 +431,7 @@ if (live) {
     try {
       live.transport?.close();
       live.bagRequested = false;
+      live.equipRequested = false;
       live.prevViews = new Map();
       for (const vs of live.views.values()) vs.container.destroy({ children: true });
       live.views = new Map();
@@ -435,6 +444,11 @@ if (live) {
             if (ev.state === "in-game" && !live.bagRequested) {
               live.bagRequested = true;
               try { transport.session.requestBag(); }
+              catch { /* 状态竞态, 面板刷新按钮可重试 */ }
+            }
+            if (ev.state === "in-game" && !live.equipRequested) {
+              live.equipRequested = true;
+              try { transport.session.requestEquip(); }
               catch { /* 状态竞态, 面板刷新按钮可重试 */ }
             }
           }
@@ -517,8 +531,10 @@ addEventListener("keydown", (ev) => {
       ev.target instanceof HTMLSelectElement) return;
   keys.add(ev.key.toLowerCase());
   if (entityScene && ev.key.toLowerCase() === "b") { toggleBagPanel(); return; }
-  if (entityScene && ev.key === "Escape" && bagUi.open) {
-    bagUi.open = false; updateBagPanel(true); return;
+  if (entityScene && ev.key.toLowerCase() === "c") { toggleRolePanel(); return; }
+  if (entityScene && ev.key === "Escape" && (bagUi.open || roleUi.open)) {
+    bagUi.open = false; roleUi.open = false;
+    updateBagPanel(true); updateRolePanel(true); return;
   }
   if (live) { liveKeyAction(ev); return; }
   const codes = { 1: "a", 2: "c", 3: "h", 4: "d", 5: "s", 6: "s1" };
@@ -638,8 +654,83 @@ bagPanelEl.addEventListener("dblclick", (ev) => {
   const cell = ev.target.closest("[data-series]");
   const ses = live?.transport?.session;
   if (!cell || !ses) return; // 回放模式双击不发包
-  try { ses.useItem(Number(cell.dataset.series)); }
-  catch (e) { live.status = `使用物品失败: ${e.message}`; }
+  try {
+    // 装备页签双击穿戴 (7/1), 其余页签使用物品 (8/8), 核旧客户端
+    if (bagUi.tab === 1) ses.wearEquip(Number(cell.dataset.series));
+    else ses.useItem(Number(cell.dataset.series));
+  } catch (e) { live.status = `使用/穿戴失败: ${e.message}`; }
+});
+
+// ---- 角色/装备面板 (src/role_panel.mjs 纯逻辑, 回放/live 共用) ----
+const rolePanelEl = document.getElementById("rolepanel");
+const roleUi = { open: params.get("role") === "1", selectedPos: null,
+  signature: "", iconsRendered: false }; // ?role=1 直达打开面板
+let rolePanel = null;
+function currentEquip() {
+  return replay ? replay.equip : (live?.transport?.session?.equip ?? null);
+}
+function toggleRolePanel() {
+  roleUi.open = !roleUi.open;
+  updateRolePanel(true);
+}
+function updateRolePanel(force = false) {
+  if (!entityScene) { rolePanelEl.hidden = true; rolePanel = null; return; }
+  rolePanel = rolePanelStateFor({
+    self: entityScene.store.self, equip: currentEquip(),
+    tables: configTables, open: roleUi.open,
+    selectedPos: roleUi.selectedPos,
+  });
+  rolePanelEl.hidden = !rolePanel.open;
+  if (!rolePanel.open) { roleUi.signature = ""; return; }
+  const iconsReady = !!iconResolver;
+  if (!force && rolePanel.signature === roleUi.signature
+      && iconsReady === roleUi.iconsRendered) return;
+  roleUi.signature = rolePanel.signature;
+  roleUi.iconsRendered = iconsReady;
+  const id = rolePanel.identity;
+  const cellHtml = (c) => {
+    if (c.empty) return `<div class="cell empty"><span class="slotlabel">${esc(c.label)}</span><br>空</div>`;
+    const bg = iconResolver?.bagCellBackground(c, 48);
+    return `<div class="cell${c.selected ? " sel" : ""}" data-pos="${c.pos}"`
+      + ` data-series="${c.series}"${bgStyle(bg)}`
+      + ` title="${esc(c.label)} ${esc(c.name)}${c.iconName ? ` 图标资源 ${esc(c.iconName)}` : ""}">`
+      + `<span class="slotlabel">${esc(c.label)}</span>`
+      + (bg ? `<span class="cellname">${esc(c.name)}</span>` : `<br>${esc(c.name)}`)
+      + `${c.starText ? ` ${esc(c.starText)}` : ""}${c.bestEquip ? " ★" : ""}</div>`;
+  };
+  rolePanelEl.innerHTML =
+    `<div><b>角色</b> ${id ? `${esc(id.name)} Lv.${id.level ?? "?"}`
+      + `${id.circle ? ` ${id.circle}转` : ""} ${esc(id.jobLabel)}` : "未进图"}`
+    + ` ${esc(rolePanel.summaryText)}`
+    + ` <button data-act="refresh">刷新</button>`
+    + ` <button data-act="close">关闭(C)</button></div>`
+    + (id ? `<div>HP ${esc(id.hp.text)}　MP ${esc(id.mp.text)}`
+      + `　经验 ${esc(id.exp.text)}</div>` : "")
+    + (rolePanel.stats.length
+        ? `<div class="stats">${rolePanel.stats.map((r) =>
+            `<span>${esc(r.label)} ${esc(r.value)}</span>`).join("")}</div>`
+        : "")
+    + (rolePanel.loaded
+        ? `<div class="grid">${rolePanel.slots.map(cellHtml).join("")}</div>`
+        : `<div>装备未加载: live 进图自动请求 7/3, 回放 fixture 无 sys7 时为空。</div>`)
+    + `<div class="detail">${esc(roleSlotDetailText(rolePanel.selected))}</div>`;
+}
+rolePanelEl.addEventListener("click", (ev) => {
+  const act = ev.target.closest("[data-act]")?.dataset.act;
+  if (act === "close") { roleUi.open = false; updateRolePanel(true); return; }
+  if (act === "refresh") {
+    try { live?.transport?.session?.requestEquip(); } catch { /* 未进图忽略 */ }
+    return;
+  }
+  const cell = ev.target.closest("[data-pos]");
+  if (cell) { roleUi.selectedPos = Number(cell.dataset.pos); updateRolePanel(true); }
+});
+rolePanelEl.addEventListener("dblclick", (ev) => {
+  const cell = ev.target.closest("[data-pos]");
+  const ses = live?.transport?.session;
+  if (!cell || !ses) return; // 回放模式双击不发包
+  try { ses.takeOffEquip(Number(cell.dataset.series), Number(cell.dataset.pos)); }
+  catch (e) { live.status = `脱装备失败: ${e.message}`; }
 });
 
 let fpsAvg = 0;
@@ -692,12 +783,13 @@ app.ticker.add((ticker) => {
     hudAt = now;
     updateGameHud();
     updateBagPanel();
+    updateRolePanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
           ? `回放 ${replay.name} ${replay.index}/${replay.frames.length}${replay.done ? " 完成" : ""}  地图 ${manifest.map.name} ${mapNotice}\n${configNotice}\n${iconNotice}\n`
           : `live ${live.transport?.state ?? "未连接"}  ${live.status}  清单地图 ${manifest.map.name}\n`
-            + `WASD 移动(Shift 走)  F/点击 锁怪  1-6 技能  B 背包\n`)
+            + `WASD 移动(Shift 走)  F/点击 锁怪  1-6 技能  B 背包  C 角色\n`)
         + [...entityScene.views.values()].slice(0, 8)
             .map((vs) => `${vs.view.name} (${vs.view.gx},${vs.view.gy}) dir${vs.view.dir} ${vs.action || ""}`).join("\n")
       : `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${1 + clones.length}\n`
@@ -726,6 +818,20 @@ app.ticker.add((ticker) => {
         filled: bagPanel.cells.filter((c) => !c.empty).length,
         selected: bagPanel.selected?.name ?? null,
         summaryText: bagPanel.summaryText,
+      },
+      rolePanel: rolePanel && {
+        open: rolePanel.open, loaded: rolePanel.loaded,
+        wornCount: rolePanel.wornCount,
+        slots: rolePanel.slots.length,
+        filled: rolePanel.slots.filter((s) => !s.empty).length,
+        identity: rolePanel.identity && {
+          name: rolePanel.identity.name, level: rolePanel.identity.level,
+          circle: rolePanel.identity.circle,
+          jobLabel: rolePanel.identity.jobLabel,
+        },
+        stats: rolePanel.stats,
+        selected: rolePanel.selected?.name ?? null,
+        summaryText: rolePanel.summaryText,
       },
       viewList: [...entityScene.views.values()].map((vs) => ({
         name: vs.view.name, kind: vs.view.kind, gx: vs.view.gx, gy: vs.view.gy,

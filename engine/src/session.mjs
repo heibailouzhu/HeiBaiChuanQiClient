@@ -23,6 +23,7 @@ import * as C from "./codec.mjs";
 import { EntityStore, PROP } from "./entity.mjs";
 import { applyServerMessage } from "./combat.mjs";
 import { BagStore } from "./bag.mjs";
+import { EquipStore } from "./equip.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -45,7 +46,7 @@ export class GameSession {
     this.map = null;
     this.skills = [];
     this.bag = new BagStore();
-    this.bag = new BagStore();
+    this.equip = new EquipStore();
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -82,6 +83,7 @@ export class GameSession {
     this.map = null;
     this.skills = [];
     this.bag = new BagStore();
+    this.equip = new EquipStore();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -128,6 +130,22 @@ export class GameSession {
   useItem(series, arg = 0) {
     if (this.state !== "in-game") throw new Error(`useItem in state ${this.state}`);
     this._packet(C.encodeUseItem, series, true, arg);
+  }
+
+  // 装备: 进图后调用方主动拉 7/3 (旧客户端 sendQueryEquip; 本层不
+  // 自动发, 与 requestBag 同理)。穿/脱按 series (+脱下带 nPos)。
+  requestEquip() {
+    if (this.state !== "in-game" && this.state !== "entering")
+      throw new Error(`requestEquip in state ${this.state}`);
+    this._packet(C.encodeEquipRequest);
+  }
+  wearEquip(series) {
+    if (this.state !== "in-game") throw new Error(`wearEquip in state ${this.state}`);
+    this._packet(C.encodeWearEquip, series);
+  }
+  takeOffEquip(series, pos) {
+    if (this.state !== "in-game") throw new Error(`takeOffEquip in state ${this.state}`);
+    this._packet(C.encodeTakeOffEquip, series, pos);
   }
 
   get self() { return this.store.self; }
@@ -269,6 +287,12 @@ export class GameSession {
     if (sys === 5 && msg === 1) {
       this.skills = C.decodeSkillList(r);
       return this._emit({ type: "skill-list", skills: this.skills });
+    }
+    if (sys === 7) {
+      const ev = this.equip.apply(sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
     }
     if (sys === 8) {
       const ev = this.bag.apply(sys, msg, r);

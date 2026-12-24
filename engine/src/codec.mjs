@@ -213,3 +213,13 @@ export const encodeDiscardItem = (salt, pid, series) =>
 // 8/5 拆分堆叠: series:f64, count:i16
 export const encodeSplitItem = (salt, pid, series, count) =>
   encodeClientPacket(salt, pid, 8, 5, w => w.f64(series).i16(count));
+
+// ---- 装备 C->S (app.bPGzk send_7_*, 调用方传 series 非整件物品) ----
+// 7/3 拉自己装备全量 (空载荷, 进图后旧客户端 sendQueryEquip)
+export const encodeEquipRequest = (salt, pid) => encodeClientPacket(salt, pid, 7, 3);
+// 7/1 穿装备: series:f64 (ItemSeries.writeToBytes 只写 createTime)
+export const encodeWearEquip = (salt, pid, series) =>
+  encodeClientPacket(salt, pid, 7, 1, w => w.f64(series));
+// 7/2 脱装备: series:f64, nPos:i8
+export const encodeTakeOffEquip = (salt, pid, series, pos) =>
+  encodeClientPacket(salt, pid, 7, 2, w => w.f64(series).i8(pos));

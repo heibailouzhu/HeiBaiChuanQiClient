@@ -47,6 +47,21 @@
         background:rgba(0,0,0,.55);white-space:nowrap;overflow:hidden}
   #gamehud .slot .slottext{text-shadow:0 0 3px #000,0 0 3px #000}
   #bagpanel .detail{margin-top:6px;min-height:18px;color:#ddd}
+  #rolepanel{position:fixed;left:8px;top:50%;transform:translateY(-50%);z-index:3;
+        color:#eee;background:rgba(0,0,0,.72);padding:10px;border-radius:8px;
+        font:12px/1.5 sans-serif;width:340px;max-width:94vw;max-height:92vh;overflow-y:auto}
+  #rolepanel .stats{display:grid;grid-template-columns:1fr 1fr;gap:1px 12px;margin:6px 0}
+  #rolepanel .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+  #rolepanel .cell{height:52px;border:1px solid #555;border-radius:5px;padding:2px;
+        overflow:hidden;cursor:pointer;background:rgba(255,255,255,.05);
+        font-size:11px;line-height:1.35;word-break:break-all;position:relative}
+  #rolepanel .cell.empty{opacity:.35;cursor:default}
+  #rolepanel .cell.sel{border-color:#f1c40f;background:rgba(241,196,15,.16)}
+  #rolepanel .cell .slotlabel{color:#f9e79f;font-size:10px;text-shadow:0 0 3px #000}
+  #rolepanel .cell .cellname{position:absolute;left:0;right:0;bottom:0;
+        text-align:center;font-size:10px;line-height:1.3;
+        background:rgba(0,0,0,.55);white-space:nowrap;overflow:hidden}
+  #rolepanel .detail{margin-top:6px;min-height:18px;color:#ddd}
 </style>
 <script type="importmap">
 {"imports":{"pixi.js":"https://cdn.jsdelivr.net/npm/pixi.js@8.23.0/dist/pixi.min.mjs"}}
@@ -68,6 +83,7 @@
 </div>
 <div id="gamehud" hidden></div>
 <div id="bagpanel" hidden></div>
+<div id="rolepanel" hidden></div>
 <script type="module" src="./slice.mjs"></script>
 </body>
 </html>
