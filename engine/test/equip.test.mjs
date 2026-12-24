@@ -3,8 +3,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Writer, Reader, decodeClientPacket, encodeEquipRequest,
-         encodeWearEquip, encodeTakeOffEquip } from "../src/codec.mjs";
-import { EquipStore, equipSlotLabel, isSuitPos } from "../src/equip.mjs";
+         encodeWearEquip, encodeTakeOffEquip, encodeOtherPlayerRequest,
+         encodeOtherPlayerPreview, encodeOtherPlayerPreviewEx,
+         encodeBossBelongRequest } from "../src/codec.mjs";
+import { EquipStore, equipSlotLabel, isSuitPos,
+         decodeOtherPlayerInfos, decodeBossBelong } from "../src/equip.mjs";
+import { PROP } from "../src/entity.mjs";
+import { otherRolePanelStateFor } from "../src/role_panel.mjs";
 import { GameSession } from "../src/session.mjs";
 
 function writeItem(w, o = {}) {
@@ -82,10 +87,9 @@ test("7/3 全量分桶 + 7/1 同槽替换 + 7/4 只更新 topLine/wStar + 7/2 �
   assert.equal(equip.all().length, 3);
 });
 
-test("未做消息 7/5/7/15 与未知 sys 返回 null 不丢帧", () => {
+test("未知 msg/sys 返回 null 不丢帧", () => {
   const equip = new EquipStore();
-  assert.equal(equip.apply(7, 5, readerOf(new Writer())), null);
-  assert.equal(equip.apply(7, 15, readerOf(new Writer())), null);
+  assert.equal(equip.apply(7, 6, readerOf(new Writer())), null);
   assert.equal(equip.apply(8, 2, readerOf(new Writer())), null);
   // 7/3 空全量
   const ev = equip.apply(7, 3, readerOf(new Writer().i8(0)));
@@ -124,9 +128,145 @@ test("会话折叠 sys7 并透出事件, requestEquip/wear/takeOff 发包", () =
   assert.equal(ev.type, "equip-full");
   assert.equal(s.equip.byPos(0).wItemId, 100);
   assert.ok(events.some((e) => e.type === "equip-full"));
-  // 未做 7/15 计 unknown 不崩
+  // 未知 7/6 计 unknown 不崩
   const before = s.store.unknownCount;
-  const f15 = new Writer().u16(9).cmd(7, 15).i8(0).bytes();
-  assert.equal(s.handleFrame(f15), null);
+  const f6 = new Writer().u16(9).cmd(7, 6).i8(0).bytes();
+  assert.equal(s.handleFrame(f6), null);
   assert.equal(s.store.unknownCount, before + 1);
+});
+
+// OtherPlayerInfos 合成包: 装备条目 nPos 在 userItem 之前 (与 7/3 相反);
+// 160 属性全 4 字节/项 (pair 属性两 u16 合计亦 4 字节), 只给 HP/物攻赋值。
+function writeOther(w, o = {}) {
+  w.u32(777).string("路人甲").i8(2).i8(3).u32(90).i8(1);
+  w.i8(2);
+  w.i8(0); writeItem(w, { series: 11.5, wItemId: 100, wStar: 6 });
+  w.i8(11); writeItem(w, { series: 12.5, wItemId: 300 }); // 面甲 suit
+  w.i8(2);
+  w.u16(7).i8(3).i8(1);   // 已学开启
+  w.u16(89).i8(1).i8(0);  // 未开启
+  w.u16(160);
+  for (let id = 0; id < 160; id++) {
+    if (id === PROP.AP_HP) w.u32(5000);
+    else if (id === PROP.AP_MAX_HP) w.u32(6000);
+    else if (id === PROP.AP_PHYSICAL_ATTACK_MIN) w.i32(100);
+    else if (id === PROP.AP_PHYSICAL_ATTACK_MAX) w.i32(200);
+    else w.u32(0);
+  }
+  w.string("测试行会");
+  w.i8(2); // 强化两组
+  w.i8(1).i8(2).i8(1).i32(10).i8(2).i32(9); // Equip 组补齐到 8
+  w.i8(3).i8(1).i8(5).i32(4);               // Special
+  w.i32(1).u32(55).u32(123456);             // titles
+  w.i32(1).u32(66).u32(0);                  // titles2
+  w.i8(1).i32(9).i8(1).i32(2);              // fashion
+  w.i8(1).i8(1).i32(3).i32(40);             // ghost
+  w.i8(1).i8(2).i32(1).i32(5).i32(7).string("魂"); // weaponSoul
+  w.i32(1).u16(31).u16(4).i32(999);         // pei id/type/time
+  return w;
+}
+
+test("7/5 他人信息全结构: nPos 前置分桶/技能/属性/强化补齐/称号时装鬼魂佩", () => {
+  const equip = new EquipStore();
+  const r = readerOf(writeOther(new Writer()));
+  const ev = equip.apply(7, 5, r);
+  assert.equal(r.remaining, 0);
+  assert.equal(ev.type, "other-player");
+  const o = equip.other;
+  assert.deepEqual([o.id, o.name, o.job, o.circle, o.level, o.sex,
+                    o.guildName],
+                   [777, "路人甲", 2, 3, 90, 1, "测试行会"]);
+  assert.deepEqual(o.all().map((it) => [it.nPos, it.wItemId]),
+                   [[0, 100], [11, 300]]);
+  assert.equal(o.suitEquips.length, 1);
+  assert.deepEqual(o.skills, [{ skillId: 7, skillLevel: 3, isOpen: true },
+                              { skillId: 89, skillLevel: 1, isOpen: false }]);
+  assert.equal(o.props.get(PROP.AP_HP), 5000);
+  assert.equal(o.props.get(PROP.AP_LEVEL), 90); // 头部回填
+  assert.equal(o.props.get(PROP.AP_JOB), 2);
+  const eq = o.strengthen.get(1);
+  assert.equal(eq.length, 8);
+  assert.deepEqual(eq[0], { pos: 1, lv: 10 });
+  assert.deepEqual(eq[7], { pos: 8, lv: 0 });
+  assert.deepEqual(o.strengthen.get(3), [{ pos: 5, lv: 4 }]);
+  assert.deepEqual(o.titles, [{ titleId: 55, timer: 123456 }]);
+  assert.deepEqual(o.titles2, [{ titleId: 66, timer: 0 }]);
+  assert.deepEqual(o.fashions, [{ id: 9, state: 1, lv: 2 }]);
+  assert.deepEqual(o.ghost, { 1: { nLv: 3, nBless: 40 } });
+  assert.equal(o.weaponSoul[2].soulTopLine, "魂");
+  assert.deepEqual(o.pei, { 4: { id: 31, type: 4, timeMini: 999 } });
+  // 他人面板复用自己面板状态
+  const panel = otherRolePanelStateFor({ other: o, open: true,
+                                        selectedPos: 0 });
+  assert.equal(panel.identity.name, "路人甲");
+  assert.equal(panel.identity.jobLabel, "法师");
+  assert.equal(panel.wornCount, 2);
+  assert.equal(panel.selected.wItemId, 100);
+  assert.match(panel.summaryText, /技能 1\/2/);
+  assert.match(panel.summaryText, /行会 测试行会/);
+});
+
+test("7/7/7/8 预览不覆盖 7/5 他人面板数据", () => {
+  const equip = new EquipStore();
+  equip.apply(7, 5, readerOf(writeOther(new Writer())));
+  const ev = equip.apply(7, 7, readerOf(writeOther(new Writer())));
+  assert.deepEqual([ev.type, ev.source], ["other-player-preview", 7]);
+  assert.equal(equip.otherPreview.id, 777);
+  assert.equal(equip.other.id, 777);
+  const ev8 = equip.apply(7, 8, readerOf(writeOther(new Writer())));
+  assert.equal(ev8.source, 8);
+});
+
+test("7/15 Boss 归属: 无归属短包 / 有归属全字段", () => {
+  const equip = new EquipStore();
+  const r0 = readerOf(new Writer().i8(0).i32(42).i8(0));
+  const ev0 = equip.apply(7, 15, r0);
+  assert.equal(r0.remaining, 0);
+  assert.deepEqual([ev0.type, ev0.nBossid, ev0.isBelong],
+                   ["boss-belong", 42, 0]);
+  const w = new Writer().i8(0).i32(42).i8(1).u32(777).i8(1).i8(0)
+    .string("路人甲").string("测试行会").i8(1).i32(10000).i32(8000)
+    .u64(123456789n);
+  const r = readerOf(w);
+  const belong = decodeBossBelong(r);
+  assert.equal(r.remaining, 0);
+  assert.equal(belong.playerName, "路人甲");
+  assert.equal(belong.recog, 123456789n);
+  assert.equal(belong.currentHp, 8000);
+});
+
+test("查看他人/Boss 归属请求编码 + 会话发包与事件透出", () => {
+  const check = (bytes, sys, msg, read) => {
+    const p = decodeClientPacket(bytes);
+    assert.deepEqual([p.sys, p.msg], [sys, msg]);
+    read(p.payload);
+    assert.equal(p.payload.remaining, 0);
+  };
+  check(encodeOtherPlayerRequest(7, 1, 777), 7, 5,
+        (r) => { assert.equal(r.u32(), 777); assert.equal(r.i8(), 1); });
+  check(encodeOtherPlayerRequest(7, 1, 777, 2), 7, 5,
+        (r) => { r.u32(); assert.equal(r.i8(), 2); });
+  check(encodeOtherPlayerPreview(7, 1, 777), 7, 7,
+        (r) => assert.equal(r.u32(), 777));
+  check(encodeOtherPlayerPreviewEx(7, 1, 777, 2), 7, 8,
+        (r) => { assert.equal(r.u32(), 777); assert.equal(r.i8(), 2); });
+  check(encodeBossBelongRequest(7, 1, 55, 42), 7, 15,
+        (r) => { assert.equal(r.u32(), 55); assert.equal(r.u32(), 42); });
+
+  const sent = [], events = [];
+  const s = new GameSession({ send: (b) => sent.push(b),
+    onEvent: (e) => events.push(e) });
+  s.state = "in-game"; s.salt = 9;
+  s.requestOtherPlayer(777);
+  s.previewOtherPlayer(777);
+  s.previewOtherPlayer(777, 2);
+  s.requestBossBelong(55, 42);
+  assert.deepEqual(sent.map((b) => { const p = decodeClientPacket(b);
+    return [p.sys, p.msg]; }), [[7, 5], [7, 7], [7, 8], [7, 15]]);
+  const frame = new Writer().u16(9).cmd(7, 5)
+    .raw(writeOther(new Writer()).bytes()).bytes();
+  const ev = s.handleFrame(frame);
+  assert.equal(ev.type, "other-player");
+  assert.equal(s.equip.other.name, "路人甲");
+  assert.ok(events.some((e) => e.type === "other-player"));
 });

@@ -223,6 +223,19 @@ export const encodeWearEquip = (salt, pid, series) =>
 // 7/2 脱装备: series:f64, nPos:i8
 export const encodeTakeOffEquip = (salt, pid, series, pos) =>
   encodeClientPacket(salt, pid, 7, 2, w => w.f64(series).i8(pos));
+// 7/5 查看他人装备: playerId:u32, serverType:i8 (默认 1;
+// 跨服排行 ihUJ 时 1, 否则 2, 见 sendQueryOthersEquips 调用方)
+export const encodeOtherPlayerRequest = (salt, pid, playerId, serverType = 1) =>
+  encodeClientPacket(salt, pid, 7, 5, w => w.u32(playerId).i8(serverType));
+// 7/7 排行榜预览他人: playerId:u32 (回包 OtherPlayerInfos 不开面板)
+export const encodeOtherPlayerPreview = (salt, pid, playerId) =>
+  encodeClientPacket(salt, pid, 7, 7, w => w.u32(playerId));
+// 7/8 排行榜预览他人(带服类型): playerId:u32, serverType:i8
+export const encodeOtherPlayerPreviewEx = (salt, pid, playerId, serverType = 1) =>
+  encodeClientPacket(salt, pid, 7, 8, w => w.u32(playerId).i8(serverType));
+// 7/15 查 Boss 归属: ascriptionId:u32, bossId:u32
+export const encodeBossBelongRequest = (salt, pid, ascriptionId, bossId) =>
+  encodeClientPacket(salt, pid, 7, 15, w => w.u32(ascriptionId).u32(bossId));
 
 // ---- 聊天 C->S 其余 (app.ChatMgr lookItem/requestKFNotice) ----
 // 9/6 查看聊天展示物品: series 字符串含 'e' 写 f64, 否则 writeNumber

@@ -153,6 +153,26 @@ export class GameSession {
     if (this.state !== "in-game") throw new Error(`takeOffEquip in state ${this.state}`);
     this._packet(C.encodeTakeOffEquip, series, pos);
   }
+  // 查看他人装备 7/5 (回包打开他人面板) / 排行榜预览 7/7·7/8
+  // (回包只透出事件不打开面板) / Boss 归属 7/15。
+  requestOtherPlayer(playerId, serverType = 1) {
+    if (this.state !== "in-game")
+      throw new Error(`requestOtherPlayer in state ${this.state}`);
+    this._packet(C.encodeOtherPlayerRequest, playerId, serverType);
+  }
+  previewOtherPlayer(playerId, serverType = null) {
+    if (this.state !== "in-game")
+      throw new Error(`previewOtherPlayer in state ${this.state}`);
+    if (serverType == null)
+      this._packet(C.encodeOtherPlayerPreview, playerId);
+    else
+      this._packet(C.encodeOtherPlayerPreviewEx, playerId, serverType);
+  }
+  requestBossBelong(ascriptionId, bossId) {
+    if (this.state !== "in-game")
+      throw new Error(`requestBossBelong in state ${this.state}`);
+    this._packet(C.encodeBossBelongRequest, ascriptionId, bossId);
+  }
 
   // 聊天: 发 9/1 (只发游戏包, 不复刻旧客户端第三方上报)。
   // 本地规则同旧客户端: 空内容/私聊无目标/2s 冷却直接拒绝。

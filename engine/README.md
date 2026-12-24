@@ -177,3 +177,25 @@
   双击穿戴。验证新增 10 项全套 112 项;headless 回放
   254/254 面板显示真实属性行、装备未加载态、零报错
   (fixture 无 sys7,真实装备字节待批准零区实测)。
+
+- 查看他人装备 + Boss 归属(2026-12-24):`src/equip.mjs`
+  `decodeOtherPlayerInfos`(7/5/7/7/7/8 共用 OtherPlayerInfos:
+  头部 id/名/职业/转/级/性、装备 {nPos:i8 在 userItem 之前,
+  与 7/3 相反} suit 分桶同旧怪癖、技能 {id:u16,lv:i8,
+  isOpen:i8==1}、propCountRaw:u16 丢弃后 160 全属性
+  (OtherPlayerPropertySet 与 PropertySet 同规则)、行会名、
+  强化组 {type/count/{pos,lv}} Equip(1) 不足 8 补 pos lv0、
+  称号/自定义称号 {id:u32,timer:u32} 全量保留(旧客户端按
+  配置存在/displayType 过滤展示,本层不丢)、时装/鬼/武器魂/
+  佩 {id:u16,type:u16,timeMini:i32})+`decodeBossBelong`
+  (7/15,与 49/3 同结构,isBelong!=1 短包)。EquipStore:
+  other(7/5)/otherPreview(7/7/7/8 不覆盖)/bossBelong;
+  codec 发包 7/5 playerId+serverType、7/7 playerId、
+  7/8 playerId+serverType、7/15 ascriptionId+bossId;
+  会话 requestOtherPlayer/previewOtherPlayer/
+  requestBossBelong;`role_panel.mjs`
+  otherRolePanelStateFor 复用角色面板,切片 7/5 自动打开
+  他人面板(C/返回自己按钮切回,双击不脱他人装备)。
+  sys7 注册消息全覆盖。验证新增 4 项全套 127 项,headless
+  回放零区 fixture 254/254 零控制台日志(fixture 无 sys7,
+  他人/Boss 真实字节待批准零区实测)。下一步任务系统 sys6。

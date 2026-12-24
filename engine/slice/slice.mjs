@@ -43,7 +43,7 @@ import { loadConfigPackage } from "../src/config_package.mjs";
 import { BagStore } from "../src/bag.mjs";
 import { bagPanelStateFor, bagCellDetailText } from "../src/bag_panel.mjs";
 import { EquipStore } from "../src/equip.mjs";
-import { rolePanelStateFor, roleSlotDetailText } from "../src/role_panel.mjs";
+import { rolePanelStateFor, otherRolePanelStateFor, roleSlotDetailText } from "../src/role_panel.mjs";
 import { loadIconAtlases } from "../src/icon_atlas.mjs";
 import { ChatStore } from "../src/chat.mjs";
 import { chatPanelStateFor } from "../src/chat_panel.mjs";
@@ -361,6 +361,9 @@ function stepReplay(dt, now) {
               ? replay.chat.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
+    if (ev?.type === "other-player") {
+      roleUi.mode = "other"; roleUi.open = true; updateRolePanel(true);
+    }
     noteEventAction(ev, now);
   }
   replay.done = replay.index >= replay.frames.length;
@@ -641,7 +644,9 @@ function updateBagPanel(force = false) {
   };
   bagPanelEl.innerHTML =
     `<div><b>背包</b> ${esc(bagPanel.summaryText)}`
-    + ` <button data-act="refresh">刷新</button>`
+    + (roleUi.mode === "other"
+        ? ` <button data-act="self">返回自己(C)</button>`
+        : ` <button data-act="refresh">刷新</button>`)
     + ` <button data-act="close">关闭(B)</button></div>`
     + `<div class="tabs">${bagPanel.tabs.map((t) =>
         `<button data-tab="${t.tab}" class="${t.active ? "on" : ""}">`
@@ -677,22 +682,35 @@ bagPanelEl.addEventListener("dblclick", (ev) => {
 // ---- 角色/装备面板 (src/role_panel.mjs 纯逻辑, 回放/live 共用) ----
 const rolePanelEl = document.getElementById("rolepanel");
 const roleUi = { open: params.get("role") === "1", selectedPos: null,
-  signature: "", iconsRendered: false }; // ?role=1 直达打开面板
+  mode: "self", signature: "", iconsRendered: false }; // ?role=1 直达打开面板
 let rolePanel = null;
 function currentEquip() {
   return replay ? replay.equip : (live?.transport?.session?.equip ?? null);
 }
 function toggleRolePanel() {
+  if (roleUi.open && roleUi.mode === "other") {
+    roleUi.mode = "self"; roleUi.selectedPos = null;
+    updateRolePanel(true); return;
+  }
+  roleUi.mode = "self";
   roleUi.open = !roleUi.open;
   updateRolePanel(true);
 }
+function currentOther() {
+  return replay ? replay.equip.other
+    : (live?.transport?.session?.equip?.other ?? null);
+}
 function updateRolePanel(force = false) {
   if (!entityScene) { rolePanelEl.hidden = true; rolePanel = null; return; }
-  rolePanel = rolePanelStateFor({
-    self: entityScene.store.self, equip: currentEquip(),
-    tables: configTables, open: roleUi.open,
-    selectedPos: roleUi.selectedPos,
-  });
+  rolePanel = roleUi.mode === "other"
+    ? otherRolePanelStateFor({ other: currentOther(),
+        tables: configTables, open: roleUi.open,
+        selectedPos: roleUi.selectedPos })
+    : rolePanelStateFor({
+        self: entityScene.store.self, equip: currentEquip(),
+        tables: configTables, open: roleUi.open,
+        selectedPos: roleUi.selectedPos,
+      });
   rolePanelEl.hidden = !rolePanel.open;
   if (!rolePanel.open) { roleUi.signature = ""; return; }
   const iconsReady = !!iconResolver;
@@ -712,10 +730,12 @@ function updateRolePanel(force = false) {
       + `${c.starText ? ` ${esc(c.starText)}` : ""}${c.bestEquip ? " ★" : ""}</div>`;
   };
   rolePanelEl.innerHTML =
-    `<div><b>角色</b> ${id ? `${esc(id.name)} Lv.${id.level ?? "?"}`
+    `<div><b>${roleUi.mode === "other" ? "他人角色" : "角色"}</b> ${id ? `${esc(id.name)} Lv.${id.level ?? "?"}`
       + `${id.circle ? ` ${id.circle}转` : ""} ${esc(id.jobLabel)}` : "未进图"}`
     + ` ${esc(rolePanel.summaryText)}`
-    + ` <button data-act="refresh">刷新</button>`
+    + (roleUi.mode === "other"
+        ? ` <button data-act="self">返回自己(C)</button>`
+        : ` <button data-act="refresh">刷新</button>`)
     + ` <button data-act="close">关闭(C)</button></div>`
     + (id ? `<div>HP ${esc(id.hp.text)}　MP ${esc(id.mp.text)}`
       + `　经验 ${esc(id.exp.text)}</div>` : "")
@@ -731,6 +751,8 @@ function updateRolePanel(force = false) {
 rolePanelEl.addEventListener("click", (ev) => {
   const act = ev.target.closest("[data-act]")?.dataset.act;
   if (act === "close") { roleUi.open = false; updateRolePanel(true); return; }
+  if (act === "self") { roleUi.mode = "self"; roleUi.selectedPos = null;
+    updateRolePanel(true); return; }
   if (act === "refresh") {
     try { live?.transport?.session?.requestEquip(); } catch { /* 未进图忽略 */ }
     return;
@@ -741,7 +763,7 @@ rolePanelEl.addEventListener("click", (ev) => {
 rolePanelEl.addEventListener("dblclick", (ev) => {
   const cell = ev.target.closest("[data-pos]");
   const ses = live?.transport?.session;
-  if (!cell || !ses) return; // 回放模式双击不发包
+  if (!cell || !ses || roleUi.mode === "other") return; // 回放/他人面板双击不发包
   try { ses.takeOffEquip(Number(cell.dataset.series), Number(cell.dataset.pos)); }
   catch (e) { live.status = `脱装备失败: ${e.message}`; }
 });
@@ -904,7 +926,8 @@ app.ticker.add((ticker) => {
         total: chatPanel.total, summaryText: chatPanel.summaryText,
       },
       rolePanel: rolePanel && {
-        open: rolePanel.open, loaded: rolePanel.loaded,
+        open: rolePanel.open, loaded: rolePanel.loaded, mode: roleUi.mode,
+        other: rolePanel.other ?? null,
         wornCount: rolePanel.wornCount,
         slots: rolePanel.slots.length,
         filled: rolePanel.slots.filter((s) => !s.empty).length,

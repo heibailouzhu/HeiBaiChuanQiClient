@@ -137,3 +137,32 @@ export function roleSlotDetailText(slot) {
   else if (slot.iconName) parts.push(`图标资源 ${slot.iconName}`);
   return parts.join(" · ");
 }
+
+// 他人面板 (7/5 OtherPlayerInfos): 复用自己面板渲染状态,
+// 身份/属性取 info.props (头部字段已回填), 装备取 info 本身
+// (all/byPos/loaded 与 EquipStore 同形)。extra 透出技能/称号/
+// 时装/强化组数等自己面板没有的段, 供切片标题行展示。
+export function otherRolePanelStateFor({
+  other = null, tables = null, open = false, selectedPos = null,
+} = {}) {
+  const state = rolePanelStateFor({
+    self: other ? { name: other.name, props: other.props } : null,
+    equip: other, tables, open, selectedPos,
+  });
+  const extra = other ? {
+    id: other.id, guildName: other.guildName,
+    skillCount: other.skills.length,
+    openSkillCount: other.skills.filter((s) => s.isOpen).length,
+    titleCount: other.titles.length + other.titles2.length,
+    fashionCount: other.fashions.length,
+    strengthenGroups: [...other.strengthen.keys()],
+  } : null;
+  return { ...state, other: extra,
+    summaryText: other
+      ? `已穿 ${state.wornCount} 件 · 技能 ${extra.openSkillCount}/${extra.skillCount}`
+        + ` · 称号 ${extra.titleCount} · 时装 ${extra.fashionCount}`
+        + (extra.guildName ? ` · 行会 ${extra.guildName}` : "")
+      : "未查看他人 (live 发 7/5 后打开)",
+    signature: state.signature + "|other|"
+      + (extra ? JSON.stringify(extra) : "") };
+}
