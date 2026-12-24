@@ -39,7 +39,13 @@
         font-size:11px;line-height:1.35;word-break:break-all}
   #bagpanel .cell.empty{opacity:.35;cursor:default}
   #bagpanel .cell.sel{border-color:#f1c40f;background:rgba(241,196,15,.16)}
-  #bagpanel .cell .n{color:#f9e79f}
+  #bagpanel .cell{position:relative}
+  #bagpanel .cell .n{color:#f9e79f;position:absolute;right:2px;top:1px;
+        text-shadow:0 0 3px #000}
+  #bagpanel .cell .cellname{position:absolute;left:0;right:0;bottom:0;
+        text-align:center;font-size:10px;line-height:1.3;
+        background:rgba(0,0,0,.55);white-space:nowrap;overflow:hidden}
+  #gamehud .slot .slottext{text-shadow:0 0 3px #000,0 0 3px #000}
   #bagpanel .detail{margin-top:6px;min-height:18px;color:#ddd}
 </style>
 <script type="importmap">

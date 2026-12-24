@@ -1,8 +1,8 @@
 // 背包面板纯逻辑 (离线, 不连服务器): BagStore + ConfigTables ->
 // 面板渲染状态 (三页签/格子/选中详情), 切片页只负责 DOM。
 // 页签语义核 bag.mjs: bagType 0=道具 1=装备 2=材料。
-// 图标资源名只透出 (iconName), 实际图片文件解析走后续资源分发层,
-// 本层不猜路径; 面板先以物品名文本占位, 不冒充已显示真实图标。
+// 图标资源名只透出 (iconName/qualityBg), 图片解析走
+// icon_atlas.mjs (itemIcon 图集); 本层不猜路径。
 // 格子排版列数是切片选择, 非旧客户端实测值。
 import { BAG_TABS } from "./bag.mjs";
 import { bagCellsFor } from "./config_tables.mjs";

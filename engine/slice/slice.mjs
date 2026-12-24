@@ -15,8 +15,9 @@
 // config.json)异步加载(?config=<url> 覆盖,?config=off 关闭),成功后
 // HUD 技能格补真实技能名/图标名,失败不崩页只在状态栏警告。
 // 背包面板:B 开关/Esc 关闭,三页签(道具/装备/材料)格子渲染
-// (物品名文本占位,图标资源文件解析待资源分发层),单击看详情,
-// live 双击使用物品、进图自动请求背包。
+// (真实图标:物品图+品质底走 itemIcon 图集,HUD 技能图标走 main
+// 图集,?icons=off 关闭;图集未到/帧缺失回退物品名文本占位),
+// 单击看详情,live 双击使用物品、进图自动请求背包。
 // 零区实测须楼主当次批准。
 import { Application, Assets, Container, Graphics, Sprite, Spritesheet, Text } from "pixi.js";
 import { egretToPixiSpritesheet, parseMapTiles, visibleTiles } from "../src/assets.mjs";
@@ -35,6 +36,7 @@ import { BrowserTransport } from "../src/browser_transport.mjs";
 import { loadConfigPackage } from "../src/config_package.mjs";
 import { BagStore } from "../src/bag.mjs";
 import { bagPanelStateFor, bagCellDetailText } from "../src/bag_panel.mjs";
+import { loadIconAtlases } from "../src/icon_atlas.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -63,6 +65,42 @@ if (params.get("config") === "off") {
     configNotice = `⚠ 配置包加载失败 (${e.message}), 技能名占位显示`;
   });
 }
+
+// ---- 图标图集: 异步加载不阻塞首帧, 到达后背包/HUD 显示真实图标 ----
+let iconResolver = null;
+let iconInfo = { loaded: false };
+let iconNotice = "图标图集加载中…";
+if (params.get("icons") === "off") {
+  iconNotice = "图标图集已关闭 (?icons=off)";
+} else {
+  loadIconAtlases({ assetUrl }).then(({ resolver, errors }) => {
+    iconResolver = resolver;
+    const counts = resolver.counts();
+    iconInfo = { loaded: resolver.loaded, ...counts, errors,
+      quality0: !!resolver.qualityFrame(0),
+      skillSample: !!resolver.skillFrame("skillicon_zs7"),
+      // 样本背景串: 回放 fixture 无 sys8/技能时也能核页内 CSS 生成
+      sampleBagBg: resolver.bagCellBackground(
+        { empty: false, iconName: "10000", qualityBg: "quality_0" }, 48)
+        ?.backgroundPosition ?? null,
+      sampleSkillBg: resolver.skillSlotBackground(
+        { empty: false, iconName: "skillicon_zs7" }, 44)
+        ?.backgroundPosition ?? null };
+    iconNotice = resolver.loaded
+      ? `图标图集已加载 物品 ${counts.itemFrames} 帧/技能 ${counts.skillFrames} 帧`
+        + (Object.keys(errors).length ? ` (部分失败 ${JSON.stringify(errors)})` : "")
+      : `⚠ 图标图集加载失败 (${JSON.stringify(errors)}), 图标文本占位`;
+    // 面板重绘靠 updateBagPanel 的图标就绪标记 (此处模块可能尚未
+    // 初始化完 entityScene, 不能直接调用)。
+  }).catch((e) => {
+    iconInfo = { loaded: false, error: e.message };
+    iconNotice = `⚠ 图标图集加载失败 (${e.message}), 图标文本占位`;
+  });
+}
+const bgStyle = (bg) => bg
+  ? ` style="background-image:${bg.backgroundImage};background-size:${bg.backgroundSize};`
+    + `background-position:${bg.backgroundPosition};background-repeat:no-repeat"`
+  : "";
 
 let grid = parseMapTiles(manifest.map.files);
 const mcJson = await (await fetch(assetUrl(manifest.body.json))).json();
@@ -524,15 +562,18 @@ function updateGameHud() {
     + barHtml("exp", gameHud.exp, "EXP")
     + `<div class="slots">${gameHud.skillSlots.map((s) => s.empty
         ? `<div class="slot off">${s.key}<br>空</div>`
-        : `<div class="slot ${s.ready ? "ready" : "off"}">${s.key} ${esc(s.name)}`
-          + `<br>Lv.${s.level ?? "?"}${s.cdMs ? ` CD${(s.cdMs / 1000).toFixed(1)}s` : ""}</div>`
+        : `<div class="slot ${s.ready ? "ready" : "off"}"`
+          + `${bgStyle(iconResolver?.skillSlotBackground(s, 44))}`
+          + ` title="${esc(s.name)}${s.iconName ? ` 图标资源 ${esc(s.iconName)}` : ""}">`
+          + `<span class="slottext">${s.key} ${esc(s.name)}`
+          + `<br>Lv.${s.level ?? "?"}${s.cdMs ? ` CD${(s.cdMs / 1000).toFixed(1)}s` : ""}</span></div>`
       ).join("")}</div>`;
 }
 
 // ---- 背包面板 (src/bag_panel.mjs 纯逻辑, 回放/live 共用) ----
 const bagPanelEl = document.getElementById("bagpanel");
 const bagUi = { open: params.get("bag") === "1", tab: 0,
-  selectedSeries: null, signature: "" }; // ?bag=1 直达打开面板
+  selectedSeries: null, signature: "", iconsRendered: false }; // ?bag=1 直达打开面板
 let bagPanel = null;
 function currentBag() {
   return replay ? replay.bag : (live?.transport?.session?.bag ?? null);
@@ -549,16 +590,26 @@ function updateBagPanel(force = false) {
   });
   bagPanelEl.hidden = !bagPanel.open;
   if (!bagPanel.open) { bagUi.signature = ""; return; }
-  if (!force && bagPanel.signature === bagUi.signature) return;
+  // 图标图集异步到达后须重绘一次 (签名本身不含图标状态)
+  const iconsReady = !!iconResolver;
+  if (!force && bagPanel.signature === bagUi.signature
+      && iconsReady === bagUi.iconsRendered) return;
   bagUi.signature = bagPanel.signature;
-  const cellHtml = (c) => c.empty
-    ? `<div class="cell empty"></div>`
-    : `<div class="cell${c.selected ? " sel" : ""}" data-series="${c.series}"`
+  bagUi.iconsRendered = iconsReady;
+  const cellHtml = (c) => {
+    if (c.empty) return `<div class="cell empty"></div>`;
+    const bg = iconResolver?.bagCellBackground(c, 48);
+    return `<div class="cell${c.selected ? " sel" : ""}" data-series="${c.series}"`
+      + `${bgStyle(bg)}`
       + ` title="${esc(c.name)}${c.iconName ? ` 图标资源 ${esc(c.iconName)}` : ""}">`
-      + `${esc(c.name)}${c.starText ? ` ${esc(c.starText)}` : ""}`
+      + (bg
+        ? `<span class="cellname">${esc(c.name)}</span>`
+        : `${esc(c.name)}`)
+      + `${c.starText ? ` ${esc(c.starText)}` : ""}`
       + `${c.bestEquip ? " ★" : ""}`
-      + (c.countText ? `<br><span class="n">x${esc(c.countText)}</span>` : "")
+      + (c.countText ? `<span class="n">x${esc(c.countText)}</span>` : "")
       + `</div>`;
+  };
   bagPanelEl.innerHTML =
     `<div><b>背包</b> ${esc(bagPanel.summaryText)}`
     + ` <button data-act="refresh">刷新</button>`
@@ -644,7 +695,7 @@ app.ticker.add((ticker) => {
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
-          ? `回放 ${replay.name} ${replay.index}/${replay.frames.length}${replay.done ? " 完成" : ""}  地图 ${manifest.map.name} ${mapNotice}\n${configNotice}\n`
+          ? `回放 ${replay.name} ${replay.index}/${replay.frames.length}${replay.done ? " 完成" : ""}  地图 ${manifest.map.name} ${mapNotice}\n${configNotice}\n${iconNotice}\n`
           : `live ${live.transport?.state ?? "未连接"}  ${live.status}  清单地图 ${manifest.map.name}\n`
             + `WASD 移动(Shift 走)  F/点击 锁怪  1-6 技能  B 背包\n`)
         + [...entityScene.views.values()].slice(0, 8)
@@ -660,7 +711,7 @@ app.ticker.add((ticker) => {
     dir: hero.dir, x: hero.x, y: hero.y,
     map: manifest.map.name, mapNotice, cols: grid.cols, rows: grid.rows,
     actions: actionNames.size, backend: app.renderer.name,
-    config: configInfo,
+    config: configInfo, icons: iconInfo,
     ...(entityScene ? {
       ...(replay ? { replay: replay.name, replayIndex: replay.index,
         replayTotal: replay.frames.length, replayDone: replay.done } : {}),

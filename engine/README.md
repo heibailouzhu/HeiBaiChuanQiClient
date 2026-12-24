@@ -154,3 +154,18 @@
   分发层。验证新增 5 项全套 95 项,headless 回放 254/254 面板
   未加载态正确、零报错。下一步图标资源解析/角色面板;真实
   背包字节待批准零区实测。
+- `src/icon_atlas.mjs` 图标资源解析(2026-12-24):Egret sheet
+  图集解析({file,frames}、坏帧跳过)+IconAtlas CSS 背景层
+  (sourceW/H 分轴缩放、offX/offY 裁剪偏移折算、整图自然尺寸
+  由调用方提供)+IconResolver(物品/品质底走 itemIcon 图集
+  resource_Publish/assets/image/public/itemIcon.json、技能走
+  main 图集 resource_Publish/assets/main/main.json,缺失返回
+  null 不冒充)+loadIconAtlases(单张失败不拖垮另一张)。
+  切片页异步加载(?icons=off 关闭),背包格双层背景(图标上/
+  品质底下)+名称底栏,HUD 技能格图标背景;图集到达靠就绪
+  标记重绘面板。本地真实核对:1379 物品图标 0 缺失、quality
+  0-5 齐全、技能图标 51/57(6 个资源本身缺失)。验证新增
+  7 项全套 102 项;headless 回放 254/254 图集 1090/388 帧
+  已加载、样本背景位置与手算一致、零报错(fixture 无 sys8/
+  已学技能,真实格子图标像素待零区实测)。下一步角色/装备
+  面板;真实连接渲染待批准零区实测。
