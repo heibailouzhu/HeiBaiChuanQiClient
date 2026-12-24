@@ -27,6 +27,7 @@ import { EquipStore } from "./equip.mjs";
 import { ChatStore } from "./chat.mjs";
 import { validateChatSend } from "./chat_panel.mjs";
 import { TaskStore, CONVEY_CD_MS } from "./task.mjs";
+import { TeamStore } from "./team.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -54,6 +55,7 @@ export class GameSession {
     this._lastChatSentAt = 0;
     this.tasks = new TaskStore();
     this._lastConvey = null; // {taskID, taskState, mapID, at}
+    this.team = new TeamStore();
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -95,6 +97,7 @@ export class GameSession {
     this._lastChatSentAt = 0;
     this.tasks = new TaskStore();
     this._lastConvey = null;
+    this.team = new TeamStore();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -229,6 +232,90 @@ export class GameSession {
     this._lastConvey = { taskID, taskState, mapID, at: now };
     this._packet(C.encodeTaskConvey, taskID, conveyType, arg);
     return true;
+  }
+
+  // 队伍: 进图后调用方主动拉 16/1 (旧客户端进图初始化发
+  // onSendMyTeamList; 本层不自动发, 与 requestBag 同理)。
+  // 16/9 查自动组队开关、16/11 拉附近队伍 (旧客户端打开
+  // 队伍面板/切页签时发)。操作类校验 roleId 与成员关系,
+  // 避免误发 (旧客户端靠 UI 列表约束)。
+  requestTeam() {
+    if (this.state !== "in-game" && this.state !== "entering")
+      throw new Error(`requestTeam in state ${this.state}`);
+    this._packet(C.encodeTeamListRequest);
+  }
+  requestTeamState() {
+    if (this.state !== "in-game" && this.state !== "entering")
+      throw new Error(`requestTeamState in state ${this.state}`);
+    this._packet(C.encodeTeamStateRequest);
+  }
+  requestNearTeams() {
+    if (this.state !== "in-game" && this.state !== "entering")
+      throw new Error(`requestNearTeams in state ${this.state}`);
+    this._packet(C.encodeTeamNearRequest);
+  }
+  _teamRoleId(roleId, what) {
+    if (this.state !== "in-game")
+      throw new Error(`${what} in state ${this.state}`);
+    if (!Number.isInteger(roleId) || roleId <= 0)
+      throw new RangeError(`${what} roleId must be positive integer`);
+    return roleId;
+  }
+  // 邀请加入 16/2: 按 id (name="") 或按名字 (roleId=0)。
+  inviteToTeam(roleId = 0, name = "") {
+    if (this.state !== "in-game")
+      throw new Error(`inviteToTeam in state ${this.state}`);
+    if (!roleId && !String(name).trim())
+      throw new RangeError("inviteToTeam needs roleId or name");
+    this._packet(C.encodeTeamInvite, roleId || 0, name || "");
+  }
+  // 申请加入 16/4 (目标为队长/邀请人 roleId)
+  applyJoinTeam(roleId) {
+    this._packet(C.encodeTeamApply, this._teamRoleId(roleId, "applyJoinTeam"));
+  }
+  // 接受组队邀请: 同旧客户端发 16/4 并移除本地邀请
+  acceptTeamInvite(inviteId) {
+    this.applyJoinTeam(inviteId);
+    this.team.removeInvite(inviteId);
+  }
+  leaveTeam() {
+    if (this.state !== "in-game")
+      throw new Error(`leaveTeam in state ${this.state}`);
+    this._packet(C.encodeTeamLeave);
+  }
+  destroyTeam() {
+    if (this.state !== "in-game")
+      throw new Error(`destroyTeam in state ${this.state}`);
+    this._packet(C.encodeTeamDestroy);
+  }
+  setTeamLeader(roleId) {
+    this._teamRoleId(roleId, "setTeamLeader");
+    if (this.team.loaded && !this.team.member(roleId))
+      throw new RangeError(`setTeamLeader ${roleId} not in team`);
+    this._packet(C.encodeTeamSetLeader, roleId);
+  }
+  kickTeamMember(roleId) {
+    this._teamRoleId(roleId, "kickTeamMember");
+    if (this.team.loaded && !this.team.member(roleId))
+      throw new RangeError(`kickTeamMember ${roleId} not in team`);
+    this._packet(C.encodeTeamKick, roleId);
+  }
+  // 回复入队申请 16/8 并移除本地申请 (旧 findInviteListDel)
+  replyTeamApplication(roleId, agree) {
+    this._packet(C.encodeTeamApplyReply,
+      this._teamRoleId(roleId, "replyTeamApplication"), !!agree);
+    this.team.removeApplication(roleId);
+  }
+  setAutoTeam(on) {
+    if (this.state !== "in-game")
+      throw new Error(`setAutoTeam in state ${this.state}`);
+    this._packet(C.encodeTeamAuto, !!on);
+  }
+  // 组队需确认 16/14: 无回读, 本地状态由调用方维护
+  setTeamNeedConfirm(on) {
+    if (this.state !== "in-game")
+      throw new Error(`setTeamNeedConfirm in state ${this.state}`);
+    this._packet(C.encodeTeamNeedConfirm, !!on);
   }
 
   get self() { return this.store.self; }
@@ -388,6 +475,12 @@ export class GameSession {
     }
     if (sys === 6) {
       const ev = this.tasks.apply(sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 16) {
+      const ev = this.team.apply(sys, msg, r);
       if (ev) return this._emit(ev);
       this.store.unknownCount++;
       return null;

@@ -264,3 +264,42 @@ export const encodeTaskSubmit = (salt, pid, taskID, taskState, npcRecog = 0) =>
 export const encodeTaskConvey = (salt, pid, taskID, conveyType, arg = 0) =>
   encodeClientPacket(salt, pid, 6, 5,
     w => w.i32(taskID).u8(conveyType).u8(arg));
+
+// ---- 队伍 C->S (app.Qskf onSend*, sys16) ----
+// 16/1 拉我的队伍 (空载荷, 进图初始化与队伍页签打开时发)
+// 16/11 拉附近队伍 / 16/9 查自动组队开关状态 (空载荷)
+export const encodeTeamListRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 16, 1);
+export const encodeTeamNearRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 16, 11);
+export const encodeTeamStateRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 16, 9);
+// 16/2 邀请加入: name:string, roleId:u32 (按 id 邀请传
+// name="", 按名字邀请传 roleId=0, 见 TeamAddView)
+export const encodeTeamInvite = (salt, pid, roleId = 0, name = "") =>
+  encodeClientPacket(salt, pid, 16, 2,
+    w => w.string(name).u32(roleId));
+// 16/3 退出队伍 / 16/7 解散队伍 (空载荷)
+export const encodeTeamLeave = (salt, pid) =>
+  encodeClientPacket(salt, pid, 16, 3);
+export const encodeTeamDestroy = (salt, pid) =>
+  encodeClientPacket(salt, pid, 16, 7);
+// 16/4 申请加入队伍: 目标 roleId:u32 (接受 16/14 邀请
+// 同样发这条, 目标为邀请人 id)
+export const encodeTeamApply = (salt, pid, roleId) =>
+  encodeClientPacket(salt, pid, 16, 4, w => w.u32(roleId));
+// 16/5 转让队长 / 16/6 踢出成员: roleId:u32
+export const encodeTeamSetLeader = (salt, pid, roleId) =>
+  encodeClientPacket(salt, pid, 16, 5, w => w.u32(roleId));
+export const encodeTeamKick = (salt, pid, roleId) =>
+  encodeClientPacket(salt, pid, 16, 6, w => w.u32(roleId));
+// 16/8 回复入队申请: roleId:u32, agree:u8 (1 同意/0 拒绝)
+export const encodeTeamApplyReply = (salt, pid, roleId, agree) =>
+  encodeClientPacket(salt, pid, 16, 8,
+    w => w.u32(roleId).u8(agree ? 1 : 0));
+// 16/10 自动组队开关 / 16/14 组队需确认开关: on:u8
+// (16/14 无回读, 旧客户端状态变量从未被赋值)
+export const encodeTeamAuto = (salt, pid, on) =>
+  encodeClientPacket(salt, pid, 16, 10, w => w.u8(on ? 1 : 0));
+export const encodeTeamNeedConfirm = (salt, pid, on) =>
+  encodeClientPacket(salt, pid, 16, 14, w => w.u8(on ? 1 : 0));

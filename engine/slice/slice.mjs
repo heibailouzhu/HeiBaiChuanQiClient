@@ -23,6 +23,11 @@
 // 任务面板:T 开关/Esc 关闭/?task=1 直达,主线在前,文案走
 // TaskDisplayConfig;live 进图自动请求 6/1,点击任务行发
 // 6/5 传送 (有飞鞋走飞鞋,否则任务名;3s 去重在会话层)。
+// 队伍面板:G 开关/Esc 关闭/?team=1 直达,成员队长在前,
+// 附近队伍/申请/邀请行;live 进图自动请求 16/1 (旧客户端
+// 进图初始化发),刷新发 16/1+16/9+16/11,行按钮发
+// 踢人/转让/申请/回复/接受邀请,开关发 16/10/16/14
+// (组队确认无回读,本地状态标注)。
 // 背包面板:B 开关/Esc 关闭,三页签(道具/装备/材料)格子渲染
 // (真实图标:物品图+品质底走 itemIcon 图集,HUD 技能图标走 main
 // 图集,?icons=off 关闭;图集未到/帧缺失回退物品名文本占位),
@@ -52,6 +57,8 @@ import { ChatStore } from "../src/chat.mjs";
 import { chatPanelStateFor } from "../src/chat_panel.mjs";
 import { TaskStore, CONVEY } from "../src/task.mjs";
 import { taskPanelStateFor } from "../src/task_panel.mjs";
+import { TeamStore } from "../src/team.mjs";
+import { teamPanelStateFor } from "../src/team_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -238,6 +245,7 @@ const replay = replayName ? {
   equip: new EquipStore(), // fixture 无 sys7 时角色面板显示未加载
   chat: new ChatStore(), // fixture 有真实 9/1/9/2 系统消息
   tasks: new TaskStore(), // fixture 无 sys6, 面板显示未加载
+  team: new TeamStore(), // fixture 无 sys16, 面板显示未加载
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -246,7 +254,7 @@ const EMPTY_STORE = new EntityStore();
 const live = liveMode ? {
   transport: null, prevViews: new Map(), views: new Map(), sheets: new Map(),
   status: "未连接", lastMoveAt: 0, bagRequested: false, equipRequested: false,
-  taskRequested: false,
+  taskRequested: false, teamRequested: false,
   get store() { return this.transport?.store ?? EMPTY_STORE; },
 } : null;
 if (live) hero.sprite.visible = false;
@@ -368,6 +376,8 @@ function stepReplay(dt, now) {
               ? replay.chat.apply(d.sys, d.msg, d.payload)
               : (d.sys === 6)
                 ? replay.tasks.apply(d.sys, d.msg, d.payload)
+                : (d.sys === 16)
+                  ? replay.team.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     if (ev?.type === "other-player") {
@@ -453,6 +463,7 @@ if (live) {
       live.bagRequested = false;
       live.equipRequested = false;
       live.taskRequested = false;
+      live.teamRequested = false;
       live.prevViews = new Map();
       for (const vs of live.views.values()) vs.container.destroy({ children: true });
       live.views = new Map();
@@ -475,6 +486,11 @@ if (live) {
             if (ev.state === "in-game" && !live.taskRequested) {
               live.taskRequested = true;
               try { transport.session.requestTasks(); }
+              catch { /* 状态竞态, 面板刷新按钮可重试 */ }
+            }
+            if (ev.state === "in-game" && !live.teamRequested) {
+              live.teamRequested = true;
+              try { transport.session.requestTeam(); }
               catch { /* 状态竞态, 面板刷新按钮可重试 */ }
             }
           }
@@ -560,14 +576,17 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "c") { toggleRolePanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "h") { toggleChatPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "t") { toggleTaskPanel(); return; }
+  if (entityScene && ev.key.toLowerCase() === "g") { toggleTeamPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
   }
   if (entityScene && ev.key === "Escape"
-      && (bagUi.open || roleUi.open || taskUi.open)) {
+      && (bagUi.open || roleUi.open || taskUi.open || teamUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
+    teamUi.open = false;
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
+    updateTeamPanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -905,6 +924,120 @@ taskPanelEl.addEventListener("click", (ev) => {
   } catch (e) { live.status = `任务传送失败: ${e.message}`; }
 });
 
+// ---- 队伍面板 (src/team_panel.mjs 纯逻辑, 回放/live 共用) ----
+const teamPanelEl = document.getElementById("teampanel");
+const teamUi = { open: params.get("team") === "1", signature: "",
+  confirmTeam: null }; // ?team=1 直达; 确认开关无回读, 本地维护
+let teamPanel = null;
+function currentTeam() {
+  return replay ? replay.team : (live?.transport?.session?.team ?? null);
+}
+function toggleTeamPanel() {
+  teamUi.open = !teamUi.open;
+  updateTeamPanel(true);
+}
+function updateTeamPanel(force = false) {
+  if (!entityScene) { teamPanelEl.hidden = true; teamPanel = null; return; }
+  teamPanel = teamPanelStateFor({
+    team: currentTeam(), open: teamUi.open,
+    selfRoleId: live?.transport?.session?.selectedRoleId ?? null,
+    confirmTeam: teamUi.confirmTeam,
+  });
+  teamPanelEl.hidden = !teamPanel.open;
+  if (!teamPanel.open) { teamUi.signature = ""; return; }
+  if (!force && teamPanel.signature === teamUi.signature) return;
+  teamUi.signature = teamPanel.signature;
+  const memberBtns = (r) => (live && !r.isSelf)
+    ? ` <button data-act="leader" data-role="${r.roleId}">转让</button>`
+      + ` <button data-act="kick" data-role="${r.roleId}">踢出</button>`
+    : "";
+  teamPanelEl.innerHTML =
+    `<div><b>队伍</b> ${esc(teamPanel.summaryText)}`
+    + ` <button data-act="refresh">刷新</button>`
+    + ` <button data-act="close">关闭(G)</button></div>`
+    + (teamPanel.loaded
+        ? (teamPanel.rows.length
+            ? teamPanel.rows.map((r) =>
+                `<div class="row">${esc(r.display)}${memberBtns(r)}</div>`
+              ).join("")
+              + (live
+                  ? `<div><button data-act="leave">退出队伍</button>`
+                    + ` <button data-act="destroy">解散队伍</button></div>`
+                  : "")
+            : `<div>未组队</div>`)
+        : `<div>队伍未加载: live 进图自动请求 16/1, 回放 fixture 无 sys16。</div>`)
+    + (teamPanel.inviteRows.length
+        ? `<div><b>组队邀请</b></div>` + teamPanel.inviteRows.map((r) =>
+            `<div class="row">${esc(r.display)}`
+            + (live
+                ? ` <button data-act="accept" data-role="${r.inviteId}">接受</button>`
+                  + ` <button data-act="ignore" data-role="${r.inviteId}">忽略</button>`
+                : "")
+            + `</div>`).join("")
+        : "")
+    + (teamPanel.applicationRows.length
+        ? `<div><b>入队申请</b></div>` + teamPanel.applicationRows.map((r) =>
+            `<div class="row">${esc(r.display)}`
+            + (live
+                ? ` <button data-act="agree" data-role="${r.roleId}">同意</button>`
+                  + ` <button data-act="refuse" data-role="${r.roleId}">拒绝</button>`
+                : "")
+            + `</div>`).join("")
+        : "")
+    + `<div><b>附近队伍</b></div>`
+    + (teamPanel.nearLoaded
+        ? (teamPanel.nearRows.length
+            ? teamPanel.nearRows.map((r) =>
+                `<div class="row">${esc(r.display)}`
+                + (live
+                    ? ` <button data-act="apply" data-role="${r.roleId}">申请</button>`
+                    : "")
+                + `</div>`).join("")
+            : `<div>附近暂无队伍</div>`)
+        : `<div>未请求 (刷新拉 16/11)</div>`)
+    + `<div>自动组队: ${esc(teamPanel.autoTeamText)}`
+    + (live ? ` <button data-act="auto">切换</button>` : "")
+    + ` 组队确认: ${esc(teamPanel.confirmTeamText)}`
+    + (live ? ` <button data-act="confirm">切换</button>` : "")
+    + `</div>`
+    + (live
+        ? `<div><input id="team-invite-name" placeholder="按名字邀请">`
+          + ` <button data-act="invite">邀请</button></div>`
+        : "");
+}
+teamPanelEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  const roleId = Number(btn.dataset.role || 0);
+  if (act === "close") { teamUi.open = false; updateTeamPanel(true); return; }
+  const ses = live?.transport?.session;
+  if (!ses) return; // 回放模式点击不发包
+  try {
+    if (act === "refresh") {
+      ses.requestTeam(); ses.requestTeamState(); ses.requestNearTeams();
+    } else if (act === "leave") ses.leaveTeam();
+    else if (act === "destroy") ses.destroyTeam();
+    else if (act === "leader") ses.setTeamLeader(roleId);
+    else if (act === "kick") ses.kickTeamMember(roleId);
+    else if (act === "apply") ses.applyJoinTeam(roleId);
+    else if (act === "agree") ses.replyTeamApplication(roleId, true);
+    else if (act === "refuse") ses.replyTeamApplication(roleId, false);
+    else if (act === "accept") ses.acceptTeamInvite(roleId);
+    else if (act === "ignore") ses.team.removeInvite(roleId);
+    else if (act === "auto") ses.setAutoTeam(teamPanel.autoTeam !== 1);
+    else if (act === "confirm") {
+      teamUi.confirmTeam = !(teamUi.confirmTeam ?? false);
+      ses.setTeamNeedConfirm(teamUi.confirmTeam);
+    } else if (act === "invite") {
+      ses.inviteToTeam(0,
+        document.getElementById("team-invite-name")?.value ?? "");
+    }
+    live.status = `队伍操作 ${act} 已发`;
+    updateTeamPanel(true);
+  } catch (e) { live.status = `队伍操作失败: ${e.message}`; }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -958,12 +1091,13 @@ app.ticker.add((ticker) => {
     updateRolePanel();
     updateChatPanel();
     updateTaskPanel();
+    updateTeamPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
           ? `回放 ${replay.name} ${replay.index}/${replay.frames.length}${replay.done ? " 完成" : ""}  地图 ${manifest.map.name} ${mapNotice}\n${configNotice}\n${iconNotice}\n`
           : `live ${live.transport?.state ?? "未连接"}  ${live.status}  清单地图 ${manifest.map.name}\n`
-            + `WASD 移动(Shift 走)  F/点击 锁怪  1-6 技能  B 背包  C 角色  T 任务  H/Enter 聊天\n`)
+            + `WASD 移动(Shift 走)  F/点击 锁怪  1-6 技能  B 背包  C 角色  T 任务  G 队伍  H/Enter 聊天\n`)
         + [...entityScene.views.values()].slice(0, 8)
             .map((vs) => `${vs.view.name} (${vs.view.gx},${vs.view.gy}) dir${vs.view.dir} ${vs.action || ""}`).join("\n")
       : `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${1 + clones.length}\n`
@@ -1013,6 +1147,14 @@ app.ticker.add((ticker) => {
         stats: rolePanel.stats,
         selected: rolePanel.selected?.name ?? null,
         summaryText: rolePanel.summaryText,
+      },
+      teamPanel: teamPanel && {
+        open: teamPanel.open, loaded: teamPanel.loaded,
+        rows: teamPanel.rows.map((r) => r.display),
+        nearRows: teamPanel.nearRows.map((r) => r.display),
+        applications: teamPanel.applicationRows.map((r) => r.display),
+        invites: teamPanel.inviteRows.map((r) => r.display),
+        summaryText: teamPanel.summaryText,
       },
       taskPanel: taskPanel && {
         open: taskPanel.open, loaded: taskPanel.loaded,
