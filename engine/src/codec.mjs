@@ -575,3 +575,10 @@ export const encodeMeridiansUp = (salt, pid) =>
 // type, 真实配置 1/2/3; RoleExchangItemView 按钮发)
 export const encodeExchangeCircle = (salt, pid, type) =>
   encodeClientPacket(salt, pid, 11, 3, w => w.i8(type));
+
+// ---- 祝福 C->S (app.BlessMgr, sys18) ----
+// 18/1 祝福: value:i8 (writeByte; 旧全部调用点
+// 恒传 1, byte 语义未定性, 常量 blessten=10
+// 旧从不发送不冒充十连, 见 bless.mjs)
+export const encodeBless = (salt, pid, value = 1) =>
+  encodeClientPacket(salt, pid, 18, 1, w => w.i8(value));

@@ -38,6 +38,7 @@ import { SoldierSoulStore } from "./soldier_soul.mjs";
 import { AchievementStore } from "./achievement.mjs";
 import { ShopStore } from "./shop.mjs";
 import { CircleStore } from "./circle.mjs";
+import { BlessStore } from "./bless.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -76,6 +77,7 @@ export class GameSession {
     this.achievements = new AchievementStore();
     this.shop = new ShopStore();
     this.circle = new CircleStore();
+    this.bless = new BlessStore();
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -128,6 +130,7 @@ export class GameSession {
     this.achievements.clear();
     this.shop.clear();
     this.circle.clear();
+    this.bless.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -895,16 +898,16 @@ export class GameSession {
         tables ? tables.circleLevelRow(level) : undefined,
     });
   }
-  _circleInGame(what) {
+  _inGameFor(what) {
     if (this.state !== "in-game" && this.state !== "entering")
       throw new Error(`${what} in state ${this.state}`);
   }
   requestExchangeList() {
-    this._circleInGame("requestExchangeList");
+    this._inGameFor("requestExchangeList");
     this._packet(C.encodeExchangeListRequest);
   }
   requestCircleUp() {
-    this._circleInGame("requestCircleUp");
+    this._inGameFor("requestCircleUp");
     this._packet(C.encodeCircleUp);
   }
   // type 为 ExchangCircleConfig 行 type (真实 1/2/3),
@@ -912,7 +915,7 @@ export class GameSession {
   // 发包前记 pending (旧静态 TYPE_EXCHANGE, 11/3
   // 回包无条件扣该行剩余次数, 见 circle.mjs)。
   exchangeCircle(type) {
-    this._circleInGame("exchangeCircle");
+    this._inGameFor("exchangeCircle");
     if (!Number.isInteger(type) || type < 0 || type > 127)
       throw new RangeError(
         "exchangeCircle type must be integer 0-127");
@@ -920,8 +923,31 @@ export class GameSession {
     this._packet(C.encodeExchangeCircle, type);
   }
   requestMeridiansUp() {
-    this._circleInGame("requestMeridiansUp");
+    this._inGameFor("requestMeridiansUp");
     this._packet(C.encodeMeridiansUp);
+  }
+
+  // 祝福: 单次/自动按钮旧都发 18/1 writeByte(1),
+  // byte 语义未定性 (blessten=10 旧从不发送);
+  // 回包 i32 旧丢弃, 祝福值权威是属性84 走实体
+  // 更新 (见 bless.mjs)。星级/红点需配置表, 经
+  // setBlessTables 注入 (同转生先例)。自动定时
+  // (150ms) 是视图层行为, 会话只提供单发 API。
+  setBlessTables(tables) {
+    this.bless.setConfProviders({
+      blessRows: () => tables?.blessConfRows() ?? [],
+      blessConst: () => tables?.blessConstConfig() ?? null,
+    });
+  }
+  // value 为发送 byte, 旧恒 1; 校验 i8 正域
+  // 1-127 防截断 (0/负数旧从不发送, 语义未定性
+  // 不放行冒充)。
+  requestBless(value = 1) {
+    this._inGameFor("requestBless");
+    if (!Number.isInteger(value) || value < 1 || value > 127)
+      throw new RangeError(
+        "requestBless value must be integer 1-127");
+    this._packet(C.encodeBless, value);
   }
 
   get self() { return this.store.self; }
@@ -1169,6 +1195,12 @@ export class GameSession {
       const ev = this.circle.apply(sys, msg, r);
       // 11/2 result=1 旧自动 send_26_45: sys26 未
       // 接入, 只透出 ev.autoRequestGlobal45 不补发
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 18) {
+      const ev = this.bless.apply(sys, msg, r);
       if (ev) return this._emit(ev);
       this.store.unknownCount++;
       return null;

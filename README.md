@@ -469,6 +469,49 @@
   开服天数/系统开放走 sys26 未接入红点透出
   null;下一步其余未接入系统从 protocol-registry
   挑下一个,sys11 真实字节待楼主批准零区实测。
+- 祝福系统完成(2026-12-25):`src/bless.mjs`
+  sys18 全注册消息 18/1(回包 result:i32 旧
+  post_18_1 只 readInt 丢弃无命名,本层透出原值
+  计数;祝福值权威是自己属性 AP_ZJ_VALUE=84,
+  改值走实体属性更新 post_playerBlessChange,
+  18/1 是否携带新值未定性)+BlessStore+星级/
+  进度/红点派生同旧 getStarLev/refreshData/
+  isCanBless/isCanBless2/getRedById/isCanAuto
+  (星级区间 blessCur<=值<blessNext,满星与负值
+  都落最大 level 怪癖;进度 floor 百分比满星
+  100;红点需油等级>5 时 5 否则 1 硬编码、油
+  id269 硬编码;自动资格 VIP>3 或转生>5,未注入
+  透出 null),config_tables 扩祝福两表
+  (BlessConfig/BlesseConstConfig 扁平对象;
+  BlessLuck/BlessLucklevel 是 VO 类非配置表;
+  本地真实 config 核 BlessConfig 21 行
+  level0-20 needBlessValue0-8888 单调递增
+  blessdown0-1088 attrs 恒单条 type45
+  value=level、常量 blessone1/blessten10/
+  itemid269 祝福油/openlv0,星级上限 20 不超
+  i8,blessView 视图+消耗名解析),codec 发送
+  encodeBless(18/1 value:i8,旧恒发 1 语义未
+  定性,blessten10 旧从不发送不冒充十连),会话
+  requestBless(value 校验 1-127)/setBlessTables
+  API 带校验,`bless_panel` 星级/进度/消耗/红点
+  +星级行选中详情+他人祝福只读透出+切片
+  L 开关(L 空闲)/?bless=1/旧打开不拉包/live
+  单次按钮无油数拦截恒发/自动 150ms 定时油尽
+  停关面板停,全套测试 245 项(新增 9);零区
+  两份 fixture 均无 sys18 真实帧,本门为合成包
+  验证,node 回放零区 fixture 254/254 无回归
+  (本机无 headless 浏览器,未做浏览器验证)。
+  安全:旧 Bless*/OtherPlayerBlessView 类 grep
+  http/report/navigate/window.open 仅
+  BlessAttrItemView.httpTxtParser(Egret 富文本
+  解析器非网络),无第三方上报/跳转,onGetProps
+  内部获取途径窗不复刻。怪癖:单次按钮油<1 先
+  开获取窗仍无条件发包、负祝福值显示满星、
+  blessDatas 空旧抛错本层 null、attrs type45
+  文案未核只透出、VIP 等级切片未接线自动资格
+  只判转生;下一步其余未接入系统从
+  protocol-registry 挑下一个,sys18 真实字节
+  (发送 byte/回包 i32 语义)待楼主批准零区实测。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

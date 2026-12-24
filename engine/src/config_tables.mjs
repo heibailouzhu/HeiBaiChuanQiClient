@@ -11,10 +11,11 @@
 // + 商店四表 (ShopConfig/ShopnameConfig/ShoptagConfig/
 //   NumericalIcon) + SuitConfig (打宝页签套装名)
 // + 转生/经脉四表 (ExchangCircleConfig/MeridiansConfig/
-//   MeridiansSetConfig/CircleLevel)
+//   MeridiansSetConfig/CircleLevel) + 祝福两表
+//   (BlessConfig/BlesseConstConfig)
 // -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色、
 // 称号名/描述/图标/有效期, 供背包面板、HUD 技能栏、任务/活动/
-// 称号/兵魂/成就/商店/转生经脉面板渲染。配置本体不入仓
+// 称号/兵魂/成就/商店/转生经脉/祝福面板渲染。配置本体不入仓
 // (公开仓), 调用方负责拿到
 // config.json 对象后传入 (浏览器解 zip / 本地读文件)。
 // TaskDisplayConfig[taskID][taskState] 行: name/task/description
@@ -32,6 +33,8 @@
 //   (如 skillicon_zs7), cooldownTime 为该级 CD 毫秒。
 // 图标资源名到实际文件的解析走资源清单 (后续资源分发层), 本层只
 // 透出资源名, 与旧客户端 source 赋值一致, 不猜路径。
+
+import { blessStarLevel } from "./bless.mjs";
 
 export class ConfigTables {
   // raw: config.json 解析后的对象 (表名 -> {id字符串: 行});
@@ -277,6 +280,23 @@ export class ConfigTables {
       if (row?.level != null)
         this.circleLevelRows.set(row.level, row);
     }
+    // 祝福配置: BlessConfig[level]{level,
+    // needBlessValue,blessdown,attrs[{type,value}]};
+    // BlesseConstConfig 扁平对象 {blessone,
+    // blessten,itemid,openlv} 非行表。BlessLuck/
+    // BlessLucklevel 是 VO 类不是配置表 (真实
+    // config 无此二表)。
+    this.blessRows = new Map(); // level -> row
+    for (const row of Object.values(raw.BlessConfig ?? {})) {
+      if (row?.level != null) this.blessRows.set(row.level, row);
+    }
+    const bconst = raw.BlesseConstConfig ?? {};
+    this.blessConst = {
+      blessone: bconst.blessone ?? null,
+      blessten: bconst.blessten ?? null,
+      itemid: bconst.itemid ?? null,
+      openlv: bconst.openlv ?? null,
+    };
   }
 
   // 兵魂配置行 (旧 VlaoF.soulWptableConfig[type]): 无返回
@@ -617,6 +637,64 @@ export class ConfigTables {
         costlevel: next.costlevel ?? null,
         items, attrs: next.attrs ?? [],
       },
+    };
+  }
+
+  // 祝福配置行 (旧 VlaoF.BlessConfig[level]) 与
+  // 常量 (BlesseConstConfig 扁平对象): 无返回
+  // null。blessConfRows level 升序 (旧 for..in
+  // 整数键序即 blessDatas 构建序)。
+  blessRow(level) { return this.blessRows.get(level) ?? null; }
+  blessConfRows() {
+    return [...this.blessRows.values()]
+      .sort((a, b) => a.level - b.level);
+  }
+  blessMaxLevel() {
+    return this.blessRows.size
+      ? Math.max(...this.blessRows.keys()) : null;
+  }
+  blessConstConfig() { return { ...this.blessConst }; }
+  // 祝福视图: 祝福值 (属性84) -> 星级 (旧
+  // getStarLev, 负值落满星怪癖同 bless.mjs) +
+  // 当前/下一星行 + 进度百分比 (旧 refreshData
+  // floor 公式, 满星 100) + 消耗 (旧 updateCost
+  // 用 const itemid/blessone, 名走 StdItems;
+  // blessten 旧从不发送只透出)。attrs 只透出
+  // {type,value} 不编造文案。value 为 null
+  // (属性未到) 时 level/cur/next 为 null 不冒充
+  // 0 星; 配置缺失不崩。
+  blessView(value) {
+    const maxLevel = this.blessMaxLevel();
+    const cost = {
+      itemId: this.blessConst.itemid,
+      blessone: this.blessConst.blessone,
+      blessten: this.blessConst.blessten,
+      openlv: this.blessConst.openlv,
+      ...this.costNameIcon(0, this.blessConst.itemid),
+    };
+    if (value == null)
+      return { value: null, level: null, maxLevel,
+               isMax: null, progressPct: null,
+               cur: null, next: null, cost };
+    const level = blessStarLevel(this.blessConfRows(), value);
+    const curRow = level != null ? this.blessRow(level) : null;
+    const nextRow = level != null
+      ? this.blessRow(level + 1) : null;
+    const rowView = (row) => row && {
+      level: row.level,
+      needBlessValue: row.needBlessValue ?? null,
+      blessdown: row.blessdown ?? null,
+      attrs: row.attrs ?? [],
+    };
+    return {
+      value, level, maxLevel,
+      isMax: curRow ? !nextRow : null,
+      progressPct: curRow && nextRow
+        ? Math.floor(100 * (value - curRow.needBlessValue)
+            / (nextRow.needBlessValue
+               - curRow.needBlessValue))
+        : curRow ? 100 : null,
+      cur: rowView(curRow), next: rowView(nextRow), cost,
     };
   }
 

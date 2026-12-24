@@ -57,6 +57,13 @@
 // RoleExchangView),行按钮兑换 11/3/转生 11/2/经脉
 // 升级 11/4;开服天数/系统开放走 sys26 未接入,
 // 红点判定透出 null 不冒充。
+// 祝福面板:L 开关/Esc 关闭/?bless=1 直达 (L 空闲,
+// WASD/F 移动锁怪与既有面板键均未占用),星级/
+// 进度/消耗/红点+星级行选中详情;旧 BlessView
+// 打开不拉包 (祝福值走属性84/油数走背包),live
+// 单次按钮发 18/1(1) 无油数拦截同旧,自动按钮
+// 需 VIP>3 或 6 转 (VIP 未接线透出 null) 每
+// 150ms 发一次油尽停,关面板停自动同旧 hideView。
 // 商店面板:I 开关/Esc 关闭/?shop=1 直达,类型/页签+
 // 商品行 (价格/限购剩余/热卖)+选中详情;live 打开拉
 // 12/1 当前类型页签 (旧 ShopView),切类型/页签重拉,
@@ -116,6 +123,8 @@ import { ShopStore } from "../src/shop.mjs";
 import { shopPanelStateFor } from "../src/shop_panel.mjs";
 import { CircleStore } from "../src/circle.mjs";
 import { circlePanelStateFor } from "../src/circle_panel.mjs";
+import { BlessStore, BLESS_ITEM_ID, BLESS_AUTO_INTERVAL_MS } from "../src/bless.mjs";
+import { blessPanelStateFor } from "../src/bless_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -313,6 +322,7 @@ const replay = replayName ? {
   achievements: new AchievementStore(), // fixture 有真实 28/3 红点 x181
   shop: new ShopStore(), // fixture 无 sys12, 面板显示未加载
   circle: new CircleStore(), // fixture 无 sys11, 面板显示未加载
+  bless: new BlessStore(), // fixture 无 sys18, 面板显示未加载
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -465,6 +475,8 @@ function stepReplay(dt, now) {
                                     ? replay.shop.apply(d.sys, d.msg, d.payload)
                                     : (d.sys === 11)
                                       ? replay.circle.apply(d.sys, d.msg, d.payload)
+                                      : (d.sys === 18)
+                                        ? replay.bless.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     if (ev?.type === "other-player") {
@@ -684,6 +696,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "k") { toggleAchievePanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "i") { toggleShopPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "r") { toggleCirclePanel(); return; }
+  if (entityScene && ev.key.toLowerCase() === "l") { toggleBlessPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -693,19 +706,20 @@ addEventListener("keydown", (ev) => {
           || guildUi.open || activityUi.open || friendUi.open
           || mailUi.open || titleUi.open || fashionUi.open
           || soulUi.open || achieveUi.open || shopUi.open
-          || circleUi.open)) {
+          || circleUi.open || blessUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
     fashionUi.open = false; soulUi.open = false;
     achieveUi.open = false; shopUi.open = false;
-    circleUi.open = false;
+    circleUi.open = false; blessUi.open = false;
+    stopBlessAuto(); // 旧 hideView 停自动定时
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
     updateFriendPanel(true); updateMailPanel(true); updateTitlePanel(true);
     updateFashionPanel(true); updateSoulPanel(true);
     updateAchievePanel(true); updateShopPanel(true);
-    updateCirclePanel(true);
+    updateCirclePanel(true); updateBlessPanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -2212,6 +2226,139 @@ circlePanelEl.addEventListener("click", (ev) => {
   } catch (e) { live.status = `转生/经脉操作失败: ${e.message}`; }
 });
 
+// ---- 祝福面板 (src/bless_panel.mjs 纯逻辑, 回放/live 共用) ----
+const blessPanelEl = document.getElementById("blesspanel");
+const blessUi = { open: params.get("bless") === "1",
+                  signature: "", selectedLevel: null,
+                  autoTimer: null };
+let blessPanel = null;
+let blessTablesWired = null;
+function currentBless() {
+  return replay ? replay.bless
+    : (live?.transport?.session?.bless ?? null);
+}
+function blessBag() {
+  return replay ? replay.bag
+    : (live?.transport?.session?.bag ?? null);
+}
+function blessItemCount() {
+  return blessBag()?.countByItemId.get(BLESS_ITEM_ID) ?? 0;
+}
+function wireBlessTables() {
+  // 配置包异步到达后给回放/live 祝福 Store 注入配置查询
+  if (!configTables || blessTablesWired === configTables) return;
+  blessTablesWired = configTables;
+  const conf = {
+    blessRows: () => configTables.blessConfRows(),
+    blessConst: () => configTables.blessConstConfig(),
+  };
+  replay?.bless.setConfProviders(conf);
+  live?.transport?.session?.setBlessTables(configTables);
+}
+function stopBlessAuto() {
+  if (blessUi.autoTimer != null) {
+    clearInterval(blessUi.autoTimer);
+    blessUi.autoTimer = null;
+  }
+}
+function toggleBlessPanel() {
+  blessUi.open = !blessUi.open;
+  // 旧 BlessView 打开不拉包: 祝福值走属性84,
+  // 油数走背包; 关窗 hideView 停自动定时
+  if (!blessUi.open) stopBlessAuto();
+  updateBlessPanel(true);
+}
+function updateBlessPanel(force = false) {
+  if (!entityScene) { blessPanelEl.hidden = true; blessPanel = null; return; }
+  wireBlessTables();
+  const props = entityScene.store.self?.props;
+  const prop = (id) => props?.get(id) ?? null;
+  blessPanel = blessPanelStateFor({
+    bless: currentBless(), tables: configTables,
+    open: blessUi.open,
+    blessValue: prop(PROP.AP_ZJ_VALUE),
+    itemCount: blessBag() ? blessItemCount() : null,
+    // VIP 等级未接线透出 null, 自动资格只判转生
+    // (旧 isCanAuto: VIP>3 或转生>5)
+    circle: prop(PROP.AP_ACTOR_CIRCLE),
+    selectedLevel: blessUi.selectedLevel,
+    autoOn: blessUi.autoTimer != null,
+  });
+  blessPanelEl.hidden = !blessPanel.open;
+  if (!blessPanel.open) { blessUi.signature = ""; return; }
+  if (!force && blessPanel.signature === blessUi.signature) return;
+  blessUi.signature = blessPanel.signature;
+  blessPanelEl.innerHTML =
+    `<div><b>祝福</b> ${esc(blessPanel.summaryText)}`
+    + ` <button data-act="close">关闭(L)</button>`
+    + (live ? ` <button data-act="bless">祝福</button>`
+        + ` <button data-act="auto">${blessPanel.autoOn
+            ? "停自动" : "自动"}</button>` : "")
+    + `</div>`
+    + `<div class="row">${esc(blessPanel.detailText)}</div>`
+    + (blessPanel.rows.length ? blessPanel.rows.map((r) =>
+        `<div class="row">${esc(r.display)}`
+        + ` <button data-act="select" data-id="${r.level}">详情</button>`
+        + `</div>`).join("")
+      : `<div>祝福配置未加载</div>`)
+    + (blessPanel.canBless != null
+        ? `<div>${blessPanel.canBless ? "可祝福(红点)" : "祝福油不足"}</div>` : "")
+    + (blessPanel.lastResult != null
+        ? `<div>上次 18/1 result=${blessPanel.lastResult}`
+          + ` 共${blessPanel.resultCount}次</div>` : "");
+}
+blessPanelEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "close") {
+    blessUi.open = false; stopBlessAuto();
+    updateBlessPanel(true); return;
+  }
+  if (act === "select") {
+    blessUi.selectedLevel = Number(btn.dataset.id);
+    updateBlessPanel(true); return;
+  }
+  const ses = live?.transport?.session;
+  if (!ses) { updateBlessPanel(true); return; } // 回放点击不发包
+  try {
+    if (act === "bless") {
+      // 旧单次按钮无油数拦截恒发 18/1(1)
+      ses.requestBless(1);
+      live.status = "祝福操作 bless 已发";
+    } else if (act === "auto") {
+      if (blessUi.autoTimer != null) {
+        stopBlessAuto();
+        live.status = "祝福自动已停";
+      } else if (blessPanel?.canAuto === true) {
+        // 旧自动: 立即发一次 + 每 150ms 定时,
+        // 祝福油耗尽停 (获取途径窗不复刻)
+        const tick = () => {
+          if (blessItemCount() > 0) {
+            try { ses.requestBless(1); }
+            catch (e) {
+              stopBlessAuto();
+              live.status = `祝福自动失败: ${e.message}`;
+            }
+          } else {
+            stopBlessAuto();
+            live.status = "祝福油耗尽,自动已停";
+          }
+          updateBlessPanel(true);
+        };
+        tick();
+        if (blessItemCount() > 0)
+          blessUi.autoTimer =
+            setInterval(tick, BLESS_AUTO_INTERVAL_MS);
+      } else {
+        // 旧不满足 isCanAuto 只弹提示不发包
+        live.status = "自动祝福需 VIP4 或 6 转";
+      }
+    }
+    updateBlessPanel(true);
+  } catch (e) { live.status = `祝福操作失败: ${e.message}`; }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -2276,6 +2423,7 @@ app.ticker.add((ticker) => {
     updateAchievePanel();
     updateShopPanel();
     updateCirclePanel();
+    updateBlessPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
@@ -2366,6 +2514,14 @@ app.ticker.add((ticker) => {
         circleText: circlePanel.circleText,
         meridiansText: circlePanel.meridiansText,
         summaryText: circlePanel.summaryText,
+      },
+      blessPanel: blessPanel && {
+        open: blessPanel.open, level: blessPanel.level,
+        rows: blessPanel.rows.map((r) => r.display),
+        detailText: blessPanel.detailText,
+        canBless: blessPanel.canBless,
+        canAuto: blessPanel.canAuto,
+        summaryText: blessPanel.summaryText,
       },
       activityPanel: activityPanel && {
         open: activityPanel.open, loaded: activityPanel.loaded,
