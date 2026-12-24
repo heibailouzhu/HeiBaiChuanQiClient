@@ -36,6 +36,7 @@ import { TitleStore } from "./title.mjs";
 import { FashionStore } from "./fashion.mjs";
 import { SoldierSoulStore } from "./soldier_soul.mjs";
 import { AchievementStore } from "./achievement.mjs";
+import { ShopStore } from "./shop.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -72,6 +73,7 @@ export class GameSession {
     this.fashions = new FashionStore();
     this.soldierSouls = new SoldierSoulStore();
     this.achievements = new AchievementStore();
+    this.shop = new ShopStore();
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -122,6 +124,7 @@ export class GameSession {
     this.fashions.clear();
     this.soldierSouls.clear();
     this.achievements.clear();
+    this.shop.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -824,6 +827,55 @@ export class GameSession {
     this._packet(C.encodeMedalUpLevel);
   }
 
+  // 商店: 打开/切页签旧客户端发 12/1(type,small),
+  // 行按钮发 12/2(type,small,shopId,npcCog,count),
+  // 12/3 服务端开店旧 Mgr 开 ShopView 即拉 12/1
+  // (派发处补发)。guildLevel 过滤需配置表, 经
+  // setShopTables 注入 (同成就先例)。
+  setShopTables(tables) {
+    this.shop.setConfProviders({
+      shopRowFor: (type, small, id) =>
+        tables?.shopRow(type, small, id) ?? null,
+    });
+  }
+  _shopInGame(what) {
+    if (this.state !== "in-game" && this.state !== "entering")
+      throw new Error(`${what} in state ${this.state}`);
+  }
+  _shopByte(value, what, field) {
+    if (!Number.isInteger(value) || value < 1 || value > 127)
+      throw new RangeError(
+        `${what} ${field} must be integer 1-127`);
+    return value;
+  }
+  requestShopList(shopType = this.shop.shopType ?? 1,
+                  shopSmallType = this.shop.shopSmallType ?? 1) {
+    this._shopInGame("requestShopList");
+    this._packet(C.encodeShopListRequest,
+      this._shopByte(shopType, "requestShopList", "shopType"),
+      this._shopByte(shopSmallType, "requestShopList",
+                     "shopSmallType"));
+  }
+  // npcCog 缺省取 Store 当前值 (12/3 下发; 行会/战令/
+  // 礼包旧调用方显式传 0), count 批量数量默认 1。
+  buyShop(shopType, shopSmallType, shopId,
+          { npcCog = this.shop.npcCog, count = 1 } = {}) {
+    this._shopInGame("buyShop");
+    const type = this._shopByte(shopType, "buyShop", "shopType");
+    const small = this._shopByte(
+      shopSmallType, "buyShop", "shopSmallType");
+    const id = this._shopByte(shopId, "buyShop", "shopId");
+    if (!Number.isInteger(count) || count < 1)
+      throw new RangeError("buyShop count must be positive integer");
+    let cog;
+    try { cog = BigInt(npcCog); } catch {
+      throw new RangeError("buyShop npcCog must be non-negative integer");
+    }
+    if (cog < 0n)
+      throw new RangeError("buyShop npcCog must be non-negative integer");
+    this._packet(C.encodeShopBuy, type, small, id, cog, count);
+  }
+
   get self() { return this.store.self; }
   get selfPos() {
     const s = this.self;
@@ -1044,6 +1096,22 @@ export class GameSession {
         // 28/2 成功旧 Mgr 立即 sendRedDot 拉页红点
         if (ev.autoRequestRedDot && this.state === "in-game")
           this._packet(C.encodeAchievementRedDotRequest);
+        return this._emit(ev);
+      }
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 12) {
+      const ev = this.shop.apply(sys, msg, r);
+      if (ev) {
+        // 12/3 旧 Mgr 开 ShopView 即 sendShopList 拉列表
+        // (small=-1 旧视图取首个页签, 本层无页签表,
+        // 校验不过不发, 切片打开面板后切页签重拉)
+        if (ev.openShop && this.state === "in-game") {
+          try {
+            this.requestShopList(ev.shopType, ev.shopSmallType);
+          } catch { /* small=-1 等非法页签不补发 */ }
+        }
         return this._emit(ev);
       }
       this.store.unknownCount++;

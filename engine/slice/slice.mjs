@@ -52,6 +52,11 @@
 // 当前页成就行 (可领取在前)+选中奖励+勋章节;live 打开
 // 拉 28/1 当前页 (旧 AchievementView),页签切页重拉,
 // 行按钮领取 28/2,勋章按钮拉 28/11/升级 28/12。
+// 商店面板:I 开关/Esc 关闭/?shop=1 直达,类型/页签+
+// 商品行 (价格/限购剩余/热卖)+选中详情;live 打开拉
+// 12/1 当前类型页签 (旧 ShopView),切类型/页签重拉,
+// 行按钮购买 12/2 (npcCog 取 12/3 下发值);服务端
+// 12/3 开店自动打开面板 (会话补发 12/1)。
 // 活动面板:V 开关/Esc 关闭/?activity=1 直达,act/常驻两
 // 列表红点在前,名走活动配置表;全量由服务端下发无拉取
 // 包,live 行按钮拉单条 25/2,刷新拉秘境分数 25/15。
@@ -102,6 +107,8 @@ import { SoldierSoulStore } from "../src/soldier_soul.mjs";
 import { soldierSoulPanelStateFor } from "../src/soldier_soul_panel.mjs";
 import { AchievementStore } from "../src/achievement.mjs";
 import { achievementPanelStateFor } from "../src/achievement_panel.mjs";
+import { ShopStore } from "../src/shop.mjs";
+import { shopPanelStateFor } from "../src/shop_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -297,6 +304,7 @@ const replay = replayName ? {
   fashions: new FashionStore(), // fixture 无 sys51, 面板显示未加载
   soldierSouls: new SoldierSoulStore(), // fixture 无 sys58, 面板显示未加载
   achievements: new AchievementStore(), // fixture 有真实 28/3 红点 x181
+  shop: new ShopStore(), // fixture 无 sys12, 面板显示未加载
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -445,6 +453,8 @@ function stepReplay(dt, now) {
                                 ? replay.soldierSouls.apply(d.sys, d.msg, d.payload)
                                 : (d.sys === 28)
                                   ? replay.achievements.apply(d.sys, d.msg, d.payload)
+                                  : (d.sys === 12)
+                                    ? replay.shop.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     if (ev?.type === "other-player") {
@@ -561,6 +571,16 @@ if (live) {
               catch { /* 状态竞态, 面板刷新按钮可重试 */ }
             }
           }
+          else if (ev.type === "shop-open") {
+            // 12/3 服务端开店: 打开面板定位类型/页签
+            // (会话已补发 12/1; small=-1 时页签待选)
+            shopUi.open = true;
+            shopUi.shopType = ev.shopType;
+            shopUi.shopSmallType = ev.shopSmallType > 0
+              ? ev.shopSmallType : null;
+            setStatus(`商店打开 type=${ev.shopType} tab=${ev.shopSmallType}`);
+            updateShopPanel(true);
+          }
           else if (ev.type === "role-list") {
             const sel = $("live-role");
             sel.replaceChildren(...ev.roles.map((r) => {
@@ -652,6 +672,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "p") { toggleFashionPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "u") { toggleSoulPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "k") { toggleAchievePanel(); return; }
+  if (entityScene && ev.key.toLowerCase() === "i") { toggleShopPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -660,17 +681,17 @@ addEventListener("keydown", (ev) => {
       && (bagUi.open || roleUi.open || taskUi.open || teamUi.open
           || guildUi.open || activityUi.open || friendUi.open
           || mailUi.open || titleUi.open || fashionUi.open
-          || soulUi.open || achieveUi.open)) {
+          || soulUi.open || achieveUi.open || shopUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
     fashionUi.open = false; soulUi.open = false;
-    achieveUi.open = false;
+    achieveUi.open = false; shopUi.open = false;
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
     updateFriendPanel(true); updateMailPanel(true); updateTitlePanel(true);
     updateFashionPanel(true); updateSoulPanel(true);
-    updateAchievePanel(true);
+    updateAchievePanel(true); updateShopPanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -1922,6 +1943,133 @@ achievePanelEl.addEventListener("click", (ev) => {
   } catch (e) { live.status = `成就操作失败: ${e.message}`; }
 });
 
+// ---- 商店面板 (src/shop_panel.mjs 纯逻辑, 回放/live 共用) ----
+const shopPanelEl = document.getElementById("shoppanel");
+const shopUi = { open: params.get("shop") === "1",
+                 signature: "", shopType: null,
+                 shopSmallType: null, selectedId: null };
+let shopPanel = null;
+let shopTablesWired = null;
+function currentShop() {
+  return replay ? replay.shop
+    : (live?.transport?.session?.shop ?? null);
+}
+function wireShopTables() {
+  // 配置包异步到达后给回放/live 商店 Store 注入配置行查询
+  if (!configTables || shopTablesWired === configTables) return;
+  shopTablesWired = configTables;
+  replay?.shop.setConfProviders({
+    shopRowFor: (type, small, id) =>
+      configTables.shopRow(type, small, id),
+  });
+  live?.transport?.session?.setShopTables(configTables);
+}
+function pullShopList() {
+  const ses = live?.transport?.session;
+  if (!ses) return;
+  try {
+    ses.requestShopList(shopUi.shopType ?? 1,
+                        shopUi.shopSmallType ?? 1);
+  } catch { /* 未进图时打开面板不崩页 */ }
+}
+function toggleShopPanel() {
+  shopUi.open = !shopUi.open;
+  // 旧 ShopView 打开即拉当前类型/页签 12/1
+  if (shopUi.open) pullShopList();
+  updateShopPanel(true);
+}
+function updateShopPanel(force = false) {
+  if (!entityScene) { shopPanelEl.hidden = true; shopPanel = null; return; }
+  wireShopTables();
+  shopPanel = shopPanelStateFor({
+    shop: currentShop(), tables: configTables,
+    open: shopUi.open, shopType: shopUi.shopType,
+    shopSmallType: shopUi.shopSmallType,
+    selectedId: shopUi.selectedId,
+    guildLevel: entityScene.store.self?.props
+      .get(PROP.PROP_GUILD_LEVEL) ?? 0,
+  });
+  shopPanelEl.hidden = !shopPanel.open;
+  if (!shopPanel.open) { shopUi.signature = ""; return; }
+  if (!force && shopPanel.signature === shopUi.signature) return;
+  shopUi.signature = shopPanel.signature;
+  const sel = shopPanel.selected;
+  shopPanelEl.innerHTML =
+    `<div><b>商店</b> ${esc(shopPanel.summaryText)}`
+    + ` <button data-act="close">关闭(I)</button></div>`
+    + (shopPanel.types.length
+        ? `<div>` + shopPanel.types.map((t) =>
+            `<button data-act="type" data-id="${t.type}"`
+            + `${shopPanel.activeType === t.type
+                ? ` style="font-weight:bold"` : ""}>`
+            + `${esc(t.name)}</button>`).join(" ")
+          + `</div>` : "")
+    + (shopPanel.tabs.length
+        ? `<div>` + shopPanel.tabs.map((t) =>
+            `<button data-act="tab" data-id="${t.tab}"`
+            + `${shopPanel.activeTab === t.tab
+                ? ` style="font-weight:bold"` : ""}>`
+            + `${esc(t.name)}</button>`).join(" ")
+          + `</div>` : "")
+    + (!shopPanel.loaded
+        ? `<div>商店未加载: 打开面板拉 12/1 当前页签列表。</div>`
+        : shopPanel.stale
+          ? `<div>该页未拉取 (列表只含最近一页), 点页签拉取。</div>`
+          : "")
+    + (shopPanel.rows.length ? shopPanel.rows.map((r) =>
+        `<div class="row" data-act="select" data-id="${r.shopId}"`
+        + ` style="cursor:pointer`
+        + `${sel?.shopId === r.shopId
+            ? ";background:rgba(255,255,255,.12)" : ""}">`
+        + `${esc(r.display)}`
+        + (live && r.buyable
+            ? ` <button data-act="buy" data-id="${r.shopId}">购买</button>`
+            : "")
+        + `</div>`).join("")
+      : shopPanel.loaded && !shopPanel.stale
+        ? `<div>本页暂无</div>` : "")
+    + (sel ? `<div><b>${esc(sel.name)}</b>`
+        + `${sel.priceCount != null
+            ? ` ${sel.priceCount}${esc(sel.priceName ?? "")}` : ""}`
+        + `${sel.batchbuy
+            ? ` 可批量(上限${sel.maxBatchBuy ?? "?"})` : ""}`
+        + `</div>` : "")
+    + (shopPanel.lastBuy
+        ? `<div>上次购买 shopId=${shopPanel.lastBuy.shopId}`
+          + ` flag=${shopPanel.lastBuy.flag}`
+          + ` 已购${shopPanel.lastBuy.buyCountNum}`
+          + `/${shopPanel.lastBuy.buyLimitNum}</div>` : "");
+}
+shopPanelEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "close") { shopUi.open = false; updateShopPanel(true); return; }
+  const id = Number(btn.dataset.id);
+  if (act === "select") shopUi.selectedId = id;
+  if (act === "type") {
+    shopUi.shopType = id; shopUi.shopSmallType = null;
+    shopUi.selectedId = null;
+  }
+  if (act === "tab") { shopUi.shopSmallType = id; shopUi.selectedId = null; }
+  const ses = live?.transport?.session;
+  if (!ses) { updateShopPanel(true); return; } // 回放点击不发包
+  try {
+    if (act === "type" || act === "tab") {
+      // 切类型默认首个页签 (旧 ShopView 打开取首个页签)
+      if (act === "type")
+        shopUi.shopSmallType =
+          configTables?.shopTagRows(id)[0]?.Tabshop ?? 1;
+      ses.requestShopList(shopUi.shopType ?? 1,
+                          shopUi.shopSmallType ?? 1);
+    } else if (act === "buy") {
+      ses.buyShop(shopPanel.activeType, shopPanel.activeTab, id);
+    }
+    if (act !== "select") live.status = `商店操作 ${act} 已发`;
+    updateShopPanel(true);
+  } catch (e) { live.status = `商店操作失败: ${e.message}`; }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -1984,6 +2132,7 @@ app.ticker.add((ticker) => {
     updateFashionPanel();
     updateSoulPanel();
     updateAchievePanel();
+    updateShopPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay

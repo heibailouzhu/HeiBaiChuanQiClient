@@ -543,3 +543,20 @@ export const encodeMedalDataRequest = (salt, pid) =>
   encodeClientPacket(salt, pid, 28, 11);
 export const encodeMedalUpLevel = (salt, pid) =>
   encodeClientPacket(salt, pid, 28, 12);
+
+// ---- 商店 C->S (app.ShopMgr send*, sys12) ----
+// 12/1 拉商店列表: shopType:i8, shopSmallType:i8
+// (ShopView 打开/切页签、行会/战令页签发)
+export const encodeShopListRequest = (salt, pid, shopType, shopSmallType) =>
+  encodeClientPacket(salt, pid, 12, 1,
+    w => w.i8(shopType).i8(shopSmallType));
+// 12/2 购买: shopType:i8, shopSmallType:i8, shopId:i8
+// (列表 shopId 是 i32, 发送截断为 byte, 会话层校验
+// 1-127), npcCog:u64 (writeNumber, 商城/杂货取
+// 12/3 下发值、行会/战令/礼包传 0), count:i32
+// (批量购买数量, 单买 1)
+export const encodeShopBuy =
+  (salt, pid, shopType, shopSmallType, shopId, npcCog, count = 1) =>
+    encodeClientPacket(salt, pid, 12, 2,
+      w => w.i8(shopType).i8(shopSmallType).i8(shopId)
+        .u64(npcCog).i32(count));

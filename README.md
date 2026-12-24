@@ -390,6 +390,41 @@
   12)真实字节待楼主批准零区实测;下一步其余未接入
   系统从 protocol-registry 挑下一个(如 sys12 商店
   等)。
+- 商店系统完成(2026-12-25):`src/shop.mjs` sys12
+  全注册消息 1-3(12/1 列表 type/small/count 均 i8
+  条目 shopId:i32+buyCountNum:i8+buyLimitNum:i32+
+  buySell/isLimit:i8 整表替换,显示列表 guildLevel
+  过滤+shopId 升序同旧 getShopList;12/2 购买回包
+  shopId/flag:i8+buyLimitNum/buyCountNum:i32,旧 Mgr
+  只 return 四元组、视图 flag 真且 limit>0 更新首个
+  同 id 条目本层折叠,shopId>0 透出 closeBatchBuy,
+  flag 语义无命名不冒充错误码;12/3 开店
+  type/small:i8+npcCog:u64 存 Store 透出 openShop)
+  +ShopStore+热卖/限购剩余/可购派生同旧 ItemView
+  (buySell max(10,x) 单双数、limit 0 隐藏/-1 空/
+  其余剩余、打宝页签套装名),config_tables 扩商店
+  四表+SuitConfig shopView(本地真实 config 核
+  ShopConfig 5 类 199 行 shopid1-105、商城 7 页签
+  168 行/行会 4/杂货 7/药品 7/战令 13、Shopname
+  6 类含 5 活跃商城死配置、199 行商品名/货币名
+  全解析),codec 2 个发送(12/1 两 byte、12/2 三
+  byte+npcCog u64+count i32),会话 requestShopList/
+  buyShop(npcCog 默认取 12/3 下发值、行会/战令传
+  0)/setShopTables API 带校验(shopId 发送 writeByte
+  截断故校验 1-127,12/3 自动补发 12/1 同旧
+  ShopView 打开拉列表,small=-1 不补发标注),
+  `shop_panel` 类型/页签+商品行+选中详情+切片
+  I 开关/?shop=1/live 打开拉 12/1/切类型页签重拉/
+  行按钮购买/12/3 自动开面板,全套测试 225 项;
+  零区两份 fixture 均无 sys12 真实帧,本门为合成包
+  验证,真实字节待楼主批准零区实测(本机无 headless
+  浏览器,未做浏览器验证)。安全:旧 Shop* 类仅
+  ShopView.openBlueFun 调 window.openBlueFunction
+  (QQGame 蓝钻平台跳转)不复刻,其余无第三方上报。
+  怪癖:count/buyCountNum i8 上限、价格余额客户端
+  校验无货币接线不拦只透出 price、页签渠道服/
+  openlimit 过滤全显标注;下一步其余未接入系统从
+  protocol-registry 挑下一个。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

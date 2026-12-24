@@ -8,9 +8,11 @@
 // soulWeaponLvConfig/soulWeaponstarConfig/
 // soulWpRefiningConfig/soulWpReplaceConfig/soulWpViewConfig)
 // + 成就/勋章三表 (AchievePageConfig/AchieveConfig/MedalConfig)
+// + 商店四表 (ShopConfig/ShopnameConfig/ShoptagConfig/
+//   NumericalIcon) + SuitConfig (打宝页签套装名)
 // -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色、
 // 称号名/描述/图标/有效期, 供背包面板、HUD 技能栏、任务/活动/
-// 称号/兵魂/成就面板渲染。配置本体不入仓
+// 称号/兵魂/成就/商店面板渲染。配置本体不入仓
 // (公开仓), 调用方负责拿到
 // config.json 对象后传入 (浏览器解 zip / 本地读文件)。
 // TaskDisplayConfig[taskID][taskState] 行: name/task/description
@@ -201,6 +203,49 @@ export class ConfigTables {
     for (const row of Object.values(raw.MedalConfig ?? {})) {
       if (row?.level != null) this.medalRows.set(row.level, row);
     }
+    // 商店配置: ShopConfig[type][Tabshop][shopid] 行含
+    // shop{type,id,count}/price{type,id,count}/
+    // batchbuy?/Maxbatchbuy?/daylimit/guildLevel?;
+    // ShopnameConfig[type]{shopname,costtype};
+    // ShoptagConfig[type][Tabshop]{name,tabname,
+    // title?,sctype,dealtype}; NumericalIcon[type]
+    // {id,name,icon} 货币/数值物品名与图标;
+    // SuitConfig[id]{name,equip{pos:{id}}} 打宝
+    // 页签 (shopSmallType=6) 套装名查表用。
+    this.shopRows = new Map(); // type -> Map(tab -> Map(id -> row))
+    for (const [type, byTab] of Object.entries(raw.ShopConfig ?? {})) {
+      const tabs = new Map();
+      for (const [tab, byId] of Object.entries(byTab ?? {})) {
+        const rows = new Map();
+        for (const row of Object.values(byId ?? {})) {
+          if (row?.shopid != null) rows.set(row.shopid, row);
+        }
+        if (rows.size) tabs.set(Number(tab), rows);
+      }
+      if (tabs.size) this.shopRows.set(Number(type), tabs);
+    }
+    this.shopNames = new Map(); // type -> row
+    for (const [type, row] of
+         Object.entries(raw.ShopnameConfig ?? {})) {
+      if (row && typeof row === "object")
+        this.shopNames.set(row.shoptype ?? Number(type), row);
+    }
+    this.shopTags = new Map(); // type -> [row] Tabshop 升序
+    for (const [type, byTab] of
+         Object.entries(raw.ShoptagConfig ?? {})) {
+      const rows = Object.values(byTab ?? {})
+        .filter((r) => r && typeof r === "object")
+        .sort((a, b) => (a.Tabshop ?? 0) - (b.Tabshop ?? 0));
+      if (rows.length) this.shopTags.set(Number(type), rows);
+    }
+    this.numericalIcons = new Map(); // type -> row
+    for (const [type, row] of
+         Object.entries(raw.NumericalIcon ?? {})) {
+      if (row && typeof row === "object")
+        this.numericalIcons.set(Number(type), row); // 按 type 键查 (旧 NumericalIcon[type])
+    }
+    this.suitRows = Object.values(raw.SuitConfig ?? {})
+      .filter((r) => r && typeof r === "object");
   }
 
   // 兵魂配置行 (旧 VlaoF.soulWptableConfig[type]): 无返回
@@ -349,6 +394,77 @@ export class ConfigTables {
       needitem: row.needitem ?? [],
       achievementid: row.achievementid ?? [],
       maxLevel: this.medalMaxLevel(),
+    };
+  }
+
+  // 商店类型 (有 ShopConfig 行的 type, id 升序;
+  // ShopnameConfig 独有 type 如 5 活跃商城无货
+  // 不列, 死配置标注见 shop.mjs)。
+  shopTypes() {
+    return [...this.shopRows.keys()].sort((a, b) => a - b);
+  }
+  // 商店名行 (旧 VlaoF.ShopnameConfig[type]): 无返回 null。
+  shopNameRow(type) { return this.shopNames.get(type) ?? null; }
+  // 页签行 (旧 getShopTabList 的 ShoptagConfig[type];
+  // 渠道服/openlimit 过滤不复刻, 见 shop.mjs)。
+  shopTagRows(type) { return this.shopTags.get(type) ?? []; }
+  // 商店配置行 (旧 ShopConfData.findShopCnf(id,type,tab)
+  // 的 ShopConfig[type][tab][id]): 无返回 null。
+  shopRow(type, tab, id) {
+    return this.shopRows.get(type)?.get(tab)?.get(id) ?? null;
+  }
+  // 数值/货币行 (旧 VlaoF.NumericalIcon[type]): 无返回 null。
+  numericalIcon(type) {
+    return this.numericalIcons.get(type) ?? null;
+  }
+  // 套装名 (旧 ShopItemView 打宝页签: 遍历 SuitConfig
+  // equip 查物品 id, 首个命中 name 把「套装」换
+  // 「套」): 无返回 ""。
+  suitNameForItem(itemId) {
+    for (const suit of this.suitRows) {
+      for (const eq of Object.values(suit.equip ?? {})) {
+        if (eq?.id === itemId)
+          return (suit.name ?? "").replace("套装", "套");
+      }
+    }
+    return "";
+  }
+  // 商店视图: 商品名/图标 (旧 findItemIcon/
+  // convertItemIcon: shop.type=0 走 StdItems[shop.id],
+  // 其余走 NumericalIcon[shop.type] 忽略 id) +
+  // 价格与货币名 (NumericalIcon[price.type].name,
+  // 缺行旧代码抛错本层透出 null) + 批量/限购/
+  // 行会等级门槛原样透出。无配置行返回 null。
+  shopView(type, tab, id) {
+    const row = this.shopRow(type, tab, id);
+    if (!row) return null;
+    const goods = row.shop ?? {};
+    const goodsRow = goods.type === 0
+      ? this.items.get(goods.id) ?? null
+      : this.numericalIcon(goods.type);
+    const price = row.price ?? {};
+    const priceRow = price.type === 0
+      ? this.items.get(price.id) ?? null
+      : this.numericalIcon(price.type);
+    return {
+      shopid: row.shopid, shoptype: row.shoptype ?? type,
+      Tabshop: row.Tabshop ?? tab,
+      goodsType: goods.type ?? null, goodsId: goods.id ?? null,
+      goodsCount: goods.count ?? null,
+      name: goodsRow?.name ?? null,
+      icon: goodsRow?.icon ?? null,
+      priceType: price.type ?? null, priceId: price.id ?? null,
+      priceCount: price.count ?? null,
+      priceName: priceRow?.name ?? null,
+      priceIcon: priceRow?.icon ?? null,
+      batchbuy: !!row.batchbuy,
+      maxBatchBuy: row.Maxbatchbuy ?? null,
+      daylimit: row.daylimit ?? null,
+      levellimit: row.levellimit ?? null,
+      reincarnationlimit: row.reincarnationlimit ?? null,
+      guildLevel: row.guildLevel ?? null,
+      buytype: row.buytype ?? null,
+      statictype: row.statictype ?? null,
     };
   }
 
