@@ -17,6 +17,9 @@
 // 角色/装备面板:C 开关/Esc 关闭,属性行+16 槽位格子(真实图标同
 // 背包),单击看详情,live 双击脱下、进图自动请求装备 7/3;背包
 // 装备页签双击改为穿戴 7/1 (旧客户端 bagType=1 走 wearEquip)。
+// 聊天面板:左下常驻 (回放/live 共用),页签综合/私聊/附近/行会/
+// 队伍/世界/系统,富文本标记剥纯文本;live Enter 聚焦输入框,
+// Enter/发送按钮发 9/1 (2s 冷却),私聊页签填目标名。H 开关。
 // 背包面板:B 开关/Esc 关闭,三页签(道具/装备/材料)格子渲染
 // (真实图标:物品图+品质底走 itemIcon 图集,HUD 技能图标走 main
 // 图集,?icons=off 关闭;图集未到/帧缺失回退物品名文本占位),
@@ -42,6 +45,8 @@ import { bagPanelStateFor, bagCellDetailText } from "../src/bag_panel.mjs";
 import { EquipStore } from "../src/equip.mjs";
 import { rolePanelStateFor, roleSlotDetailText } from "../src/role_panel.mjs";
 import { loadIconAtlases } from "../src/icon_atlas.mjs";
+import { ChatStore } from "../src/chat.mjs";
+import { chatPanelStateFor } from "../src/chat_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -226,6 +231,7 @@ const replay = replayName ? {
   store: new EntityStore(), prevViews: new Map(), views: new Map(), skills: [],
   bag: new BagStore(), // fixture 无 sys8 时面板显示未加载, 有则真实折叠
   equip: new EquipStore(), // fixture 无 sys7 时角色面板显示未加载
+  chat: new ChatStore(), // fixture 有真实 9/1/9/2 系统消息
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -351,6 +357,8 @@ function stepReplay(dt, now) {
           ? replay.bag.apply(d.sys, d.msg, d.payload)
           : (d.sys === 7)
             ? replay.equip.apply(d.sys, d.msg, d.payload)
+            : (d.sys === 9)
+              ? replay.chat.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     noteEventAction(ev, now);
@@ -532,6 +540,11 @@ addEventListener("keydown", (ev) => {
   keys.add(ev.key.toLowerCase());
   if (entityScene && ev.key.toLowerCase() === "b") { toggleBagPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "c") { toggleRolePanel(); return; }
+  if (entityScene && ev.key.toLowerCase() === "h") { toggleChatPanel(); return; }
+  if (entityScene && ev.key === "Enter") {
+    chatUi.open = true; updateChatPanel(true);
+    document.getElementById("chat-input").focus(); return;
+  }
   if (entityScene && ev.key === "Escape" && (bagUi.open || roleUi.open)) {
     bagUi.open = false; roleUi.open = false;
     updateBagPanel(true); updateRolePanel(true); return;
@@ -733,6 +746,70 @@ rolePanelEl.addEventListener("dblclick", (ev) => {
   catch (e) { live.status = `脱装备失败: ${e.message}`; }
 });
 
+// ---- 聊天面板 (src/chat_panel.mjs 纯逻辑, 回放/live 共用) ----
+const chatPanelEl = document.getElementById("chatpanel");
+const chatTabsEl = document.getElementById("chat-tabs");
+const chatLinesEl = document.getElementById("chat-lines");
+const chatInputEl = document.getElementById("chat-input");
+const chatTargetEl = document.getElementById("chat-target");
+const chatUi = { open: true, tab: -1, signature: "" };
+let chatPanel = null;
+function currentChat() {
+  return replay ? replay.chat : (live?.transport?.session?.chat ?? null);
+}
+function toggleChatPanel() {
+  chatUi.open = !chatUi.open;
+  updateChatPanel(true);
+}
+function updateChatPanel(force = false) {
+  if (!entityScene) { chatPanelEl.hidden = true; chatPanel = null; return; }
+  chatPanel = chatPanelStateFor({
+    chat: currentChat(), tab: chatUi.tab, open: chatUi.open,
+  });
+  chatPanelEl.hidden = !chatPanel.open;
+  if (!chatPanel.open) { chatUi.signature = ""; return; }
+  if (!force && chatPanel.signature === chatUi.signature) return;
+  chatUi.signature = chatPanel.signature;
+  chatTabsEl.innerHTML = chatPanel.tabs.map((t) =>
+    `<button data-tab="${t.id}" class="${t.active ? "on" : ""}">`
+    + `${esc(t.label)}${t.count ? ` ${t.count}` : ""}</button>`).join("");
+  const stick = chatLinesEl.scrollTop + chatLinesEl.clientHeight
+    >= chatLinesEl.scrollHeight - 8;
+  chatLinesEl.innerHTML = chatPanel.lines.length
+    ? chatPanel.lines.map((l) =>
+        `<div><span class="ch">[${esc(l.channelLabel)}]</span> `
+        + `<span${l.color ? ` style="color:${esc(l.color)}"` : ""}>`
+        + `${esc(l.display)}</span></div>`).join("")
+    : `<div>暂无消息</div>`;
+  if (stick) chatLinesEl.scrollTop = chatLinesEl.scrollHeight;
+  chatTargetEl.hidden = chatPanel.activeTab !== 0;
+  chatInputEl.placeholder = live
+    ? (chatPanel.sendable ? "Enter 发送" : "该页签不能发言, 切到可发频道")
+    : "回放模式不可发送";
+}
+chatTabsEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-tab]");
+  if (btn) { chatUi.tab = Number(btn.dataset.tab); updateChatPanel(true); }
+});
+function sendChatFromPanel() {
+  const ses = live?.transport?.session;
+  if (!ses) { live && (live.status = "未连接, 不能发送聊天"); return; }
+  const channel = chatPanel?.activeTab === -1 ? 4 : chatPanel?.activeTab;
+  try {
+    ses.sendChat(channel, chatInputEl.value,
+      { target: chatTargetEl.value.trim() });
+    chatInputEl.value = "";
+  } catch (e) { live.status = `聊天发送失败: ${e.message}`; }
+}
+document.getElementById("chat-send")
+  .addEventListener("click", sendChatFromPanel);
+chatInputEl.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter") sendChatFromPanel();
+  if (ev.key === "Escape") chatInputEl.blur();
+  ev.stopPropagation();
+});
+chatTargetEl.addEventListener("keydown", (ev) => ev.stopPropagation());
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -784,12 +861,13 @@ app.ticker.add((ticker) => {
     updateGameHud();
     updateBagPanel();
     updateRolePanel();
+    updateChatPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
           ? `回放 ${replay.name} ${replay.index}/${replay.frames.length}${replay.done ? " 完成" : ""}  地图 ${manifest.map.name} ${mapNotice}\n${configNotice}\n${iconNotice}\n`
           : `live ${live.transport?.state ?? "未连接"}  ${live.status}  清单地图 ${manifest.map.name}\n`
-            + `WASD 移动(Shift 走)  F/点击 锁怪  1-6 技能  B 背包  C 角色\n`)
+            + `WASD 移动(Shift 走)  F/点击 锁怪  1-6 技能  B 背包  C 角色  H/Enter 聊天\n`)
         + [...entityScene.views.values()].slice(0, 8)
             .map((vs) => `${vs.view.name} (${vs.view.gx},${vs.view.gy}) dir${vs.view.dir} ${vs.action || ""}`).join("\n")
       : `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${1 + clones.length}\n`
@@ -818,6 +896,12 @@ app.ticker.add((ticker) => {
         filled: bagPanel.cells.filter((c) => !c.empty).length,
         selected: bagPanel.selected?.name ?? null,
         summaryText: bagPanel.summaryText,
+      },
+      chatPanel: chatPanel && {
+        open: chatPanel.open, activeTab: chatPanel.activeTab,
+        tabs: chatPanel.tabs.map((t) => ({ label: t.label, count: t.count })),
+        lines: chatPanel.lines.map((l) => l.display),
+        total: chatPanel.total, summaryText: chatPanel.summaryText,
       },
       rolePanel: rolePanel && {
         open: rolePanel.open, loaded: rolePanel.loaded,

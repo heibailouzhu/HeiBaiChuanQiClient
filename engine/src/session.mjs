@@ -24,6 +24,8 @@ import { EntityStore, PROP } from "./entity.mjs";
 import { applyServerMessage } from "./combat.mjs";
 import { BagStore } from "./bag.mjs";
 import { EquipStore } from "./equip.mjs";
+import { ChatStore } from "./chat.mjs";
+import { validateChatSend } from "./chat_panel.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -47,6 +49,8 @@ export class GameSession {
     this.skills = [];
     this.bag = new BagStore();
     this.equip = new EquipStore();
+    this.chat = new ChatStore();
+    this._lastChatSentAt = 0;
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -84,6 +88,8 @@ export class GameSession {
     this.skills = [];
     this.bag = new BagStore();
     this.equip = new EquipStore();
+    this.chat = new ChatStore();
+    this._lastChatSentAt = 0;
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -148,6 +154,30 @@ export class GameSession {
     this._packet(C.encodeTakeOffEquip, series, pos);
   }
 
+  // 聊天: 发 9/1 (只发游戏包, 不复刻旧客户端第三方上报)。
+  // 本地规则同旧客户端: 空内容/私聊无目标/2s 冷却直接拒绝。
+  // item 为展示物品 {createTime,wSeries,btServer,btReserve}。
+  sendChat(channel, text, { target = "", item = null } = {}) {
+    if (this.state !== "in-game") throw new Error(`sendChat in state ${this.state}`);
+    const now = this._now();
+    const v = validateChatSend({ channel, text, target, now,
+                                 lastSentAt: this._lastChatSentAt });
+    if (!v.ok) throw new Error(v.reason);
+    this._packet(C.encodeChat, channel, text, target, item);
+    this._lastChatSentAt = now;
+  }
+  // 查看聊天展示物品 9/6 / 拉跨服公告 9/11 (srvid 用登录 serverId)
+  lookChatItem(series) {
+    if (this.state !== "in-game") throw new Error(`lookChatItem in state ${this.state}`);
+    this._packet(C.encodeLookItem, series);
+  }
+  requestKfNotices() {
+    if (this.state !== "in-game" && this.state !== "entering")
+      throw new Error(`requestKfNotices in state ${this.state}`);
+    const last = this.chat.kfNotices.at(-1)?.time ?? 0;
+    this._packet(C.encodeKfNoticeRequest, this._creds?.serverId ?? 1, last);
+  }
+
   get self() { return this.store.self; }
   get selfPos() {
     const s = this.self;
@@ -199,9 +229,6 @@ export class GameSession {
       recog != null ? this._dirToward(recog) : (p.dir ?? 4));
   }
 
-  chat(channel, content, target = "") {
-    this._packet(C.encodeChat, channel, content, target);
-  }
 
   // 传输层每收到一帧调用一次。返回本帧事件 (未知/忽略为 null)。
   // 解码失败不抛: 进图初始化洪峰里单包异常不能拖垮会话,
@@ -300,8 +327,11 @@ export class GameSession {
       this.store.unknownCount++;
       return null;
     }
-    if (sys === 9 && msg === 1) {
-      return this._emit({ type: "chat", ...C.decodeChatMessage(r) });
+    if (sys === 9) {
+      const ev = this.chat.apply(sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
     }
     const ev = applyServerMessage(this.store, sys, msg, r);
     if (ev?.type === "self-create" && this.state === "entering") {

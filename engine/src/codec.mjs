@@ -223,3 +223,16 @@ export const encodeWearEquip = (salt, pid, series) =>
 // 7/2 脱装备: series:f64, nPos:i8
 export const encodeTakeOffEquip = (salt, pid, series, pos) =>
   encodeClientPacket(salt, pid, 7, 2, w => w.f64(series).i8(pos));
+
+// ---- 聊天 C->S 其余 (app.ChatMgr lookItem/requestKFNotice) ----
+// 9/6 查看聊天展示物品: series 字符串含 'e' 写 f64, 否则 writeNumber
+// (u64); 旧客户端原样怪癖, series 传字符串或数字均可。
+export const encodeLookItem = (salt, pid, series) =>
+  encodeClientPacket(salt, pid, 9, 6, w => {
+    const s = String(series);
+    if (s.includes("e") || s.includes("E")) w.f64(Number(s));
+    else w.u64(BigInt(Math.trunc(Number(s))));
+  });
+// 9/11 拉跨服公告: 5:u8, srvid:i32, lastTime:u32 (已有公告的最后时间)
+export const encodeKfNoticeRequest = (salt, pid, srvid, lastTime = 0) =>
+  encodeClientPacket(salt, pid, 9, 11, w => w.u8(5).i32(srvid).u32(lastTime));
