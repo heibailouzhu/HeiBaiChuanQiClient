@@ -504,3 +504,24 @@ export const encodeFashionActivate = (salt, pid, id) =>
   encodeClientPacket(salt, pid, 51, 3, w => w.i32(id));
 export const encodeFashionUpgrade = (salt, pid, id) =>
   encodeClientPacket(salt, pid, 51, 4, w => w.i32(id));
+
+// ---- 兵魂 C->S (app.SoldierSoulMgr send_58_*, sys58) ----
+// 全部 writeByte (i8); 首字节恒 1 (调用方全传 1, 语义
+// 未定性疑区服/类型标记), 参数校验在会话层。
+// 58/1 拉兵魂列表 (SoldierSoulWin 打开发)
+export const encodeSoldierSoulListRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 58, 1, w => w.i8(1));
+// 58/2 升阶/星/级: 1, weaponID, kind (1阶/2星/3级),
+// cur (当前阶/星/级), selectMask (升星替代材料勾选
+// 位掩码 1<<idx, 升阶/升级恒 0)
+export const encodeSoldierSoulUpgrade =
+  (salt, pid, weaponID, kind, cur, selectMask = 0) =>
+    encodeClientPacket(salt, pid, 58, 2,
+      w => w.i8(1).i8(weaponID).i8(kind).i8(cur).i8(selectMask));
+// 58/3 洗炼: 1, weaponID, selectMask (替代材料勾选位掩码)
+export const encodeSoldierSoulRefine = (salt, pid, weaponID, selectMask = 0) =>
+  encodeClientPacket(salt, pid, 58, 3,
+    w => w.i8(1).i8(weaponID).i8(selectMask));
+// 58/4 确认替换洗炼属性: 1, weaponID
+export const encodeSoldierSoulReplaceRefine = (salt, pid, weaponID) =>
+  encodeClientPacket(salt, pid, 58, 4, w => w.i8(1).i8(weaponID));

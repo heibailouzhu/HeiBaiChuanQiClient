@@ -34,6 +34,7 @@ import { FriendStore, FRIEND_STATE } from "./friend.mjs";
 import { MailStore } from "./mail.mjs";
 import { TitleStore } from "./title.mjs";
 import { FashionStore } from "./fashion.mjs";
+import { SoldierSoulStore } from "./soldier_soul.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -68,6 +69,7 @@ export class GameSession {
     this.mail = new MailStore();
     this.titles = new TitleStore();
     this.fashions = new FashionStore();
+    this.soldierSouls = new SoldierSoulStore();
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -116,6 +118,7 @@ export class GameSession {
     this.mail.clear();
     this.titles.clear();
     this.fashions.clear();
+    this.soldierSouls.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -709,6 +712,73 @@ export class GameSession {
       this._fashionId(id, "upgradeFashion"));
   }
 
+  // 兵魂: 打开面板旧客户端发 58/1 拉列表, 升阶/星/级发
+  // 58/2 (kind 1/2/3 + 当前值 cur, 升星带替代材料勾选
+  // 位掩码), 洗炼 58/3 (带位掩码), 确认替换 58/4。
+  // err 7/8/9 的 limitMsg 需配置表, 经
+  // setSoldierSoulTables 注入 (同称号/时装先例)。
+  setSoldierSoulTables(tables) {
+    this.soldierSouls.setConfProviders({
+      limitMsgFor: (kind, id, value) =>
+        tables?.soulLimitMsg(kind, id, value) ?? null,
+    });
+  }
+  _soulInGame(what) {
+    if (this.state !== "in-game" && this.state !== "entering")
+      throw new Error(`${what} in state ${this.state}`);
+  }
+  _soulId(id, what) {
+    this._soulInGame(what);
+    if (!Number.isInteger(id) || id < 1 || id > 127)
+      throw new RangeError(`${what} id must be integer 1-127`);
+    return id;
+  }
+  _soulMask(mask, what) {
+    if (!Number.isInteger(mask) || mask < 0 || mask > 127)
+      throw new RangeError(`${what} selectMask must be integer 0-127`);
+    return mask;
+  }
+  // cur 缺省取 Store 当前阶/星/级 (旧视图 curOrderLv 等);
+  // Store 无此兵魂且未给 cur 时抛错不猜 0。
+  _soulCur(id, field, cur, what) {
+    const value = cur ?? this.soldierSouls.getById(id)?.[field];
+    if (value == null)
+      throw new Error(`${what} unknown soldier soul ${id}, cur required`);
+    if (!Number.isInteger(value) || value < 0 || value > 127)
+      throw new RangeError(`${what} cur must be integer 0-127`);
+    return value;
+  }
+  requestSoldierSouls() {
+    this._soulInGame("requestSoldierSouls");
+    this._packet(C.encodeSoldierSoulListRequest);
+  }
+  upgradeSoldierSoulOrder(id, { cur } = {}) {
+    const sid = this._soulId(id, "upgradeSoldierSoulOrder");
+    this._packet(C.encodeSoldierSoulUpgrade, sid, 1,
+      this._soulCur(sid, "soulOrder", cur, "upgradeSoldierSoulOrder"), 0);
+  }
+  upgradeSoldierSoulStar(id, { selectMask = 0, cur } = {}) {
+    const sid = this._soulId(id, "upgradeSoldierSoulStar");
+    const mask = this._soulMask(selectMask, "upgradeSoldierSoulStar");
+    this._packet(C.encodeSoldierSoulUpgrade, sid, 2,
+      this._soulCur(sid, "soulStar", cur, "upgradeSoldierSoulStar"),
+      mask);
+  }
+  upgradeSoldierSoulLevel(id, { cur } = {}) {
+    const sid = this._soulId(id, "upgradeSoldierSoulLevel");
+    this._packet(C.encodeSoldierSoulUpgrade, sid, 3,
+      this._soulCur(sid, "soulLv", cur, "upgradeSoldierSoulLevel"), 0);
+  }
+  refineSoldierSoul(id, selectMask = 0) {
+    const sid = this._soulId(id, "refineSoldierSoul");
+    this._packet(C.encodeSoldierSoulRefine, sid,
+      this._soulMask(selectMask, "refineSoldierSoul"));
+  }
+  replaceSoldierSoulRefine(id) {
+    this._packet(C.encodeSoldierSoulReplaceRefine,
+      this._soulId(id, "replaceSoldierSoulRefine"));
+  }
+
   get self() { return this.store.self; }
   get selfPos() {
     const s = this.self;
@@ -913,6 +983,12 @@ export class GameSession {
     }
     if (sys === 51) {
       const ev = this.fashions.apply(sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 58) {
+      const ev = this.soldierSouls.apply(sys, msg, r);
       if (ev) return this._emit(ev);
       this.store.unknownCount++;
       return null;

@@ -45,6 +45,9 @@
 // 时装面板:P 开关/Esc 关闭/?fashion=1 直达,按 type 分节
 // 全量配置行+已拥有 Lv/佩戴中+选中详情;live 打开拉 51/1
 // (旧 FashionNewView.init),行按钮激活/佩戴切换/升级。
+// 兵魂面板:U 开关/Esc 关闭/?soul=1 直达,4 把兵魂阶/星/
+// 级+洗炼属性+选中详情;live 打开拉 58/1 (旧
+// SoldierSoulWin),行按钮升阶/升星/升级/洗炼/替换。
 // 活动面板:V 开关/Esc 关闭/?activity=1 直达,act/常驻两
 // 列表红点在前,名走活动配置表;全量由服务端下发无拉取
 // 包,live 行按钮拉单条 25/2,刷新拉秘境分数 25/15。
@@ -91,6 +94,8 @@ import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
 import { fashionPanelStateFor } from "../src/fashion_panel.mjs";
+import { SoldierSoulStore } from "../src/soldier_soul.mjs";
+import { soldierSoulPanelStateFor } from "../src/soldier_soul_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -284,6 +289,7 @@ const replay = replayName ? {
   mail: new MailStore(), // fixture 有真实 50/1 一封带附件邮件
   titles: new TitleStore(), // fixture 有真实 54/2 两条称号新增
   fashions: new FashionStore(), // fixture 无 sys51, 面板显示未加载
+  soldierSouls: new SoldierSoulStore(), // fixture 无 sys58, 面板显示未加载
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -428,6 +434,8 @@ function stepReplay(dt, now) {
                             ? replay.titles.apply(d.sys, d.msg, d.payload)
                             : (d.sys === 51)
                               ? replay.fashions.apply(d.sys, d.msg, d.payload)
+                              : (d.sys === 58)
+                                ? replay.soldierSouls.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     if (ev?.type === "other-player") {
@@ -633,6 +641,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "m") { toggleMailPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "n") { toggleTitlePanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "p") { toggleFashionPanel(); return; }
+  if (entityScene && ev.key.toLowerCase() === "u") { toggleSoulPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -640,15 +649,16 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key === "Escape"
       && (bagUi.open || roleUi.open || taskUi.open || teamUi.open
           || guildUi.open || activityUi.open || friendUi.open
-          || mailUi.open || titleUi.open || fashionUi.open)) {
+          || mailUi.open || titleUi.open || fashionUi.open
+          || soulUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
-    fashionUi.open = false;
+    fashionUi.open = false; soulUi.open = false;
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
     updateFriendPanel(true); updateMailPanel(true); updateTitlePanel(true);
-    updateFashionPanel(true);
+    updateFashionPanel(true); updateSoulPanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -1669,6 +1679,121 @@ fashionPanelEl.addEventListener("click", (ev) => {
   } catch (e) { live.status = `时装操作失败: ${e.message}`; }
 });
 
+// ---- 兵魂面板 (src/soldier_soul_panel.mjs 纯逻辑, 回放/live 共用) ----
+const soulPanelEl = document.getElementById("soulpanel");
+const soulUi = { open: params.get("soul") === "1",
+                 signature: "", selectedId: null };
+let soulPanel = null;
+let soulTablesWired = null;
+function currentSouls() {
+  return replay ? replay.soldierSouls
+    : (live?.transport?.session?.soldierSouls ?? null);
+}
+function wireSoulTables() {
+  // 配置包异步到达后给回放/live 兵魂 Store 注入 limitMsg 查询
+  if (!configTables || soulTablesWired === configTables) return;
+  soulTablesWired = configTables;
+  replay?.soldierSouls.setConfProviders({
+    limitMsgFor: (kind, id, value) =>
+      configTables.soulLimitMsg(kind, id, value),
+  });
+  live?.transport?.session?.setSoldierSoulTables(configTables);
+}
+function toggleSoulPanel() {
+  soulUi.open = !soulUi.open;
+  if (soulUi.open) {
+    // 旧 SoldierSoulWin 打开即拉 58/1 列表
+    const ses = live?.transport?.session;
+    if (ses) {
+      try { ses.requestSoldierSouls(); }
+      catch { /* 未进图时打开面板不崩页 */ }
+    }
+  }
+  updateSoulPanel(true);
+}
+const soulCostText = (cost) => (cost ?? [])
+  .map((c) => `${c.type}:${c.id}x${c.count}`).join(" ");
+const soulAttrText = (attrs) => (attrs ?? [])
+  .map((a) => `${a.type}:${a.value}`).join(" ");
+function updateSoulPanel(force = false) {
+  if (!entityScene) { soulPanelEl.hidden = true; soulPanel = null; return; }
+  wireSoulTables();
+  soulPanel = soldierSoulPanelStateFor({
+    souls: currentSouls(), tables: configTables,
+    open: soulUi.open, selectedId: soulUi.selectedId,
+  });
+  soulPanelEl.hidden = !soulPanel.open;
+  if (!soulPanel.open) { soulUi.signature = ""; return; }
+  if (!force && soulPanel.signature === soulUi.signature) return;
+  soulUi.signature = soulPanel.signature;
+  const sel = soulPanel.selected;
+  soulPanelEl.innerHTML =
+    `<div><b>兵魂</b> ${esc(soulPanel.summaryText)}`
+    + ` <button data-act="close">关闭(U)</button></div>`
+    + (!soulPanel.loaded
+        ? `<div>兵魂未加载: 打开面板拉 58/1 列表。</div>` : "")
+    + (soulPanel.rows.length ? soulPanel.rows.map((r) =>
+        `<div class="row" data-act="select" data-id="${r.id}"`
+        + ` style="cursor:pointer`
+        + `${sel?.id === r.id
+            ? ";background:rgba(255,255,255,.12)" : ""}">`
+        + `${esc(r.display)}`
+        + (live && r.owned
+            ? ` <button data-act="order" data-id="${r.id}">升阶</button>`
+              + ` <button data-act="star" data-id="${r.id}">升星</button>`
+              + ` <button data-act="level" data-id="${r.id}">升级</button>`
+              + ` <button data-act="refine" data-id="${r.id}">洗炼</button>`
+            : "")
+        + (live && r.hasPendingRefine
+            ? ` <button data-act="replace" data-id="${r.id}">替换</button>`
+            : "")
+        + `</div>`).join("")
+      : `<div>暂无</div>`)
+    + (sel ? `<div><b>${esc(sel.name)}</b>`
+        + `${sel.owned
+            ? ` ${sel.order}阶/${sel.maxOrder ?? "?"}`
+              + ` ${sel.star}星/${sel.maxStar ?? "?"}`
+              + ` ${sel.lv}级/${sel.maxLevel ?? "?"}`
+            : " 无数据"}</div>`
+        + (sel.nextOrder
+            ? `<div>下一阶消耗 ${esc(soulCostText(sel.nextOrder.cost))}</div>`
+            : "")
+        + (sel.nextStar
+            ? `<div>下一星消耗 ${esc(soulCostText(sel.nextStar.consume))}`
+              + `${sel.nextStar.limitMsg
+                  ? ` ${esc(sel.nextStar.limitMsg)}` : ""}</div>`
+            : "")
+        + (sel.nextLevel
+            ? `<div>下一级消耗 ${esc(soulCostText(sel.nextLevel.cost))}</div>`
+            : "")
+        + (sel.topLineAttrs.attrs.length
+            ? `<div>洗炼属性 ${esc(soulAttrText(sel.topLineAttrs.attrs))}</div>`
+            : "")
+        + (sel.hasPendingRefine
+            ? `<div>待替换 ${esc(soulAttrText(sel.refineAttrs.attrs))}</div>`
+            : "")
+        : "");
+}
+soulPanelEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "close") { soulUi.open = false; updateSoulPanel(true); return; }
+  const id = Number(btn.dataset.id);
+  if (act === "select") soulUi.selectedId = id;
+  const ses = live?.transport?.session;
+  if (!ses) { updateSoulPanel(true); return; } // 回放点击不发包
+  try {
+    if (act === "order") ses.upgradeSoldierSoulOrder(id);
+    else if (act === "star") ses.upgradeSoldierSoulStar(id);
+    else if (act === "level") ses.upgradeSoldierSoulLevel(id);
+    else if (act === "refine") ses.refineSoldierSoul(id);
+    else if (act === "replace") ses.replaceSoldierSoulRefine(id);
+    if (act !== "select") live.status = `兵魂操作 ${act} 已发`;
+    updateSoulPanel(true);
+  } catch (e) { live.status = `兵魂操作失败: ${e.message}`; }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -1729,6 +1854,7 @@ app.ticker.add((ticker) => {
     updateMailPanel();
     updateTitlePanel();
     updateFashionPanel();
+    updateSoulPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
@@ -1798,6 +1924,12 @@ app.ticker.add((ticker) => {
         rows: mailPanel.rows.map((r) => r.display),
         selected: mailPanel.selected?.title ?? null,
         summaryText: mailPanel.summaryText,
+      },
+      soulPanel: soulPanel && {
+        open: soulPanel.open, loaded: soulPanel.loaded,
+        rows: soulPanel.rows.map((r) => r.display),
+        selected: soulPanel.selected?.name ?? null,
+        summaryText: soulPanel.summaryText,
       },
       activityPanel: activityPanel && {
         open: activityPanel.open, loaded: activityPanel.loaded,

@@ -322,6 +322,43 @@
   视图无第三方上报/跳转。怪癖:type 无文字文案只有
   tabImg,面板标「类型<type>」不编造;属性文案规则未核
   只透出 {type,value}。下一步兵魂(sys58)等其余系统。
+- 兵魂系统完成(2026-12-25):`src/soldier_soul.mjs` sys58
+  全注册消息 1-4(58/1 列表先清表 discarded:i8+count:i8
+  条目 soulID:i8+阶/星/级 i32+topLine/refine 字符串整表
+  替换;58/2 升阶/星/级回包 err+discarded+weaponID+
+  kind+value 全 i8,err 0/11 按 kind 写回,err1 透出
+  language_Common_229,err7/8 查级/星表 [value+1]
+  limitMsg;58/3 洗炼 err+weaponID+replace+curr/new
+  属性串,err9 查洗炼表 limitMsg;58/4 确认替换同折叠)+
+  SoldierSoulStore(limitMsg 需配置注入 limitMsgFor,未
+  注入透出 null;count 负数清表、err11 也更新怪癖复刻;
+  未知 weaponID/kind 透出不建条目,58/3/4 未知 id 旧
+  视图抛错本层不崩并标注偏离;洗炼属性串
+  parseSoulAttrString 空串/坏段容忍透出),
+  config_tables 扩兵魂七表 soulView(soulWptableConfig/
+  soulWeaponLorderConfig/soulWeaponLvConfig/
+  soulWeaponstarConfig/soulWpRefiningConfig/
+  soulWpReplaceConfig/soulWpViewConfig,本地真实 config
+  核 4 把 pos1-4、阶 lv0-20/级 lv0-50/星 level0-12 每
+  pos 21/51/13 行连续均不超 i8、级表无 limitMsg 行、
+  星表 limitMsg 48 行),codec 4 个发送 msg(58/1 拉列表/
+  58/2 升阶星级 kind+cur+selectMask/58/3 洗炼/58/4
+  替换,首字节恒 1 语义未定性标注),会话
+  requestSoldierSouls/upgradeSoldierSoulOrder/Star/
+  Level(cur 默认取 Store 当前值,升星带 selectMask)/
+  refineSoldierSoul/replaceSoldierSoulRefine/
+  setSoldierSoulTables API 带校验,`soldier_soul_panel`
+  全量 pos 行+阶/星/级+待替换洗炼派生+选中详情+切片
+  U 开关/?soul=1/live 打开拉 58/1/行按钮升阶升星升级
+  洗炼替换,全套测试 205 项;零区两份 fixture 均无 sys58
+  真实帧,本门为合成包验证,真实字节待楼主批准零区
+  实测(本机无 headless 浏览器,未做浏览器验证)。安全:
+  旧 SoldierSoul* 全部类无第三方上报/跳转。怪癖:配置
+  无文字名(wpname 是图片名,名字只在 limitMsg 里),
+  面板标「兵魂<id>」不解析编造;属性文案规则未核只
+  透出 {type,value}。下一步其余未接入系统从
+  protocol-registry 挑下一个(如 sys28 成就/sys12 商店
+  等)。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

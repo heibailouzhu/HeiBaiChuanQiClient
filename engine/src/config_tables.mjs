@@ -3,10 +3,13 @@
 // + 活动三表 (ActivitiesConf/PActivitiesConf/ActivitiesShowConf 与
 // Activity<type>Config 详情表) + 称号两表 (TitleConfig/
 // CustomisedTitleConfig) + 时装三表 (FashionattributeConfig/
-// FashionupgradeConfig/FashionsetConfig)
+// FashionupgradeConfig/FashionsetConfig) + 兵魂七表
+// (soulWptableConfig/soulWeaponLorderConfig/
+// soulWeaponLvConfig/soulWeaponstarConfig/
+// soulWpRefiningConfig/soulWpReplaceConfig/soulWpViewConfig)
 // -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色、
 // 称号名/描述/图标/有效期, 供背包面板、HUD 技能栏、任务/活动/
-// 称号面板渲染。配置本体不入仓
+// 称号/兵魂面板渲染。配置本体不入仓
 // (公开仓), 调用方负责拿到
 // config.json 对象后传入 (浏览器解 zip / 本地读文件)。
 // TaskDisplayConfig[taskID][taskState] 行: name/task/description
@@ -119,6 +122,149 @@ export class ConfigTables {
     this.fashionCover = Array.isArray(fset.cover) ? fset.cover : null;
     this.fashionSet = { openlv: fset.openlv ?? null,
                         serveropenday: fset.serveropenday ?? null };
+    // 兵魂配置: soulWptableConfig[type] 行含 type/tabImg/
+    // wpeff/ruleid/wpname (图片名非文字); 阶/级/星三表
+    // [pos][lv|level]; soulWpRefiningConfig[pos];
+    // soulWpReplaceConfig[1升星/2洗炼][pos][itemid];
+    // soulWpViewConfig[type] 页签视图行。
+    this.soulTabs = new Map(); // type -> row
+    for (const [type, row] of
+         Object.entries(raw.soulWptableConfig ?? {})) {
+      if (row && typeof row === "object")
+        this.soulTabs.set(row.type ?? Number(type), row);
+    }
+    const soulLevels = (table, lvField) => {
+      const byPos = new Map(); // pos -> Map(lv -> row)
+      for (const [pos, byLv] of Object.entries(table ?? {})) {
+        const levels = new Map();
+        for (const row of Object.values(byLv ?? {})) {
+          if (row?.[lvField] != null) levels.set(row[lvField], row);
+        }
+        if (levels.size) byPos.set(Number(pos), levels);
+      }
+      return byPos;
+    };
+    this.soulOrderRows = soulLevels(raw.soulWeaponLorderConfig, "lv");
+    this.soulLevelRows = soulLevels(raw.soulWeaponLvConfig, "lv");
+    this.soulStarRows = soulLevels(raw.soulWeaponstarConfig, "level");
+    this.soulRefining = new Map(); // pos -> row
+    for (const [pos, row] of
+         Object.entries(raw.soulWpRefiningConfig ?? {})) {
+      if (row && typeof row === "object")
+        this.soulRefining.set(row.type ?? Number(pos), row);
+    }
+    this.soulReplace = new Map(); // kind -> Map(pos -> [row] idx 升序)
+    for (const [kind, byPos] of
+         Object.entries(raw.soulWpReplaceConfig ?? {})) {
+      const posMap = new Map();
+      for (const [pos, byItem] of Object.entries(byPos ?? {})) {
+        const rows = Object.values(byItem ?? {})
+          .filter((r) => r && typeof r === "object")
+          .sort((a, b) => (a.idx ?? 0) - (b.idx ?? 0));
+        if (rows.length) posMap.set(Number(pos), rows);
+      }
+      if (posMap.size) this.soulReplace.set(Number(kind), posMap);
+    }
+    this.soulTabViews = new Map(); // type -> row
+    for (const [type, row] of
+         Object.entries(raw.soulWpViewConfig ?? {})) {
+      if (row && typeof row === "object")
+        this.soulTabViews.set(row.type ?? Number(type), row);
+    }
+  }
+
+  // 兵魂配置行 (旧 VlaoF.soulWptableConfig[type]): 无返回
+  // null。wpname 是图片名不是文字名, 面板不拿它当名字。
+  soulRow(id) { return this.soulTabs.get(id) ?? null; }
+  soulIds() { return [...this.soulTabs.keys()].sort((a, b) => a - b); }
+  soulOrderRow(id, lv) {
+    return this.soulOrderRows.get(id)?.get(lv) ?? null;
+  }
+  soulLevelRow(id, lv) {
+    return this.soulLevelRows.get(id)?.get(lv) ?? null;
+  }
+  soulStarRow(id, level) {
+    return this.soulStarRows.get(id)?.get(level) ?? null;
+  }
+  soulRefiningRow(id) { return this.soulRefining.get(id) ?? null; }
+  // 替代材料行 (kind 1=升星/2=洗炼), idx 升序。
+  soulReplaceRows(kind, id) {
+    return this.soulReplace.get(kind)?.get(id) ?? [];
+  }
+  // 页签视图行 (soulWpViewConfig), type 升序。
+  soulViewRows() {
+    return [...this.soulTabViews.values()]
+      .sort((a, b) => (a.type ?? 0) - (b.type ?? 0));
+  }
+  _soulMax(byPos, id) {
+    const levels = byPos.get(id);
+    return levels ? Math.max(...levels.keys()) : null;
+  }
+  soulMaxOrder(id) { return this._soulMax(this.soulOrderRows, id); }
+  soulMaxLevel(id) { return this._soulMax(this.soulLevelRows, id); }
+  soulMaxStar(id) { return this._soulMax(this.soulStarRows, id); }
+  // err 7/8/9 的 limitMsg (旧 Mgr 查 [value+1] 行 /
+  // 洗炼行): kind "lv"/"star"/"refine", 无行/无文案
+  // 返回 null 不冒充 (真实级表无 limitMsg 行)。
+  soulLimitMsg(kind, id, value) {
+    if (kind === "lv")
+      return this.soulLevelRow(id, value + 1)?.limitMsg ?? null;
+    if (kind === "star")
+      return this.soulStarRow(id, value + 1)?.limitMsg ?? null;
+    if (kind === "refine")
+      return this.soulRefiningRow(id)?.limitMsg ?? null;
+    return null;
+  }
+  // 兵魂视图: 页签行 + 当前阶/星/级属性与下一阶/星/级
+  // 行的 cost/consume/attr 原样透出 (属性文案规则未核,
+  // 只透出 {type,value} 不编造文案; entry 为 null 时
+  // 当前值取 0 阶/星/级行)。无页签行且三表皆无返回 null。
+  soulView(id, entry = null) {
+    const row = this.soulRow(id);
+    if (!row && !this.soulOrderRows.has(id)
+        && !this.soulLevelRows.has(id) && !this.soulStarRows.has(id))
+      return null;
+    const order = entry?.soulOrder ?? 0;
+    const star = entry?.soulStar ?? 0;
+    const lv = entry?.soulLv ?? 0;
+    const nextOrder = this.soulOrderRow(id, order + 1);
+    const nextStar = this.soulStarRow(id, star + 1);
+    const nextLevel = this.soulLevelRow(id, lv + 1);
+    const refining = this.soulRefiningRow(id);
+    return {
+      id, tabImg: row?.tabImg ?? null, wpname: row?.wpname ?? null,
+      wpeff: row?.wpeff ?? null, ruleid: row?.ruleid ?? null,
+      order, star, lv,
+      maxOrder: this.soulMaxOrder(id),
+      maxStar: this.soulMaxStar(id),
+      maxLevel: this.soulMaxLevel(id),
+      orderAttr: this.soulOrderRow(id, order)?.attr ?? [],
+      starAttr: this.soulStarRow(id, star)?.attribute ?? [],
+      levelAttr: this.soulLevelRow(id, lv)?.attr ?? [],
+      nextOrder: nextOrder && {
+        lv: nextOrder.lv, cost: nextOrder.cost ?? [],
+        attr: nextOrder.attr ?? [],
+        buffid: nextOrder.buffid ?? null },
+      nextStar: nextStar && {
+        level: nextStar.level, consume: nextStar.consume ?? [],
+        rate: nextStar.rate ?? null,
+        attr: nextStar.attribute ?? [],
+        limit: nextStar.limit ?? null,
+        limitMsg: nextStar.limitMsg ?? null,
+        reducestar: nextStar.reducestar ?? null },
+      nextLevel: nextLevel && {
+        lv: nextLevel.lv, cost: nextLevel.cost ?? [],
+        attr: nextLevel.attr ?? [],
+        limit: nextLevel.limit ?? null,
+        limitMsg: nextLevel.limitMsg ?? null },
+      refining: refining && {
+        consume: refining.consume ?? [],
+        limit: refining.limit ?? null,
+        attribute: refining.attribute ?? null,
+        limitMsg: refining.limitMsg ?? null },
+      replaceStar: this.soulReplaceRows(1, id),
+      replaceRefine: this.soulReplaceRows(2, id),
+    };
   }
 
   // 时装配置行 (旧 VlaoF.FashionattributeConfig[type][id]
