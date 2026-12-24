@@ -64,6 +64,11 @@
 // 单次按钮发 18/1(1) 无油数拦截同旧,自动按钮
 // 需 VIP>3 或 6 转 (VIP 未接线透出 null) 每
 // 150ms 发一次油尽停,关面板停自动同旧 hideView。
+// 强化面板:J 开关/Esc 关闭/?strengthen=1 直达
+// (J 空闲),五类分节 (装备/四象/特戒/职业戒/
+// 字诀) 部位 lv+下一级消耗+选中详情;旧各视图
+// 打开 sendStrengthenInit 本类,合并面板 live
+// 打开拉全部五类,行按钮发 29/2 强化。
 // 商店面板:I 开关/Esc 关闭/?shop=1 直达,类型/页签+
 // 商品行 (价格/限购剩余/热卖)+选中详情;live 打开拉
 // 12/1 当前类型页签 (旧 ShopView),切类型/页签重拉,
@@ -125,6 +130,8 @@ import { CircleStore } from "../src/circle.mjs";
 import { circlePanelStateFor } from "../src/circle_panel.mjs";
 import { BlessStore, BLESS_ITEM_ID, BLESS_AUTO_INTERVAL_MS } from "../src/bless.mjs";
 import { blessPanelStateFor } from "../src/bless_panel.mjs";
+import { StrengthenStore } from "../src/strengthen.mjs";
+import { strengthenPanelStateFor } from "../src/strengthen_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -323,6 +330,7 @@ const replay = replayName ? {
   shop: new ShopStore(), // fixture 无 sys12, 面板显示未加载
   circle: new CircleStore(), // fixture 无 sys11, 面板显示未加载
   bless: new BlessStore(), // fixture 无 sys18, 面板显示未加载
+  strengthen: new StrengthenStore(), // fixture 无 sys29, 面板显示未加载
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -477,6 +485,8 @@ function stepReplay(dt, now) {
                                       ? replay.circle.apply(d.sys, d.msg, d.payload)
                                       : (d.sys === 18)
                                         ? replay.bless.apply(d.sys, d.msg, d.payload)
+                                        : (d.sys === 29)
+                                          ? replay.strengthen.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     if (ev?.type === "other-player") {
@@ -697,6 +707,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "i") { toggleShopPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "r") { toggleCirclePanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "l") { toggleBlessPanel(); return; }
+  if (entityScene && ev.key.toLowerCase() === "j") { toggleStrengthenPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -706,13 +717,14 @@ addEventListener("keydown", (ev) => {
           || guildUi.open || activityUi.open || friendUi.open
           || mailUi.open || titleUi.open || fashionUi.open
           || soulUi.open || achieveUi.open || shopUi.open
-          || circleUi.open || blessUi.open)) {
+          || circleUi.open || blessUi.open || strengthenUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
     fashionUi.open = false; soulUi.open = false;
     achieveUi.open = false; shopUi.open = false;
     circleUi.open = false; blessUi.open = false;
+    strengthenUi.open = false;
     stopBlessAuto(); // 旧 hideView 停自动定时
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
@@ -720,6 +732,7 @@ addEventListener("keydown", (ev) => {
     updateFashionPanel(true); updateSoulPanel(true);
     updateAchievePanel(true); updateShopPanel(true);
     updateCirclePanel(true); updateBlessPanel(true);
+    updateStrengthenPanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -2359,6 +2372,119 @@ blessPanelEl.addEventListener("click", (ev) => {
   } catch (e) { live.status = `祝福操作失败: ${e.message}`; }
 });
 
+// ---- 强化面板 (src/strengthen_panel.mjs 纯逻辑, 回放/live 共用) ----
+const strengthenPanelEl = document.getElementById("strengthenpanel");
+const strengthenUi = { open: params.get("strengthen") === "1",
+                       signature: "", selected: null };
+let strengthenPanel = null;
+let strengthenTablesWired = null;
+function currentStrengthen() {
+  return replay ? replay.strengthen
+    : (live?.transport?.session?.strengthen ?? null);
+}
+function wireStrengthenTables() {
+  if (!configTables || strengthenTablesWired === configTables) return;
+  strengthenTablesWired = configTables;
+  const conf = {
+    row: (kind, pos, lv) =>
+      configTables.strengthenRow(kind, pos, lv),
+    maxLv: (kind, pos) =>
+      configTables.strengthenMaxLv(kind, pos),
+    posList: (kind) => configTables.strengthenPosList(kind),
+    ringJobRow: (pos, lv, job) =>
+      configTables.ringJobRow(pos, lv, job),
+    ringTabRow: (id) => configTables.ringTabRow(id),
+  };
+  replay?.strengthen.setConfProviders(conf);
+  live?.transport?.session?.setStrengthenTables(configTables);
+}
+function toggleStrengthenPanel() {
+  strengthenUi.open = !strengthenUi.open;
+  // 旧各视图打开 sendStrengthenInit 本类 (登录
+  // 另自动发 1/3/4/2); 合并面板 live 打开拉
+  // 全部五类
+  const ses = live?.transport?.session;
+  if (strengthenUi.open && ses?.state === "in-game") {
+    try {
+      for (const type of [1, 2, 3, 4, 5])
+        ses.requestStrengthenInit(type);
+    } catch { /* 状态竞态不崩 */ }
+  }
+  updateStrengthenPanel(true);
+}
+function updateStrengthenPanel(force = false) {
+  if (!entityScene) {
+    strengthenPanelEl.hidden = true;
+    strengthenPanel = null; return;
+  }
+  wireStrengthenTables();
+  const props = entityScene.store.self?.props;
+  const prop = (id) => props?.get(id) ?? null;
+  const bag = replay ? replay.bag
+    : (live?.transport?.session?.bag ?? null);
+  strengthenPanel = strengthenPanelStateFor({
+    strengthen: currentStrengthen(), tables: configTables,
+    open: strengthenUi.open,
+    job: prop(PROP.AP_JOB),
+    playerLevel: prop(PROP.AP_LEVEL),
+    selected: strengthenUi.selected,
+    // 余额只接背包物品 (type0), 货币余额未接线
+    // 透出 null 红点不冒充
+    balance: bag ? (type, id) => type === 0
+      ? (bag.countByItemId.get(id) ?? 0) : null : null,
+  });
+  strengthenPanelEl.hidden = !strengthenPanel.open;
+  if (!strengthenPanel.open) {
+    strengthenUi.signature = ""; return;
+  }
+  if (!force
+      && strengthenPanel.signature === strengthenUi.signature)
+    return;
+  strengthenUi.signature = strengthenPanel.signature;
+  strengthenPanelEl.innerHTML =
+    `<div><b>强化</b> ${esc(strengthenPanel.summaryText)}`
+    + ` <button data-act="close">关闭(J)</button></div>`
+    + `<div class="row">${esc(strengthenPanel.detailText)}</div>`
+    + strengthenPanel.sections.map((sec) =>
+        `<div><b>${esc(sec.label)}</b>`
+        + (sec.loaded ? "" : " 未加载") + `</div>`
+        + sec.rows.map((r) =>
+            `<div class="row">${esc(r.display)}`
+            + ` <button data-act="select" data-type="${r.type}"`
+            + ` data-pos="${r.pos}">详情</button>`
+            + (live && !r.isMax
+              ? ` <button data-act="up" data-type="${r.type}"`
+                + ` data-pos="${r.pos}">强化</button>` : "")
+            + `</div>`).join("")).join("")
+    + (strengthenPanel.lastText
+        ? `<div>${esc(strengthenPanel.lastText)}</div>` : "");
+}
+strengthenPanelEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "close") {
+    strengthenUi.open = false;
+    updateStrengthenPanel(true); return;
+  }
+  if (act === "select") {
+    strengthenUi.selected = {
+      type: Number(btn.dataset.type),
+      pos: Number(btn.dataset.pos) };
+    updateStrengthenPanel(true); return;
+  }
+  const ses = live?.transport?.session;
+  if (!ses) { updateStrengthenPanel(true); return; }
+  try {
+    if (act === "up") {
+      ses.requestStrengthen(Number(btn.dataset.type),
+                            Number(btn.dataset.pos));
+      live.status = "强化操作已发";
+    }
+    updateStrengthenPanel(true);
+  } catch (e) { live.status = `强化操作失败: ${e.message}`; }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -2424,6 +2550,7 @@ app.ticker.add((ticker) => {
     updateShopPanel();
     updateCirclePanel();
     updateBlessPanel();
+    updateStrengthenPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay

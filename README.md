@@ -512,6 +512,69 @@
   只判转生;下一步其余未接入系统从
   protocol-registry 挑下一个,sys18 真实字节
   (发送 byte/回包 i32 语义)待楼主批准零区实测。
+- 强化系统完成(2026-12-25):`src/strengthen.mjs`
+  sys29 全注册消息 29/1(type:i8,count:i8,
+  count x{pos:i8,lv:i32},strengthenArr 原始
+  条目整表覆盖,Equip 条目<8 按 pos=条目数
+  +1..8 补 lv0 不看已有 pos 可补重复 pos,
+  按 pos 排序存 strengthenDic[type] 整表
+  替换)+29/2(result/type/pos:i8,lv:i32;
+  result0 成功折叠同 pos 全改 lv/无匹配追加
+  +空钩子 postResult/postFourResult/
+  postWordFormuResult,dic 不存在旧抛错本层
+  建表;result1-5 失败提示 language_Tips83-89
+  文案未核只透出 tip 键与参数,result5 重复
+  case Tips89 不可达,result6 按 type 透出
+  GET_PROPS_STRENGTHEN_* 获取途径事件名
+  不复刻获取窗)+StrengthenStore 五类
+  (StrengthenType 1=Equip/2=Four/3=Special/
+  4=RingJob/5=WordFormu)+派生同旧
+  getCurStrengthenData 下一目标[lv,pos]
+  (125 封顶)/isMaxLevel(1=未满反直觉,Equip
+  125 硬编码)/isSatisLv(limit 门槛条件重复
+  两遍)/findItemFromBag 红点材料判定
+  (isRedDot 全 cost 余额够,空 cost 恒 1)/
+  fourImageRed/getRedById/isSatisStrengthened/
+  isEnoughStrengthened 与 isTreasure 同码/
+  isCanJobRing 只查 cost[0]/isCanStrengthenRing
+  余额查 cost 尾条却与 cost[1] 比较怪癖,
+  余额/职业/系统开放未注入透出 null,
+  config_tables 扩强化六表
+  (EquipStrengthenConfig/FourStarsConfig/
+  SpecialRingConfig/RingBuyJobConfig/
+  RingTabConfig/WordFormulaConfig;本地真实
+  config 核 Equip 8 部位 x lv1-125 limit
+  仅 8 行、Four 4x lv0-40 无 limit、Special
+  pos1 lv0-380/4 0-55/5 0-70/6 0-50 且
+  pos6 无 cost、RingBuyJob pos2/3 x lv1 x
+  job1-3、RingTab 6 行、WordFormula 4x
+  lv0-50,strengthenView 视图+消耗名解析),
+  codec 发送 encodeStrengthenInit(29/1
+  type:i8,登录旧自动发 1/3/4/2 不含 5)/
+  encodeStrengthenInfo(29/2 type+pos:i8),
+  会话 requestStrengthenInit(type 校验
+  1-5)/requestStrengthen(pos 校验 1-127)/
+  setStrengthenTables API 带校验,
+  `strengthen_panel` 五类分节部位 lv/下一级
+  消耗/选中详情+切片 J 开关(J 空闲)/
+  ?strengthen=1/live 打开拉全部五类(旧各
+  视图打开拉本类)行按钮发 29/2,全套测试
+  256 项(新增 11);零区两份 fixture 均无
+  sys29 真实帧,本门为合成包验证,node 回放
+  零区 fixture 254/254 无回归(本机无
+  headless 浏览器,未做浏览器验证)。安全:
+  旧 Strengthen*/Ring*/FourImages*/
+  WordFormula* 类 grep http/window.open/
+  navigate/report 无命中落在强化类内,无
+  第三方上报/跳转,result6 获取途径窗为
+  内部事件不复刻。怪癖:Equip 补位可补
+  重复 pos、mysort 永不返回 0、result5
+  Tips89 不可达、isMaxLevel 反直觉、
+  RingView 按 pos==1 与 NewRingView 按
+  type==1 判 Special 口径不同、attrs 文案
+  未核只透出;下一步其余未接入系统从
+  protocol-registry 挑下一个,sys29 真实
+  字节待楼主批准零区实测。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

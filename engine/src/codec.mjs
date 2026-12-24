@@ -582,3 +582,16 @@ export const encodeExchangeCircle = (salt, pid, type) =>
 // 旧从不发送不冒充十连, 见 bless.mjs)
 export const encodeBless = (salt, pid, value = 1) =>
   encodeClientPacket(salt, pid, 18, 1, w => w.i8(value));
+
+// ---- 强化 C->S (app.StrengthenMgr, sys29) ----
+// 29/1 拉强化数据: type:i8 (StrengthenType
+// 1=Equip/2=Four/3=Special/4=RingJob/
+// 5=WordFormu; 登录旧自动发 1/3/4/2, 各视图
+// 打开再发本类, 见 strengthen.mjs)
+export const encodeStrengthenInit = (salt, pid, type) =>
+  encodeClientPacket(salt, pid, 29, 1, w => w.i8(type));
+// 29/2 强化: type:i8, pos:i8 (Equip 目标部位/
+// Four 与 WordFormu 页签+1/特戒选中行 pos)
+export const encodeStrengthenInfo = (salt, pid, type, pos) =>
+  encodeClientPacket(salt, pid, 29, 2,
+    w => w.i8(type).i8(pos));

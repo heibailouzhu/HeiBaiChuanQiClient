@@ -12,10 +12,13 @@
 //   NumericalIcon) + SuitConfig (打宝页签套装名)
 // + 转生/经脉四表 (ExchangCircleConfig/MeridiansConfig/
 //   MeridiansSetConfig/CircleLevel) + 祝福两表
-//   (BlessConfig/BlesseConstConfig)
+//   (BlessConfig/BlesseConstConfig) + 强化六表
+//   (EquipStrengthenConfig/FourStarsConfig/
+//   SpecialRingConfig/RingBuyJobConfig/
+//   RingTabConfig/WordFormulaConfig)
 // -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色、
 // 称号名/描述/图标/有效期, 供背包面板、HUD 技能栏、任务/活动/
-// 称号/兵魂/成就/商店/转生经脉/祝福面板渲染。配置本体不入仓
+// 称号/兵魂/成就/商店/转生经脉/祝福/强化面板渲染。配置本体不入仓
 // (公开仓), 调用方负责拿到
 // config.json 对象后传入 (浏览器解 zip / 本地读文件)。
 // TaskDisplayConfig[taskID][taskState] 行: name/task/description
@@ -297,6 +300,44 @@ export class ConfigTables {
       itemid: bconst.itemid ?? null,
       openlv: bconst.openlv ?? null,
     };
+    // 强化配置: 四表 [pos][lv] (Equip/Four/
+    // Special/WordFormula), RingBuyJob
+    // [pos][lv][job], RingTab[id] 扁平。
+    // 真实 config 核见 strengthen.mjs 头注。
+    const nestedLv = (table) => {
+      const byPos = new Map();
+      for (const [pos, byLv] of Object.entries(table ?? {})) {
+        const levels = new Map();
+        for (const row of Object.values(byLv ?? {})) {
+          if (row?.lv != null) levels.set(row.lv, row);
+        }
+        if (levels.size) byPos.set(Number(pos), levels);
+      }
+      return byPos;
+    };
+    this.strengthenConfs = {
+      equip: nestedLv(raw.EquipStrengthenConfig),
+      four: nestedLv(raw.FourStarsConfig),
+      special: nestedLv(raw.SpecialRingConfig),
+      word: nestedLv(raw.WordFormulaConfig),
+    };
+    this.ringJobRows = new Map(); // pos -> Map(lv -> Map(job -> row))
+    for (const [pos, byLv] of
+         Object.entries(raw.RingBuyJobConfig ?? {})) {
+      const levels = new Map();
+      for (const [lv, byJob] of Object.entries(byLv ?? {})) {
+        const jobs = new Map();
+        for (const row of Object.values(byJob ?? {})) {
+          if (row?.job != null) jobs.set(row.job, row);
+        }
+        if (jobs.size) levels.set(Number(lv), jobs);
+      }
+      if (levels.size) this.ringJobRows.set(Number(pos), levels);
+    }
+    this.ringTabRows = new Map(); // id -> row
+    for (const row of Object.values(raw.RingTabConfig ?? {})) {
+      if (row?.id != null) this.ringTabRows.set(row.id, row);
+    }
   }
 
   // 兵魂配置行 (旧 VlaoF.soulWptableConfig[type]): 无返回
@@ -696,6 +737,82 @@ export class ConfigTables {
         : curRow ? 100 : null,
       cur: rowView(curRow), next: rowView(nextRow), cost,
     };
+  }
+
+  // 强化配置行 (旧 VlaoF.<表>[pos][lv]): kind 为
+  // equip/four/special/word; 无返回 null。
+  strengthenRow(kind, pos, lv) {
+    return this.strengthenConfs[kind]?.get(pos)?.get(lv)
+      ?? null;
+  }
+  strengthenPosList(kind) {
+    if (kind === "ringJob")
+      return [...this.ringJobRows.keys()].sort((a, b) => a - b);
+    const byPos = this.strengthenConfs[kind];
+    return byPos ? [...byPos.keys()].sort((a, b) => a - b)
+      : null;
+  }
+  strengthenMaxLv(kind, pos) {
+    const levels = this.strengthenConfs[kind]?.get(pos);
+    return levels ? Math.max(...levels.keys()) : null;
+  }
+  // 职业戒行 (旧 RingBuyJobConfig[pos][lv][job])。
+  ringJobRow(pos, lv, job) {
+    return this.ringJobRows.get(pos)?.get(lv)?.get(job)
+      ?? null;
+  }
+  // 特戒页签行 (旧 RingTabConfig[id])。
+  ringTabRow(id) { return this.ringTabRows.get(id) ?? null; }
+  ringTabRowsList() {
+    return [...this.ringTabRows.values()]
+      .sort((a, b) => (a.index ?? a.id) - (b.index ?? b.id));
+  }
+  // 强化视图: type 1-5 + pos + 当前 lv (+job
+  // 职业戒) -> 当前/下一级行 + 下一级消耗名
+  // 解析 + 是否满级。lv 为 null (数据未到) 时
+  // cur/next 为 null 不冒充 0 级; attrs 只透出
+  // {type,value} 文案未核。下一级口径同旧视图:
+  // Equip 目标行即下一级 (调用方传目标 lv-1?
+  // 本层统一 cur=lv 行/next=lv+1 行, Equip
+  // 配置无 lv0 行故 lv0 时 cur 为 null);
+  // RingJob 只有 lv1 行, cur 为该行 next 为
+  // null (激活型, 旧候选行即 lv1 行)。
+  strengthenView(type, pos, lv, job = null) {
+    const kind = { 1: "equip", 2: "four", 3: "special",
+                   5: "word" }[type] ?? null;
+    const maxLv = type === 4 ? 1
+      : kind ? this.strengthenMaxLv(kind, pos) : null;
+    if (lv == null)
+      return { type, pos, lv: null, maxLv, isMax: null,
+               cur: null, next: null };
+    const rowView = (row) => row && {
+      pos: row.pos ?? pos, lv: row.lv,
+      attrs: row.attrs ?? row.attr ?? [],
+      attrnew: row.attrnew ?? null,
+      fsname: row.fsname ?? null,
+      endname: row.endname ?? null,
+      colorid: row.colorid ?? null,
+      limit: row.limit ?? null,
+      LVlimit: row.LVlimit ?? null,
+      cost: (row.cost ?? []).map((c) => ({
+        type: c.type, id: c.id, count: c.count,
+        ...this.costNameIcon(c.type, c.id),
+      })),
+    };
+    if (type === 4) {
+      const cur = job != null
+        ? this.ringJobRow(pos, 1, job) : null;
+      return { type, pos, lv, maxLv,
+               isMax: lv >= 1, cur: rowView(cur),
+               next: null };
+    }
+    const cur = kind ? this.strengthenRow(kind, pos, lv)
+      : null;
+    const next = kind
+      ? this.strengthenRow(kind, pos, lv + 1) : null;
+    return { type, pos, lv, maxLv,
+             isMax: maxLv != null ? lv >= maxLv : null,
+             cur: rowView(cur), next: rowView(next) };
   }
 
   // 时装配置行 (旧 VlaoF.FashionattributeConfig[type][id]

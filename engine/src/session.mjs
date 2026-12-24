@@ -39,6 +39,7 @@ import { AchievementStore } from "./achievement.mjs";
 import { ShopStore } from "./shop.mjs";
 import { CircleStore } from "./circle.mjs";
 import { BlessStore } from "./bless.mjs";
+import { StrengthenStore } from "./strengthen.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -78,6 +79,7 @@ export class GameSession {
     this.shop = new ShopStore();
     this.circle = new CircleStore();
     this.bless = new BlessStore();
+    this.strengthen = new StrengthenStore();
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -131,6 +133,7 @@ export class GameSession {
     this.shop.clear();
     this.circle.clear();
     this.bless.clear();
+    this.strengthen.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -950,6 +953,44 @@ export class GameSession {
     this._packet(C.encodeBless, value);
   }
 
+  // 强化: 29/1 拉数据 (type=StrengthenType
+  // 1-5, 登录旧自动发 1/3/4/2 不含 5, 各视图
+  // 打开再发本类) / 29/2 强化 (type+pos)。
+  // 红点/满级派生需配置表, 经
+  // setStrengthenTables 注入 (同祝福先例)。
+  setStrengthenTables(tables) {
+    this.strengthen.setConfProviders({
+      row: (kind, pos, lv) =>
+        tables?.strengthenRow(kind, pos, lv) ?? null,
+      maxLv: (kind, pos) =>
+        tables?.strengthenMaxLv(kind, pos) ?? null,
+      posList: (kind) =>
+        tables?.strengthenPosList(kind) ?? null,
+      ringJobRow: (pos, lv, job) =>
+        tables?.ringJobRow(pos, lv, job) ?? null,
+      ringTabRow: (id) => tables?.ringTabRow(id) ?? null,
+    });
+  }
+  requestStrengthenInit(type) {
+    this._inGameFor("requestStrengthenInit");
+    if (!Number.isInteger(type) || type < 1 || type > 5)
+      throw new RangeError(
+        "requestStrengthenInit type must be integer 1-5");
+    this._packet(C.encodeStrengthenInit, type);
+  }
+  // pos 为部位/页签位 (真实配置 pos<=8),
+  // 发送 writeByte 校验 i8 正域 1-127 防截断。
+  requestStrengthen(type, pos) {
+    this._inGameFor("requestStrengthen");
+    if (!Number.isInteger(type) || type < 1 || type > 5)
+      throw new RangeError(
+        "requestStrengthen type must be integer 1-5");
+    if (!Number.isInteger(pos) || pos < 1 || pos > 127)
+      throw new RangeError(
+        "requestStrengthen pos must be integer 1-127");
+    this._packet(C.encodeStrengthenInfo, type, pos);
+  }
+
   get self() { return this.store.self; }
   get selfPos() {
     const s = this.self;
@@ -1201,6 +1242,12 @@ export class GameSession {
     }
     if (sys === 18) {
       const ev = this.bless.apply(sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 29) {
+      const ev = this.strengthen.apply(sys, msg, r);
       if (ev) return this._emit(ev);
       this.store.unknownCount++;
       return null;
