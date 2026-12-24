@@ -415,3 +415,40 @@ export const encodeActivityGift = (salt, pid, msg, dayOrIndex) => {
 // 25/15 拉秘境三分数 (空载荷)
 export const encodeActivitySecretScores = (salt, pid) =>
   encodeClientPacket(salt, pid, 25, 15);
+
+// ---- 好友 C->S (app.KWGP send*, sys41) ----
+// 41/3 拉列表: type:u8 (1好友/2黑名单/3关注, FriendState;
+// 打开对应页签时发, 进图服务端亦主动下发好友/关注)
+export const encodeFriendListRequest = (salt, pid, type) =>
+  encodeClientPacket(salt, pid, 41, 3, w => w.u8(type));
+// 41/1 加好友 / 41/5 加关注 / 41/4 加黑名单:
+// id:u32, nickName:string (按名字添加传 id=0,
+// 按 id 添加传 nickName="", 见 FriendAddGoodFriendView)
+export const encodeFriendAdd = (salt, pid, roleId = 0, nickName = "") =>
+  encodeClientPacket(salt, pid, 41, 1,
+    w => w.u32(roleId).string(nickName));
+export const encodeFriendAddConcern = (salt, pid, roleId = 0, nickName = "") =>
+  encodeClientPacket(salt, pid, 41, 5,
+    w => w.u32(roleId).string(nickName));
+export const encodeFriendAddBlack = (salt, pid, roleId = 0, nickName = "") =>
+  encodeClientPacket(salt, pid, 41, 4,
+    w => w.u32(roleId).string(nickName));
+// 41/2 回复好友申请: isAgree:u8 (1同意/0拒绝), id:u32
+// (注意顺序: 先 isAgree 后 id)
+export const encodeFriendReply = (salt, pid, roleId, agree) =>
+  encodeClientPacket(salt, pid, 41, 2,
+    w => w.u8(agree ? 1 : 0).u32(roleId));
+// 41/9 全部接受申请 (空载荷) / 41/8 拉仇人报告 (空载荷)
+export const encodeFriendAcceptAll = (salt, pid) =>
+  encodeClientPacket(salt, pid, 41, 9);
+export const encodeFriendReportRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 41, 8);
+// 41/7 删除: type:u8 (1好友/2黑名单/3关注), id:u32,
+// nickName:string (旧调用恒传 "")
+export const encodeFriendDelete = (salt, pid, type, roleId, nickName = "") =>
+  encodeClientPacket(salt, pid, 41, 7,
+    w => w.u8(type).u32(roleId).string(nickName));
+// 41/6 设关注颜色: color:u8 (色值枚举未核), id:u32
+export const encodeFriendSetConcernColor = (salt, pid, roleId, color) =>
+  encodeClientPacket(salt, pid, 41, 6,
+    w => w.u8(color).u32(roleId));

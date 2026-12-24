@@ -230,6 +230,23 @@
   第三方 openYYVip、sKuaFu 自动跨服申请 33/1 均不
   复刻,只透出事件。其余消息真实字节待楼主批准零区
   实测;下一步好友等其余系统。
+- 好友系统完成(2026-12-24):`src/friend.mjs` sys41 全注册
+  消息 3/7/8/9(41/3 列表 count:i32+type:i8 三列表整表替换
+  在线在前、未知 type 读完丢弃透出;41/7 删除回包只有
+  delId 无 type,旧面板按当前页签删、本层三列表都删透出
+  removedFrom;41/8 申请推送同 id 丢弃;41/9 仇人 count:i8
+  time 降序)+FriendStore,codec 9 个发送 msg 全编码
+  (41/2 先 isAgree 后 id、按名字添加 id=0),会话
+  requestFriendList/Report、addFriend/Concern/BlackList、
+  reply/acceptAll(本地移除申请同旧)、deleteFriend、
+  setConcernColor API 带校验,`friend_panel`+切片 O 开关/
+  ?friend=1/live 打开拉三列表+仇人/行按钮删除同意拒绝
+  全部接受/按名字添加,全套测试 165 项;node 回放零区
+  fixture 254/254:fixture 含 sys41 真实帧 2 条(进图洪峰
+  服务端主动下发 41/3 好友 type1 与关注 type3 空列表),
+  恰好读完对齐错误 0(本机无 headless 浏览器,未做浏览器
+  验证)。附近玩家走 sys26/44 未接入;其余消息真实字节
+  待楼主批准零区实测;下一步邮件(sys50)/称号等其余系统。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

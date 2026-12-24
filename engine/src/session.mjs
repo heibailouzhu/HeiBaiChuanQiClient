@@ -30,6 +30,7 @@ import { TaskStore, CONVEY_CD_MS } from "./task.mjs";
 import { TeamStore } from "./team.mjs";
 import { GuildStore } from "./guild.mjs";
 import { ActivityStore } from "./activity.mjs";
+import { FriendStore, FRIEND_STATE } from "./friend.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -60,6 +61,7 @@ export class GameSession {
     this.team = new TeamStore();
     this.guild = new GuildStore();
     this.activity = new ActivityStore({ now: this._now });
+    this.friends = new FriendStore();
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -104,6 +106,7 @@ export class GameSession {
     this.team = new TeamStore();
     this.guild.clear();
     this.activity.clear();
+    this.friends.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -471,6 +474,71 @@ export class GameSession {
     this._packet(C.encodeActivitySecretScores);
   }
 
+  // 好友: 进图服务端主动下发 41/3 好友/关注 (零区 fixture
+  // 实证), 打开页签按 type 拉 41/3, 仇人页签拉 41/8;
+  // 回复/全部接受后本地移除申请 (旧客户端行为, 无确认包)。
+  _friendInGame(what) {
+    if (this.state !== "in-game" && this.state !== "entering")
+      throw new Error(`${what} in state ${this.state}`);
+  }
+  _friendTarget(roleId, nickName, what) {
+    this._friendInGame(what);
+    const id = roleId ?? 0, name = String(nickName ?? "").trim();
+    if ((!Number.isInteger(id) || id < 0) || (id === 0 && !name))
+      throw new RangeError(`${what} needs roleId or nickName`);
+    return [id, name];
+  }
+  requestFriendList(type = FRIEND_STATE.Friend) {
+    this._friendInGame("requestFriendList");
+    if (![1, 2, 3].includes(type))
+      throw new RangeError("requestFriendList type must be 1/2/3");
+    this._packet(C.encodeFriendListRequest, type);
+  }
+  requestFriendReport() {
+    this._friendInGame("requestFriendReport");
+    this._packet(C.encodeFriendReportRequest);
+  }
+  addFriend(roleId = 0, nickName = "") {
+    this._packet(C.encodeFriendAdd,
+      ...this._friendTarget(roleId, nickName, "addFriend"));
+  }
+  addConcern(roleId = 0, nickName = "") {
+    this._packet(C.encodeFriendAddConcern,
+      ...this._friendTarget(roleId, nickName, "addConcern"));
+  }
+  addBlackList(roleId = 0, nickName = "") {
+    this._packet(C.encodeFriendAddBlack,
+      ...this._friendTarget(roleId, nickName, "addBlackList"));
+  }
+  replyFriendApplication(roleId, agree) {
+    this._friendInGame("replyFriendApplication");
+    if (!Number.isInteger(roleId) || roleId <= 0)
+      throw new RangeError("replyFriendApplication id must be positive integer");
+    this._packet(C.encodeFriendReply, roleId, !!agree);
+    this.friends.removeApplication(roleId);
+  }
+  acceptAllFriendApplications() {
+    this._friendInGame("acceptAllFriendApplications");
+    this._packet(C.encodeFriendAcceptAll);
+    this.friends.clearApplications();
+  }
+  deleteFriend(type, roleId) {
+    this._friendInGame("deleteFriend");
+    if (![1, 2, 3].includes(type))
+      throw new RangeError("deleteFriend type must be 1/2/3");
+    if (!Number.isInteger(roleId) || roleId <= 0)
+      throw new RangeError("deleteFriend id must be positive integer");
+    this._packet(C.encodeFriendDelete, type, roleId);
+  }
+  setConcernColor(roleId, color) {
+    this._friendInGame("setConcernColor");
+    if (!Number.isInteger(roleId) || roleId <= 0)
+      throw new RangeError("setConcernColor id must be positive integer");
+    if (!Number.isInteger(color) || color < 0 || color > 255)
+      throw new RangeError("setConcernColor color must be 0-255");
+    this._packet(C.encodeFriendSetConcernColor, roleId, color);
+  }
+
   get self() { return this.store.self; }
   get selfPos() {
     const s = this.self;
@@ -646,6 +714,12 @@ export class GameSession {
           this._packet(C.encodeActivityRequest, ev.id);
         return this._emit(ev);
       }
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 41) {
+      const ev = this.friends.apply(sys, msg, r);
+      if (ev) return this._emit(ev);
       this.store.unknownCount++;
       return null;
     }

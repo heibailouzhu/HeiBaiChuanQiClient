@@ -32,6 +32,9 @@
 // 行会列表/入会申请/建筑/日志;live 打开拉 10/1 (旧客户端
 // 按需发 sendGuildInfo),刷新拉成员/列表/申请/建筑/日志,
 // 行按钮发申请加入/同意拒绝/踢人/转让,未入会可创建。
+// 好友面板:O 开关/Esc 关闭/?friend=1 直达,好友/关注/
+// 黑名单/申请/仇人行;live 打开拉 41/3 三列表+41/8 仇人,
+// 行按钮删除/同意拒绝/全部接受,输入名字加好友/关注/黑名单。
 // 活动面板:V 开关/Esc 关闭/?activity=1 直达,act/常驻两
 // 列表红点在前,名走活动配置表;全量由服务端下发无拉取
 // 包,live 行按钮拉单条 25/2,刷新拉秘境分数 25/15。
@@ -70,6 +73,8 @@ import { GuildStore } from "../src/guild.mjs";
 import { guildPanelStateFor } from "../src/guild_panel.mjs";
 import { ActivityStore } from "../src/activity.mjs";
 import { activityPanelStateFor } from "../src/activity_panel.mjs";
+import { FriendStore } from "../src/friend.mjs";
+import { friendPanelStateFor } from "../src/friend_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -259,6 +264,7 @@ const replay = replayName ? {
   team: new TeamStore(), // fixture 无 sys16, 面板显示未加载
   guild: new GuildStore(), // fixture 无 sys10, 面板显示未加载
   activity: new ActivityStore(), // fixture 无 sys25, 面板显示未加载
+  friends: new FriendStore(), // fixture 有真实 41/3 空好友/关注列表
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -395,6 +401,8 @@ function stepReplay(dt, now) {
                     ? replay.guild.apply(d.sys, d.msg, d.payload)
                     : (d.sys === 25)
                       ? replay.activity.apply(d.sys, d.msg, d.payload)
+                      : (d.sys === 41)
+                        ? replay.friends.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     if (ev?.type === "other-player") {
@@ -596,17 +604,20 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "g") { toggleTeamPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "y") { toggleGuildPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "v") { toggleActivityPanel(); return; }
+  if (entityScene && ev.key.toLowerCase() === "o") { toggleFriendPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
   }
   if (entityScene && ev.key === "Escape"
       && (bagUi.open || roleUi.open || taskUi.open || teamUi.open
-          || guildUi.open || activityUi.open)) {
+          || guildUi.open || activityUi.open || friendUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
+    friendUi.open = false;
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
+    updateFriendPanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -1247,6 +1258,96 @@ activityPanelEl.addEventListener("click", (ev) => {
   } catch (e) { live.status = `活动操作失败: ${e.message}`; }
 });
 
+// ---- 好友面板 (src/friend_panel.mjs 纯逻辑, 回放/live 共用) ----
+const friendPanelEl = document.getElementById("friendpanel");
+const friendUi = { open: params.get("friend") === "1", signature: "" };
+let friendPanel = null;
+function currentFriends() {
+  return replay ? replay.friends
+    : (live?.transport?.session?.friends ?? null);
+}
+function toggleFriendPanel() {
+  friendUi.open = !friendUi.open;
+  if (friendUi.open) refreshFriendLists();
+  updateFriendPanel(true);
+}
+function refreshFriendLists() {
+  const ses = live?.transport?.session;
+  if (!ses) return; // 回放模式不发包
+  try {
+    ses.requestFriendList(1); ses.requestFriendList(3);
+    ses.requestFriendList(2); ses.requestFriendReport();
+  } catch { /* 未进图时打开面板不崩页 */ }
+}
+function updateFriendPanel(force = false) {
+  if (!entityScene) { friendPanelEl.hidden = true; friendPanel = null; return; }
+  friendPanel = friendPanelStateFor({
+    friends: currentFriends(), open: friendUi.open,
+  });
+  friendPanelEl.hidden = !friendPanel.open;
+  if (!friendPanel.open) { friendUi.signature = ""; return; }
+  if (!force && friendPanel.signature === friendUi.signature) return;
+  friendUi.signature = friendPanel.signature;
+  const delRows = (list, type) => list.map((r) =>
+    `<div class="row">${esc(r.display)}`
+    + (live ? ` <button data-act="del" data-type="${type}" data-role="${r.roleId}">删除</button>` : "")
+    + `</div>`).join("");
+  const applyRows = friendPanel.applicationRows.map((r) =>
+    `<div class="row">${esc(r.display)}`
+    + (live ? ` <button data-act="agree" data-role="${r.roleId}">同意</button>`
+      + ` <button data-act="reject" data-role="${r.roleId}">拒绝</button>` : "")
+    + `</div>`).join("");
+  friendPanelEl.innerHTML =
+    `<div><b>好友</b> ${esc(friendPanel.summaryText)}`
+    + ` <button data-act="refresh">刷新</button>`
+    + ` <button data-act="close">关闭(O)</button></div>`
+    + (!friendPanel.loaded
+        ? `<div>好友未加载: 41/3 由服务端下发或打开面板拉取。</div>` : "")
+    + (live ? `<div><input id="friend-name" placeholder="按名字添加">`
+      + ` <button data-act="add-friend">加好友</button>`
+      + ` <button data-act="add-concern">加关注</button>`
+      + ` <button data-act="add-black">加黑名单</button></div>` : "")
+    + (friendPanel.friendRows.length
+        ? `<div><b>好友</b></div>` + delRows(friendPanel.friendRows, 1) : "")
+    + (friendPanel.concernRows.length
+        ? `<div><b>关注</b></div>` + delRows(friendPanel.concernRows, 3) : "")
+    + (friendPanel.blackRows.length
+        ? `<div><b>黑名单</b></div>` + delRows(friendPanel.blackRows, 2) : "")
+    + (friendPanel.applicationRows.length
+        ? `<div><b>申请</b>`
+          + (live ? ` <button data-act="accept-all">全部接受</button>` : "")
+          + `</div>` + applyRows : "")
+    + (friendPanel.reportRows.length
+        ? `<div><b>仇人</b></div>` + friendPanel.reportRows.map((r) =>
+            `<div class="row">${esc(r.display)}</div>`).join("") : "");
+}
+friendPanelEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "close") { friendUi.open = false; updateFriendPanel(true); return; }
+  const ses = live?.transport?.session;
+  if (!ses) return; // 回放模式点击不发包
+  try {
+    if (act === "refresh") refreshFriendLists();
+    else if (act === "del")
+      ses.deleteFriend(Number(btn.dataset.type), Number(btn.dataset.role));
+    else if (act === "agree")
+      ses.replyFriendApplication(Number(btn.dataset.role), true);
+    else if (act === "reject")
+      ses.replyFriendApplication(Number(btn.dataset.role), false);
+    else if (act === "accept-all") ses.acceptAllFriendApplications();
+    else if (act.startsWith("add-")) {
+      const name = document.getElementById("friend-name")?.value ?? "";
+      if (act === "add-friend") ses.addFriend(0, name);
+      else if (act === "add-concern") ses.addConcern(0, name);
+      else ses.addBlackList(0, name);
+    }
+    live.status = `好友操作 ${act} 已发`;
+    updateFriendPanel(true);
+  } catch (e) { live.status = `好友操作失败: ${e.message}`; }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -1303,6 +1404,7 @@ app.ticker.add((ticker) => {
     updateTeamPanel();
     updateGuildPanel();
     updateActivityPanel();
+    updateFriendPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
@@ -1358,6 +1460,14 @@ app.ticker.add((ticker) => {
         stats: rolePanel.stats,
         selected: rolePanel.selected?.name ?? null,
         summaryText: rolePanel.summaryText,
+      },
+      friendPanel: friendPanel && {
+        open: friendPanel.open, loaded: friendPanel.loaded,
+        loadedTypes: friendPanel.loadedTypes,
+        friendRows: friendPanel.friendRows.map((r) => r.display),
+        concernRows: friendPanel.concernRows.map((r) => r.display),
+        applications: friendPanel.applicationRows.map((r) => r.display),
+        summaryText: friendPanel.summaryText,
       },
       activityPanel: activityPanel && {
         open: activityPanel.open, loaded: activityPanel.loaded,
