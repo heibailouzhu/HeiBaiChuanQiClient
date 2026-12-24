@@ -14,6 +14,9 @@
 // 配置包:默认 assetBase 下 resource_Publish/cfg/config.xml(zip 内
 // config.json)异步加载(?config=<url> 覆盖,?config=off 关闭),成功后
 // HUD 技能格补真实技能名/图标名,失败不崩页只在状态栏警告。
+// 背包面板:B 开关/Esc 关闭,三页签(道具/装备/材料)格子渲染
+// (物品名文本占位,图标资源文件解析待资源分发层),单击看详情,
+// live 双击使用物品、进图自动请求背包。
 // 零区实测须楼主当次批准。
 import { Application, Assets, Container, Graphics, Sprite, Spritesheet, Text } from "pixi.js";
 import { egretToPixiSpritesheet, parseMapTiles, visibleTiles } from "../src/assets.mjs";
@@ -30,6 +33,8 @@ import {
 } from "../src/entity_view.mjs";
 import { BrowserTransport } from "../src/browser_transport.mjs";
 import { loadConfigPackage } from "../src/config_package.mjs";
+import { BagStore } from "../src/bag.mjs";
+import { bagPanelStateFor, bagCellDetailText } from "../src/bag_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -176,6 +181,7 @@ const replay = replayName ? {
   speed: Number(params.get("speed") || 20),
   frames: [], index: 0, acc: 0, done: false,
   store: new EntityStore(), prevViews: new Map(), views: new Map(), skills: [],
+  bag: new BagStore(), // fixture 无 sys8 时面板显示未加载, 有则真实折叠
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -183,7 +189,7 @@ const liveMode = params.get("live") === "1" && !replay;
 const EMPTY_STORE = new EntityStore();
 const live = liveMode ? {
   transport: null, prevViews: new Map(), views: new Map(), sheets: new Map(),
-  status: "未连接", lastMoveAt: 0,
+  status: "未连接", lastMoveAt: 0, bagRequested: false,
   get store() { return this.transport?.store ?? EMPTY_STORE; },
 } : null;
 if (live) hero.sprite.visible = false;
@@ -297,7 +303,9 @@ function stepReplay(dt, now) {
       ? { type: "map", ...decodeMapChange(d.payload) }
       : (d.sys === 5 && d.msg === 1)
         ? (replay.skills = decodeSkillList(d.payload), { type: "skill-list" })
-        : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
+        : (d.sys === 8)
+          ? replay.bag.apply(d.sys, d.msg, d.payload)
+          : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     noteEventAction(ev, now);
   }
@@ -376,6 +384,7 @@ if (live) {
   $("live-connect").addEventListener("click", () => {
     try {
       live.transport?.close();
+      live.bagRequested = false;
       live.prevViews = new Map();
       for (const vs of live.views.values()) vs.container.destroy({ children: true });
       live.views = new Map();
@@ -383,7 +392,14 @@ if (live) {
         url: $("live-url").value.trim(),
         onEvent: (ev) => {
           noteEventAction(ev, performance.now());
-          if (ev.type === "state") setStatus(`状态 ${ev.state}`);
+          if (ev.type === "state") {
+            setStatus(`状态 ${ev.state}`);
+            if (ev.state === "in-game" && !live.bagRequested) {
+              live.bagRequested = true;
+              try { transport.session.requestBag(); }
+              catch { /* 状态竞态, 面板刷新按钮可重试 */ }
+            }
+          }
           else if (ev.type === "role-list") {
             const sel = $("live-role");
             sel.replaceChildren(...ev.roles.map((r) => {
@@ -462,6 +478,10 @@ addEventListener("keydown", (ev) => {
   if (ev.target instanceof HTMLInputElement ||
       ev.target instanceof HTMLSelectElement) return;
   keys.add(ev.key.toLowerCase());
+  if (entityScene && ev.key.toLowerCase() === "b") { toggleBagPanel(); return; }
+  if (entityScene && ev.key === "Escape" && bagUi.open) {
+    bagUi.open = false; updateBagPanel(true); return;
+  }
   if (live) { liveKeyAction(ev); return; }
   const codes = { 1: "a", 2: "c", 3: "h", 4: "d", 5: "s", 6: "s1" };
   if (codes[ev.key]) {
@@ -508,6 +528,68 @@ function updateGameHud() {
           + `<br>Lv.${s.level ?? "?"}${s.cdMs ? ` CD${(s.cdMs / 1000).toFixed(1)}s` : ""}</div>`
       ).join("")}</div>`;
 }
+
+// ---- 背包面板 (src/bag_panel.mjs 纯逻辑, 回放/live 共用) ----
+const bagPanelEl = document.getElementById("bagpanel");
+const bagUi = { open: params.get("bag") === "1", tab: 0,
+  selectedSeries: null, signature: "" }; // ?bag=1 直达打开面板
+let bagPanel = null;
+function currentBag() {
+  return replay ? replay.bag : (live?.transport?.session?.bag ?? null);
+}
+function toggleBagPanel() {
+  bagUi.open = !bagUi.open;
+  updateBagPanel(true);
+}
+function updateBagPanel(force = false) {
+  if (!entityScene) { bagPanelEl.hidden = true; bagPanel = null; return; }
+  bagPanel = bagPanelStateFor({
+    bag: currentBag(), tables: configTables,
+    tab: bagUi.tab, open: bagUi.open, selectedSeries: bagUi.selectedSeries,
+  });
+  bagPanelEl.hidden = !bagPanel.open;
+  if (!bagPanel.open) { bagUi.signature = ""; return; }
+  if (!force && bagPanel.signature === bagUi.signature) return;
+  bagUi.signature = bagPanel.signature;
+  const cellHtml = (c) => c.empty
+    ? `<div class="cell empty"></div>`
+    : `<div class="cell${c.selected ? " sel" : ""}" data-series="${c.series}"`
+      + ` title="${esc(c.name)}${c.iconName ? ` 图标资源 ${esc(c.iconName)}` : ""}">`
+      + `${esc(c.name)}${c.starText ? ` ${esc(c.starText)}` : ""}`
+      + `${c.bestEquip ? " ★" : ""}`
+      + (c.countText ? `<br><span class="n">x${esc(c.countText)}</span>` : "")
+      + `</div>`;
+  bagPanelEl.innerHTML =
+    `<div><b>背包</b> ${esc(bagPanel.summaryText)}`
+    + ` <button data-act="refresh">刷新</button>`
+    + ` <button data-act="close">关闭(B)</button></div>`
+    + `<div class="tabs">${bagPanel.tabs.map((t) =>
+        `<button data-tab="${t.tab}" class="${t.active ? "on" : ""}">`
+        + `${esc(t.label)} ${t.used}/${t.gridNum}</button>`).join("")}</div>`
+    + (bagPanel.loaded
+        ? `<div class="grid">${bagPanel.cells.map(cellHtml).join("")}</div>`
+        : `<div>背包未加载: live 进图自动请求, 回放 fixture 无 sys8 时为空。</div>`)
+    + `<div class="detail">${esc(bagCellDetailText(bagPanel.selected))}</div>`;
+}
+bagPanelEl.addEventListener("click", (ev) => {
+  const tabBtn = ev.target.closest("[data-tab]");
+  if (tabBtn) { bagUi.tab = Number(tabBtn.dataset.tab); updateBagPanel(true); return; }
+  const act = ev.target.closest("[data-act]")?.dataset.act;
+  if (act === "close") { bagUi.open = false; updateBagPanel(true); return; }
+  if (act === "refresh") {
+    try { live?.transport?.session?.requestBag(); } catch { /* 未进图忽略 */ }
+    return;
+  }
+  const cell = ev.target.closest("[data-series]");
+  if (cell) { bagUi.selectedSeries = Number(cell.dataset.series); updateBagPanel(true); }
+});
+bagPanelEl.addEventListener("dblclick", (ev) => {
+  const cell = ev.target.closest("[data-series]");
+  const ses = live?.transport?.session;
+  if (!cell || !ses) return; // 回放模式双击不发包
+  try { ses.useItem(Number(cell.dataset.series)); }
+  catch (e) { live.status = `使用物品失败: ${e.message}`; }
+});
 
 let fpsAvg = 0;
 let hudAt = 0;
@@ -558,12 +640,13 @@ app.ticker.add((ticker) => {
   if (now - hudAt > 250) {
     hudAt = now;
     updateGameHud();
+    updateBagPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
           ? `回放 ${replay.name} ${replay.index}/${replay.frames.length}${replay.done ? " 完成" : ""}  地图 ${manifest.map.name} ${mapNotice}\n${configNotice}\n`
           : `live ${live.transport?.state ?? "未连接"}  ${live.status}  清单地图 ${manifest.map.name}\n`
-            + `WASD 移动(Shift 走)  F/点击 锁怪  1-6 技能\n`)
+            + `WASD 移动(Shift 走)  F/点击 锁怪  1-6 技能  B 背包\n`)
         + [...entityScene.views.values()].slice(0, 8)
             .map((vs) => `${vs.view.name} (${vs.view.gx},${vs.view.gy}) dir${vs.view.dir} ${vs.action || ""}`).join("\n")
       : `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${1 + clones.length}\n`
@@ -584,6 +667,15 @@ app.ticker.add((ticker) => {
       ...(live ? { live: true, sessionState: live.transport?.state ?? null,
         status: live.status } : {}),
       entities: entityScene.views.size, gameHud,
+      bagPanel: bagPanel && {
+        open: bagPanel.open, loaded: bagPanel.loaded,
+        activeTab: bagPanel.activeTab,
+        tabs: bagPanel.tabs.map((t) => ({ label: t.label, used: t.used, gridNum: t.gridNum })),
+        cells: bagPanel.cells.length,
+        filled: bagPanel.cells.filter((c) => !c.empty).length,
+        selected: bagPanel.selected?.name ?? null,
+        summaryText: bagPanel.summaryText,
+      },
       viewList: [...entityScene.views.values()].map((vs) => ({
         name: vs.view.name, kind: vs.view.kind, gx: vs.view.gx, gy: vs.view.gy,
         x: vs.view.x, y: vs.view.y, dir: vs.view.dir, dead: vs.view.dead,

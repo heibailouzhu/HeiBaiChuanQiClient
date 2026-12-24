@@ -26,6 +26,21 @@
         text-align:center;font-size:11px;padding-top:3px;background:rgba(255,255,255,.06)}
   #gamehud .slot.ready{border-color:#f1c40f}
   #gamehud .slot.off{opacity:.45}
+  #bagpanel{position:fixed;right:8px;top:50%;transform:translateY(-50%);z-index:3;
+        color:#eee;background:rgba(0,0,0,.72);padding:10px;border-radius:8px;
+        font:12px/1.5 sans-serif;width:392px;max-width:94vw}
+  #bagpanel .tabs{display:flex;gap:6px;margin:6px 0}
+  #bagpanel .tabs button{flex:1;padding:4px 0;cursor:pointer}
+  #bagpanel .tabs button.on{font-weight:bold;border-color:#f1c40f}
+  #bagpanel .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;
+        max-height:46vh;overflow-y:auto}
+  #bagpanel .cell{height:48px;border:1px solid #555;border-radius:5px;padding:2px;
+        overflow:hidden;cursor:pointer;background:rgba(255,255,255,.05);
+        font-size:11px;line-height:1.35;word-break:break-all}
+  #bagpanel .cell.empty{opacity:.35;cursor:default}
+  #bagpanel .cell.sel{border-color:#f1c40f;background:rgba(241,196,15,.16)}
+  #bagpanel .cell .n{color:#f9e79f}
+  #bagpanel .detail{margin-top:6px;min-height:18px;color:#ddd}
 </style>
 <script type="importmap">
 {"imports":{"pixi.js":"https://cdn.jsdelivr.net/npm/pixi.js@8.23.0/dist/pixi.min.mjs"}}
@@ -46,6 +61,7 @@
   <div id="live-status">未连接</div>
 </div>
 <div id="gamehud" hidden></div>
+<div id="bagpanel" hidden></div>
 <script type="module" src="./slice.mjs"></script>
 </body>
 </html>
