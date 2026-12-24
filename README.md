@@ -356,8 +356,39 @@
   旧 SoldierSoul* 全部类无第三方上报/跳转。怪癖:配置
   无文字名(wpname 是图片名,名字只在 limitMsg 里),
   面板标「兵魂<id>」不解析编造;属性文案规则未核只
-  透出 {type,value}。下一步其余未接入系统从
-  protocol-registry 挑下一个(如 sys28 成就/sys12 商店
+  透出 {type,value}。
+- 成就/勋章系统完成(2026-12-25):`src/achievement.mjs`
+  sys28 全注册消息 1/2/3/11/12(28/1 当前页列表
+  pageIndex+count:i32+条目 condition/complete 双组+
+  nSate 整表替换,排序可领取>未达成>已领取同组 id
+  升序;28/2 领奖回包 errorCode,成功透出自动拉红点、
+  码1 透出失败提示且不刷新、本地 nSate 不折叠靠重拉;
+  28/3 页红点整表替换 findPageIndex 语义;28/11 勋章
+  数据 curMedalLevel+条件条目 type 硬编码 3、成就名
+  配置注入跨页查;28/12 升级回包 result 旧只存不用
+  透出 achievesStateStale)+AchievementStore+进度文案
+  派生同旧 ItemView(双条件 1/1、单条件钳制、双零
+  0/0),config_tables 扩成就/勋章三表(本地真实
+  config 核 5 页 提升等级/收藏装备/活跃玛法/久经战阵/
+  国王的认可共 268 成就、勋章 level0-7 满级
+  nextmedal=0),codec 5 个发送 msg,会话
+  requestAchievementList/claimAchievementGift(28/2
+  成功自动补发 28/3)/requestAchievementRedDots/
+  requestMedalData/upgradeMedal/setAchievementTables
+  API 带校验,`achievement_panel` 页签红点+成就行+
+  选中奖励+勋章节+切片 K 开关/?achieve=1/live 打开
+  拉当前页 28/1/页签切页重拉/行按钮领取/勋章数据与
+  升级,全套测试 215 项;node 回放零区 fixture
+  254/254:fixture 含 sys28 真实帧 181 条(进图洪峰
+  服务端主动下发 28/3 页红点,payload 只有 [1]/
+  [1,2]/[1,2,3]/[1,2,3,4] 四种),全部恰好读完
+  对齐错误 0、末帧红点页 [1,2,3,4](本机无 headless
+  浏览器,未做浏览器验证)。安全:旧 Achievement*/
+  Achieve*/Medal* 类无第三方上报/跳转。怪癖:28/1
+  只含当前页切页覆盖、勋章条件等级/开服/转生行需
+  玩家属性只透出配置不判达成。其余消息(28/1,2,11,
+  12)真实字节待楼主批准零区实测;下一步其余未接入
+  系统从 protocol-registry 挑下一个(如 sys12 商店
   等)。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 

@@ -35,6 +35,7 @@ import { MailStore } from "./mail.mjs";
 import { TitleStore } from "./title.mjs";
 import { FashionStore } from "./fashion.mjs";
 import { SoldierSoulStore } from "./soldier_soul.mjs";
+import { AchievementStore } from "./achievement.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -70,6 +71,7 @@ export class GameSession {
     this.titles = new TitleStore();
     this.fashions = new FashionStore();
     this.soldierSouls = new SoldierSoulStore();
+    this.achievements = new AchievementStore();
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -119,6 +121,7 @@ export class GameSession {
     this.titles.clear();
     this.fashions.clear();
     this.soldierSouls.clear();
+    this.achievements.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -779,6 +782,48 @@ export class GameSession {
       this._soulId(id, "replaceSoldierSoulRefine"));
   }
 
+  // 成就/勋章: 打开面板/切页旧客户端发 28/1(page),
+  // 可领取行发 28/2(id), 28/2 成功旧 Mgr 自动发 28/3
+  // 拉页红点 (派发处补发); 切勋章页签发 28/11, 升级
+  // 发 28/12。28/11 条目成就名需配置表, 经
+  // setAchievementTables 注入 (同称号/时装先例)。
+  setAchievementTables(tables) {
+    this.achievements.setConfProviders({
+      achieveNameFor: (id) =>
+        tables?.achieveConf(id)?.name ?? null,
+    });
+  }
+  _achieveInGame(what) {
+    if (this.state !== "in-game" && this.state !== "entering")
+      throw new Error(`${what} in state ${this.state}`);
+  }
+  requestAchievementList(page) {
+    this._achieveInGame("requestAchievementList");
+    if (!Number.isInteger(page) || page < 0 || page > 127)
+      throw new RangeError(
+        "requestAchievementList page must be integer 0-127");
+    this._packet(C.encodeAchievementListRequest, page);
+  }
+  claimAchievementGift(id) {
+    this._achieveInGame("claimAchievementGift");
+    if (!Number.isInteger(id) || id < 1)
+      throw new RangeError(
+        "claimAchievementGift id must be positive integer");
+    this._packet(C.encodeAchievementGetGift, id);
+  }
+  requestAchievementRedDots() {
+    this._achieveInGame("requestAchievementRedDots");
+    this._packet(C.encodeAchievementRedDotRequest);
+  }
+  requestMedalData() {
+    this._achieveInGame("requestMedalData");
+    this._packet(C.encodeMedalDataRequest);
+  }
+  upgradeMedal() {
+    this._achieveInGame("upgradeMedal");
+    this._packet(C.encodeMedalUpLevel);
+  }
+
   get self() { return this.store.self; }
   get selfPos() {
     const s = this.self;
@@ -990,6 +1035,17 @@ export class GameSession {
     if (sys === 58) {
       const ev = this.soldierSouls.apply(sys, msg, r);
       if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 28) {
+      const ev = this.achievements.apply(sys, msg, r);
+      if (ev) {
+        // 28/2 成功旧 Mgr 立即 sendRedDot 拉页红点
+        if (ev.autoRequestRedDot && this.state === "in-game")
+          this._packet(C.encodeAchievementRedDotRequest);
+        return this._emit(ev);
+      }
       this.store.unknownCount++;
       return null;
     }

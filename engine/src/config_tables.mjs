@@ -7,9 +7,10 @@
 // (soulWptableConfig/soulWeaponLorderConfig/
 // soulWeaponLvConfig/soulWeaponstarConfig/
 // soulWpRefiningConfig/soulWpReplaceConfig/soulWpViewConfig)
+// + 成就/勋章三表 (AchievePageConfig/AchieveConfig/MedalConfig)
 // -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色、
 // 称号名/描述/图标/有效期, 供背包面板、HUD 技能栏、任务/活动/
-// 称号/兵魂面板渲染。配置本体不入仓
+// 称号/兵魂/成就面板渲染。配置本体不入仓
 // (公开仓), 调用方负责拿到
 // config.json 对象后传入 (浏览器解 zip / 本地读文件)。
 // TaskDisplayConfig[taskID][taskState] 行: name/task/description
@@ -171,6 +172,35 @@ export class ConfigTables {
       if (row && typeof row === "object")
         this.soulTabViews.set(row.type ?? Number(type), row);
     }
+    // 成就/勋章配置: AchievePageConfig[id]{id,page};
+    // AchieveConfig[page][id] 行含 name/achievement/
+    // parameter1/preachievement/type1/award;
+    // MedalConfig[level] 行含 medal/nextmedal/
+    // nextlevel/openday/circle/popularity/needitem/
+    // achievementid (满级行多字段缺省)。
+    this.achievePages = new Map(); // id -> row
+    for (const row of Object.values(raw.AchievePageConfig ?? {})) {
+      if (row?.id != null) this.achievePages.set(row.id, row);
+    }
+    this.achieveByPage = new Map(); // page -> Map(id -> row)
+    this.achieveById = new Map(); // id -> row (跨页首行)
+    for (const [page, byId] of
+         Object.entries(raw.AchieveConfig ?? {})
+           .sort((a, b) => Number(a[0]) - Number(b[0]))) {
+      const rows = new Map();
+      for (const row of Object.values(byId ?? {})) {
+        if (row?.id == null) continue;
+        rows.set(row.id, row);
+        // 旧 getAchieveConf 按页键升序迭代取首个命中
+        if (!this.achieveById.has(row.id))
+          this.achieveById.set(row.id, row);
+      }
+      if (rows.size) this.achieveByPage.set(Number(page), rows);
+    }
+    this.medalRows = new Map(); // level -> row
+    for (const row of Object.values(raw.MedalConfig ?? {})) {
+      if (row?.level != null) this.medalRows.set(row.level, row);
+    }
   }
 
   // 兵魂配置行 (旧 VlaoF.soulWptableConfig[type]): 无返回
@@ -264,6 +294,61 @@ export class ConfigTables {
         limitMsg: refining.limitMsg ?? null },
       replaceStar: this.soulReplaceRows(1, id),
       replaceRefine: this.soulReplaceRows(2, id),
+    };
+  }
+
+  // 成就页签行 (旧 VlaoF.AchievePageConfig), id 升序。
+  achievePageRows() {
+    return [...this.achievePages.values()]
+      .sort((a, b) => a.id - b.id);
+  }
+  // 成就配置行: 按页查 (旧 AchieveConfig[pageIndex][id])
+  // 与跨页查 (旧 getAchieveConf), 无返回 null。
+  achieveRow(page, id) {
+    return this.achieveByPage.get(page)?.get(id) ?? null;
+  }
+  achieveConf(id) { return this.achieveById.get(id) ?? null; }
+  // 成就视图: 名/目标文案/奖励原样透出 (奖励 type 区分
+  // 物品/货币同任务 award, 本层不换算文案)。
+  achievementView(page, id) {
+    const row = this.achieveRow(page, id) ?? this.achieveConf(id);
+    if (!row) return null;
+    return {
+      id: row.id, page: row.page ?? page ?? null,
+      name: row.name ?? "", achievement: row.achievement ?? "",
+      parameter1: row.parameter1 ?? null,
+      preachievement: row.preachievement ?? null,
+      type1: row.type1 ?? null, award: row.award ?? [],
+    };
+  }
+  // 勋章配置行 (旧 VlaoF.MedalConfig[level]): 无返回 null。
+  medalRow(level) { return this.medalRows.get(level) ?? null; }
+  medalMaxLevel() {
+    return this.medalRows.size
+      ? Math.max(...this.medalRows.keys()) : null;
+  }
+  // 勋章视图: 当前/下一勋章物品名走 StdItems (旧
+  // initMadel; medal=0 表示尚无勋章, 下一勋章为
+  // nextmedal), 升级条件字段原样透出不判达成
+  // (需玩家等级/转生/开服天数, 面板层标注)。
+  medalView(level) {
+    const row = this.medalRow(level);
+    if (!row) return null;
+    const itemName = (id) => (id
+      ? this.items.get(id)?.name ?? null : null);
+    return {
+      level: row.level,
+      medal: row.medal ?? 0, medalName: itemName(row.medal),
+      nextmedal: row.nextmedal ?? 0,
+      nextmedalName: itemName(row.nextmedal),
+      isMax: !row.nextmedal,
+      nextlevel: row.nextlevel ?? null,
+      openday: row.openday ?? null,
+      circle: row.circle ?? null,
+      popularity: row.popularity ?? null,
+      needitem: row.needitem ?? [],
+      achievementid: row.achievementid ?? [],
+      maxLevel: this.medalMaxLevel(),
     };
   }
 

@@ -525,3 +525,21 @@ export const encodeSoldierSoulRefine = (salt, pid, weaponID, selectMask = 0) =>
 // 58/4 确认替换洗炼属性: 1, weaponID
 export const encodeSoldierSoulReplaceRefine = (salt, pid, weaponID) =>
   encodeClientPacket(salt, pid, 58, 4, w => w.i8(1).i8(weaponID));
+
+// ---- 成就/勋章 C->S (app.AchievementMgr send*, sys28) ----
+// 28/1 拉成就列表: page:i8 (AchievePageConfig 行 id,
+// AchievementView 打开/切页发)
+export const encodeAchievementListRequest = (salt, pid, page) =>
+  encodeClientPacket(salt, pid, 28, 1, w => w.i8(page));
+// 28/2 领取成就奖励: id:i32 (仅 nSate=1 行按钮发)
+export const encodeAchievementGetGift = (salt, pid, id) =>
+  encodeClientPacket(salt, pid, 28, 2, w => w.i32(id));
+// 28/3 拉页红点 (空载荷, 28/2 成功后旧 Mgr 自动发) /
+// 28/11 拉勋章数据 (空载荷, 切勋章页签发) /
+// 28/12 勋章升级 (空载荷, 升级按钮发)
+export const encodeAchievementRedDotRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 28, 3);
+export const encodeMedalDataRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 28, 11);
+export const encodeMedalUpLevel = (salt, pid) =>
+  encodeClientPacket(salt, pid, 28, 12);

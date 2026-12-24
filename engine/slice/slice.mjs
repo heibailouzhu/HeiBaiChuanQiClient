@@ -48,6 +48,10 @@
 // 兵魂面板:U 开关/Esc 关闭/?soul=1 直达,4 把兵魂阶/星/
 // 级+洗炼属性+选中详情;live 打开拉 58/1 (旧
 // SoldierSoulWin),行按钮升阶/升星/升级/洗炼/替换。
+// 成就面板:K 开关/Esc 关闭/?achieve=1 直达,页签红点+
+// 当前页成就行 (可领取在前)+选中奖励+勋章节;live 打开
+// 拉 28/1 当前页 (旧 AchievementView),页签切页重拉,
+// 行按钮领取 28/2,勋章按钮拉 28/11/升级 28/12。
 // 活动面板:V 开关/Esc 关闭/?activity=1 直达,act/常驻两
 // 列表红点在前,名走活动配置表;全量由服务端下发无拉取
 // 包,live 行按钮拉单条 25/2,刷新拉秘境分数 25/15。
@@ -96,6 +100,8 @@ import { FashionStore } from "../src/fashion.mjs";
 import { fashionPanelStateFor } from "../src/fashion_panel.mjs";
 import { SoldierSoulStore } from "../src/soldier_soul.mjs";
 import { soldierSoulPanelStateFor } from "../src/soldier_soul_panel.mjs";
+import { AchievementStore } from "../src/achievement.mjs";
+import { achievementPanelStateFor } from "../src/achievement_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -290,6 +296,7 @@ const replay = replayName ? {
   titles: new TitleStore(), // fixture 有真实 54/2 两条称号新增
   fashions: new FashionStore(), // fixture 无 sys51, 面板显示未加载
   soldierSouls: new SoldierSoulStore(), // fixture 无 sys58, 面板显示未加载
+  achievements: new AchievementStore(), // fixture 有真实 28/3 红点 x181
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -436,6 +443,8 @@ function stepReplay(dt, now) {
                               ? replay.fashions.apply(d.sys, d.msg, d.payload)
                               : (d.sys === 58)
                                 ? replay.soldierSouls.apply(d.sys, d.msg, d.payload)
+                                : (d.sys === 28)
+                                  ? replay.achievements.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     if (ev?.type === "other-player") {
@@ -642,6 +651,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "n") { toggleTitlePanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "p") { toggleFashionPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "u") { toggleSoulPanel(); return; }
+  if (entityScene && ev.key.toLowerCase() === "k") { toggleAchievePanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -650,15 +660,17 @@ addEventListener("keydown", (ev) => {
       && (bagUi.open || roleUi.open || taskUi.open || teamUi.open
           || guildUi.open || activityUi.open || friendUi.open
           || mailUi.open || titleUi.open || fashionUi.open
-          || soulUi.open)) {
+          || soulUi.open || achieveUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
     fashionUi.open = false; soulUi.open = false;
+    achieveUi.open = false;
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
     updateFriendPanel(true); updateMailPanel(true); updateTitlePanel(true);
     updateFashionPanel(true); updateSoulPanel(true);
+    updateAchievePanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -1794,6 +1806,122 @@ soulPanelEl.addEventListener("click", (ev) => {
   } catch (e) { live.status = `兵魂操作失败: ${e.message}`; }
 });
 
+// ---- 成就面板 (src/achievement_panel.mjs 纯逻辑, 回放/live 共用) ----
+const achievePanelEl = document.getElementById("achievepanel");
+const achieveUi = { open: params.get("achieve") === "1",
+                    signature: "", page: null, selectedId: null };
+let achievePanel = null;
+let achieveTablesWired = null;
+function currentAchievements() {
+  return replay ? replay.achievements
+    : (live?.transport?.session?.achievements ?? null);
+}
+function wireAchieveTables() {
+  // 配置包异步到达后给回放/live 成就 Store 注入成就名查询
+  if (!configTables || achieveTablesWired === configTables) return;
+  achieveTablesWired = configTables;
+  replay?.achievements.setConfProviders({
+    achieveNameFor: (id) => configTables.achieveConf(id)?.name ?? null,
+  });
+  live?.transport?.session?.setAchievementTables(configTables);
+}
+function toggleAchievePanel() {
+  achieveUi.open = !achieveUi.open;
+  if (achieveUi.open) {
+    // 旧 AchievementView 打开即拉当前页 28/1
+    const ses = live?.transport?.session;
+    if (ses) {
+      try {
+        ses.requestAchievementList(
+          achieveUi.page ?? configTables?.achievePageRows()[0]?.id ?? 1);
+      } catch { /* 未进图时打开面板不崩页 */ }
+    }
+  }
+  updateAchievePanel(true);
+}
+const achieveAwardText = (award) => (award ?? [])
+  .map((a) => `${a.type}:${a.id}x${a.count}`).join(" ");
+function updateAchievePanel(force = false) {
+  if (!entityScene) { achievePanelEl.hidden = true; achievePanel = null; return; }
+  wireAchieveTables();
+  achievePanel = achievementPanelStateFor({
+    achievements: currentAchievements(), tables: configTables,
+    open: achieveUi.open, page: achieveUi.page,
+    selectedId: achieveUi.selectedId,
+  });
+  achievePanelEl.hidden = !achievePanel.open;
+  if (!achievePanel.open) { achieveUi.signature = ""; return; }
+  if (!force && achievePanel.signature === achieveUi.signature) return;
+  achieveUi.signature = achievePanel.signature;
+  const sel = achievePanel.selected, medal = achievePanel.medal;
+  achievePanelEl.innerHTML =
+    `<div><b>成就</b> ${esc(achievePanel.summaryText)}`
+    + ` <button data-act="close">关闭(K)</button></div>`
+    + (achievePanel.pages.length
+        ? `<div>` + achievePanel.pages.map((pg) =>
+            `<button data-act="page" data-id="${pg.id}"`
+            + `${achievePanel.activePage === pg.id
+                ? ` style="font-weight:bold"` : ""}>`
+            + `${esc(pg.name)}${pg.red ? " ●" : ""}</button>`).join(" ")
+          + `</div>` : "")
+    + (!achievePanel.loaded
+        ? `<div>成就未加载: 打开面板拉 28/1 当前页列表`
+          + ` (红点由服务端下发 28/3)。</div>`
+        : achievePanel.stalePage
+          ? `<div>该页未拉取 (列表只含最近一页), 点页签拉取。</div>`
+          : "")
+    + (achievePanel.rows.length ? achievePanel.rows.map((r) =>
+        `<div class="row" data-act="select" data-id="${r.id}"`
+        + ` style="cursor:pointer`
+        + `${sel?.id === r.id
+            ? ";background:rgba(255,255,255,.12)" : ""}">`
+        + `${esc(r.display)}`
+        + (live && r.claimable
+            ? ` <button data-act="claim" data-id="${r.id}">领取</button>`
+            : "")
+        + `</div>`).join("")
+      : achievePanel.loaded && !achievePanel.stalePage
+        ? `<div>本页暂无</div>` : "")
+    + (sel ? `<div><b>${esc(sel.name)}</b>`
+        + `${sel.achievement ? ` ${esc(sel.achievement)}` : ""}</div>`
+        + (sel.award.length
+            ? `<div>奖励 ${esc(achieveAwardText(sel.award))}</div>` : "")
+        : "")
+    + `<div><b>勋章</b> ${medal.loaded
+        ? `${medal.level}级`
+          + (medal.view?.medalName
+              ? ` ${esc(medal.view.medalName)}` : "")
+          + (medal.view?.isMax ? " 已满级"
+              : medal.view?.nextmedalName
+                ? ` 下一 ${esc(medal.view.nextmedalName)}` : "")
+        : "未加载"}`
+    + (live
+        ? ` <button data-act="medal">勋章数据</button>`
+          + ` <button data-act="medalup">升级勋章</button>` : "")
+    + `</div>`
+    + (medal.conditions.length ? medal.conditions.map((c) =>
+        `<div class="row">${esc(c.display)}</div>`).join("") : "");
+}
+achievePanelEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "close") { achieveUi.open = false; updateAchievePanel(true); return; }
+  const id = Number(btn.dataset.id);
+  if (act === "select") achieveUi.selectedId = id;
+  if (act === "page") achieveUi.page = id;
+  const ses = live?.transport?.session;
+  if (!ses) { updateAchievePanel(true); return; } // 回放点击不发包
+  try {
+    if (act === "page") ses.requestAchievementList(id);
+    else if (act === "claim") ses.claimAchievementGift(id);
+    else if (act === "medal") ses.requestMedalData();
+    else if (act === "medalup") ses.upgradeMedal();
+    if (act !== "select") live.status = `成就操作 ${act} 已发`;
+    updateAchievePanel(true);
+  } catch (e) { live.status = `成就操作失败: ${e.message}`; }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -1855,6 +1983,7 @@ app.ticker.add((ticker) => {
     updateTitlePanel();
     updateFashionPanel();
     updateSoulPanel();
+    updateAchievePanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
@@ -1930,6 +2059,14 @@ app.ticker.add((ticker) => {
         rows: soulPanel.rows.map((r) => r.display),
         selected: soulPanel.selected?.name ?? null,
         summaryText: soulPanel.summaryText,
+      },
+      achievePanel: achievePanel && {
+        open: achievePanel.open, loaded: achievePanel.loaded,
+        pages: achievePanel.pages,
+        rows: achievePanel.rows.map((r) => r.display),
+        selected: achievePanel.selected?.name ?? null,
+        medal: achievePanel.medal,
+        summaryText: achievePanel.summaryText,
       },
       activityPanel: activityPanel && {
         open: activityPanel.open, loaded: activityPanel.loaded,
