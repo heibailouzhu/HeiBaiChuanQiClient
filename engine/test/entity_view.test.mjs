@@ -8,7 +8,7 @@ import { EntityStore, PROP } from "../src/entity.mjs";
 import { applyServerMessage } from "../src/combat.mjs";
 import {
   CELL_SIZE, gridToPixel, pixelToGrid, resDirFor, mirrorXFor,
-  bodyResourceFor, actionFileFor, viewStateFor,
+  bodyResourceFor, actionFileFor, layersFor, viewStateFor,
   actionCodeForEvent, eventRecog, diffEntityViews,
   STANDARD_ACTION_TIME_MS, MOVE_TIME_MS, createMoveMotion,
   motionAdvance, motionMoveTo, motionSetXY,
@@ -60,8 +60,11 @@ test("资源定位: 人类 body 三位补零+sex, 怪物 monster{bodyId}, NPC �
   const mk = (kind, props) => ({ kind, name: "x", recog: 1n, props: new Map(props) });
   const self = mk("self", [[PROP.AP_BODY_ID, 9], [PROP.AP_SEX, 0],
     [PROP.PROP_ACTOR_SOLDIERSOULAPPEARANCE, 9], [PROP.BODY_SUIT, 812]]);
+  // suit 812 非 0: 旧客户端改走 bodysuit 每动作一文件
   assert.deepEqual(bodyResourceFor(self),
-    { human: true, dir: "res/body/", base: "body009_0", prefix: "body009_0", suit: 812 });
+    { human: true, dir: "res/bodysuit/", base: "body812_0", prefix: "body812_0",
+      perAction: true, sex: 0, suit: 812, bodyStr: "body009",
+      face: 0, weapon: 0, weaponDisplay: 0, fashionDisplay: 0 });
   const player = mk("player", [[PROP.AP_BODY_ID, 2], [PROP.AP_SEX, 1]]);
   assert.equal(bodyResourceFor(player).base, "body002_1");
   const pig = mk("monster", [[PROP.AP_BODY_ID, 30046]]);
@@ -81,7 +84,7 @@ test("资源定位: 人类 body 三位补零+sex, 怪物 monster{bodyId}, NPC �
   const selfView = viewStateFor({ ...self, props: new Map([
     ...self.props, [PROP.AP_X, 108], [PROP.AP_Y, 132], [PROP.AP_DIR, 3]]) });
   assert.deepEqual(actionFileFor(selfView, "s"),
-    { file: "res/body/body009_0", action: "body009_0_3s" });
+    { file: "res/bodysuit/body812_0_3s", action: "body812_0_3s" });
   const npcView = viewStateFor({ ...npc, props: new Map([[PROP.AP_BODY_ID, 1000]]) });
   assert.deepEqual(actionFileFor(npcView, "s"),
     { file: "res/npc/npc1000", action: "npc1000" });
@@ -107,7 +110,9 @@ test("进图 fixture 回放: 自己+5 野猪视图落在真实出生格, 资源�
   const self = [...next.values()].find((v) => v.kind === "self");
   assert.deepEqual([self.gx, self.gy, self.dir], [108, 132, 3]);
   assert.deepEqual([self.x, self.y], [108 * 64 + 32, 132 * 64 + 32]);
-  assert.equal(self.body.base, "body009_0"); // bodyId 9 / 时装 9 / sex 0
+  assert.equal(self.body.base, "body812_0"); // suit 812 覆盖 bodyId 9
+  assert.deepEqual(layersFor(self, "s").map((l) => l.file),
+    ["res/bodysuit/body812_0_3s"]); // 套装时武器37/头发1 均不叠
   const pigs = [...next.values()].filter((v) => v.kind === "monster");
   assert.equal(pigs.length, 5);
   assert.deepEqual(pigs.map((v) => [v.name, v.gx, v.gy]).sort(),
@@ -249,4 +254,30 @@ test("动作队列: FIFO 排队, 受击被截断, 过期动作丢弃", () => {
   enqueueAction(q2, "r", 900, { durationMs: 750 });
   assert.equal(advanceActionQueue(q2, 1000), "r"); // w 已过期跳过
   assert.equal(enqueueAction(q2, null, 1100, {}), "r");
+});
+
+test("人物多层: 无套装 body/weapon/hair/bodyeff/weaponeff 按 CharMcOrder", () => {
+  const view = viewStateFor({ kind: "player", name: "x", recog: 2n,
+    props: new Map([[PROP.AP_BODY_ID, 2], [PROP.AP_SEX, 1],
+      [PROP.AP_DIR, 4], [PROP.AP_FACE_ID, 3], [PROP.AP_WEAPON, 37],
+      [PROP.ACTOR_WEAPON_DISPLAY, 47], [PROP.ACTOR_FASHION_DISPLAY, 21]]) });
+  assert.deepEqual(layersFor(view, "a").map((l) => [l.order, l.file, l.action]), [
+    [1, "res/body/body002_1", "body002_1_4a"],
+    [2, "res/weapon/weapon037_1", "weapon037_1_4a"],
+    [9, "res/hair/hair003_1", "hair003_1_4a"],
+    [10, "res/bodyeff/bodyeff_21_1", "bodyeff_21_1_4a"],
+    [11, "res/weaponeff/weaponeff047_1", "weaponeff047_1_4a"],
+  ]);
+  assert.equal(layersFor(view, "a").at(-1).blend, "add");
+  // fashionDisplay=20 的 bodyeff 恒移除; body020 叠 special 单动作层
+  const v20 = viewStateFor({ kind: "player", name: "x", recog: 3n,
+    props: new Map([[PROP.AP_BODY_ID, 20], [PROP.AP_SEX, 0],
+      [PROP.AP_DIR, 0], [PROP.ACTOR_FASHION_DISPLAY, 20]]) });
+  assert.deepEqual(layersFor(v20, "s").map((l) => l.kind), ["body", "special"]);
+  assert.equal(layersFor(v20, "s")[1].file, "res/body/bodyeff_20_3");
+  // 怪物只有 body 层
+  const pig = viewStateFor({ kind: "monster", name: "p", recog: 4n,
+    props: new Map([[PROP.AP_BODY_ID, 30046], [PROP.AP_DIR, 6]]) });
+  assert.deepEqual(layersFor(pig, "w").map((l) => l.file),
+    ["res/monster/monster30046_2w"]);
 });

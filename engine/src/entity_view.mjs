@@ -38,16 +38,33 @@ const pad3 = (n) => String(n ?? 0).padStart(3, "0");
 
 // 实体 -> 身体资源定位。human 时 base 即完整文件名前缀 (含全部动作);
 // 非 human 时还需按 resDir+code 拼每动作文件 (见 actionFileFor)。
-// 注: BODY_SUIT(套装) 非 0 时旧客户端改走 bodysuit, 本层暂不处理,
-// 仍返回 body 文件并在 suit 字段透出, 待套装层接入时再切换。
+// BODY_SUIT 非 0 时旧 parseModel/initBody 改走
+// RES_DIR_BODY_SUIT+"body"+suit+"_"+sex, 且该目录每动作一文件
+// (body812_0_4s.json 内只有同名动作), perAction 标记之;
+// 套装时武器/头发/身体特效/武器特效全部不叠 (setWeaponFileName/
+// initHair/setBodyEff/setWeaponEff 均以 suit 非 0 移除)。
 export function bodyResourceFor(entity) {
   const bodyId = entity.props.get(PROP.AP_BODY_ID) ?? 0;
   if (entity.kind === "self" || entity.kind === "player") {
     const fashion = entity.props.get(PROP.PROP_ACTOR_SOLDIERSOULAPPEARANCE);
     const sex = entity.props.get(PROP.AP_SEX) ?? 0;
-    const base = `body${pad3(fashion || bodyId)}_${sex}`;
+    const suit = entity.props.get(PROP.BODY_SUIT) ?? 0;
+    const appearance = {
+      sex, suit,
+      bodyStr: `body${pad3(fashion || bodyId)}`,
+      face: entity.props.get(PROP.AP_FACE_ID) ?? 0,
+      weapon: entity.props.get(PROP.AP_WEAPON) ?? 0,
+      weaponDisplay: entity.props.get(PROP.ACTOR_WEAPON_DISPLAY) ?? 0,
+      fashionDisplay: entity.props.get(PROP.ACTOR_FASHION_DISPLAY) ?? 0,
+    };
+    if (suit) {
+      const base = `body${suit}_${sex}`;
+      return { human: true, dir: "res/bodysuit/", base, prefix: base,
+               perAction: true, ...appearance };
+    }
+    const base = `${appearance.bodyStr}_${sex}`;
     return { human: true, dir: "res/body/", base, prefix: base,
-             suit: entity.props.get(PROP.BODY_SUIT) ?? 0 };
+             ...appearance };
   }
   if (entity.kind === "npc") {
     const base = `npc${bodyId}`;
@@ -64,6 +81,10 @@ export function bodyResourceFor(entity) {
 // NPC: 单文件单动作, 忽略 dir/code。
 export function actionFileFor(view, code) {
   const { body } = view;
+  if (body.human && body.perAction) {
+    const name = `${body.base}_${view.dir}${code}`;
+    return { file: body.dir + name, action: name };
+  }
   if (body.human) {
     return { file: body.dir + body.base, action: `${body.prefix}_${view.dir}${code}` };
   }
@@ -72,6 +93,49 @@ export function actionFileFor(view, code) {
   }
   const name = `${body.base}_${view.resDir}${code}`;
   return { file: body.dir + name, action: name };
+}
+
+// 人物多层叠加 (旧 CharMcOrder: BODY=1 WEAPON=2 HAIR=9 BODYEFF=10
+// WEAPONEFF=11 SPECIAL=12; hasDir 含 body/weapon/hair/bodyeff/
+// weaponeff, 即各层动作名同为 {prefix}_{dir}{code})。
+// 命名证据 (PropertySet): getWeaponStr=weapon{AP_WEAPON:3}_{sex},
+// getFacteStr=hair{AP_FACE_ID:3} 再拼 _{sex},
+// getBodyEFFStr=bodyeff_{ACTOR_FASHION_DISPLAY}_{sex} (不补零),
+// getWeaponEffStr=weaponeff{ACTOR_WEAPON_DISPLAY:3}_{sex} 且
+// setWeaponEff 设 BlendMode.ADD。bodyStr==body020 时 addSpecialMC
+// 叠 res/body/bodyeff_20_3 (单动作同名, 无方向), 且 setBodyEff
+// 对 bodyeff_20_ 前缀恒移除 BODYEFF 层。套装时只剩 BODY 一层。
+// WING/SOUL/ZHANLING 等其余层本轮未接 (来源属性未核), 不猜。
+export const CHAR_MC_ORDER = Object.freeze({
+  body: 1, weapon: 2, hair: 9, bodyeff: 10, weaponeff: 11, special: 12,
+});
+export function layersFor(view, code) {
+  const { body } = view;
+  const bodyLayer = { order: CHAR_MC_ORDER.body, kind: "body",
+                      ...actionFileFor(view, code) };
+  if (!body.human || body.suit) return [bodyLayer];
+  const layers = [bodyLayer];
+  const at = (order, kind, dir, base, extra = {}) => layers.push({
+    order, kind, file: dir + base,
+    action: `${base}_${view.dir}${code}`, ...extra });
+  if (body.weapon)
+    at(CHAR_MC_ORDER.weapon, "weapon", "res/weapon/",
+       `weapon${pad3(body.weapon)}_${body.sex}`);
+  if (body.face)
+    at(CHAR_MC_ORDER.hair, "hair", "res/hair/",
+       `hair${pad3(body.face)}_${body.sex}`);
+  if (body.fashionDisplay && body.fashionDisplay !== 20)
+    at(CHAR_MC_ORDER.bodyeff, "bodyeff", "res/bodyeff/",
+       `bodyeff_${body.fashionDisplay}_${body.sex}`, { loop: true });
+  if (body.weaponDisplay)
+    at(CHAR_MC_ORDER.weaponeff, "weaponeff", "res/weaponeff/",
+       `weaponeff${pad3(body.weaponDisplay)}_${body.sex}`,
+       { loop: true, blend: "add" });
+  if (body.bodyStr === "body020")
+    layers.push({ order: CHAR_MC_ORDER.special, kind: "special",
+                  file: "res/body/bodyeff_20_3", action: "bodyeff_20_3",
+                  loop: true });
+  return layers.sort((a, b) => a.order - b.order);
 }
 
 // 实体 -> 视图状态。code 为当前应播动作码 (站立 s / 死亡 d);
@@ -125,6 +189,8 @@ export function eventRecog(ev) {
 
 const viewKey = (v) => JSON.stringify([
   v.kind, v.name, v.gx, v.gy, v.dir, v.code, v.hp, v.maxHp, v.body.base,
+  v.body.suit, v.body.face, v.body.weapon, v.body.weaponDisplay,
+  v.body.fashionDisplay,
 ]);
 
 // prev: Map<recog, viewState>; store: EntityStore。

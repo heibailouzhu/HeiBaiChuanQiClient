@@ -219,7 +219,7 @@ import { MapManifestLoader } from "../src/map_manifest.mjs";
 import { EntityStore, PROP } from "../src/entity.mjs";
 import { applyServerMessage } from "../src/combat.mjs";
 import {
-  actionFileFor, actionCodeForEvent, eventRecog, diffEntityViews, gridToPixel,
+  layersFor, actionCodeForEvent, eventRecog, diffEntityViews, gridToPixel,
   MOVE_TIME_MS, createMoveMotion, motionAdvance, motionMoveTo, motionSetXY,
   actionDurationMs, castActionCode, createActionQueue, enqueueAction,
   advanceActionQueue,
@@ -597,7 +597,6 @@ function loadSheet(file) {
 
 function makeViewSprite(view) {
   const container = new Container();
-  const sprite = new Sprite();
   const name = new Text({
     text: view.name,
     style: { fontSize: 14, fill: "#ffffff", stroke: { color: "#000000", width: 3 } },
@@ -605,12 +604,11 @@ function makeViewSprite(view) {
   name.anchor.set(0.5, 1);
   name.position.set(0, -104);
   const hpBar = new Graphics();
-  container.addChild(sprite, hpBar, name);
+  container.addChild(hpBar, name);
   entityLayer.addChild(container);
-  return { container, sprite, name, hpBar, view,
+  return { container, name, hpBar, view,
            actions: createActionQueue(),
-           file: null, action: null, actionStart: 0,
-           frame: -1, entry: null,
+           layers: new Map(), // CharMcOrder -> {sprite,file,action,...}
            motion: createMoveMotion(view.x, view.y) };
 }
 function drawHpBar(vs) {
@@ -766,28 +764,50 @@ function stepEntityViews(now) {
     const { view } = vs;
     const code = view.dead ? "d"
       : (advanceActionQueue(vs.actions, now) ?? view.code);
-    const { file, action } = actionFileFor(view, code);
-    if (file !== vs.file || action !== vs.action) {
-      vs.file = file; vs.action = action; vs.actionStart = now;
-      vs.frame = -1; vs.entry = null;
-      loadSheet(file).then((entry) => {
-        if (vs.file === file) vs.entry = entry;
-      });
-    }
-    if (vs.entry) {
-      const frames = vs.entry.sheetData.animations[action] || [];
-      const { index } = frameAt(now - vs.actionStart,
-        vs.entry.sheetData.meta.frameRates[action], frames.length,
-        { loop: LOOP_CODES.has(code) });
-      if (index >= 0 && index !== vs.frame) {
-        vs.frame = index;
-        const frameName = frames[index];
-        vs.sprite.texture = vs.entry.sheet.textures[frameName];
-        const anchor = vs.entry.sheetData.frames[frameName].anchor;
-        vs.sprite.anchor.set(anchor.x, anchor.y);
+    // 人物多层 (body/weapon/hair/bodyeff/weaponeff/special) 按
+    // CharMcOrder 叠放于名牌/血条之下; 套装/怪物/NPC 只有 body 层。
+    const wanted = layersFor(view, code);
+    const wantedOrders = new Set(wanted.map((l) => l.order));
+    for (const [order, ls] of vs.layers) {
+      if (!wantedOrders.has(order)) {
+        ls.sprite.destroy(); vs.layers.delete(order);
       }
     }
-    vs.sprite.scale.x = view.mirrorX;
+    for (const layer of wanted) {
+      let ls = vs.layers.get(layer.order);
+      if (!ls) {
+        ls = { sprite: new Sprite(), file: null, action: null,
+               actionStart: now, frame: -1, entry: null };
+        if (layer.blend === "add") ls.sprite.blendMode = "add";
+        vs.layers.set(layer.order, ls);
+        // 插到 hpBar 之前并保持 order 升序
+        const idx = [...vs.layers.keys()].sort((a, b) => a - b)
+          .indexOf(layer.order);
+        vs.container.addChildAt(ls.sprite, idx);
+      }
+      if (layer.file !== ls.file || layer.action !== ls.action) {
+        ls.file = layer.file; ls.action = layer.action;
+        ls.actionStart = now; ls.frame = -1; ls.entry = null;
+        const file = layer.file;
+        loadSheet(file).then((entry) => {
+          if (ls.file === file) ls.entry = entry;
+        });
+      }
+      if (ls.entry) {
+        const frames = ls.entry.sheetData.animations[layer.action] || [];
+        const { index } = frameAt(now - ls.actionStart,
+          ls.entry.sheetData.meta.frameRates[layer.action], frames.length,
+          { loop: layer.loop || LOOP_CODES.has(code) });
+        if (index >= 0 && index !== ls.frame) {
+          ls.frame = index;
+          const frameName = frames[index];
+          ls.sprite.texture = ls.entry.sheet.textures[frameName];
+          const anchor = ls.entry.sheetData.frames[frameName].anchor;
+          ls.sprite.anchor.set(anchor.x, anchor.y);
+        }
+      }
+      ls.sprite.scale.x = view.mirrorX;
+    }
     const renderPos = motionAdvance(vs.motion, now);
     vs.container.position.set(renderPos.x, renderPos.y);
     vs.container.zIndex = renderPos.y;
@@ -5092,7 +5112,11 @@ app.ticker.add((ticker) => {
       viewList: [...entityScene.views.values()].map((vs) => ({
         name: vs.view.name, kind: vs.view.kind, gx: vs.view.gx, gy: vs.view.gy,
         x: vs.view.x, y: vs.view.y, dir: vs.view.dir, dead: vs.view.dead,
-        action: vs.action, hasTexture: !!vs.sprite.texture && vs.frame >= 0,
+        layers: [...vs.layers.values()].map((ls) => ({
+          file: ls.file, action: ls.action,
+          hasTexture: !!ls.sprite.texture && ls.frame >= 0 })),
+        hasTexture: [...vs.layers.values()]
+          .some((ls) => !!ls.sprite.texture && ls.frame >= 0),
       })),
     } : {}),
   };
