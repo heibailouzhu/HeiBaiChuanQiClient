@@ -40,6 +40,7 @@ import { ShopStore } from "./shop.mjs";
 import { CircleStore } from "./circle.mjs";
 import { BlessStore } from "./bless.mjs";
 import { StrengthenStore } from "./strengthen.mjs";
+import { BossStore } from "./boss.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -80,6 +81,7 @@ export class GameSession {
     this.circle = new CircleStore();
     this.bless = new BlessStore();
     this.strengthen = new StrengthenStore();
+    this.boss = new BossStore({ now: this._now });
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -134,6 +136,7 @@ export class GameSession {
     this.circle.clear();
     this.bless.clear();
     this.strengthen.clear();
+    this.boss.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -991,6 +994,41 @@ export class GameSession {
     this._packet(C.encodeStrengthenInfo, type, pos);
   }
 
+  // Boss: 49/1 拉列表 (进图旧自动发一次,
+  // BossView 打开再发) / 49/2 前往
+  // (bossId+entityid:i32)。页签/红点需配置
+  // 表, 经 setBossTables 注入 (同强化先例)。
+  setBossTables(tables) {
+    this.boss.setConfProviders({
+      bossRow: (serial) =>
+        tables?.bossRow(serial) ?? null,
+      bossRows: () => tables?.bossConfRows() ?? [],
+      shenZhuang: () =>
+        tables?.shenZhuangConfig() ?? null,
+    });
+  }
+  requestBossList() {
+    this._inGameFor("requestBossList");
+    this._packet(C.encodeBossListRequest);
+  }
+  // bossId/entityid 为配置 Serial/entityid
+  // (真实 1-51/entityid 见 Monster 表),
+  // 发送 writeInt 校验 i32 正域防截断;
+  // 旧 send_49_2 先写 bossModel.bossId。
+  requestBossGoto(bossId, entityid) {
+    this._inGameFor("requestBossGoto");
+    if (!Number.isInteger(bossId)
+        || bossId < 1 || bossId > 2147483647)
+      throw new RangeError(
+        "requestBossGoto bossId must be integer 1-2147483647");
+    if (!Number.isInteger(entityid)
+        || entityid < 0 || entityid > 2147483647)
+      throw new RangeError(
+        "requestBossGoto entityid must be integer 0-2147483647");
+    this.boss.noteGotoSent(bossId);
+    this._packet(C.encodeBossGoto, bossId, entityid);
+  }
+
   get self() { return this.store.self; }
   get selfPos() {
     const s = this.self;
@@ -1248,6 +1286,12 @@ export class GameSession {
     }
     if (sys === 29) {
       const ev = this.strengthen.apply(sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 49) {
+      const ev = this.boss.apply(sys, msg, r);
       if (ev) return this._emit(ev);
       this.store.unknownCount++;
       return null;

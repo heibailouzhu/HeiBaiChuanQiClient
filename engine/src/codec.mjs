@@ -595,3 +595,16 @@ export const encodeStrengthenInit = (salt, pid, type) =>
 export const encodeStrengthenInfo = (salt, pid, type, pos) =>
   encodeClientPacket(salt, pid, 29, 2,
     w => w.i8(type).i8(pos));
+
+// ---- Boss C->S (app.UyfaJ, sys49) ----
+// 49/1 拉 Boss 列表: 空载荷 (进图初始化自动
+// 发一次, BossView/DimensionBossView 打开
+// 各发一次, 见 boss.mjs)
+export const encodeBossListRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 49, 1);
+// 49/2 前往 Boss: bossId:i32, entityid:i32
+// (entityid 取 BossConfig[bossId].entityid,
+// 旧 send_49_2 先写 bossModel.bossId)
+export const encodeBossGoto = (salt, pid, bossId, entityid) =>
+  encodeClientPacket(salt, pid, 49, 2,
+    w => w.i32(bossId).i32(entityid));

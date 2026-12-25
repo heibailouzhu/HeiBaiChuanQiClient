@@ -15,10 +15,12 @@
 //   (BlessConfig/BlesseConstConfig) + 强化六表
 //   (EquipStrengthenConfig/FourStarsConfig/
 //   SpecialRingConfig/RingBuyJobConfig/
-//   RingTabConfig/WordFormulaConfig)
+//   RingTabConfig/WordFormulaConfig) + Boss 五表
+//   (BossConfig/ShenZhuangBossConfig/Monster/
+//   Scenes/Props)
 // -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色、
 // 称号名/描述/图标/有效期, 供背包面板、HUD 技能栏、任务/活动/
-// 称号/兵魂/成就/商店/转生经脉/祝福/强化面板渲染。配置本体不入仓
+// 称号/兵魂/成就/商店/转生经脉/祝福/强化/Boss 面板渲染。配置本体不入仓
 // (公开仓), 调用方负责拿到
 // config.json 对象后传入 (浏览器解 zip / 本地读文件)。
 // TaskDisplayConfig[taskID][taskState] 行: name/task/description
@@ -337,6 +339,36 @@ export class ConfigTables {
     this.ringTabRows = new Map(); // id -> row
     for (const row of Object.values(raw.RingTabConfig ?? {})) {
       if (row?.id != null) this.ringTabRows.set(row.id, row);
+    }
+    // Boss 配置: BossConfig[Serial] 行表 +
+    // ShenZhuangBossConfig 扁平对象 {number,
+    // level,pidlevel} + Monster[entityid]/
+    // Scenes[sceneid]/Props[id] 供名/地图名/
+    // 血量解析。真实 config 核见 boss.mjs 头注。
+    this.bossRows = new Map(); // Serial -> row
+    for (const row of Object.values(raw.BossConfig ?? {})) {
+      if (row?.Serial != null)
+        this.bossRows.set(row.Serial, row);
+    }
+    const sz = raw.ShenZhuangBossConfig ?? {};
+    this.shenZhuang = {
+      number: sz.number ?? null,
+      level: sz.level ?? null,
+      pidlevel: sz.pidlevel ?? null,
+    };
+    this.monsterRows = new Map(); // entityid -> row
+    for (const row of Object.values(raw.Monster ?? {})) {
+      if (row?.entityid != null)
+        this.monsterRows.set(row.entityid, row);
+    }
+    this.sceneRows = new Map(); // sceneid -> row
+    for (const [id, row] of Object.entries(raw.Scenes ?? {})) {
+      if (row && typeof row === "object")
+        this.sceneRows.set(row.sceneid ?? Number(id), row);
+    }
+    this.propsRows = new Map(); // id -> row
+    for (const row of Object.values(raw.Props ?? {})) {
+      if (row?.id != null) this.propsRows.set(row.id, row);
     }
   }
 
@@ -813,6 +845,71 @@ export class ConfigTables {
     return { type, pos, lv, maxLv,
              isMax: maxLv != null ? lv >= maxLv : null,
              cur: rowView(cur), next: rowView(next) };
+  }
+
+  // Boss 配置行 (旧 VlaoF.BossConfig[Serial]):
+  // 无返回 null。bossConfRows Serial 升序。
+  bossRow(serial) { return this.bossRows.get(serial) ?? null; }
+  bossConfRows() {
+    return [...this.bossRows.values()]
+      .sort((a, b) => a.Serial - b.Serial);
+  }
+  shenZhuangConfig() { return { ...this.shenZhuang }; }
+  monsterRow(entityid) {
+    return this.monsterRows.get(entityid) ?? null;
+  }
+  sceneRow(sceneid) {
+    return this.sceneRows.get(sceneid) ?? null;
+  }
+  // Boss 视图: 配置行 + 怪名/图标 modelid/
+  // 地图名 (mold1 列表名取 Scenes.scencename,
+  // 其余取 Monster.name, 同 BossListView) +
+  // 血量 Props[propid].nMaxHpAdd + 掉落/
+  // 消耗名解析 (dropId/consume/firstprize
+  // {type,id,count}, 名走 costNameIcon)。
+  // 无配置行返回 null; 子表缺行字段透出
+  // null 不编造 (旧解引用抛错, 偏离标注)。
+  bossView(serial) {
+    const row = this.bossRow(serial);
+    if (!row) return null;
+    const monster = this.monsterRow(row.entityid);
+    const scene = row.endmap != null
+      ? this.sceneRow(row.endmap) : null;
+    const props = monster?.propid != null
+      ? this.propsRows.get(monster.propid) ?? null : null;
+    const named = (list) => (list ?? []).map((c) => ({
+      type: c.type, id: c.id, count: c.count,
+      ...this.costNameIcon(c.type, c.id),
+    }));
+    return {
+      serial: row.Serial, mold: row.mold ?? null,
+      entityid: row.entityid ?? null,
+      name: row.mold === 1
+        ? scene?.scencename ?? null
+        : monster?.name ?? null,
+      monsterName: row.monsterName ?? monster?.name ?? null,
+      sceneName: scene?.scencename ?? null,
+      endmap: row.endmap ?? null,
+      icon: monster?.modelid ?? null,
+      hp: props?.nMaxHpAdd ?? null,
+      describe: row.describe ?? "",
+      delivery: row.delivery ?? null,
+      vip: row.vip ?? null,
+      openday: row.openday ?? null,
+      levellimit: row.levellimit ?? null,
+      berebornlimit: row.berebornlimit ?? null,
+      reborn: row.reborn ?? null,
+      limittimes: row.limittimes ?? null,
+      showwindow: row.showwindow ?? null,
+      showlimit: row.showlimit ?? null,
+      timeslot: row.timeslot ?? null,
+      dropId: named(row.dropId),
+      consume: named(row.consume),
+      firstprize: named(row.firstprize),
+      showascription: named(row.showascription),
+      showbrave: named(row.showbrave),
+      showpartake: named(row.showpartake),
+    };
   }
 
   // 时装配置行 (旧 VlaoF.FashionattributeConfig[type][id]

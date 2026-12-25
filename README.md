@@ -575,6 +575,77 @@
   未核只透出;下一步其余未接入系统从
   protocol-registry 挑下一个,sys29 真实
   字节待楼主批准零区实测。
+- Boss 系统完成(2026-12-25):`src/boss.mjs`
+  sys49 全注册消息 49/1(count:i32,count x
+  {serial/refreshRaw/deliveryTime/
+  hpMaxCount/hpCurrent:i32},refreshTime 经
+  formatMiniDateTime 高位掩掉转毫秒,无
+  BossConfig 行整条丢弃计数,bossList 不
+  整表清空旧条目残留)+49/2(isSuccess:i8
+  0=成功反直觉,actTimeRaw:u32,actTime=
+  raw-serverTime/1000 仅 mold5/6 视图
+  消费)+49/3(unknown:i8 读弃,nBossid:i32,
+  isBelong:i8,仅==1 继续 playerId:u32/
+  job/sex:i8/playerName/guildName:string/
+  isSbk:i8/maxHp/currentHp:i32/recog:
+  number,整体替换不残留)+49/4(type:i8,
+  bossTimes:i32,type0->dic[7] levelLimt=
+  ShenZhuang.level,type1->dic[16] levelLimt=
+  pidlevel,其他 type 写 dic[0] 怪癖)+49/6
+  (name:string,count:i8,count x{type/id/
+  count:u32},旧开 FightResultWin2 本层存
+  lastFightResult);post_49_5 存在但未
+  注册照实返回 null 不解码。BossStore
+  页签/红点派生同旧 getRankTab(tabBarArr
+  存首条目反查 mold,boss_tab_* 资源键
+  文案未核只透出键,mold6 需等级>=
+  pidlevel)/getListByTab/getMagicBossCfgList/
+  getDimensionBossInfo/isShowRed(mold6
+  deliveryTime>0 且达级返回 2 不是 1)/
+  getRedDimensionBoss(mold7 timeslot
+  秒-of-day 含端点)/addBoss 刷新提示队列
+  (showwindow2 已有跳过,showlimit 校验
+  未核只透出),列表去重 getNoRepeat
+  同 entityid 保留 refreshTime 较大者
+  (相等删前者,mold1 无 entityid 经此
+  全删旧走 MagicBossView 不经此函数),
+  config_tables 扩 Boss 五表(BossConfig/
+  ShenZhuangBossConfig/Monster/Scenes/
+  Props;本地真实 config 核 BossConfig
+  51 行 Serial1-51 mold1:6/2:11/3:6/4:19/
+  5:4/6:4/7:1,entityid/endmap/propid
+  全有子表行,delivery 恒 1,ShenZhuang
+  {number:10000,level:1,pidlevel:999} 使
+  mold6 页签/红点实际恒隐藏照实复刻,
+  bossView 视图+掉落/消耗名解析),codec
+  发送 encodeBossListRequest(49/1 空载荷,
+  进图旧自动发一次/BossView 打开再发)/
+  encodeBossGoto(49/2 bossId+entityid:i32,
+  先写 bossModel.bossId),会话
+  requestBossList/requestBossGoto(校验
+  i32 正域)/setBossTables API 带校验,
+  `boss_panel` 页签行/选中详情/归属/次数/
+  战斗结果+切片 X 开关(X 空闲)/?boss=1/
+  live 打开拉 49/1 行按钮发 49/2,全套
+  测试 271 项(新增 15);零区 fixture 有
+  真实 49/4 一帧(type0 bossTimes4638
+  恰好读完)为真实帧验证,其余消息合成
+  包验证,node 回放零区 fixture 无回归
+  (全套含会话回放,本机无 headless
+  浏览器,未做浏览器验证)。安全:旧
+  UyfaJ/Boss*/MagicBoss*/PersonalBossView/
+  DimensionBoss*/FightResultWin2 类 grep
+  http/window.open/navigate/report/
+  ExternalInterface/location 无命中,无
+  第三方上报/跳转,获取途径/飞鞋窗为
+  内部事件不复刻。怪癖:isSuccess 0 成功、
+  bossTimes4638 量级与次数命名不符语义
+  待实测、49/3 首字节无命名 isBelong
+  非 0/1 字段未读、bossList 残留、
+  PersonalBossView sortByOpenDay 永不
+  返回 0;下一步其余未接入系统从
+  protocol-registry 挑下一个,sys49 其余
+  真实字节待楼主批准零区实测。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

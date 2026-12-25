@@ -69,6 +69,13 @@
 // 字诀) 部位 lv+下一级消耗+选中详情;旧各视图
 // 打开 sendStrengthenInit 本类,合并面板 live
 // 打开拉全部五类,行按钮发 29/2 强化。
+// Boss 面板:X 开关/Esc 关闭/?boss=1 直达
+// (X 空闲),页签 (神装/经典/…/个人, mold6
+// 等级门槛同旧) + Boss 行 (去重同旧) +
+// 选中详情/归属/次数/战斗结果;旧 BossView
+// 打开 send_49_1 拉列表、进图初始化亦自动
+// 发一次 (会话层不自动发, live 打开面板
+// 拉一次),行按钮发 49/2 前往。
 // 商店面板:I 开关/Esc 关闭/?shop=1 直达,类型/页签+
 // 商品行 (价格/限购剩余/热卖)+选中详情;live 打开拉
 // 12/1 当前类型页签 (旧 ShopView),切类型/页签重拉,
@@ -132,6 +139,8 @@ import { BlessStore, BLESS_ITEM_ID, BLESS_AUTO_INTERVAL_MS } from "../src/bless.
 import { blessPanelStateFor } from "../src/bless_panel.mjs";
 import { StrengthenStore } from "../src/strengthen.mjs";
 import { strengthenPanelStateFor } from "../src/strengthen_panel.mjs";
+import { BossStore } from "../src/boss.mjs";
+import { bossPanelStateFor } from "../src/boss_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -331,6 +340,7 @@ const replay = replayName ? {
   circle: new CircleStore(), // fixture 无 sys11, 面板显示未加载
   bless: new BlessStore(), // fixture 无 sys18, 面板显示未加载
   strengthen: new StrengthenStore(), // fixture 无 sys29, 面板显示未加载
+  boss: new BossStore(), // fixture 有真实 49/4 一帧, 列表未加载
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -487,6 +497,8 @@ function stepReplay(dt, now) {
                                         ? replay.bless.apply(d.sys, d.msg, d.payload)
                                         : (d.sys === 29)
                                           ? replay.strengthen.apply(d.sys, d.msg, d.payload)
+                                          : (d.sys === 49)
+                                            ? replay.boss.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     if (ev?.type === "other-player") {
@@ -708,6 +720,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "r") { toggleCirclePanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "l") { toggleBlessPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "j") { toggleStrengthenPanel(); return; }
+  if (entityScene && ev.key.toLowerCase() === "x") { toggleBossPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -717,14 +730,15 @@ addEventListener("keydown", (ev) => {
           || guildUi.open || activityUi.open || friendUi.open
           || mailUi.open || titleUi.open || fashionUi.open
           || soulUi.open || achieveUi.open || shopUi.open
-          || circleUi.open || blessUi.open || strengthenUi.open)) {
+          || circleUi.open || blessUi.open || strengthenUi.open
+          || bossUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
     fashionUi.open = false; soulUi.open = false;
     achieveUi.open = false; shopUi.open = false;
     circleUi.open = false; blessUi.open = false;
-    strengthenUi.open = false;
+    strengthenUi.open = false; bossUi.open = false;
     stopBlessAuto(); // 旧 hideView 停自动定时
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
@@ -732,7 +746,7 @@ addEventListener("keydown", (ev) => {
     updateFashionPanel(true); updateSoulPanel(true);
     updateAchievePanel(true); updateShopPanel(true);
     updateCirclePanel(true); updateBlessPanel(true);
-    updateStrengthenPanel(true);
+    updateStrengthenPanel(true); updateBossPanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -2485,6 +2499,114 @@ strengthenPanelEl.addEventListener("click", (ev) => {
   } catch (e) { live.status = `强化操作失败: ${e.message}`; }
 });
 
+// ---- Boss 面板 (src/boss_panel.mjs 纯逻辑, 回放/live 共用) ----
+const bossPanelEl = document.getElementById("bosspanel");
+const bossUi = { open: params.get("boss") === "1",
+                 signature: "", selectedMold: null,
+                 selectedSerial: null };
+let bossPanel = null;
+let bossTablesWired = null;
+function currentBoss() {
+  return replay ? replay.boss
+    : (live?.transport?.session?.boss ?? null);
+}
+function wireBossTables() {
+  if (!configTables || bossTablesWired === configTables) return;
+  bossTablesWired = configTables;
+  const conf = {
+    bossRow: (serial) => configTables.bossRow(serial),
+    bossRows: () => configTables.bossConfRows(),
+    shenZhuang: () => configTables.shenZhuangConfig(),
+  };
+  replay?.boss.setConfProviders(conf);
+  live?.transport?.session?.setBossTables(configTables);
+}
+function toggleBossPanel() {
+  bossUi.open = !bossUi.open;
+  // 旧 BossView 打开 send_49_1 拉列表
+  const ses = live?.transport?.session;
+  if (bossUi.open && ses?.state === "in-game") {
+    try { ses.requestBossList(); } catch { /* 状态竞态不崩 */ }
+  }
+  updateBossPanel(true);
+}
+function updateBossPanel(force = false) {
+  if (!entityScene) {
+    bossPanelEl.hidden = true;
+    bossPanel = null; return;
+  }
+  wireBossTables();
+  const props = entityScene.store.self?.props;
+  bossPanel = bossPanelStateFor({
+    boss: currentBoss(), tables: configTables,
+    open: bossUi.open,
+    level: props?.get(PROP.AP_LEVEL) ?? null,
+    selectedMold: bossUi.selectedMold,
+    selectedSerial: bossUi.selectedSerial,
+    nowMs: Date.now(),
+  });
+  bossPanelEl.hidden = !bossPanel.open;
+  if (!bossPanel.open) { bossUi.signature = ""; return; }
+  if (!force && bossPanel.signature === bossUi.signature)
+    return;
+  bossUi.signature = bossPanel.signature;
+  bossPanelEl.innerHTML =
+    `<div><b>Boss</b> ${esc(bossPanel.summaryText)}`
+    + ` <button data-act="close">关闭(X)</button>`
+    + (live ? ` <button data-act="refresh">刷新列表</button>` : "")
+    + `</div>`
+    + (bossPanel.tabs.length
+      ? `<div>` + bossPanel.tabs.map((t) =>
+          `<button data-act="tab" data-mold="${t.mold}">`
+          + `${esc(t.label)}${t.mold === bossPanel.curMold
+              ? "*" : ""}</button>`).join(" ") + `</div>` : "")
+    + `<div class="row">${esc(bossPanel.detailText)}</div>`
+    + bossPanel.rows.map((r) =>
+        `<div class="row">${esc(r.display)}`
+        + ` <button data-act="select" data-serial="${r.serial}">详情</button>`
+        + (live && r.cfgEntityid != null
+          ? ` <button data-act="goto" data-serial="${r.serial}"`
+            + ` data-entityid="${r.cfgEntityid}">前往</button>` : "")
+        + `</div>`).join("")
+    + (bossPanel.belongText
+      ? `<div>${esc(bossPanel.belongText)}</div>` : "")
+    + (bossPanel.timesText
+      ? `<div>${esc(bossPanel.timesText)}</div>` : "")
+    + (bossPanel.fightText
+      ? `<div>${esc(bossPanel.fightText)}</div>` : "");
+}
+bossPanelEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "close") {
+    bossUi.open = false;
+    updateBossPanel(true); return;
+  }
+  if (act === "tab") {
+    bossUi.selectedMold = Number(btn.dataset.mold);
+    bossUi.selectedSerial = null;
+    updateBossPanel(true); return;
+  }
+  if (act === "select") {
+    bossUi.selectedSerial = Number(btn.dataset.serial);
+    updateBossPanel(true); return;
+  }
+  const ses = live?.transport?.session;
+  if (!ses) { updateBossPanel(true); return; }
+  try {
+    if (act === "refresh") {
+      ses.requestBossList();
+      live.status = "Boss列表已请求";
+    } else if (act === "goto") {
+      ses.requestBossGoto(Number(btn.dataset.serial),
+                          Number(btn.dataset.entityid));
+      live.status = "Boss前往已发";
+    }
+    updateBossPanel(true);
+  } catch (e) { live.status = `Boss操作失败: ${e.message}`; }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -2551,6 +2673,7 @@ app.ticker.add((ticker) => {
     updateCirclePanel();
     updateBlessPanel();
     updateStrengthenPanel();
+    updateBossPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
@@ -2649,6 +2772,13 @@ app.ticker.add((ticker) => {
         canBless: blessPanel.canBless,
         canAuto: blessPanel.canAuto,
         summaryText: blessPanel.summaryText,
+      },
+      bossPanel: bossPanel && {
+        open: bossPanel.open, loaded: bossPanel.loaded,
+        tabs: bossPanel.tabs.map((t) => t.mold),
+        rows: bossPanel.rows.map((r) => r.display),
+        detailText: bossPanel.detailText,
+        summaryText: bossPanel.summaryText,
       },
       activityPanel: activityPanel && {
         open: activityPanel.open, loaded: activityPanel.loaded,
