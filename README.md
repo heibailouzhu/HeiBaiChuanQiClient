@@ -1167,6 +1167,89 @@
   protocol-registry挑下一个,
   sys19真实字节待楼主批准
   零区实测。
+- 交易行系统完成(2026-12-25):
+  `src/trade_line.mjs` sys27
+  全注册消息1/2/3/4/6/7/8/9
+  (27/1购买列表首u32旧读后
+  丢弃+count+TradeLineData
+  =userItem全字段+index:u64+
+  itemTime剩余秒+itemPrice+
+  itemState,按StdItems.trade
+  分桶入桶0与桶[trade]共享
+  对象价降序,无行/trade假值
+  丢弃,idx到达序过滤留空洞/
+  27/2在售与27/8领取列表
+  idx旧不赋值恒0怪癖,27/8
+  getMoney累加itemState==3
+  价格/27/3/4/6/7结果i8
+  0成功弹Tips34/36/38/40
+  非0弹35/37/39/41文案键
+  透出/27/9领取红点byte),
+  TradeLineStore折叠与派生
+  (getBuyTabList整数键升序/
+  setInfoIndex浅拷贝重编idx/
+  价格时间排序/名称排序旧读
+  itemID无此字段恒undefined
+  怪癖照实/canBuy额度判定/
+  canSell前置顺序/价格失焦
+  钳制<=min取min),`config_
+  tables`扩TradeLineConfig+
+  editionConf+taxconfig补
+  sellTitleDesc+itemView扩
+  trade/suggVocation(本地
+  真实config核242表:
+  TradeLineConfig7行id0-6
+  全部/装备/装备凭证/特殊
+  道具/成长材料/消耗品/
+  神装,taxconfig cost1000
+  tax3价格10-999999上架
+  24小时,editionConf
+  Button0,StdItems1379行
+  trade分布1:638/6:108/
+  4:54/3:47/2:22/5:6共875
+  件可交易),codec发送27/1
+  空/27/2空/27/3 index:u64+
+  btCount:i32+price:u32/
+  27/4 series:f64(ItemSeries
+  只写createTime)+price:u32/
+  27/6与27/7 type:i8(1单件
+  2全部)+index:u64/27/8空,
+  会话requestTradeBuyList/
+  SellingList/Buy/Sell/Unsell/
+  Receive/ReceiveList+参数域
+  校验(index u64域),
+  `trade_line_panel`分类页签/
+  购买/在售/领取/上架候选行
+  +切片=开关(-已给锻造)/
+  ?trade=1/live打开拉27/1同
+  旧TradeLineWin默认购买页签/
+  行按钮发27/3/4/6/7,全套
+  测试376项(新增11);零区
+  fixture有真实27/9一帧
+  (payload0无红点)恰好读完,
+  战斗fixture无sys27,其余
+  消息合成包验证,node回放
+  零区fixture254/254无回归
+  (本机无headless浏览器,未做
+  浏览器验证)。安全:旧
+  TradeLineMgr/Data/Config/
+  Win/TabView/Buy*/SellView/
+  IsSelling*/Receive*/RuleIcon
+  类grep http/report/navigate/
+  window.open/External
+  Interface/location/
+  XMLHttpRequest无命中,无
+  第三方上报/跳转。怪癖/
+  未定性:27/1首u32语义、
+  itemState1/2语义、result
+  非0区别与Tips文案、
+  equipScore未接入itemScore
+  null、交易额度来源、跨服
+  specialId判定上下文;下一步
+  其余未接入24/32/33/34/35
+  从protocol-registry挑下一
+  个,sys27其余真实字节待
+  楼主批准零区实测。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

@@ -38,10 +38,13 @@
 //   ReplaceConfig/RefiningBase
 //   Config/UpstarConfig/Upstar
 //   PriceConfig) + BagRemain
-//   Config
+//   Config + 交易行两表
+//   (TradeLineConfig/
+//   editionConf, taxconfig
+//   见私人交易)
 // -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色、
 // 称号名/描述/图标/有效期, 供背包面板、HUD 技能栏、任务/活动/
-// 称号/兵魂/成就/商店/转生经脉/祝福/强化/Boss/神魔/仓库/全局/副本/设置/锻造 面板渲染。配置本体不入仓
+// 称号/兵魂/成就/商店/转生经脉/祝福/强化/Boss/神魔/仓库/全局/副本/设置/锻造/交易行 面板渲染。配置本体不入仓
 // (公开仓), 调用方负责拿到
 // config.json 对象后传入 (浏览器解 zip / 本地读文件)。
 // TaskDisplayConfig[taskID][taskState] 行: name/task/description
@@ -77,6 +80,25 @@ export class ConfigTables {
     this.tax = (raw.taxconfig
       && typeof raw.taxconfig === "object")
       ? raw.taxconfig : null;
+    // 交易行配置 (sys27):
+    // TradeLineConfig[id]{id,name}
+    // 购买分类页签 (真实 7 行
+    // id0-6); editionConf 扁平
+    // 对象 (Button 交易额度
+    // 开关, 真实 Button0)。
+    // 缺表存 null 与空表区分。
+    // 真实 config 核见
+    // trade_line.mjs 头注。
+    this.tradeLineConf =
+      (raw.TradeLineConfig
+       && typeof raw.TradeLineConfig
+          === "object")
+        ? raw.TradeLineConfig : null;
+    this.editionConf =
+      (raw.editionConf
+       && typeof raw.editionConf
+          === "object")
+        ? raw.editionConf : null;
     // 设置配置 (sys17): ItemSetting
     // Config[idx]{idx,type,itemid,
     // openday?,value1,value2} 724 行;
@@ -1437,6 +1459,42 @@ export class ConfigTables {
       maxSellPrice: t.maxSellPrice ?? null,
       minSellPrice: t.minSellPrice ?? null,
       sellTime: t.sellTime ?? null,
+      sellTitleDesc:
+        t.sellTitleDesc ?? "",
+    };
+  }
+
+  // ---- 交易行 sys27 配置视图 ----
+  // 购买分类页签行: 旧
+  // getBuyTabList 按整数键
+  // 升序、假值行跳过; 缺表
+  // 返回 null (与空表 [] 区分)。
+  tradeLineTabs() {
+    const t = this.tradeLineConf;
+    if (!t) return null;
+    return Object.keys(t)
+      .sort((a, b) => Number(a)
+        - Number(b))
+      .map((k) => t[k])
+      .filter((r) => r
+        && typeof r === "object")
+      .map((r) => ({ id: r.id ?? null,
+                     name: r.name ?? "" }));
+  }
+  // editionConf 扁平视图:
+  // Button 真时购买查交易
+  // 额度; 缺表返回 null。
+  editionConfig() {
+    const t = this.editionConf;
+    if (!t) return null;
+    return {
+      Button: t.Button ?? null,
+      suit: t.suit ?? null,
+      proportion: t.proportion ?? null,
+      nosetopenday:
+        t.nosetopenday ?? null,
+      JiaoYiEDuRate:
+        t.JiaoYiEDuRate ?? null,
     };
   }
 
@@ -1646,6 +1704,8 @@ export class ConfigTables {
       packageType: row.packageType ?? null, // 背包页签 0道具/1装备/2材料 (掉落拾取空位判定)
       dropEffect: row.dropEffect ?? null, // 地面掉落特效 id (DropEntity addDropEff)
       denyDeal: row.denyDeal ?? null, // 私人交易禁止 (BagView 拖入 Tips43)
+      trade: row.trade ?? null, // 交易行分类号 (27/1 分桶, 无/0 不入列)
+      suggVocation: row.suggVocation ?? null, // 推荐职业 (交易行对比箭头判定)
       itemlevel: row.itemlevel ?? null, // 锻造 sortEquip 排序 (仅装备行有)
       iseffect: row.iseffect ?? null,
       itemEff: row.itemEff ?? null,

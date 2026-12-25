@@ -961,3 +961,51 @@ export const encodeForgeUpStar =
   (salt, pid, series, seletePos) =>
     encodeClientPacket(salt, pid, 19, 8,
       w => w.f64(series).i8(seletePos));
+
+// ---- 交易行 C->S (app.TradeLineMgr, sys27) ----
+// 27/1 拉购买列表: 空载荷
+// (BuyView.open/sendInfo;
+// 回包 27/1 分桶列表)
+export const encodeTradeBuyListRequest =
+  (salt, pid) =>
+    encodeClientPacket(salt, pid, 27, 1);
+// 27/2 拉我的在售: 空载荷
+// (IsSellingView.open/sendInfo)
+export const encodeTradeSellingListRequest =
+  (salt, pid) =>
+    encodeClientPacket(salt, pid, 27, 2);
+// 27/3 购买: index:writeNumber(u64)
+// + btCount:writeInt(i32)
+// + itemPrice:writeUnsignedInt(u32)
+// (BuyItemView 确认框后)
+export const encodeTradeBuy =
+  (salt, pid, index, btCount, itemPrice) =>
+    encodeClientPacket(salt, pid, 27, 3,
+      w => w.u64(index).i32(btCount)
+            .u32(itemPrice));
+// 27/4 上架: series:f64
+// (ItemSeries.writeToBytes 只写
+// createTime) + price:u32
+// (SellView 上架按钮)
+export const encodeTradeSell =
+  (salt, pid, series, price) =>
+    encodeClientPacket(salt, pid, 27, 4,
+      w => w.f64(series).u32(price));
+// 27/6 下架: type:i8 (1 单件/
+// 2 全部) + index:writeNumber(u64)
+// (全部时 index 缺省 0)
+export const encodeTradeUnsell =
+  (salt, pid, type, index = 0n) =>
+    encodeClientPacket(salt, pid, 27, 6,
+      w => w.i8(type).u64(index));
+// 27/7 领取: type:i8 (1 单件/
+// 2 全部) + index:writeNumber(u64)
+export const encodeTradeReceive =
+  (salt, pid, type, index = 0n) =>
+    encodeClientPacket(salt, pid, 27, 7,
+      w => w.i8(type).u64(index));
+// 27/8 拉领取列表: 空载荷
+// (ReceiveView.open/sendInfo)
+export const encodeTradeReceiveListRequest =
+  (salt, pid) =>
+    encodeClientPacket(salt, pid, 27, 8);

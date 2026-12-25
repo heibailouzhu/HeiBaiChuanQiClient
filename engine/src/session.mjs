@@ -51,6 +51,8 @@ import { PrivateDealsStore }
 import { SettingStore }
   from "./setting.mjs";
 import { ForgeStore } from "./forge.mjs";
+import { TradeLineStore }
+  from "./trade_line.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -115,6 +117,8 @@ export class GameSession {
       { isMobile: this.isMobile });
     this.forge = new ForgeStore(
       { now: this._now });
+    this.tradeLine = new TradeLineStore(
+      { now: this._now });
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -178,6 +182,7 @@ export class GameSession {
     this.privateDeals.clear();
     this.setting.clear();
     this.forge.clear();
+    this.tradeLine.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -1712,6 +1717,119 @@ export class GameSession {
     return true;
   }
 
+  // 交易行: sys27 拉购买列表
+  // 27/1 (旧 BuyView.open)/
+  // 拉在售 27/2/购买 27/3/
+  // 上架 27/4/下架 27/6/
+  // 领取 27/7/拉领取 27/8
+  // (旧 TradeLineWin 四页签
+  // 打开各拉对应列表, 卖页
+  // 不拉包)。视图层前置
+  // (余额/额度/绑金/背包
+  // 余量/确认框/跨服拦截)
+  // 会话不拦, 只校验参数域
+  // 防 writeByte/Int 截断
+  // 误发。配置表经
+  // setTradeLineTables 注入。
+  setTradeLineTables(tables) {
+    this.tradeLine.setConfProviders({
+      itemView: (id) =>
+        tables?.itemView(id) ?? null,
+      tradeLineTabs: () =>
+        tables?.tradeLineTabs() ?? null,
+      taxConfig: () =>
+        tables?.taxConfig() ?? null,
+      editionConfig: () =>
+        tables?.editionConfig() ?? null,
+    });
+  }
+  _tradeIndex(name, index) {
+    // writeNumber(u64): 接受
+    // BigInt 或非负安全整数
+    if (typeof index === "bigint") {
+      if (index < 0n
+          || index > 0xffffffffffffffffn)
+        throw new RangeError(
+          `${name} index must be u64`);
+      return index;
+    }
+    if (!Number.isSafeInteger(index)
+        || index < 0)
+      throw new RangeError(
+        `${name} index must be `
+        + `non-negative safe integer`);
+    return BigInt(index);
+  }
+  requestTradeBuyList() {
+    this._inGameFor(
+      "requestTradeBuyList");
+    this._packet(
+      C.encodeTradeBuyListRequest);
+    return true;
+  }
+  requestTradeSellingList() {
+    this._inGameFor(
+      "requestTradeSellingList");
+    this._packet(
+      C.encodeTradeSellingListRequest);
+    return true;
+  }
+  requestTradeBuy(index, btCount,
+                  itemPrice) {
+    this._inGameFor("requestTradeBuy");
+    const idx = this._tradeIndex(
+      "requestTradeBuy", index);
+    this._forgeInt("requestTradeBuy",
+                   "btCount", btCount,
+                   -2147483648, 2147483647);
+    this._forgeInt("requestTradeBuy",
+                   "itemPrice", itemPrice,
+                   0, 4294967295);
+    this._packet(C.encodeTradeBuy,
+                 idx, btCount, itemPrice);
+    return true;
+  }
+  requestTradeSell(series, price) {
+    this._inGameFor("requestTradeSell");
+    this._forgeSeries(
+      "requestTradeSell", series);
+    this._forgeInt("requestTradeSell",
+                   "price", price,
+                   0, 4294967295);
+    this._packet(C.encodeTradeSell,
+                 series, price);
+    return true;
+  }
+  requestTradeUnsell(type, index = 0n) {
+    this._inGameFor(
+      "requestTradeUnsell");
+    this._forgeInt("requestTradeUnsell",
+                   "type", type, -128, 127);
+    const idx = this._tradeIndex(
+      "requestTradeUnsell", index);
+    this._packet(C.encodeTradeUnsell,
+                 type, idx);
+    return true;
+  }
+  requestTradeReceive(type, index = 0n) {
+    this._inGameFor(
+      "requestTradeReceive");
+    this._forgeInt("requestTradeReceive",
+                   "type", type, -128, 127);
+    const idx = this._tradeIndex(
+      "requestTradeReceive", index);
+    this._packet(C.encodeTradeReceive,
+                 type, idx);
+    return true;
+  }
+  requestTradeReceiveList() {
+    this._inGameFor(
+      "requestTradeReceiveList");
+    this._packet(
+      C.encodeTradeReceiveListRequest);
+    return true;
+  }
+
   // 全局: sys26 杂项 (开服天数/服务器时间/
   // 各转人数/附近玩家/排行榜/沙城/行会榜/
   // 摇钱树/累计在线/QQ蓝钻/激活码/改名/膜拜/
@@ -2252,6 +2370,13 @@ export class GameSession {
     }
     if (sys === 19) {
       const ev = this.forge.apply(
+        sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 27) {
+      const ev = this.tradeLine.apply(
         sys, msg, r);
       if (ev) return this._emit(ev);
       this.store.unknownCount++;

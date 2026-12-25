@@ -156,6 +156,17 @@
 // 升星;gameMode 未知默认不
 // 传 (?gamemode=0|1 覆盖),
 // 子菜单/合成行随之未知。
+// 交易行面板:= 开关/Esc 关闭/
+// ?trade=1 直达 (- 已给锻造,
+// = 空闲), 分类页签/购买行/
+// 在售行/领取行/上架候选行;
+// 旧 TradeLineWin 打开默认
+// 购买页签拉 27/1、切在售/
+// 领取页签拉 27/2/27/8、
+// 卖页不拉包, live 打开同旧
+// 拉 27/1, 行按钮发 27/3
+// 购买/27/4 上架 (价格输入
+// 框)/27/6 下架/27/7 领取。
 // 副本面板:7 开关/Esc 关闭/?fuben=1 直达
 // (字母键已全占用: WASD/F 移动锁怪 +
 // 既有面板键, 7 空闲不冲突 1-6 技能),
@@ -259,6 +270,10 @@ import { ForgeStore }
   from "../src/forge.mjs";
 import { forgePanelStateFor }
   from "../src/forge_panel.mjs";
+import { TradeLineStore }
+  from "../src/trade_line.mjs";
+import { tradeLinePanelStateFor }
+  from "../src/trade_line_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -467,6 +482,7 @@ const replay = replayName ? {
   privateDeals: new PrivateDealsStore(), // fixture 无 sys13, 面板显示未下发
   setting: new SettingStore(), // fixture 有真实 17/3 全量设置一帧
   forge: new ForgeStore(), // fixture 无 sys19, 面板显示未下发
+  tradeLine: new TradeLineStore(), // fixture 有真实 27/9 红点一帧
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -478,6 +494,7 @@ const live = liveMode ? {
   taskRequested: false, teamRequested: false,
   settingRequested: false,
   forgeRequested: false,
+  tradeRequested: false,
   get store() { return this.transport?.store ?? EMPTY_STORE; },
 } : null;
 if (live) hero.sprite.visible = false;
@@ -643,6 +660,8 @@ function stepReplay(dt, now) {
                                                           ? replay.setting.apply(d.sys, d.msg, d.payload)
                                                           : (d.sys === 19)
                                                             ? replay.forge.apply(d.sys, d.msg, d.payload)
+                                                            : (d.sys === 27)
+                                                              ? replay.tradeLine.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") {
       ensureMap(ev.mapFile);
@@ -738,6 +757,7 @@ if (live) {
       live.teamRequested = false;
       live.settingRequested = false;
       live.forgeRequested = false;
+      live.tradeRequested = false;
       live.prevViews = new Map();
       for (const vs of live.views.values()) vs.container.destroy({ children: true });
       live.views = new Map();
@@ -775,6 +795,14 @@ if (live) {
               try {
                 transport.session.requestForgeProbability();
                 transport.session.requestForgeRecycleList();
+              } catch { /* 状态竞态, 面板可重试 */ }
+            }
+            if (ev.state === "in-game" && tradeUi.open && !live.tradeRequested) {
+              live.tradeRequested = true;
+              // 旧 TradeLineWin 打开
+              // 默认购买页签拉 27/1
+              try {
+                transport.session.requestTradeBuyList();
               } catch { /* 状态竞态, 面板可重试 */ }
             }
             if (ev.state === "in-game" && !live.settingRequested) {
@@ -899,6 +927,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key === "9") { toggleDealsPanel(); return; }
   if (entityScene && ev.key === "0") { toggleSettingPanel(); return; }
   if (entityScene && ev.key === "-") { toggleForgePanel(); return; }
+  if (entityScene && ev.key === "=") { toggleTradePanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -914,7 +943,8 @@ addEventListener("keydown", (ev) => {
           || fubenUi.open || dropUi.open
           || dealsUi.open
           || settingUi.open
-          || forgeUi.open)) {
+          || forgeUi.open
+          || tradeUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
@@ -931,6 +961,7 @@ addEventListener("keydown", (ev) => {
     dealsUi.open = false;
     settingUi.open = false;
     forgeUi.open = false;
+    tradeUi.open = false;
     stopBlessAuto(); // 旧 hideView 停自动定时
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
@@ -947,6 +978,7 @@ addEventListener("keydown", (ev) => {
     updateDealsPanel(true);
     updateSettingPanel(true);
     updateForgePanel(true);
+    updateTradePanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -4122,6 +4154,194 @@ forgePanelEl.addEventListener("click", (ev) => {
   }
 });
 
+// ---- 交易行面板 (src/trade_line_panel.mjs 纯逻辑, 回放/live 共用) ----
+const tradePanelEl =
+  document.getElementById("tradepanel");
+const tradeUi = {
+  open: params.get("trade") === "1",
+  selectedTab: 0, signature: "" };
+let tradePanel = null;
+let tradeTablesWired = null;
+function currentTradeLine() {
+  return replay ? replay.tradeLine
+    : (live?.transport?.session
+         ?.tradeLine ?? null);
+}
+function wireTradeTables() {
+  if (!configTables
+      || tradeTablesWired === configTables)
+    return;
+  tradeTablesWired = configTables;
+  replay?.tradeLine.setConfProviders({
+    itemView: (id) =>
+      configTables.itemView(id),
+    tradeLineTabs: () =>
+      configTables.tradeLineTabs(),
+    taxConfig: () =>
+      configTables.taxConfig(),
+    editionConfig: () =>
+      configTables.editionConfig(),
+  });
+  live?.transport?.session
+    ?.setTradeLineTables(configTables);
+}
+function toggleTradePanel() {
+  tradeUi.open = !tradeUi.open;
+  // 旧 TradeLineWin 打开默认
+  // 购买页签拉 27/1
+  const ses = live?.transport?.session;
+  if (tradeUi.open && ses
+      && ses.state === "in-game") {
+    try {
+      ses.requestTradeBuyList();
+      live.tradeRequested = true;
+    } catch (e) {
+      live.status = `交易行拉取失败: ${e.message}`;
+    }
+  }
+  updateTradePanel(true);
+}
+function updateTradePanel(force = false) {
+  if (!entityScene) {
+    tradePanelEl.hidden = true;
+    tradePanel = null; return;
+  }
+  wireTradeTables();
+  const ses = live?.transport?.session;
+  const bag = replay ? replay.bag
+    : ses?.bag;
+  tradePanel = tradeLinePanelStateFor({
+    tradeLine: currentTradeLine(),
+    tables: configTables,
+    open: tradeUi.open,
+    selectedTab: tradeUi.selectedTab,
+    bagItems: bag
+      ? bag.tabs.flat() : null,
+    nowMs: Date.now(),
+  });
+  tradePanelEl.hidden = !tradePanel.open;
+  if (!tradePanel.open) {
+    tradeUi.signature = ""; return;
+  }
+  if (!force && tradePanel.signature
+      === tradeUi.signature) return;
+  tradeUi.signature = tradePanel.signature;
+  const btn = (act, label, data = "") =>
+    live
+      ? ` <button data-act="${act}"`
+        + `${data}>${label}</button>`
+      : "";
+  tradePanelEl.innerHTML =
+    `<div><b>交易行</b> `
+    + `${esc(tradePanel.summaryText)}`
+    + ` <button data-act="close">关闭(=)</button>`
+    + btn("buy-list", "拉购买(27/1)")
+    + btn("selling-list", "拉在售(27/2)")
+    + btn("receive-list", "拉领取(27/8)")
+    + btn("unsell-all", "全部下架(27/6)")
+    + btn("receive-all", "全部领取(27/7)")
+    + `</div>`
+    + `<div class="row">`
+    + `${esc(tradePanel.detailText)}</div>`
+    + `<div class="row">`
+    + tradePanel.tabRows.map((r) =>
+        `<button data-tab="${r.index}"`
+        + `${r.selected
+            ? " disabled" : ""}>`
+        + `${esc(r.display)}</button>`)
+        .join(" ")
+    + `</div>`
+    + tradePanel.buyRows.slice(0, 30)
+        .map((r) =>
+          `<div class="row">`
+          + `${esc(r.display)}`
+          + btn("buy", "购买(27/3)",
+                ` data-index="${r.index}"`
+                + ` data-count="${r.btCount}"`
+                + ` data-price="${r.itemPrice}"`)
+          + `</div>`).join("")
+    + tradePanel.sellingRows.map((r) =>
+        `<div class="row">`
+        + `${esc(r.display)}`
+        + btn("unsell", "下架(27/6)",
+              ` data-index="${r.index}"`)
+        + `</div>`).join("")
+    + tradePanel.receiveRows.map((r) =>
+        `<div class="row">`
+        + `${esc(r.display)}`
+        + btn("receive", "领取(27/7)",
+              ` data-index="${r.index}"`)
+        + `</div>`).join("")
+    + (live
+        ? `<div class="row">`
+          + `<input id="trade-price" type="number" placeholder="上架价" style="width:90px"></div>`
+        : "")
+    + tradePanel.sellRows.map((r) =>
+        `<div class="row">`
+        + `${esc(r.display)}`
+        + btn("sell", "上架(27/4)",
+              ` data-series="${r.series}"`)
+        + `</div>`).join("");
+}
+tradePanelEl.addEventListener("click", (ev) => {
+  const tabEl = ev.target.closest("[data-tab]");
+  if (tabEl) {
+    tradeUi.selectedTab =
+      Number(tabEl.dataset.tab);
+    updateTradePanel(true); return;
+  }
+  const btnEl = ev.target.closest("[data-act]");
+  const ses = live?.transport?.session;
+  if (btnEl?.dataset.act === "close") {
+    tradeUi.open = false;
+    updateTradePanel(true); return;
+  }
+  if (!ses || !btnEl) return;
+  try {
+    const act = btnEl.dataset.act;
+    const d = btnEl.dataset;
+    if (act === "buy-list") {
+      ses.requestTradeBuyList();
+      live.status = "拉购买列表已发(27/1)";
+    } else if (act === "selling-list") {
+      ses.requestTradeSellingList();
+      live.status = "拉在售已发(27/2)";
+    } else if (act === "receive-list") {
+      ses.requestTradeReceiveList();
+      live.status = "拉领取已发(27/8)";
+    } else if (act === "buy") {
+      ses.requestTradeBuy(
+        BigInt(d.index), Number(d.count),
+        Number(d.price));
+      live.status = "购买已发(27/3)";
+    } else if (act === "sell") {
+      const price = Number(document
+        .getElementById("trade-price")
+        ?.value);
+      ses.requestTradeSell(
+        Number(d.series), price);
+      live.status = "上架已发(27/4)";
+    } else if (act === "unsell") {
+      ses.requestTradeUnsell(
+        1, BigInt(d.index));
+      live.status = "下架已发(27/6)";
+    } else if (act === "unsell-all") {
+      ses.requestTradeUnsell(2);
+      live.status = "全部下架已发(27/6)";
+    } else if (act === "receive") {
+      ses.requestTradeReceive(
+        1, BigInt(d.index));
+      live.status = "领取已发(27/7)";
+    } else if (act === "receive-all") {
+      ses.requestTradeReceive(2);
+      live.status = "全部领取已发(27/7)";
+    }
+    updateTradePanel(true);
+  } catch (e) {
+    live.status = `交易行操作失败: ${e.message}`;
+  }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -4197,6 +4417,7 @@ app.ticker.add((ticker) => {
     updateDealsPanel();
     updateSettingPanel();
     updateForgePanel();
+    updateTradePanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
@@ -4392,6 +4613,24 @@ app.ticker.add((ticker) => {
           .map((r) => r.display),
         summaryText: forgePanel.summaryText,
         detailText: forgePanel.detailText,
+      },
+      tradePanel: tradePanel && {
+        open: tradePanel.open,
+        loaded: tradePanel.loaded,
+        isRed: tradePanel.isRed,
+        getMoney: tradePanel.getMoney,
+        tabRows: tradePanel.tabRows
+          .map((r) => r.display),
+        buyRows: tradePanel.buyRows
+          .map((r) => r.display),
+        sellingRows: tradePanel
+          .sellingRows
+          .map((r) => r.display),
+        receiveRows: tradePanel
+          .receiveRows
+          .map((r) => r.display),
+        summaryText: tradePanel.summaryText,
+        detailText: tradePanel.detailText,
       },
       viewList: [...entityScene.views.values()].map((vs) => ({
         name: vs.view.name, kind: vs.view.kind, gx: vs.view.gx, gy: vs.view.gy,
