@@ -63,6 +63,8 @@ import { Platform4366Store }
   from "./platform4366.mjs";
 import { PLATFORM_QUERY_MSG }
   from "./platform4366_panel.mjs";
+import { UnknownDownlinkStore }
+  from "./unknown_downlink.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -135,6 +137,8 @@ export class GameSession {
     this.kuafu = new KuafuStore();
     this.platform4366 =
       new Platform4366Store();
+    this.unknownDownlink =
+      new UnknownDownlinkStore();
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -208,6 +212,7 @@ export class GameSession {
     this.pk.clear();
     this.kuafu.clear();
     this.platform4366.clear();
+    this.unknownDownlink.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -2645,6 +2650,13 @@ export class GameSession {
     }
     if (sys === 16) {
       const ev = this.team.apply(sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 52) {
+      const ev = this.unknownDownlink.apply(
+        sys, msg, r);
       if (ev) return this._emit(ev);
       this.store.unknownCount++;
       return null;

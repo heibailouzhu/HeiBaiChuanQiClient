@@ -1,6 +1,7 @@
 // 实体/属性解码层 (离线, 不连服务器)
 // 证据: main.min app.Nzfh (post_g_0_3 / post_g_0_4 / post_g_0_5 / post_g_0_6 /
-//   g_0_7 / g_0_9 / g_0_14 / g_0_15 / g_0_67 / g_0_68 / g_0_69),
+//   g_0_7 / g_0_9 / g_0_14 / g_0_15 / g_0_40 / post_g_0_41 / g_0_67 /
+//   g_0_68 / g_0_69 / post_0_75),
 //   app.PropertySet.readProperty/readMultiProperty/getDataType,
 //   app.nRDo 属性枚举 (numProperties=160), app.CharStatus.read,
 //   lib app.xAFLf.readNumeric (DT_* 类型码)。
@@ -256,6 +257,33 @@ export function decodeTeleport(r) {
   return { recog, x, y, dir, translateType: r.u32(), translateEff: r.u32() };
 }
 
+// 0/40 实体改名 (g_0_40): recog:u64(readNumber), name:string。
+// 旧客户端实体不存在时不读 name 直接丢弃整帧; 本层照 combat.mjs
+// 口径按完整布局读完, applied 标注是否落到实体。落点为
+// PropertySet ACTOR_NAME (nRDo=8, 本层线外合成 id 见 PROP)。
+export const decodeRename = (r) =>
+  ({ recog: r.u64(), name: r.string() });
+// 0/41 区域状态 (post_g_0_41): name:string, count:u8, values:i32[count]。
+// 怪癖: 旧 GameMap.setAreaState(name, values) 只存 _areaName,
+// values 读完即丢弃 (安全区位判定走实体 PROP_AREASTATE1/2 属性,
+// 与本包无关); 本层 values 原样透出供核对, 不参与判定。
+export function decodeAreaState(r) {
+  const name = r.string(), count = r.u8();
+  const values = Array.from({ length: count }, () => r.i32());
+  return { name, count, values };
+}
+// 0/75 微端礼包领取状态 (post_0_75): value:i8 -> Nzfh.microReceive
+// (旧默认 -1; ==1 已领取, ==0 未领取时微端入口显红点/图标)。
+// 只存状态, 旧微端下载/上报流程不复刻 (见 platform4366 安全审计)。
+export const decodeMicroReceive = (r) => ({ value: r.i8() });
+// 未注册下行原样透出: 读完剩余字节 (旧客户端无 handler 整帧丢弃,
+// 本层计数+末帧字节透出不猜语义, 同 pk 24/3 口径)。
+export function readRawRemaining(r) {
+  const bytes = Array.from(r.buf.subarray(r.pos));
+  r.pos = r.buf.length;
+  return bytes;
+}
+
 // ---- 实体仓: 把下发消息折叠成当前场景实体表 ----
 // 未知消息返回 null 并计数 (旧客户端静默丢弃, 新引擎记录不崩, 见 docs/30c)
 export class EntityStore {
@@ -263,6 +291,12 @@ export class EntityStore {
     this.entities = new Map(); // recog(String) -> entity
     this.selfRecog = null;
     this.unknownCount = 0;
+    this.areaName = ""; // 0/41 GameMap._areaName
+    this.areaValues = null; // 0/41 values 透出 (旧丢弃)
+    this.microReceive = -1; // 0/75 Nzfh 默认 -1
+    // 未注册下行 0/37、0/52 折叠 (旧 Nzfh 未注册, 整帧丢弃;
+    // 2026-12-25 零区 live 实测出现, 语义未定性不猜)
+    this.unknownDownlinks = {}; // msg -> {count, lastBytes}
   }
   get(recog) { return this.entities.get(String(recog)); }
   get self() { return this.selfRecog == null ? undefined : this.get(this.selfRecog); }
@@ -309,6 +343,37 @@ export class EntityStore {
         }
         return { type: msg === 14 ? "teleport" : msg === 9 ? "walk" : "run",
                  ...m, applied: !!e };
+      }
+      case 40: {
+        const m = decodeRename(r);
+        const e = this.get(m.recog);
+        if (e) {
+          e.name = m.name;
+          e.props.set(PROP.ACTOR_NAME, m.name);
+        }
+        return { type: "rename", ...m, applied: !!e };
+      }
+      case 41: {
+        const m = decodeAreaState(r);
+        this.areaName = m.name;
+        this.areaValues = m.values;
+        return { type: "area-state", ...m, applied: true };
+      }
+      case 75: {
+        const m = decodeMicroReceive(r);
+        this.microReceive = m.value;
+        return { type: "micro-receive", ...m,
+                 received: m.value === 1, applied: true };
+      }
+      case 37: case 52: {
+        const bytes = readRawRemaining(r);
+        const rec = this.unknownDownlinks[msg] ??=
+          { count: 0, lastBytes: null };
+        rec.count++;
+        rec.lastBytes = bytes;
+        return { type: "unknown-downlink", sys, msg,
+                 bytes, count: rec.count,
+                 unregistered: true, remaining: 0 };
       }
       default:
         this.unknownCount++;

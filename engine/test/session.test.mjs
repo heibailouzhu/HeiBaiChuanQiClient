@@ -132,7 +132,18 @@ test("零区 fixture 全程回放: 登录->进图洪峰->in-game, 保活自动�
   assert.deepEqual(s.selfPos, { x: 108, y: 132, dir: s.selfPos.dir });
   assert.ok(s.map, "0/13 切图应已记录");
   assert.equal(s.store.entities.size, 6); // 自己 + 5 野猪
-  assert.ok(s.store.unknownCount > 0, "未注册下发应计数忽略不崩");
+  // 2026-12-25 未注册下行定性后 fixture 全部帧均有注册:
+  // 0/37x3、0/40x2、0/41、0/52、0/75、26/31、52/1
+  // 真实字节恰好读完, unknownCount 归零
+  assert.equal(s.store.unknownCount, 0);
+  for (const k of ["0/37", "0/40", "0/41", "0/52",
+                   "0/75", "26/31", "52/1"])
+    assert.equal(s.frameStats.get(k).maxRemaining,
+      0, `${k} 真实帧应恰好读完`);
+  assert.equal(s.frameStats.get("0/37").count, 3);
+  assert.equal(s.frameStats.get("0/40").count, 2);
+  assert.equal(s.store.microReceive, 0);
+  assert.deepEqual(s.store.areaValues, [0, 0]);
   const replies = sent.slice(1).map(clientHead).filter((h) => h.sys === 0 && h.msg === 2);
   assert.equal(replies.length, 10); // 0/10 x10 全部自动回 0/2
   // pid 全程严格递增

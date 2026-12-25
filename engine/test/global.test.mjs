@@ -1,7 +1,7 @@
 // 全局 sys26: 合成包 + 零区 fixture 真实帧
 // (26/8 服务器时间/26/28 开服天数尾随字节
 // 旧不读, 26/78 洗红名恰好读完, 26/31 未
-// 注册计数忽略; 其余消息合成验证, 布局核
+// 注册原样透出; 其余消息合成验证, 布局核
 // 旧 edHC/GlobalData/OtherPlayerInfos)。
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -196,8 +196,13 @@ test("26/8 服务器时间 + 26/28 区服/开服天数 + 空 handler 7/40", () =
   const ev40 = store.apply(26, 40,
     readerOf(new Writer().i8(1)));
   assert.equal(ev40.remaining, 1);
-  assert.equal(store.apply(26, 31,
-    readerOf(new Writer())), null);
+  const ev31 = store.apply(26, 31,
+    readerOf(new Writer().u32(0)));
+  assert.equal(ev31.type,
+    "global-unknown-downlink");
+  assert.deepEqual(ev31.bytes, [0, 0, 0, 0]);
+  assert.equal(ev31.remaining, 0);
+  assert.equal(store.unknown31.count, 1);
   assert.equal(store.apply(25, 1,
     readerOf(new Writer())), null);
 });
@@ -577,11 +582,14 @@ test("会话 API 发包/校验 + sys26 折叠 + 11/2 自动补发 26/45", () => 
   s.handleFrame(encodeServerPacket(9, 11, 2,
     (w) => w.i8(0)));
   assert.equal(sent.length, before + 1);
-  // 未注册 26/31 计数忽略不崩
+  // 未注册 26/31 原样透出, 不再计 unknown
   const unknown = s.store.unknownCount;
   s.handleFrame(encodeServerPacket(9, 26, 31,
     (w) => w.u32(0)));
-  assert.equal(s.store.unknownCount, unknown + 1);
+  assert.equal(s.store.unknownCount, unknown);
+  assert.equal(events.at(-1).type,
+    "global-unknown-downlink");
+  assert.equal(s.globalData.unknown31.count, 1);
   assert.equal(s.decodeErrors, 0);
 });
 

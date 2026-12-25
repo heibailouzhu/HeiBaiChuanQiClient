@@ -104,7 +104,12 @@ test("EntityStore: 出生/属性/移动/消失/未知消息", () => {
   assert.equal(store.get(7n).props.get(P.AP_X), 6);
   assert.equal(store.get(7n).props.get(P.AP_DIR), 2);
 
-  assert.equal(store.apply(0, 52, readerOf(new Uint8Array([0]))), null);
+  // 0/52 已定性为未注册透出 (见 unknown_downlink.test),
+  // 真未知消息仍计数返回 null
+  assert.equal(store.apply(0, 52,
+    readerOf(new Uint8Array([0]))).type,
+    "unknown-downlink");
+  assert.equal(store.apply(0, 99, readerOf(new Uint8Array([0]))), null);
   assert.equal(store.unknownCount, 1);
 
   const gone = new C.Writer().u64(7n);

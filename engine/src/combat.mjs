@@ -223,7 +223,7 @@ export function applyCombat(store, sys, msg, r, opts = {}) {
 
 // ---- 统一派发: 实体类消息走 EntityStore.apply, 其余走 applyCombat ----
 // 渲染层/回放只需调这一个入口, 不必自己维护消息分类表。
-const ENTITY_MSGS = new Set([3, 4, 5, 6, 7, 9, 14, 15, 67, 68, 69]);
+const ENTITY_MSGS = new Set([3, 4, 5, 6, 7, 9, 14, 15, 37, 40, 41, 52, 67, 68, 69, 75]);
 export function applyServerMessage(store, sys, msg, r, opts = {}) {
   if (sys === 0 && ENTITY_MSGS.has(msg)) return store.apply(sys, msg, r);
   return applyCombat(store, sys, msg, r, opts);

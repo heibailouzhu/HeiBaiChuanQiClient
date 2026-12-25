@@ -223,8 +223,10 @@
 //
 // 未定性/旧客户端怪癖 (原样复刻或透出):
 // - 26/7/26/40 空 handler 不读尾随; 26/8/26/28
-//   fixture 真实尾随字节旧不读; 26/31 fixture
-//   有一帧未注册 (4 零字节) 计数忽略。
+//   fixture 真实尾随字节旧不读; 26/31 旧 edHC
+//   未注册 (注册表 sys26 无 31, fixture 一帧
+//   4 零字节、2026-12-25 零区 live 亦出现),
+//   本层计数+末帧字节原样透出不猜语义。
 // - 26/45 roleCircle 不清旧表残留; 26/65
 //   superPL 写死 0 + 一 u32 丢弃; 87 与 65 共用
 //   handler; 26/86 type 丢弃; 26/80 空文案走
@@ -236,6 +238,8 @@
 
 import { decodeOtherPlayerInfos }
   from "./equip.mjs";
+import { readRawRemaining }
+  from "./entity.mjs";
 
 export const GLOBAL_SYS = 26;
 export const MINI_DATE_TIME_BASE = 1262275200000;
@@ -335,6 +339,8 @@ export class GlobalStore {
     this.dummyChars = {}; // rid -> 属性对象
     this.dummyHidden = {}; // rid -> true (95 隐藏)
     this.loaded = {}; // msg -> true 收到过
+    // 未注册下行 26/31 折叠 (旧丢弃, 本层透出)
+    this.unknown31 = { count: 0, lastBytes: null };
   }
   // GlobalData.serverTime: base + 本地流逝。
   serverTimeMs(nowMs = this._now()) {
@@ -656,6 +662,16 @@ export class GlobalStore {
       this.loaded[msg] = true;
       return { ...ev, remaining: r.remaining };
     };
+    if (msg === 31) {
+      // 未注册下行: 原样透出不猜语义
+      const bytes = readRawRemaining(r);
+      this.unknown31.count++;
+      this.unknown31.lastBytes = bytes;
+      return done({ type: "global-unknown-downlink",
+        sys, msg, bytes,
+        count: this.unknown31.count,
+        unregistered: true });
+    }
     if (msg === 7) {
       // 空 handler: 不读, 尾随透出
       return done({ type: "global-qq-gift-ack" });
