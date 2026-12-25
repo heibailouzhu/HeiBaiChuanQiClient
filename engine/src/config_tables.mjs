@@ -59,6 +59,13 @@ export class ConfigTables {
     for (const row of Object.values(raw.StdItems ?? {})) {
       if (row?.id != null) this.items.set(row.id, row);
     }
+    // 交易配置: taxconfig 扁平对象
+    // (私人交易 sys13 用 Jiaodemand/
+    // rule2/tax; 交易行 sys27 用
+    // rule1/cost/duty 等, 同表透出)。
+    this.tax = (raw.taxconfig
+      && typeof raw.taxconfig === "object")
+      ? raw.taxconfig : null;
     this.skills = new Map();
     for (const row of Object.values(raw.SkillConf ?? {})) {
       if (row?.id != null) this.skills.set(row.id, row);
@@ -1329,6 +1336,34 @@ export class ConfigTables {
     };
   }
 
+  // 交易配置视图: taxconfig 缺失
+  // 返回 null (调用方透出未加载)。
+  // Jiaodemand=[转生,VIP] 私人交易
+  // 拖入 topLine 分支门槛; tax 为
+  // 交易税百分比; rule2 私人交易
+  // 规则文案原文 (富文本标记未剥)。
+  taxConfig() {
+    if (!this.tax) return null;
+    const t = this.tax;
+    return {
+      openlv: t.openlv ?? null,
+      Jiaodemand: Array.isArray(t.Jiaodemand)
+        ? [...t.Jiaodemand] : null,
+      Auctiondemand:
+        Array.isArray(t.Auctiondemand)
+          ? [...t.Auctiondemand] : null,
+      tax: t.tax ?? null,
+      duty: t.duty ?? null,
+      dues: t.dues ?? null,
+      cost: t.cost ?? null,
+      rule1: t.rule1 ?? "",
+      rule2: t.rule2 ?? "",
+      maxSellPrice: t.maxSellPrice ?? null,
+      minSellPrice: t.minSellPrice ?? null,
+      sellTime: t.sellTime ?? null,
+    };
+  }
+
   // 物品视图: 表中无此 id 返回 null (调用方决定占位文案)。
   itemView(id) {
     const row = this.items.get(id);
@@ -1346,6 +1381,7 @@ export class ConfigTables {
       dup: row.dup ?? null, // 堆叠上限 (0=不堆叠, 语义核 StdItems 表)
       packageType: row.packageType ?? null, // 背包页签 0道具/1装备/2材料 (掉落拾取空位判定)
       dropEffect: row.dropEffect ?? null, // 地面掉落特效 id (DropEntity addDropEff)
+      denyDeal: row.denyDeal ?? null, // 私人交易禁止 (BagView 拖入 Tips43)
       iseffect: row.iseffect ?? null,
       itemEff: row.itemEff ?? null,
     };

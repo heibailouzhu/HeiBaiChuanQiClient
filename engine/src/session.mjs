@@ -46,6 +46,8 @@ import { WarehouseStore } from "./warehouse.mjs";
 import { GlobalStore } from "./global.mjs";
 import { FubenStore } from "./fuben.mjs";
 import { DropStore } from "./drop.mjs";
+import { PrivateDealsStore }
+  from "./private_deals.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -100,6 +102,9 @@ export class GameSession {
       { now: this._now });
     this.drop = new DropStore(
       { now: this._now });
+    this.privateDeals =
+      new PrivateDealsStore(
+        { now: this._now });
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -160,6 +165,7 @@ export class GameSession {
     this.globalData.clear();
     this.fuben.clear();
     this.drop.clear();
+    this.privateDeals.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -1264,6 +1270,132 @@ export class GameSession {
   }
 
 
+  // 私人交易: sys13 无拉取包
+  // (13/1 邀请/13/3 开窗服务端
+  // 推送); 发送 13/1 发起/13/2
+  // 回复/13/3 放取/13/4 货币/
+  // 13/5 锁定/13/6 取消/13/7
+  // 确认。视图前置同旧: 锁定/
+  // 确认未交易或未锁定返回
+  // false 不发 (旧 Tips31/32);
+  // 放物品/货币未交易返回
+  // false (旧 Tips31); 已锁定
+  // 放物品返回 false (Tips42)。
+  // 参数域校验防 writeByte/Int
+  // 截断误发 (货币负数旧不拦,
+  // 本层拒绝标注偏离)。配置表
+  // 经 setPrivateDealsTables 注入。
+  setPrivateDealsTables(tables) {
+    this.privateDeals.setConfProviders({
+      taxConfig: () =>
+        tables?.taxConfig() ?? null,
+      itemView: (id) =>
+        tables?.itemView(id) ?? null,
+    });
+  }
+  inviteTrade(id = 0, name = "") {
+    this._inGameFor("inviteTrade");
+    if (!Number.isInteger(id)
+        || id < 0 || id > 4294967295)
+      throw new RangeError(
+        "inviteTrade id must be u32 integer");
+    if (typeof name !== "string")
+      throw new TypeError(
+        "inviteTrade name must be string");
+    if (!id && !name) return false;
+    this._packet(C.encodeTradeInvite, id, name);
+    return true;
+  }
+  replyTrade(id, agree) {
+    this._inGameFor("replyTrade");
+    if (!Number.isInteger(id)
+        || id < 0 || id > 4294967295)
+      throw new RangeError(
+        "replyTrade id must be u32 integer");
+    this._packet(C.encodeTradeReply,
+                 id, agree ? 1 : 0);
+    return true;
+  }
+  // 取首条邀请回复 (旧同意窗
+  // open 取一条删之); 无邀请
+  // 返回 false 不发。
+  replyFirstTradeInvite(agree) {
+    this._inGameFor("replyFirstTradeInvite");
+    const inv =
+      this.privateDeals.takeFirstInvite();
+    if (!inv) return false;
+    this._packet(C.encodeTradeReply,
+                 inv.InitiateId,
+                 agree ? 1 : 0);
+    return true;
+  }
+  putTradeItem(pos, series) {
+    this._inGameFor("putTradeItem");
+    if (!Number.isInteger(pos)
+        || pos < 0 || pos > 4)
+      throw new RangeError(
+        "putTradeItem pos must be 0-4");
+    if (!Number.isFinite(series))
+      throw new TypeError(
+        "putTradeItem series must be finite");
+    if (!this.privateDeals.isDeals
+        || this.privateDeals.isLock)
+      return false;
+    this._packet(C.encodeTradePutItem,
+                 1, pos, series);
+    return true;
+  }
+  takeTradeItem(pos) {
+    this._inGameFor("takeTradeItem");
+    if (!Number.isInteger(pos)
+        || pos < 0 || pos > 4)
+      throw new RangeError(
+        "takeTradeItem pos must be 0-4");
+    if (!this.privateDeals.isDeals
+        || this.privateDeals.isLock)
+      return false;
+    this._packet(C.encodeTradePutItem,
+                 2, pos, 0);
+    return true;
+  }
+  setTradeMoney(moneyType, num) {
+    this._inGameFor("setTradeMoney");
+    if (moneyType !== 1 && moneyType !== 4)
+      throw new RangeError(
+        "setTradeMoney moneyType must be 1 or 4");
+    if (!Number.isInteger(num)
+        || num < 0 || num > 2147483647)
+      throw new RangeError(
+        "setTradeMoney num must be i32 >=0");
+    if (!this.privateDeals.isDeals)
+      return false;
+    this._packet(C.encodeTradeSetMoney,
+                 moneyType, num);
+    return true;
+  }
+  lockTrade() {
+    this._inGameFor("lockTrade");
+    if (!this.privateDeals.isDeals)
+      return false;
+    this._packet(C.encodeTradeLock);
+    return true;
+  }
+  confirmTrade() {
+    this._inGameFor("confirmTrade");
+    if (!this.privateDeals.isDeals
+        || !this.privateDeals.isLock)
+      return false;
+    this._packet(C.encodeTradeConfirm);
+    return true;
+  }
+  cancelTrade() {
+    this._inGameFor("cancelTrade");
+    // 旧 close() 无条件发 13/6,
+    // 未交易关窗亦发, 照实。
+    this._packet(C.encodeTradeCancel);
+    return true;
+  }
+
   // 全局: sys26 杂项 (开服天数/服务器时间/
   // 各转人数/附近玩家/排行榜/沙城/行会榜/
   // 摇钱树/累计在线/QQ蓝钻/激活码/改名/膜拜/
@@ -1758,6 +1890,20 @@ export class GameSession {
     if (sys === 15) {
       const ev = this.drop.apply(sys, msg, r);
       if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 13) {
+      const ev =
+        this.privateDeals.apply(sys, msg, r);
+      if (ev) {
+        // 13/9/10 旧 closeView ->
+        // close() 无条件回发 13/6
+        if (ev.autoCancel
+            && this.state === "in-game")
+          this._packet(C.encodeTradeCancel);
+        return this._emit(ev);
+      }
       this.store.unknownCount++;
       return null;
     }

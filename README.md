@@ -933,6 +933,76 @@
   13/17/19/24/27/32/33/34/35 从
   protocol-registry 挑下一个,sys15
   真实字节待楼主批准零区实测。
+- 私人交易系统完成(2026-12-25):
+  `src/private_deals.mjs` sys13
+  全注册消息 1-10 (13/1 邀请
+  id:u32+name 上限3条满表丢弃
+  含同id重邀/30秒过期只查首条
+  怪癖+13/2 结果串只读丢弃关
+  同意窗+13/3 开窗对方id/名/
+  等级/转生重置双方5格货币
+  跨服 Tips163 拦截透出+13/4
+  自己格 bool头 type1放
+  pos+userItem/type2清+13/5
+  对方格无bool头+13/6/7 自己/
+  对方货币 bool+type:i8
+  (1金币/4元宝)+num:i32+
+  13/8 isLock/isOtherLock+
+  13/9/10 空handler关窗语义
+  区别未定性只透出msg)
+  +PrivateDealsStore 邀请表/
+  双方格货币锁定/close清
+  isLock/isDeals不清
+  isOtherLock怪癖/canPutItem
+  拖入判定同BagView (未交易
+  Tips31/已锁定Tips42/topLine
+  分支 Jiaodemand转生或VIP/
+  空topLine denyDeal Tips43,
+  与rule2文案口径差异标注),
+  config_tables 扩 taxconfig
+  扁平视图+itemView denyDeal
+  (本地真实 config 核 242表
+  Jiaodemand=[3,3]/tax=3/
+  StdItems1379 denyDeal558),
+  codec 发送 13/1发起/13/2回复/
+  13/3放取/13/4货币/13/5锁定/
+  13/6取消/13/7确认全覆盖,
+  会话 inviteTrade/replyTrade/
+  replyFirstTradeInvite/
+  putTradeItem/takeTradeItem/
+  setTradeMoney/lockTrade/
+  confirmTrade/cancelTrade
+  前置同旧视图返回false不发+
+  参数域校验/13/9/10关窗
+  自动回发13/6同旧close(),
+  `private_deals_panel` 邀请行/
+  双方格货币锁定+切片 9 开关
+  (8已给掉落)/?deals=1/live
+  打开不拉包同旧推送开窗/
+  按钮发起同意拒绝锁定确认
+  取消货币输入,全套测试 337
+  项(新增 11);零区两份
+  fixture 均无 sys13 真实帧,
+  本门为合成包验证,node 回放
+  零区 fixture 254/254 无回归
+  (本机无 headless 浏览器,未做
+  浏览器验证)。安全:旧
+  XZAqnu/PrivateDealsWin/
+  IsAgreeTransView/
+  PrivateDealsRuleIcon 类 grep
+  http/report/navigate/
+  window.open/ExternalInterface/
+  location/XMLHttpRequest 无
+  命中,无第三方上报/跳转。
+  怪癖:13/2串语义/13/9 vs 10
+  区别未定性、邀请过期只查
+  首条、关窗回发13/6、货币
+  负数旧不拦本层拒绝;下一步
+  其余未接入系统
+  17/19/24/27/32/33/34/35 从
+  protocol-registry 挑下一个,
+  sys13 真实字节待楼主批准
+  零区实测。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

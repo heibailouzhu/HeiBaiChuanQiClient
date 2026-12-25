@@ -794,3 +794,47 @@ export const encodeDropPetPickup =
       w => { w.i8(packIds.length);
              for (const id of packIds)
                w.u32(id); });
+
+// ---- 私人交易 C->S (app.XZAqnu, sys13) ----
+// 13/1 发起交易: id:u32 + name:string
+// (按名字发起传 id=0, 按 id 传 name="";
+// 回包 13/1 邀请对方/13/3 开窗)
+export const encodeTradeInvite =
+  (salt, pid, id, name) =>
+    encodeClientPacket(salt, pid, 13, 1,
+      w => w.u32(id).string(name));
+// 13/2 回复邀请: id:u32 + agree:i8
+// (1 同意/0 拒绝, 同意等 13/3 开窗)
+export const encodeTradeReply =
+  (salt, pid, id, agree) =>
+    encodeClientPacket(salt, pid, 13, 2,
+      w => w.u32(id).i8(agree));
+// 13/3 放/取物品: type:i8 (1 放/2 取下)
+// + pos:i8 (0-4) + series:f64
+// (取下 series=0; 注意下行 13/3 是开窗)
+export const encodeTradePutItem =
+  (salt, pid, type, pos, series) =>
+    encodeClientPacket(salt, pid, 13, 3,
+      w => w.i8(type).i8(pos).f64(series));
+// 13/4 设自己货币: moneyType:i8
+// (1 金币/4 元宝) + num:i32
+// (回包 13/6 自己/13/7 对方)
+export const encodeTradeSetMoney =
+  (salt, pid, moneyType, num) =>
+    encodeClientPacket(salt, pid, 13, 4,
+      w => w.i8(moneyType).i32(num));
+// 13/5 锁定: 空载荷 (视图 isDeals
+// 才发; 注意下行 13/5 是对方格变化)
+export const encodeTradeLock =
+  (salt, pid) =>
+    encodeClientPacket(salt, pid, 13, 5);
+// 13/6 取消/关窗: 空载荷
+// (PrivateDealsWin.close 无条件发)
+export const encodeTradeCancel =
+  (salt, pid) =>
+    encodeClientPacket(salt, pid, 13, 6);
+// 13/7 确认交易: 空载荷 (视图
+// isDeals&&isLock 才发)
+export const encodeTradeConfirm =
+  (salt, pid) =>
+    encodeClientPacket(salt, pid, 13, 7);

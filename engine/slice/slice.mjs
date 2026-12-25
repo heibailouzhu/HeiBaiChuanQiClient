@@ -119,6 +119,15 @@
 // 服务端推送),按钮选中拾取 15/9/
 // 脚下格手动拾取 (保护期/背包判定
 // 同旧 pickUpFunction)。
+// 私人交易面板:9 开关/Esc 关闭/
+// ?deals=1 直达 (9 空闲), 邀请行/
+// 双方 5 格/货币/锁定;旧
+// PrivateDealsWin 打开不拉包
+// (13/3 服务端推送开窗), live
+// 打开不发包,按钮发起邀请 13/1/
+// 同意拒绝首条 13/2/锁定 13/5/
+// 确认 13/7/取消 13/6/货币输入
+// 13/4。
 // 副本面板:7 开关/Esc 关闭/?fuben=1 直达
 // (字母键已全占用: WASD/F 移动锁怪 +
 // 既有面板键, 7 空闲不冲突 1-6 技能),
@@ -210,6 +219,10 @@ import { fubenPanelStateFor }
 import { DropStore } from "../src/drop.mjs";
 import { dropPanelStateFor }
   from "../src/drop_panel.mjs";
+import { PrivateDealsStore }
+  from "../src/private_deals.mjs";
+import { privateDealsPanelStateFor }
+  from "../src/private_deals_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -415,6 +428,7 @@ const replay = replayName ? {
   globalData: new GlobalStore(), // fixture 有真实 26/8/28/78, 26/31 未注册
   fuben: new FubenStore(), // fixture 无 sys20, 面板显示未下发
   drop: new DropStore(), // fixture 无 sys15, 面板显示未下发
+  privateDeals: new PrivateDealsStore(), // fixture 无 sys13, 面板显示未下发
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -583,6 +597,8 @@ function stepReplay(dt, now) {
                                                     ? replay.fuben.apply(d.sys, d.msg, d.payload)
                                                     : (d.sys === 15)
                                                       ? replay.drop.apply(d.sys, d.msg, d.payload)
+                                                      : (d.sys === 13)
+                                                        ? replay.privateDeals.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") {
       ensureMap(ev.mapFile);
@@ -817,6 +833,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "e") { toggleGlobalPanel(); return; }
   if (entityScene && ev.key === "7") { toggleFubenPanel(); return; }
   if (entityScene && ev.key === "8") { toggleDropPanel(); return; }
+  if (entityScene && ev.key === "9") { toggleDealsPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -829,7 +846,8 @@ addEventListener("keydown", (ev) => {
           || circleUi.open || blessUi.open || strengthenUi.open
           || bossUi.open || ghostUi.open
           || warehouseUi.open || globalUi.open
-          || fubenUi.open || dropUi.open)) {
+          || fubenUi.open || dropUi.open
+          || dealsUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
@@ -843,6 +861,7 @@ addEventListener("keydown", (ev) => {
     globalUi.open = false;
     fubenUi.open = false;
     dropUi.open = false;
+    dealsUi.open = false;
     stopBlessAuto(); // 旧 hideView 停自动定时
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
@@ -856,6 +875,7 @@ addEventListener("keydown", (ev) => {
     updateGlobalPanel(true);
     updateFubenPanel(true);
     updateDropPanel(true);
+    updateDealsPanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -3502,6 +3522,156 @@ dropPanelEl.addEventListener("click", (ev) => {
   }
 });
 
+// ---- 私人交易面板 (src/private_deals_panel.mjs 纯逻辑, 回放/live 共用) ----
+const dealsPanelEl =
+  document.getElementById("dealspanel");
+const dealsUi = {
+  open: params.get("deals") === "1",
+  selected: null, signature: "" };
+let dealsPanel = null;
+let dealsTablesWired = null;
+function currentDeals() {
+  return replay ? replay.privateDeals
+    : (live?.transport?.session
+         ?.privateDeals ?? null);
+}
+function wireDealsTables() {
+  if (!configTables
+      || dealsTablesWired === configTables)
+    return;
+  dealsTablesWired = configTables;
+  replay?.privateDeals.setConfProviders({
+    taxConfig: () => configTables.taxConfig(),
+    itemView: (id) =>
+      configTables.itemView(id),
+  });
+  live?.transport?.session
+    ?.setPrivateDealsTables(configTables);
+}
+function toggleDealsPanel() {
+  dealsUi.open = !dealsUi.open;
+  // 旧 PrivateDealsWin 打开不拉包,
+  // 13/3 服务端推送开窗, 打开不发包
+  updateDealsPanel(true);
+}
+function updateDealsPanel(force = false) {
+  if (!entityScene) {
+    dealsPanelEl.hidden = true;
+    dealsPanel = null; return;
+  }
+  wireDealsTables();
+  dealsPanel = privateDealsPanelStateFor({
+    deals: currentDeals(),
+    tables: configTables,
+    open: dealsUi.open,
+    selected: dealsUi.selected,
+  });
+  dealsPanelEl.hidden = !dealsPanel.open;
+  if (!dealsPanel.open) {
+    dealsUi.signature = ""; return;
+  }
+  if (!force && dealsPanel.signature
+      === dealsUi.signature) return;
+  dealsUi.signature = dealsPanel.signature;
+  const rowHtml = (r) =>
+    `<div class="row" data-side="${r.side}"`
+    + ` data-pos="${r.pos}"`
+    + ` style="cursor:pointer${
+        dealsPanel.selected?.side === r.side
+        && dealsPanel.selected?.pos === r.pos
+          ? ";background:rgba(255,180,0,.25)"
+          : ""}">${esc(r.display)}</div>`;
+  dealsPanelEl.innerHTML =
+    `<div><b>私人交易</b> `
+    + `${esc(dealsPanel.summaryText)}`
+    + ` <button data-act="close">关闭(9)</button>`
+    + (live
+        ? ` <button data-act="agree">同意邀请</button>`
+          + ` <button data-act="refuse">拒绝</button>`
+          + ` <button data-act="lock">锁定</button>`
+          + ` <button data-act="confirm">确认交易</button>`
+          + ` <button data-act="cancel">取消</button>`
+        : "")
+    + `</div>`
+    + (live
+        ? `<div class="row">`
+          + `<input id="deals-name" placeholder="对方名字">`
+          + ` <button data-act="invite">发起邀请</button>`
+          + ` <input id="deals-gold" type="number" placeholder="金币" style="width:70px">`
+          + ` <button data-act="gold">设金币</button>`
+          + ` <input id="deals-yb" type="number" placeholder="元宝" style="width:70px">`
+          + ` <button data-act="yb">设元宝</button></div>`
+        : "")
+    + dealsPanel.invites.map((v) =>
+        `<div class="row">${esc(v.display)}</div>`)
+        .join("")
+    + `<div class="row">`
+    + `${esc(dealsPanel.detailText)}</div>`
+    + dealsPanel.myRows.map(rowHtml).join("")
+    + dealsPanel.otherRows.map(rowHtml).join("");
+}
+dealsPanelEl.addEventListener("click", (ev) => {
+  const rowEl = ev.target.closest("[data-side]");
+  if (rowEl) {
+    dealsUi.selected = {
+      side: rowEl.dataset.side,
+      pos: Number(rowEl.dataset.pos) };
+    updateDealsPanel(true); return;
+  }
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "close") {
+    dealsUi.open = false;
+    updateDealsPanel(true); return;
+  }
+  const ses = live?.transport?.session;
+  if (!ses) { updateDealsPanel(true); return; }
+  try {
+    if (act === "invite") {
+      const name = document
+        .getElementById("deals-name")?.value
+        ?.trim() ?? "";
+      live.status = ses.inviteTrade(0, name)
+        ? `交易邀请已发(13/1) ${name}`
+        : "请输入对方名字";
+    } else if (act === "agree") {
+      live.status =
+        ses.replyFirstTradeInvite(true)
+          ? "已同意邀请(13/2), 等开窗"
+          : "无待处理邀请";
+    } else if (act === "refuse") {
+      live.status =
+        ses.replyFirstTradeInvite(false)
+          ? "已拒绝邀请(13/2)"
+          : "无待处理邀请";
+    } else if (act === "lock") {
+      live.status = ses.lockTrade()
+        ? "锁定已发(13/5)" : "未在交易";
+    } else if (act === "confirm") {
+      live.status = ses.confirmTrade()
+        ? "确认已发(13/7)"
+        : "未交易或未锁定";
+    } else if (act === "cancel") {
+      ses.cancelTrade();
+      live.status = "取消已发(13/6)";
+    } else if (act === "gold"
+               || act === "yb") {
+      const el = document.getElementById(
+        act === "gold" ? "deals-gold"
+                       : "deals-yb");
+      const num = Number(el?.value ?? 0);
+      live.status = ses.setTradeMoney(
+          act === "gold" ? 1 : 4, num)
+        ? `货币已发(13/4) ${num}`
+        : "未在交易";
+    }
+    updateDealsPanel(true);
+  } catch (e) {
+    live.status = `交易操作失败: ${e.message}`;
+  }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -3574,6 +3744,7 @@ app.ticker.add((ticker) => {
     updateGlobalPanel();
     updateFubenPanel();
     updateDropPanel();
+    updateDealsPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
