@@ -76,6 +76,17 @@
 // 打开 send_49_1 拉列表、进图初始化亦自动
 // 发一次 (会话层不自动发, live 打开面板
 // 拉一次),行按钮发 49/2 前往。
+// 神魔面板:Z 开关/Esc 关闭/?ghost=1 直达
+// (Z 空闲, WASD/F 与既有面板键均未占用),
+// 五 pos 行 (等级/祝福值/成功率/红点) +
+// 选中详情/共鸣加成/元宝代替;旧 GhostView
+// 打开 send_31_1 拉列表、进图初始化亦自动
+// 发一次 (会话层不自动发, live 打开面板
+// 拉一次),行按钮修炼发 31/2 (满级/结晶
+// 不足拦截同旧,绑定金币/元宝余额未接线
+// 不拦),自动按钮目标默认下一级 (旧
+// GhostAutoView 默认值,弹窗选级未复刻)
+// 150ms 定时达级/材料不足停,关面板停。
 // 商店面板:I 开关/Esc 关闭/?shop=1 直达,类型/页签+
 // 商品行 (价格/限购剩余/热卖)+选中详情;live 打开拉
 // 12/1 当前类型页签 (旧 ShopView),切类型/页签重拉,
@@ -141,6 +152,9 @@ import { StrengthenStore } from "../src/strengthen.mjs";
 import { strengthenPanelStateFor } from "../src/strengthen_panel.mjs";
 import { BossStore } from "../src/boss.mjs";
 import { bossPanelStateFor } from "../src/boss_panel.mjs";
+import { GhostStore, GHOST_ITEM_ID,
+         GHOST_AUTO_INTERVAL_MS } from "../src/ghost.mjs";
+import { ghostPanelStateFor } from "../src/ghost_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -341,6 +355,7 @@ const replay = replayName ? {
   bless: new BlessStore(), // fixture 无 sys18, 面板显示未加载
   strengthen: new StrengthenStore(), // fixture 无 sys29, 面板显示未加载
   boss: new BossStore(), // fixture 有真实 49/4 一帧, 列表未加载
+  ghost: new GhostStore(), // fixture 无 sys31, 面板显示未加载
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -499,6 +514,8 @@ function stepReplay(dt, now) {
                                           ? replay.strengthen.apply(d.sys, d.msg, d.payload)
                                           : (d.sys === 49)
                                             ? replay.boss.apply(d.sys, d.msg, d.payload)
+                                            : (d.sys === 31)
+                                              ? replay.ghost.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     if (ev?.type === "other-player") {
@@ -721,6 +738,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "l") { toggleBlessPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "j") { toggleStrengthenPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "x") { toggleBossPanel(); return; }
+  if (entityScene && ev.key.toLowerCase() === "z") { toggleGhostPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -731,7 +749,7 @@ addEventListener("keydown", (ev) => {
           || mailUi.open || titleUi.open || fashionUi.open
           || soulUi.open || achieveUi.open || shopUi.open
           || circleUi.open || blessUi.open || strengthenUi.open
-          || bossUi.open)) {
+          || bossUi.open || ghostUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
@@ -739,6 +757,7 @@ addEventListener("keydown", (ev) => {
     achieveUi.open = false; shopUi.open = false;
     circleUi.open = false; blessUi.open = false;
     strengthenUi.open = false; bossUi.open = false;
+    ghostUi.open = false; stopGhostAuto();
     stopBlessAuto(); // 旧 hideView 停自动定时
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
@@ -747,6 +766,7 @@ addEventListener("keydown", (ev) => {
     updateAchievePanel(true); updateShopPanel(true);
     updateCirclePanel(true); updateBlessPanel(true);
     updateStrengthenPanel(true); updateBossPanel(true);
+    updateGhostPanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -2607,6 +2627,191 @@ bossPanelEl.addEventListener("click", (ev) => {
   } catch (e) { live.status = `Boss操作失败: ${e.message}`; }
 });
 
+// ---- 神魔面板 (src/ghost_panel.mjs 纯逻辑, 回放/live 共用) ----
+const ghostPanelEl = document.getElementById("ghostpanel");
+const ghostUi = { open: params.get("ghost") === "1",
+                  signature: "", selectedPos: null,
+                  useYuanbao: false, auto: null };
+let ghostPanel = null;
+let ghostTablesWired = null;
+function currentGhost() {
+  return replay ? replay.ghost
+    : (live?.transport?.session?.ghost ?? null);
+}
+function ghostBag() {
+  return replay ? replay.bag
+    : (live?.transport?.session?.bag ?? null);
+}
+function ghostItemCount() {
+  return ghostBag()?.countByItemId.get(GHOST_ITEM_ID) ?? 0;
+}
+function wireGhostTables() {
+  if (!configTables || ghostTablesWired === configTables) return;
+  ghostTablesWired = configTables;
+  const conf = {
+    bodyRow: (pos, lv) => configTables.ghostBodyRow(pos, lv),
+    bodyPosList: () => configTables.ghostPosList(),
+    levelRow: (kind, lv) => configTables.ghostLevelRow(kind, lv),
+    constConfig: () => configTables.ghostConstConfig(),
+    replaceConfig: () => configTables.ghostReplaceConfig(),
+  };
+  replay?.ghost.setConfProviders(conf);
+  live?.transport?.session?.setGhostTables(configTables);
+}
+function stopGhostAuto() {
+  if (ghostUi.auto?.timer != null)
+    clearInterval(ghostUi.auto.timer);
+  ghostUi.auto = null;
+}
+function toggleGhostPanel() {
+  ghostUi.open = !ghostUi.open;
+  // 旧 GhostView 打开 send_31_1 拉列表;
+  // 关窗停自动修炼
+  if (!ghostUi.open) stopGhostAuto();
+  const ses = live?.transport?.session;
+  if (ghostUi.open && ses?.state === "in-game") {
+    try { ses.requestGhostList(); } catch { /* 状态竞态不崩 */ }
+  }
+  updateGhostPanel(true);
+}
+function updateGhostPanel(force = false) {
+  if (!entityScene) {
+    ghostPanelEl.hidden = true;
+    ghostPanel = null; return;
+  }
+  wireGhostTables();
+  const props = entityScene.store.self?.props;
+  ghostPanel = ghostPanelStateFor({
+    ghost: currentGhost(), tables: configTables,
+    open: ghostUi.open,
+    circle: props?.get(PROP.AP_ACTOR_CIRCLE) ?? null,
+    itemCount: ghostBag() ? ghostItemCount() : null,
+    selectedPos: ghostUi.selectedPos,
+    useYuanbao: ghostUi.useYuanbao,
+    autoPos: ghostUi.auto?.pos ?? null,
+  });
+  ghostPanelEl.hidden = !ghostPanel.open;
+  if (!ghostPanel.open) { ghostUi.signature = ""; return; }
+  if (!force && ghostPanel.signature === ghostUi.signature)
+    return;
+  ghostUi.signature = ghostPanel.signature;
+  ghostPanelEl.innerHTML =
+    `<div><b>神魔</b> ${esc(ghostPanel.summaryText)}`
+    + ` <button data-act="close">关闭(Z)</button>`
+    + (live ? ` <button data-act="refresh">刷新列表</button>`
+        + ` <button data-act="yuanbao">元宝代替`
+        + `${ghostUi.useYuanbao ? "开" : "关"}</button>` : "")
+    + `</div>`
+    + `<div class="row">${esc(ghostPanel.detailText)}</div>`
+    + ghostPanel.rows.map((r) =>
+        `<div class="row">${esc(r.display)}`
+        + ` <button data-act="select" data-pos="${r.pos}">详情</button>`
+        + (live
+          ? ` <button data-act="up" data-pos="${r.pos}">修炼</button>`
+            + ` <button data-act="auto" data-pos="${r.pos}">`
+            + `${ghostUi.auto?.pos === r.pos
+                ? "停自动" : "自动"}</button>` : "")
+        + `</div>`).join("")
+    + (ghostPanel.replaceText
+      ? `<div>${esc(ghostPanel.replaceText)}</div>` : "")
+    + (ghostPanel.titleattr.length
+      ? `<div>称号属性 ${esc(ghostPanel.titleattr.join(" "))}</div>`
+      : "")
+    + (ghostPanel.lastResult != null
+      ? `<div>上次 31/2 result=${ghostPanel.lastResult}`
+        + ` 共${ghostPanel.resultCount}次</div>` : "");
+}
+// 单次修炼拦截同旧 ResonateItemRender/upPost:
+// 满级不发; 未开元宝代替且结晶不足开获取
+// 途径窗不发 (本层只提示不复刻窗); 绑定
+// 金币/元宝余额未接线不拦。
+function ghostUpOnce(ses, pos) {
+  const row = ghostPanel?.rows.find((r) => r.pos === pos);
+  if (row?.isMax) {
+    live.status = "已达最大等级";
+    return false;
+  }
+  if (!ghostUi.useYuanbao && ghostItemCount() < 1) {
+    live.status = "神魔结晶不足";
+    return false;
+  }
+  ses.requestGhostUp(pos, ghostUi.useYuanbao);
+  return true;
+}
+ghostPanelEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "close") {
+    ghostUi.open = false; stopGhostAuto();
+    updateGhostPanel(true); return;
+  }
+  if (act === "select") {
+    ghostUi.selectedPos = Number(btn.dataset.pos);
+    updateGhostPanel(true); return;
+  }
+  if (act === "yuanbao") {
+    ghostUi.useYuanbao = !ghostUi.useYuanbao;
+    updateGhostPanel(true); return;
+  }
+  const ses = live?.transport?.session;
+  if (!ses) { updateGhostPanel(true); return; }
+  try {
+    if (act === "refresh") {
+      ses.requestGhostList();
+      live.status = "神魔列表已请求";
+    } else if (act === "up") {
+      if (ghostUpOnce(ses, Number(btn.dataset.pos)))
+        live.status = "神魔修炼已发";
+    } else if (act === "auto") {
+      const pos = Number(btn.dataset.pos);
+      if (ghostUi.auto?.pos === pos) {
+        stopGhostAuto();
+        live.status = "神魔自动已停";
+      } else {
+        stopGhostAuto();
+        // 目标默认下一级 (旧 GhostAutoView
+        // 默认 lvMin, 弹窗选级未复刻)
+        const row = ghostPanel?.rows.find(
+          (r) => r.pos === pos);
+        const target = (row?.nLv ?? 0) + 1;
+        const auto = { pos, target, timer: null,
+                       sentCount: -1 };
+        ghostUi.auto = auto;
+        const tick = () => {
+          const cur = currentGhost()?.entry(pos);
+          if ((cur?.nLv ?? 0) >= target) {
+            stopGhostAuto();
+            live.status = "神魔自动达目标已停";
+            updateGhostPanel(true); return;
+          }
+          // autoLock 同旧: 一次一发, 回包
+          // (resultCount 变化) 后解锁
+          const rc = currentGhost()?.resultCount ?? 0;
+          if (auto.sentCount === rc) return;
+          try {
+            if (!ghostUpOnce(ses, pos)) {
+              stopGhostAuto();
+              updateGhostPanel(true); return;
+            }
+            auto.sentCount = rc;
+          } catch (e) {
+            stopGhostAuto();
+            live.status = `神魔自动失败: ${e.message}`;
+          }
+          updateGhostPanel(true);
+        };
+        tick();
+        if (ghostUi.auto === auto)
+          auto.timer = setInterval(
+            tick, GHOST_AUTO_INTERVAL_MS);
+        live.status = `神魔自动修炼到${target}级`;
+      }
+    }
+    updateGhostPanel(true);
+  } catch (e) { live.status = `神魔操作失败: ${e.message}`; }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -2674,6 +2879,7 @@ app.ticker.add((ticker) => {
     updateBlessPanel();
     updateStrengthenPanel();
     updateBossPanel();
+    updateGhostPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
@@ -2772,6 +2978,12 @@ app.ticker.add((ticker) => {
         canBless: blessPanel.canBless,
         canAuto: blessPanel.canAuto,
         summaryText: blessPanel.summaryText,
+      },
+      ghostPanel: ghostPanel && {
+        open: ghostPanel.open, loaded: ghostPanel.loaded,
+        rows: ghostPanel.rows.map((r) => r.display),
+        detailText: ghostPanel.detailText,
+        summaryText: ghostPanel.summaryText,
       },
       bossPanel: bossPanel && {
         open: bossPanel.open, loaded: bossPanel.loaded,

@@ -17,10 +17,12 @@
 //   SpecialRingConfig/RingBuyJobConfig/
 //   RingTabConfig/WordFormulaConfig) + Boss 五表
 //   (BossConfig/ShenZhuangBossConfig/Monster/
-//   Scenes/Props)
+//   Scenes/Props) + 神魔四表
+//   (demonsbodyConfig/demonslevelConfig/
+//   demonsconstConfig/DemonsReplaceConfig)
 // -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色、
 // 称号名/描述/图标/有效期, 供背包面板、HUD 技能栏、任务/活动/
-// 称号/兵魂/成就/商店/转生经脉/祝福/强化/Boss 面板渲染。配置本体不入仓
+// 称号/兵魂/成就/商店/转生经脉/祝福/强化/Boss/神魔 面板渲染。配置本体不入仓
 // (公开仓), 调用方负责拿到
 // config.json 对象后传入 (浏览器解 zip / 本地读文件)。
 // TaskDisplayConfig[taskID][taskState] 行: name/task/description
@@ -370,6 +372,38 @@ export class ConfigTables {
     for (const row of Object.values(raw.Props ?? {})) {
       if (row?.id != null) this.propsRows.set(row.id, row);
     }
+    // 神魔配置: demonsbodyConfig[pos][level] +
+    // demonslevelConfig[kind][level] (kind0
+    // 所有均达/1 最高) + demonsconstConfig
+    // 扁平对象 {maxlevel,titleattr,
+    // demonspoints} + DemonsReplaceConfig
+    // 行表 (旧 GhostView 遍历取末行)。
+    // 真实 config 核见 ghost.mjs 头注。
+    const nestedLevel = (table) => {
+      const byPos = new Map();
+      for (const [pos, byLv] of
+           Object.entries(table ?? {})) {
+        const levels = new Map();
+        for (const row of Object.values(byLv ?? {})) {
+          if (row?.level != null)
+            levels.set(row.level, row);
+        }
+        if (levels.size) byPos.set(Number(pos), levels);
+      }
+      return byPos;
+    };
+    this.ghostBody = nestedLevel(raw.demonsbodyConfig);
+    this.ghostLevels =
+      nestedLevel(raw.demonslevelConfig);
+    const gconst = raw.demonsconstConfig ?? {};
+    this.ghostConst = {
+      maxlevel: gconst.maxlevel ?? null,
+      titleattr: gconst.titleattr ?? [],
+      demonspoints: gconst.demonspoints ?? null,
+    };
+    this.ghostReplaceRows =
+      Object.values(raw.DemonsReplaceConfig ?? {})
+        .filter((r) => r && typeof r === "object");
   }
 
   // 兵魂配置行 (旧 VlaoF.soulWptableConfig[type]): 无返回
@@ -909,6 +943,65 @@ export class ConfigTables {
       showascription: named(row.showascription),
       showbrave: named(row.showbrave),
       showpartake: named(row.showpartake),
+    };
+  }
+
+  // 神魔配置行 (旧 VlaoF.demonsbodyConfig
+  // [pos][level]/demonslevelConfig[kind]
+  // [level]): 无返回 null。pos 升序。
+  ghostPosList() {
+    return [...this.ghostBody.keys()]
+      .sort((a, b) => a - b);
+  }
+  ghostBodyRow(pos, lv) {
+    return this.ghostBody.get(pos)?.get(lv) ?? null;
+  }
+  ghostLevelRow(kind, lv) {
+    return this.ghostLevels.get(kind)?.get(lv) ?? null;
+  }
+  ghostConstConfig() { return { ...this.ghostConst }; }
+  // 元宝代替行 (旧 GhostView 遍历
+  // DemonsReplaceConfig 取末行, price
+  // parseInt, 物品名走 StdItems): 无行 null。
+  ghostReplaceConfig() {
+    const row = this.ghostReplaceRows.at(-1) ?? null;
+    if (!row) return null;
+    return {
+      itemid: row.itemid ?? null,
+      price: row.price != null
+        ? parseInt(row.price) : null,
+      itemName: this.items.get(row.itemid)?.name
+        ?? null,
+    };
+  }
+  // 神魔视图: pos 当前 lv 行 + 下一级行
+  // (name/text/attr/probability/cost 名解析
+  // 原样透出, attr 文案规则未核只给
+  // {type,value})。无当前行返回 null。
+  ghostView(pos, lv = 0) {
+    const row = this.ghostBodyRow(pos, lv);
+    if (!row) return null;
+    const named = (list) => (list ?? []).map((c) => ({
+      type: c.type, id: c.id, count: c.count,
+      ...this.costNameIcon(c.type, c.id),
+    }));
+    const next = this.ghostBodyRow(pos, lv + 1);
+    return {
+      pos, level: lv,
+      name: row.name ?? null,
+      text: row.text ?? null,
+      attr: row.attr ?? [],
+      probability: row.probability ?? null,
+      cost: named(row.cost),
+      maxLevel: this.ghostConst.maxlevel,
+      next: next ? {
+        level: lv + 1,
+        name: next.name ?? null,
+        text: next.text ?? null,
+        attr: next.attr ?? [],
+        probability: next.probability ?? null,
+        cost: named(next.cost),
+      } : null,
     };
   }
 

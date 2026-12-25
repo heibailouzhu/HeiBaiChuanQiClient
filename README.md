@@ -646,6 +646,57 @@
   返回 0;下一步其余未接入系统从
   protocol-registry 挑下一个,sys49 其余
   真实字节待楼主批准零区实测。
+- 神魔系统完成(2026-12-25):`src/ghost.mjs`
+  sys31 全注册消息 31/1(count:i8,count x
+  {id:i8,nLv/nBless:i32},先整表清空再写
+  同 id 后写覆盖,count 负数清表不读)+
+  31/2(result:i8,0 成功/4 失败均继续读
+  id/nLv/nBless 折叠,1 最大等级/2 时间
+  未到/3 等级转生未到只提示后续字段不
+  读,越界 result tip 透出 null)+
+  GhostStore 成功率公式(40+0.1*floor
+  (nBless/100),满 10000 为 100)/总等级
+  只加总 pos1-5/共鸣 min-max 加成
+  (任一未激活 min=0)/红点 getRed(转生
+  >=4 且结晶 970>0 且有未激活)/
+  getRedById 只查 lv1 行 cost 怪癖,
+  config_tables 扩神魔四表
+  (demonsbodyConfig/demonslevelConfig/
+  demonsconstConfig/DemonsReplaceConfig,
+  本地真实 config 核 5 pos 嗜血/穿杨/
+  怒斩/激斗/强身 x lv0-10,cost 恒
+  神魔结晶x1+绑定金币x100,probability
+  lv1=10000 其余 4000,共鸣两 kind
+  lv1-10,maxlevel10,元宝代替 50/个),
+  codec 发送 encodeGhostListRequest
+  (31/1 空载荷,进图旧自动发/GhostView
+  打开再发)/encodeGhostUp(31/2 id+
+  useYuanbao:i8),会话 requestGhostList/
+  requestGhostUp(id 校验 1-127,
+  useYuanbao 布尔/0/1)/setGhostTables
+  API 带校验,`ghost_panel` 五 pos 行+
+  选中详情/共鸣/代替价/称号属性+切片
+  Z 开关(Z 空闲)/?ghost=1/live 打开拉
+  31/1 行按钮修炼(满级/结晶不足拦截
+  同旧,绑定金币/元宝余额未接线不拦)/
+  自动目标默认下一级 150ms 定时达级
+  材料不足停关面板停,全套测试 281 项
+  (新增 10);零区两份 fixture 均无
+  sys31 真实帧,本门为合成包验证,node
+  回放零区 fixture 254/254 无回归
+  (本机无 headless 浏览器,未做浏览器
+  验证)。安全:旧 GhostMgr/GhostView/
+  GhostAutoView/RoleGhostView/
+  ResonateItemRender 类 grep http/
+  report/navigate/window.open/
+  ExternalInterface/location 无命中,
+  无第三方上报/跳转,获取途径/VipView
+  内部窗不复刻。怪癖:cfgCur 末行泄漏
+  决定消耗校验行、自动元宝不足停仍
+  发当次、attr 文案未核只透出;下一
+  步其余未接入系统从 protocol-
+  registry 挑下一个,sys31 真实字节
+  待楼主批准零区实测。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

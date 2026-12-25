@@ -608,3 +608,16 @@ export const encodeBossListRequest = (salt, pid) =>
 export const encodeBossGoto = (salt, pid, bossId, entityid) =>
   encodeClientPacket(salt, pid, 49, 2,
     w => w.i32(bossId).i32(entityid));
+
+// ---- 神魔 C->S (app.GhostMgr, sys31) ----
+// 31/1 拉神魔列表: 空载荷 (进图初始化自动
+// 发一次, GhostView 打开再发, 见 ghost.mjs)
+export const encodeGhostListRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 31, 1);
+// 31/2 修炼: id:i8 (demonsbodyConfig pos
+// 1-5), useYuanbao:i8 (checkYes 元宝代替
+// 神魔结晶开关 0/1)
+export const encodeGhostUp =
+  (salt, pid, id, useYuanbao = 0) =>
+    encodeClientPacket(salt, pid, 31, 2,
+      w => w.i8(id).i8(useYuanbao));

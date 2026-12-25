@@ -41,6 +41,7 @@ import { CircleStore } from "./circle.mjs";
 import { BlessStore } from "./bless.mjs";
 import { StrengthenStore } from "./strengthen.mjs";
 import { BossStore } from "./boss.mjs";
+import { GhostStore } from "./ghost.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -82,6 +83,7 @@ export class GameSession {
     this.bless = new BlessStore();
     this.strengthen = new StrengthenStore();
     this.boss = new BossStore({ now: this._now });
+    this.ghost = new GhostStore();
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -137,6 +139,7 @@ export class GameSession {
     this.bless.clear();
     this.strengthen.clear();
     this.boss.clear();
+    this.ghost.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -1029,6 +1032,47 @@ export class GameSession {
     this._packet(C.encodeBossGoto, bossId, entityid);
   }
 
+  // 神魔: 31/1 拉列表 (进图旧自动发一次,
+  // GhostView 打开再发) / 31/2 修炼
+  // (id+useYuanbao:i8)。共鸣/红点需配置
+  // 表, 经 setGhostTables 注入 (同 Boss
+  // 先例)。满级/材料拦截是旧视图层行为,
+  // 会话不拦 (同祝福先例)。
+  setGhostTables(tables) {
+    this.ghost.setConfProviders({
+      bodyRow: (pos, lv) =>
+        tables?.ghostBodyRow(pos, lv) ?? null,
+      bodyPosList: () =>
+        tables?.ghostPosList() ?? null,
+      levelRow: (kind, lv) =>
+        tables?.ghostLevelRow(kind, lv) ?? null,
+      constConfig: () =>
+        tables?.ghostConstConfig() ?? null,
+      replaceConfig: () =>
+        tables?.ghostReplaceConfig() ?? null,
+    });
+  }
+  requestGhostList() {
+    this._inGameFor("requestGhostList");
+    this._packet(C.encodeGhostListRequest);
+  }
+  // id 为 demonsbodyConfig pos (真实 1-5),
+  // 发送 writeByte 校验 i8 正域 1-127 防
+  // 截断; useYuanbao 元宝代替开关 0/1
+  // (布尔亦可)。
+  requestGhostUp(id, useYuanbao = false) {
+    this._inGameFor("requestGhostUp");
+    if (!Number.isInteger(id) || id < 1 || id > 127)
+      throw new RangeError(
+        "requestGhostUp id must be integer 1-127");
+    if (useYuanbao !== true && useYuanbao !== false
+        && useYuanbao !== 0 && useYuanbao !== 1)
+      throw new RangeError(
+        "requestGhostUp useYuanbao must be boolean or 0/1");
+    this._packet(C.encodeGhostUp, id,
+      useYuanbao ? 1 : 0);
+  }
+
   get self() { return this.store.self; }
   get selfPos() {
     const s = this.self;
@@ -1292,6 +1336,12 @@ export class GameSession {
     }
     if (sys === 49) {
       const ev = this.boss.apply(sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 31) {
+      const ev = this.ghost.apply(sys, msg, r);
       if (ev) return this._emit(ev);
       this.store.unknownCount++;
       return null;
