@@ -176,6 +176,15 @@
 // 旧拉 35/1, 行按钮发 34/1
 // 攻休切换/34/2 召回跟随/
 // 35/2 展示切换。
+// PK/跨服面板:] 开关/Esc 关闭/
+// ?pk=1 直达 ([ 已给宠物,
+// ] 空闲), PK 模式行 1-5 可选
+// 6 阵营仅展示+跨服申请/结果;
+// 旧打开下拉/跨服入口不拉包,
+// live 打开同样不拉包, 行按钮
+// 发 24/3 设模式/循环切换/
+// 33/1 申请跨服 (成功只透出
+// 连接计划不自动连跨服)。
 // 副本面板:7 开关/Esc 关闭/?fuben=1 直达
 // (字母键已全占用: WASD/F 移动锁怪 +
 // 既有面板键, 7 空闲不冲突 1-6 技能),
@@ -287,6 +296,11 @@ import { PetSettingStore }
   from "../src/pet_setting.mjs";
 import { petSettingPanelStateFor }
   from "../src/pet_setting_panel.mjs";
+import { PkStore } from "../src/pk.mjs";
+import { KuafuStore }
+  from "../src/kuafu.mjs";
+import { pkKuafuPanelStateFor }
+  from "../src/pk_kuafu_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -497,6 +511,8 @@ const replay = replayName ? {
   forge: new ForgeStore(), // fixture 无 sys19, 面板显示未下发
   tradeLine: new TradeLineStore(), // fixture 有真实 27/9 红点一帧
   petSetting: new PetSettingStore(), // fixture 有真实 34/1 宠物数0一帧, 无 sys35
+  pk: new PkStore(), // fixture 有真实未注册下行 24/3 两帧 (0 后 1)
+  kuafu: new KuafuStore(), // fixture 无 sys33, 面板显示未申请
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -679,6 +695,10 @@ function stepReplay(dt, now) {
                                                               ? replay.tradeLine.apply(d.sys, d.msg, d.payload)
                                                               : (d.sys === 34 || d.sys === 35)
                                                                 ? replay.petSetting.apply(d.sys, d.msg, d.payload)
+                                                                : (d.sys === 24)
+                                                                  ? replay.pk.apply(d.sys, d.msg, d.payload)
+                                                                  : (d.sys === 33)
+                                                                    ? replay.kuafu.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") {
       ensureMap(ev.mapFile);
@@ -955,6 +975,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key === "-") { toggleForgePanel(); return; }
   if (entityScene && ev.key === "=") { toggleTradePanel(); return; }
   if (entityScene && ev.key === "[") { togglePetPanel(); return; }
+  if (entityScene && ev.key === "]") { togglePkKuafuPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -972,7 +993,8 @@ addEventListener("keydown", (ev) => {
           || settingUi.open
           || forgeUi.open
           || tradeUi.open
-          || petUi.open)) {
+          || petUi.open
+          || pkKuafuUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
@@ -991,6 +1013,7 @@ addEventListener("keydown", (ev) => {
     forgeUi.open = false;
     tradeUi.open = false;
     petUi.open = false;
+    pkKuafuUi.open = false;
     stopBlessAuto(); // 旧 hideView 停自动定时
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
@@ -1009,6 +1032,7 @@ addEventListener("keydown", (ev) => {
     updateForgePanel(true);
     updateTradePanel(true);
     updatePetPanel(true);
+    updatePkKuafuPanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -4509,6 +4533,102 @@ petPanelEl.addEventListener("click", (ev) => {
   }
 });
 
+// ---- PK/跨服面板 (src/pk_kuafu_panel.mjs 纯逻辑, 回放/live 共用) ----
+const pkKuafuPanelEl =
+  document.getElementById("pkpanel");
+const pkKuafuUi = {
+  open: params.get("pk") === "1",
+  signature: "" };
+let pkKuafuPanel = null;
+function togglePkKuafuPanel() {
+  pkKuafuUi.open = !pkKuafuUi.open;
+  // 旧打开 PK 下拉/跨服入口
+  // 均不拉包, live 同样不拉
+  updatePkKuafuPanel(true);
+}
+function updatePkKuafuPanel(force = false) {
+  if (!entityScene) {
+    pkKuafuPanelEl.hidden = true;
+    pkKuafuPanel = null; return;
+  }
+  const ses = live?.transport?.session;
+  const self = entityScene.store.self;
+  const activity = replay
+    ? replay.activity : ses?.activity;
+  pkKuafuPanel = pkKuafuPanelStateFor({
+    pk: replay ? replay.pk
+      : (ses?.pk ?? null),
+    kuafu: replay ? replay.kuafu
+      : (ses?.kuafu ?? null),
+    open: pkKuafuUi.open,
+    propPkMode: self?.props.get(
+      PROP.AP_PK_MODE) ?? null,
+    crossServerActID:
+      activity?.crossServerActID ?? 0,
+  });
+  pkKuafuPanelEl.hidden = !pkKuafuPanel.open;
+  if (!pkKuafuPanel.open) {
+    pkKuafuUi.signature = ""; return;
+  }
+  if (!force && pkKuafuPanel.signature
+      === pkKuafuUi.signature) return;
+  pkKuafuUi.signature =
+    pkKuafuPanel.signature;
+  const btn = (act, label, data = "") =>
+    live
+      ? ` <button data-act="${act}"`
+        + `${data}>${label}</button>`
+      : "";
+  pkKuafuPanelEl.innerHTML =
+    `<div><b>PK/跨服</b> `
+    + `${esc(pkKuafuPanel.summaryText)}`
+    + ` <button data-act="close">关闭(])</button>`
+    + btn("cycle",
+          `循环切换→${pkKuafuPanel.cycleNext}(24/3)`)
+    + `</div>`
+    + pkKuafuPanel.modeRows.map((r) =>
+        `<div class="row">`
+        + `${esc(r.display)}`
+        + (r.selectable && !r.current
+            ? btn("mode", "切换(24/3)",
+                  ` data-mode="${r.index}"`)
+            : "")
+        + `</div>`).join("")
+    + `<div class="row">`
+    + `${esc(pkKuafuPanel.kuafuText)}`
+    + btn("kuafu",
+          `${pkKuafuPanel.goLabel}(33/1)`)
+    + `</div>`;
+}
+pkKuafuPanelEl.addEventListener("click", (ev) => {
+  const btnEl = ev.target.closest("[data-act]");
+  const ses = live?.transport?.session;
+  if (btnEl?.dataset.act === "close") {
+    pkKuafuUi.open = false;
+    updatePkKuafuPanel(true); return;
+  }
+  if (!ses || !btnEl) return;
+  try {
+    const act = btnEl.dataset.act;
+    if (act === "mode") {
+      ses.requestPkMode(
+        Number(btnEl.dataset.mode));
+      live.status = "PK模式切换已发(24/3)";
+    } else if (act === "cycle") {
+      ses.cyclePkMode(
+        pkKuafuPanel?.currentMode);
+      live.status = "PK模式循环已发(24/3)";
+    } else if (act === "kuafu") {
+      ses.requestKuafuApply();
+      live.status =
+        "跨服申请已发(33/1, 成功不自动连)";
+    }
+    updatePkKuafuPanel(true);
+  } catch (e) {
+    live.status = `PK/跨服操作失败: ${e.message}`;
+  }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -4586,6 +4706,7 @@ app.ticker.add((ticker) => {
     updateForgePanel();
     updateTradePanel();
     updatePetPanel();
+    updatePkKuafuPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay

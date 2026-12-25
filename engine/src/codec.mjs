@@ -1044,3 +1044,24 @@ export const encodePetGoOut =
   (salt, pid, id) =>
     encodeClientPacket(salt, pid, 35, 2,
       w => w.u32(id));
+
+// ---- PK 模式 C->S
+// (app.PkMgr sys24) ----
+// 24/3 设 PK 模式: mode:i8
+// (writeByte; 1 和平/2 组队/
+// 3 行会/4 敌对/5 全体,
+// 6 阵营旧不可选仅展示;
+// 无下行注册, 回读走属性
+// AP_PK_MODE=45)
+export const encodePkMode =
+  (salt, pid, mode) =>
+    encodeClientPacket(salt, pid, 24, 3,
+      w => w.i8(mode));
+// 跨服 33/1 发送/下行解码
+// 见上方 encodeCrossApply/
+// decodeCrossApplyResult
+// (KFManager.s_33_1 空载荷/
+// post_g_33_1 result:i8+
+// 成功 host/serverId/
+// kfRoleId/port), 折叠在
+// kuafu.mjs KuafuStore。

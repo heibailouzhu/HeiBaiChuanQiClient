@@ -1340,6 +1340,84 @@
   registry 挑下一个,
   sys35 真实字节待楼主
   批准零区实测。
+- PK/跨服系统完成(2026-12-25):
+  `src/pk.mjs` sys24 (PkMgr
+  无字段无下行注册, 只有
+  发送 24/3 mode:i8; 模式
+  1和平/2组队/3行会/4敌对/
+  5全体可选, 6阵营仅图标
+  展示不可选; 当前模式回读
+  属性 AP_PK_MODE=45,
+  Alt+H 循环 1-5 且 5->1、
+  6/0/未知->1 永不循环到6,
+  模式1点人/自动PK弹
+  当前为和平攻击模式拦截)
+  + `src/kuafu.mjs` sys33
+  (KFManager 注册 33/1
+  post_g_33_1: result:i8
+  非0关 KFView 弹跨服服务
+  器连接失败！不读后续,
+  0 读 host:string/
+  serverId:u32/kfRoleId:u32/
+  port:u32; 发送 33/1 空
+  载荷, 旧开 KFView 前往
+  跨服... 延迟2-4s 写
+  originalRoleId 再发,
+  调用点活动 sKuaFu 成功
+  自动发/聊天 @#@kf 隐藏
+  指令; KFLogin 连接计划
+  派生 host 带端口覆盖
+  port、originalSrvid=
+  serverId 同值怪癖、wss
+  拼 host:port 双端口怪癖,
+  本层只透出 needsCross
+  Connect 不自动连跨服;
+  回本服旧 reLogin 不发
+  sys33), codec 发送
+  24/3 mode:i8/33/1 空
+  (encodeCrossApply 既有),
+  会话 requestPkMode/
+  cyclePkMode/request
+  KuafuApply+参数域校验,
+  `pk_kuafu_panel` 合并
+  面板+切片 ] 开关
+  ([ 已给宠物, 字母数字
+  全占用)/?pk=1/live 打开
+  不拉包同旧/行按钮发
+  24/3/33/1, 全套测试
+  398项(新增10);零区
+  fixture 有真实未注册
+  下行 24/3 两帧(payload
+  0 后 1, 旧 PkMgr 未注册
+  丢弃, 本层原样折叠透出
+  不猜语义)恰好读完,
+  战斗 fixture 无 sys24/33,
+  sys33 合成包验证, node
+  回放零区 fixture254/254
+  无回归 (本机无 headless
+  浏览器, 未做浏览器
+  验证)。安全:旧 PkMgr/
+  KFManager/KFView/Phone
+  AtkModelView/KuaFuQuit
+  RuleIcon/MainButton3/
+  MainBottomView grep
+  http/report/navigate/
+  window.open/External
+  Interface/location/XML
+  HttpRequest 无命中;
+  ubnV 通用层 reporting
+  上报与 ChatMgr/BagGold
+  把 originalRoleId 拼进
+  HTTP 上报不复刻, host
+  服务端下发只透出不连接。
+  怪癖/未定性:下行 24/3
+  语义、模式6如何进入、
+  33/1 result 非0 各值
+  区别、host 实际格式;
+  下一步只剩 sys32
+  platform4366, sys33
+  真实字节待楼主批准
+  跨服实测。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

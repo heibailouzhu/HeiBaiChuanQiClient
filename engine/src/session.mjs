@@ -56,6 +56,9 @@ import { TradeLineStore }
 import { PetSettingStore,
          nextPetState }
   from "./pet_setting.mjs";
+import { PkStore, nextPkModeCycle }
+  from "./pk.mjs";
+import { KuafuStore } from "./kuafu.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -124,6 +127,8 @@ export class GameSession {
       { now: this._now });
     this.petSetting = new PetSettingStore(
       { now: this._now });
+    this.pk = new PkStore();
+    this.kuafu = new KuafuStore();
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -189,6 +194,8 @@ export class GameSession {
     this.forge.clear();
     this.tradeLine.clear();
     this.petSetting.clear();
+    this.pk.clear();
+    this.kuafu.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -1904,6 +1911,50 @@ export class GameSession {
     return true;
   }
 
+  // PK 模式: sys24 只有发送
+  // 24/3 mode:i8 (1-5 可选,
+  // 6 阵营旧不可选; 会话只
+  // 校验 writeByte 域, 可选
+  // 性由视图层守), 无下行
+  // 注册, 当前模式回读属性
+  // AP_PK_MODE=45。未注册
+  // 下行 24/3 折叠透出。
+  requestPkMode(mode) {
+    this._inGameFor("requestPkMode");
+    this._forgeInt("requestPkMode",
+                   "mode", mode,
+                   -128, 127);
+    this._packet(C.encodePkMode, mode);
+    return true;
+  }
+  // 旧 Alt+H 循环切换:
+  // 当前属性值 -> 下一模式
+  // 发 24/3, 返回新模式。
+  cyclePkMode(currentMode) {
+    const next =
+      nextPkModeCycle(currentMode);
+    this.requestPkMode(next);
+    return next;
+  }
+  // 跨服: sys33 申请 33/1
+  // 空载荷 (旧延迟 2-4s
+  // 开 KFView 后写
+  // originalRoleId 再发;
+  // 本层立即发并记录
+  // originalRoleId=
+  // selectedRoleId)。下行
+  // 33/1 成功只透出连接
+  // 计划, 不自动连跨服
+  // 网关 (须楼主批准)。
+  requestKuafuApply() {
+    this._inGameFor(
+      "requestKuafuApply");
+    this.kuafu.noteApply(
+      this.selectedRoleId ?? null);
+    this._packet(C.encodeCrossApply);
+    return true;
+  }
+
   // 全局: sys26 杂项 (开服天数/服务器时间/
   // 各转人数/附近玩家/排行榜/沙城/行会榜/
   // 摇钱树/累计在线/QQ蓝钻/激活码/改名/膜拜/
@@ -2451,6 +2502,20 @@ export class GameSession {
     }
     if (sys === 27) {
       const ev = this.tradeLine.apply(
+        sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 24) {
+      const ev = this.pk.apply(
+        sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 33) {
+      const ev = this.kuafu.apply(
         sys, msg, r);
       if (ev) return this._emit(ev);
       this.store.unknownCount++;
