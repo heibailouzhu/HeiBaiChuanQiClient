@@ -59,6 +59,10 @@ import { PetSettingStore,
 import { PkStore, nextPkModeCycle }
   from "./pk.mjs";
 import { KuafuStore } from "./kuafu.mjs";
+import { Platform4366Store }
+  from "./platform4366.mjs";
+import { PLATFORM_QUERY_MSG }
+  from "./platform4366_panel.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -129,6 +133,8 @@ export class GameSession {
       { now: this._now });
     this.pk = new PkStore();
     this.kuafu = new KuafuStore();
+    this.platform4366 =
+      new Platform4366Store();
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -196,6 +202,7 @@ export class GameSession {
     this.petSetting.clear();
     this.pk.clear();
     this.kuafu.clear();
+    this.platform4366.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -1955,6 +1962,74 @@ export class GameSession {
     return true;
   }
 
+  // 平台福利: sys32 46 个
+  // send_32_* 通用发送, 按
+  // codec 布局校验参数个数
+  // 与 i8/i32 域 (36/56/61
+  // 第二参旧默认 0 可省);
+  // 渠道 window.* 外链/下载/
+  // 绑手机/实名/上报不复刻
+  // (见 platform4366.mjs)。
+  // pfId 注入决定共用下行
+  // 38/40/42/44/46/48/51/
+  // 56/61 按哪个渠道 Info
+  // 布局读 (旧 bXKx 按 pfID)。
+  setPlatform4366(pfId) {
+    return this.platform4366
+      .setPlatform(pfId);
+  }
+  requestPlatform4366(msg, ...args) {
+    this._inGameFor(
+      "requestPlatform4366");
+    const layout = C
+      .PLATFORM4366_SEND_LAYOUTS[msg];
+    if (!layout)
+      throw new RangeError(
+        `requestPlatform4366 msg `
+        + `${msg} no send`);
+    const min = (msg === 36
+      || msg === 56 || msg === 61)
+      ? 1 : layout.length;
+    if (args.length < min
+        || args.length > layout.length)
+      throw new RangeError(
+        `requestPlatform4366 ${msg} `
+        + `args ${min}-${layout.length}`);
+    layout.forEach((kind, i) => {
+      if (args[i] === undefined) return;
+      this._forgeInt(
+        "requestPlatform4366",
+        `arg${i}`, args[i],
+        kind === "i8" ? -128 : -2147483648,
+        kind === "i8" ? 127 : 2147483647);
+    });
+    this._packet(C.encodePlatform4366,
+                 msg, ...args);
+    return true;
+  }
+  // 按 pfId 查对应渠道礼包
+  // (旧 initPlatformFuli 进图
+  // 自动查/FuLi4366Win open
+  // 查 32/1; 未知 pf 查 32/1)。
+  // loginWay/vipLevel/fcm 旧
+  // 由渠道 window 注入, 本层
+  // 显式传参默认 0。
+  requestPlatform4366Query({
+      loginWay = 0, vipLevel = 0,
+      fcm = 0 } = {}) {
+    const msg = PLATFORM_QUERY_MSG[
+      this.platform4366.pfKey] ?? 1;
+    if (msg === 15)
+      return this.requestPlatform4366(
+        15, vipLevel, loginWay, fcm);
+    const layout = C
+      .PLATFORM4366_SEND_LAYOUTS[msg];
+    return layout.length
+      ? this.requestPlatform4366(
+          msg, loginWay)
+      : this.requestPlatform4366(msg);
+  }
+
   // 全局: sys26 杂项 (开服天数/服务器时间/
   // 各转人数/附近玩家/排行榜/沙城/行会榜/
   // 摇钱树/累计在线/QQ蓝钻/激活码/改名/膜拜/
@@ -2516,6 +2591,13 @@ export class GameSession {
     }
     if (sys === 33) {
       const ev = this.kuafu.apply(
+        sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 32) {
+      const ev = this.platform4366.apply(
         sys, msg, r);
       if (ev) return this._emit(ev);
       this.store.unknownCount++;

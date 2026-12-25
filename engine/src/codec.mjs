@@ -1065,3 +1065,50 @@ export const encodePkMode =
 // 成功 host/serverId/
 // kfRoleId/port), 折叠在
 // kuafu.mjs KuafuStore。
+
+// ---- 平台福利 C->S
+// (app.FuLi4366Mgr sys32,
+// 46 个 send_32_*; writeByte
+// =i8, writeInt=i32。语义
+// 见 platform4366.mjs 头注;
+// 32/15 三参 vipLevel/
+// loginWay/fcm, 旧写四
+// i32 中间恒 0; 32/36/56/61
+// 第二参旧默认 0; 32/42/45
+// 无调用点死发送透出。)
+export const PLATFORM4366_SEND_LAYOUTS = {
+  1: [], 2: ["i8"], 3: [], 4: [],
+  5: ["i8"], 6: [], 7: [], 8: [],
+  9: ["i8"], 10: [], 11: [],
+  12: ["i8"], 13: ["i8", "i8", "i8"],
+  14: ["i8", "i8"],
+  15: ["i32", "i32", "i32"],
+  16: [], 17: [], 18: [],
+  19: ["i8"], 20: ["i8"],
+  24: ["i8"], 25: [], 26: [],
+  27: ["i8"], 28: ["i8"], 29: [],
+  35: ["i8"], 36: ["i8", "i8"],
+  37: ["i8"], 38: ["i8"], 39: ["i8"],
+  40: ["i8"], 41: [], 42: [],
+  43: ["i8"], 44: ["i8"], 45: [],
+  46: ["i8"], 47: [], 48: ["i8"],
+  50: [], 51: ["i8"], 55: ["i8"],
+  56: ["i8", "i8"], 60: [],
+  61: ["i8", "i8"],
+};
+export const encodePlatform4366 =
+  (salt, pid, msg, ...args) => {
+    const layout =
+      PLATFORM4366_SEND_LAYOUTS[msg];
+    if (!layout)
+      throw new RangeError(
+        `platform4366 msg ${msg} no send`);
+    return encodeClientPacket(
+      salt, pid, 32, msg, (w) => {
+        layout.forEach((kind, i) => {
+          if (msg === 15 && i === 2)
+            w.i32(0);
+          w[kind](args[i] ?? 0);
+        });
+      });
+  };

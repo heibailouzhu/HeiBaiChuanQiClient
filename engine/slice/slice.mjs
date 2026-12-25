@@ -301,6 +301,10 @@ import { KuafuStore }
   from "../src/kuafu.mjs";
 import { pkKuafuPanelStateFor }
   from "../src/pk_kuafu_panel.mjs";
+import { Platform4366Store }
+  from "../src/platform4366.mjs";
+import { platform4366PanelStateFor }
+  from "../src/platform4366_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -513,6 +517,7 @@ const replay = replayName ? {
   petSetting: new PetSettingStore(), // fixture 有真实 34/1 宠物数0一帧, 无 sys35
   pk: new PkStore(), // fixture 有真实未注册下行 24/3 两帧 (0 后 1)
   kuafu: new KuafuStore(), // fixture 无 sys33, 面板显示未申请
+  platform4366: new Platform4366Store(), // fixture 无 sys32, 面板显示未下发
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -699,6 +704,8 @@ function stepReplay(dt, now) {
                                                                   ? replay.pk.apply(d.sys, d.msg, d.payload)
                                                                   : (d.sys === 33)
                                                                     ? replay.kuafu.apply(d.sys, d.msg, d.payload)
+                                                                    : (d.sys === 32)
+                                                                      ? replay.platform4366.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") {
       ensureMap(ev.mapFile);
@@ -976,6 +983,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key === "=") { toggleTradePanel(); return; }
   if (entityScene && ev.key === "[") { togglePetPanel(); return; }
   if (entityScene && ev.key === "]") { togglePkKuafuPanel(); return; }
+  if (entityScene && ev.key === "\\") { togglePlatform4366Panel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -994,7 +1002,8 @@ addEventListener("keydown", (ev) => {
           || forgeUi.open
           || tradeUi.open
           || petUi.open
-          || pkKuafuUi.open)) {
+          || pkKuafuUi.open
+          || platform4366Ui.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
@@ -1014,6 +1023,7 @@ addEventListener("keydown", (ev) => {
     tradeUi.open = false;
     petUi.open = false;
     pkKuafuUi.open = false;
+    platform4366Ui.open = false;
     stopBlessAuto(); // 旧 hideView 停自动定时
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
@@ -1033,6 +1043,7 @@ addEventListener("keydown", (ev) => {
     updateTradePanel(true);
     updatePetPanel(true);
     updatePkKuafuPanel(true);
+    updatePlatform4366Panel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -4629,6 +4640,107 @@ pkKuafuPanelEl.addEventListener("click", (ev) => {
   }
 });
 
+// ---- 平台福利面板 (src/platform4366_panel.mjs 纯逻辑, 回放/live 共用) ----
+const platform4366PanelEl =
+  document.getElementById("platformpanel");
+const platform4366Ui = {
+  open: params.get("platform") === "1",
+  signature: "" };
+let platform4366Panel = null;
+function togglePlatform4366Panel() {
+  platform4366Ui.open =
+    !platform4366Ui.open;
+  // 旧 FuLi4366Win open 查
+  // 32/1/各渠道进图自动查;
+  // live 打开按 pfId 查对应
+  // 渠道 (未知 pf 查 32/1),
+  // 渠道外链/下载不打开
+  const ses = live?.transport?.session;
+  if (platform4366Ui.open && live
+      && ses?.state === "in-game") {
+    try {
+      ses.requestPlatform4366Query();
+      live.status =
+        "平台福利查询已发(sys32)";
+    } catch (e) {
+      live.status =
+        `平台福利查询失败: ${e.message}`;
+    }
+  }
+  updatePlatform4366Panel(true);
+}
+function updatePlatform4366Panel(
+    force = false) {
+  if (!entityScene) {
+    platform4366PanelEl.hidden = true;
+    platform4366Panel = null; return;
+  }
+  const ses = live?.transport?.session;
+  platform4366Panel =
+    platform4366PanelStateFor({
+      store: replay
+        ? replay.platform4366
+        : (ses?.platform4366 ?? null),
+      open: platform4366Ui.open,
+    });
+  platform4366PanelEl.hidden =
+    !platform4366Panel.open;
+  if (!platform4366Panel.open) {
+    platform4366Ui.signature = "";
+    return;
+  }
+  if (!force
+      && platform4366Panel.signature
+        === platform4366Ui.signature)
+    return;
+  platform4366Ui.signature =
+    platform4366Panel.signature;
+  const btn = (act, label) =>
+    live
+      ? ` <button data-act="${act}">`
+        + `${label}</button>`
+      : "";
+  platform4366PanelEl.innerHTML =
+    `<div><b>平台福利</b> `
+    + `${esc(platform4366Panel.summaryText)}`
+    + ` <button data-act="close">`
+    + `关闭(\\)</button>`
+    + btn("query",
+          `查询(32/${platform4366Panel.queryMsg})`)
+    + `</div>`
+    + (platform4366Panel.rows.length
+      ? platform4366Panel.rows.map((r) =>
+          `<div class="row">`
+          + `${r.red ? "[红点] " : ""}`
+          + `${esc(r.display)}</div>`)
+          .join("")
+      : `<div class="row">未下发`
+        + ` (渠道礼包, 外链/下载`
+        + `不打开)</div>`);
+}
+platform4366PanelEl.addEventListener(
+  "click", (ev) => {
+  const btnEl = ev.target.closest("[data-act]");
+  const ses = live?.transport?.session;
+  if (btnEl?.dataset.act === "close") {
+    platform4366Ui.open = false;
+    updatePlatform4366Panel(true);
+    return;
+  }
+  if (!ses || !btnEl) return;
+  try {
+    if (btnEl.dataset.act === "query") {
+      ses.requestPlatform4366Query();
+      live.status =
+        "平台福利查询已发(sys32)";
+    }
+    updatePlatform4366Panel(true);
+  } catch (e) {
+    live.status =
+      `平台福利操作失败: ${e.message}`;
+  }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -4707,6 +4819,7 @@ app.ticker.add((ticker) => {
     updateTradePanel();
     updatePetPanel();
     updatePkKuafuPanel();
+    updatePlatform4366Panel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay

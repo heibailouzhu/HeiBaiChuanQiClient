@@ -1418,6 +1418,80 @@
   platform4366, sys33
   真实字节待楼主批准
   跨服实测。
+- 平台福利系统完成(2026-12-25):
+  `src/platform4366.mjs` sys32
+  (FuLi4366Mgr 注册27下行/
+  46发送, 最后一门): 32/1
+  4366礼包(三i8+loginDay
+  Num:i16+isLoginGift:u32
+  位图+isMicro)/32/2 QQ
+  (两i8+isLevelGift:u32)/
+  32/3 360三i8/32/4 7game
+  isWxGift/32/5鲁大师16
+  字段(9i8+4u32位图+2i8+
+  u32)/32/15 37(micro+
+  丢弃字节+indulge+level/
+  day i32位图)+16-20结果
+  更新(flag==1才置位)/
+  32/24搜狗+25-29更新/
+  32/35酷25(u32+3i8+u32+
+  i8); 共用38/40/42/44/
+  46/48/51/56/61 按pfId
+  选10渠道Info布局读
+  (起点/爱奇艺/妖豆/贪玩/
+  Game2/2144/快玩/顺网
+  f64登录天数/迅玩3u32,
+  飞火空read不读, 未知pf
+  整包不读同旧, msg与pf
+  不一致标mismatch); 红点
+  派生4366/QQ/360。codec
+  46发送布局表+通用编码
+  (32/15三参写四i32中间
+  恒0, 36/56/61第二参默认
+  0, 42/45死发送透出),
+  会话requestPlatform4366
+  参数域校验/setPlatform
+  4366/requestPlatform4366
+  Query按pf查, `platform
+  4366_panel`合并面板+切片
+  反斜杠开关(字母数字符号
+  全占用)/?platform=1/live
+  打开按pf查(未知查32/1同
+  4366窗口), 回放sys32
+  同步折叠。全套测试410项
+  (新增12); 两份fixture均
+  无sys32真实帧, 合成包
+  验证, node回放零区
+  fixture254/254无回归
+  (本机无headless浏览器,
+  未做浏览器验证)。安全:
+  渠道福利重灾区只透出不
+  复刻--getActorInfo HTTP
+  GET getActorInfoUrl+uid
+  (死代码含uid外发), 微端
+  下载MicroDownFunction等
+  +FzTZ.reporting下载上报,
+  BindPhone/ActorInfo/
+  IdCard/queryBindPhone
+  (起点把post_update
+  PlatformFuli交渠道JS回调)
+  /open37Vip/openLDSVip/
+  openSuperVip等window.*
+  渠道函数, window.open
+  外链(37 select.php带
+  user_name/客服webUrl/
+  QQ群kfQQGroupUrl/酷25
+  下载), window.userInfo/
+  loginWay渠道注入字段
+  本层显式传参。怪癖/未
+  定性:32/5与32/12两查询
+  对应、42/45/51无调用点
+  语义、共用回包真实字节、
+  各渠道loginWay取值。
+  至此protocol-registry
+  全部系统接入完毕, 下一
+  步楼主批准后零区真实
+  连接渲染实测。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档
