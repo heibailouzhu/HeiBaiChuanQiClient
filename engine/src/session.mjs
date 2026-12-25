@@ -44,6 +44,7 @@ import { BossStore } from "./boss.mjs";
 import { GhostStore } from "./ghost.mjs";
 import { WarehouseStore } from "./warehouse.mjs";
 import { GlobalStore } from "./global.mjs";
+import { FubenStore } from "./fuben.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -94,6 +95,8 @@ export class GameSession {
       teamRoleIds: () =>
         this.team.members.map((m) => m.roleId),
     });
+    this.fuben = new FubenStore(
+      { now: this._now });
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -152,6 +155,7 @@ export class GameSession {
     this.ghost.clear();
     this.warehouse.clear();
     this.globalData.clear();
+    this.fuben.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -1128,6 +1132,57 @@ export class GameSession {
     this._packet(C.encodeWarehouseTidy);
   }
 
+  // 副本: sys20 无拉取包 (20/4 剩余时间/
+  // 20/5 波次服务端推送, FuBenView 打开
+  // 不发包); 发送 20/1 未定性 (仅旧
+  // DebugView) / 20/2 退出副本 / 20/3
+  // 胜利结算退出前发, 均 writeInt
+  // fubenId。配置表经 setFubenTables
+  // 注入 (同仓库先例)。确认窗/胜利判定
+  // 是旧视图层行为, 会话不拦, 只校验
+  // fubenId 整数域防截断误发; exit/win
+  // 缺省取当前 fubenID (旧恒发
+  // GameMap.fubenID), 未进图透出报错。
+  setFubenTables(tables) {
+    this.fuben.setConfProviders({
+      staticFubenRow: (fbid) =>
+        tables?.staticFubenRow(fbid) ?? null,
+      staticFubenRows: () =>
+        tables?.staticFubenRows() ?? null,
+      fubenView: (fbid) =>
+        tables?.fubenView(fbid) ?? null,
+    });
+  }
+  _fubenId(name, fubenId) {
+    const id = fubenId ?? this.fuben.fubenID;
+    if (!Number.isInteger(id)
+        || id < -2147483648
+        || id > 2147483647)
+      throw new RangeError(
+        `${name} fubenId must be i32 integer`);
+    return id;
+  }
+  // 20/1 死发送 (仅 DebugView): 只透出编码。
+  requestFuben1(fubenId) {
+    this._inGameFor("requestFuben1");
+    this._packet(C.encodeFuben1,
+      this._fubenId("requestFuben1", fubenId));
+  }
+  exitFuben(fubenId) {
+    this._inGameFor("exitFuben");
+    this._packet(C.encodeFubenExit,
+      this._fubenId("exitFuben", fubenId));
+  }
+  // 20/3 胜利 (resultType==1) 退出前发;
+  // 与 exitFuben 连发同旧
+  // FightResultWin 顺序。
+  requestFubenWin(fubenId) {
+    this._inGameFor("requestFubenWin");
+    this._packet(C.encodeFubenWin,
+      this._fubenId("requestFubenWin",
+                    fubenId));
+  }
+
 
   // 全局: sys26 杂项 (开服天数/服务器时间/
   // 各转人数/附近玩家/排行榜/沙城/行会榜/
@@ -1439,6 +1494,12 @@ export class GameSession {
     }
     if (sys === 0 && msg === 13) {
       this.map = C.decodeMapChange(r);
+      // 旧 GameMapInfo.fubenID setter:
+      // 变化清 currentActId +
+      // FuBenMgr.timeRemaining (波次不清)
+      if (this.fuben.setFubenID(
+            this.map.fubenID))
+        this.activity.currentActId = 0;
       return this._emit({ type: "map", ...this.map });
     }
     if (sys === 0 && msg === 8) { // 位置纠正 (走位被拒等)
@@ -1600,6 +1661,12 @@ export class GameSession {
     }
     if (sys === 26) {
       const ev = this.globalData.apply(sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 20) {
+      const ev = this.fuben.apply(sys, msg, r);
       if (ev) return this._emit(ev);
       this.store.unknownCount++;
       return null;

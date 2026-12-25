@@ -749,3 +749,25 @@ export const encodeGlobalDummyRequest =
   (salt, pid, rid) =>
     encodeClientPacket(salt, pid, 26, 94,
       w => w.u32(rid));
+
+// ---- 副本 C->S (app.FuBenMgr, sys20) ----
+// 20/1 fubenId:i32: 生产无调用点, 仅
+// DebugView 手填发送, 语义未定性只透出
+// 编码 (见 fuben.mjs)
+export const encodeFuben1 = (salt, pid, fubenId) =>
+  encodeClientPacket(salt, pid, 20, 1,
+    w => w.i32(fubenId));
+// 20/2 退出副本: fubenId:i32 (主界面
+// suitBtn 确认窗后发 GameMap.fubenID,
+// FightResultWin 退出亦发)
+export const encodeFubenExit =
+  (salt, pid, fubenId) =>
+    encodeClientPacket(salt, pid, 20, 2,
+      w => w.i32(fubenId));
+// 20/3 fubenId:i32: FightResultWin 胜利
+// (resultType==1) 退出前先发, 语义
+// 未命名不冒充领奖
+export const encodeFubenWin =
+  (salt, pid, fubenId) =>
+    encodeClientPacket(salt, pid, 20, 3,
+      w => w.i32(fubenId));

@@ -110,6 +110,16 @@
 // 26/69;回放 sys26 真实帧 (26/8/28/78)
 // 同步折叠,转生面板开服天数/经脉系统开放
 // 由此接线。第三方文本过滤/上报不复刻。
+// 副本面板:7 开关/Esc 关闭/?fuben=1 直达
+// (字母键已全占用: WASD/F 移动锁怪 +
+// 既有面板键, 7 空闲不冲突 1-6 技能),
+// 当前副本倒计时/波次/剩余怪 + 全副本
+// 配置行+选中详情;旧 FuBenView 打开
+// 不发 sys20 (20/4/20/5 服务端推送),
+// live 打开同样不拉包,按钮退出副本
+// 20/2 (确认同旧 suitBtn)/胜利结算+
+// 退出 20/3+20/2/选中行发 20/1
+// (未定性, 旧仅 DebugView)。
 // 商店面板:I 开关/Esc 关闭/?shop=1 直达,类型/页签+
 // 商品行 (价格/限购剩余/热卖)+选中详情;live 打开拉
 // 12/1 当前类型页签 (旧 ShopView),切类型/页签重拉,
@@ -185,6 +195,9 @@ import { GlobalStore, RANK_DETAIL_TYPE }
   from "../src/global.mjs";
 import { globalPanelStateFor }
   from "../src/global_panel.mjs";
+import { FubenStore } from "../src/fuben.mjs";
+import { fubenPanelStateFor }
+  from "../src/fuben_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -388,6 +401,7 @@ const replay = replayName ? {
   ghost: new GhostStore(), // fixture 无 sys31, 面板显示未加载
   warehouse: new WarehouseStore(), // fixture 无 sys23, 面板显示未加载
   globalData: new GlobalStore(), // fixture 有真实 26/8/28/78, 26/31 未注册
+  fuben: new FubenStore(), // fixture 无 sys20, 面板显示未下发
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -552,8 +566,16 @@ function stepReplay(dt, now) {
                                                 ? replay.warehouse.apply(d.sys, d.msg, d.payload)
                                                 : (d.sys === 26)
                                                   ? replay.globalData.apply(d.sys, d.msg, d.payload)
+                                                  : (d.sys === 20)
+                                                    ? replay.fuben.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
-    if (ev?.type === "map") ensureMap(ev.mapFile);
+    if (ev?.type === "map") {
+      ensureMap(ev.mapFile);
+      // 旧 fubenID setter: 变化清
+      // currentActId + timeRemaining
+      if (replay.fuben.setFubenID(ev.fubenID))
+        replay.activity.currentActId = 0;
+    }
     if (ev?.type === "other-player") {
       roleUi.mode = "other"; roleUi.open = true; updateRolePanel(true);
     }
@@ -777,6 +799,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "z") { toggleGhostPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "q") { toggleWarehousePanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "e") { toggleGlobalPanel(); return; }
+  if (entityScene && ev.key === "7") { toggleFubenPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -788,7 +811,8 @@ addEventListener("keydown", (ev) => {
           || soulUi.open || achieveUi.open || shopUi.open
           || circleUi.open || blessUi.open || strengthenUi.open
           || bossUi.open || ghostUi.open
-          || warehouseUi.open || globalUi.open)) {
+          || warehouseUi.open || globalUi.open
+          || fubenUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
@@ -800,6 +824,7 @@ addEventListener("keydown", (ev) => {
     warehouseUi.open = false;
     warehouseUi.saveSelect = false;
     globalUi.open = false;
+    fubenUi.open = false;
     stopBlessAuto(); // 旧 hideView 停自动定时
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
@@ -811,6 +836,7 @@ addEventListener("keydown", (ev) => {
     updateGhostPanel(true);
     updateWarehousePanel(true);
     updateGlobalPanel(true);
+    updateFubenPanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -3221,6 +3247,124 @@ globalPanelEl.addEventListener("click", (ev) => {
   }
 });
 
+// ---- 副本面板 (src/fuben_panel.mjs 纯逻辑, 回放/live 共用) ----
+const fubenPanelEl =
+  document.getElementById("fubenpanel");
+const fubenUi = {
+  open: params.get("fuben") === "1",
+  selectedFbid: null, signature: "" };
+let fubenPanel = null;
+let fubenTablesWired = null;
+function currentFuben() {
+  return replay ? replay.fuben
+    : (live?.transport?.session?.fuben
+       ?? null);
+}
+function wireFubenTables() {
+  if (!configTables
+      || fubenTablesWired === configTables)
+    return;
+  fubenTablesWired = configTables;
+  const conf = {
+    staticFubenRow: (fbid) =>
+      configTables.staticFubenRow(fbid),
+    staticFubenRows: () =>
+      configTables.staticFubenRows(),
+    fubenView: (fbid) =>
+      configTables.fubenView(fbid),
+  };
+  replay?.fuben.setConfProviders(conf);
+  live?.transport?.session
+    ?.setFubenTables(configTables);
+}
+function toggleFubenPanel() {
+  fubenUi.open = !fubenUi.open;
+  // 旧 FuBenView 打开不发 sys20,
+  // 20/4/20/5 靠服务端推送, 不拉包
+  updateFubenPanel(true);
+}
+function updateFubenPanel(force = false) {
+  if (!entityScene) {
+    fubenPanelEl.hidden = true;
+    fubenPanel = null; return;
+  }
+  wireFubenTables();
+  fubenPanel = fubenPanelStateFor({
+    fuben: currentFuben(),
+    tables: configTables,
+    open: fubenUi.open,
+    selectedFbid: fubenUi.selectedFbid,
+  });
+  fubenPanelEl.hidden = !fubenPanel.open;
+  if (!fubenPanel.open) {
+    fubenUi.signature = ""; return;
+  }
+  if (!force && fubenPanel.signature
+      === fubenUi.signature) return;
+  fubenUi.signature = fubenPanel.signature;
+  fubenPanelEl.innerHTML =
+    `<div><b>副本</b> `
+    + `${esc(fubenPanel.summaryText)}`
+    + ` <button data-act="close">关闭(7)</button>`
+    + (live
+        ? ` <button data-act="exit">退出副本</button>`
+          + ` <button data-act="win-exit">胜利结算+退出</button>`
+          + ` <button data-act="send1">选中发20/1(未定性)</button>`
+        : "")
+    + `</div>`
+    + `<div class="row">`
+    + `${esc(fubenPanel.detailText)}</div>`
+    + (fubenPanel.rows.length
+        ? fubenPanel.rows.map((r) =>
+            `<div class="row" data-fbid="${r.fbid}"`
+            + ` style="cursor:pointer${
+                r.fbid === fubenPanel.selected?.fbid
+                  ? ";background:rgba(255,180,0,.25)"
+                  : ""}">`
+            + `${esc(r.display)}</div>`)
+            .join("")
+        : `<div class="row">副本配置未加载</div>`);
+}
+fubenPanelEl.addEventListener("click", (ev) => {
+  const rowEl = ev.target.closest("[data-fbid]");
+  if (rowEl) {
+    fubenUi.selectedFbid =
+      Number(rowEl.dataset.fbid);
+    updateFubenPanel(true); return;
+  }
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "close") {
+    fubenUi.open = false;
+    updateFubenPanel(true); return;
+  }
+  const ses = live?.transport?.session;
+  if (!ses) { updateFubenPanel(true); return; }
+  try {
+    if (act === "exit") {
+      // 旧 suitBtn: CautionView 确认后
+      // send_20_2(GameMap.fubenID)
+      if (!confirm("退出当前副本?")) return;
+      ses.exitFuben();
+      live.status = "退出副本已发(20/2)";
+    } else if (act === "win-exit") {
+      // 旧 FightResultWin 胜利退出顺序
+      ses.requestFubenWin();
+      ses.exitFuben();
+      live.status = "胜利结算+退出已发(20/3+20/2)";
+    } else if (act === "send1") {
+      const fbid = fubenPanel?.selected?.fbid;
+      if (fbid == null) return;
+      ses.requestFuben1(fbid);
+      live.status = `20/1 已发 fbid${fbid}(未定性)`;
+    }
+    updateFubenPanel(true);
+  } catch (e) {
+    live.status = `副本操作失败: ${e.message}`;
+  }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -3291,6 +3435,7 @@ app.ticker.add((ticker) => {
     updateGhostPanel();
     updateWarehousePanel();
     updateGlobalPanel();
+    updateFubenPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
@@ -3401,6 +3546,15 @@ app.ticker.add((ticker) => {
           .map((c) => c.display),
         detailText: warehousePanel.detailText,
         summaryText: warehousePanel.summaryText,
+      },
+      fubenPanel: fubenPanel && {
+        open: fubenPanel.open,
+        fubenID: fubenPanel.fubenID,
+        inFuben: fubenPanel.inFuben,
+        rows: fubenPanel.rows
+          .map((r) => r.display),
+        detailText: fubenPanel.detailText,
+        summaryText: fubenPanel.summaryText,
       },
       globalPanel: globalPanel && {
         open: globalPanel.open,

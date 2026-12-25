@@ -26,9 +26,11 @@
 //   GetItemRouteConfig/MoneytreeconstConfig/
 //   OnlineTimeRewardConfig/LevelBlueDiamondConfig/
 //   BlueDiamondDailyConfig)
+//   + 副本四表 (StaticFubens/FubenType1Conf/
+//   FubenType2Conf/FubenType3Conf)
 // -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色、
 // 称号名/描述/图标/有效期, 供背包面板、HUD 技能栏、任务/活动/
-// 称号/兵魂/成就/商店/转生经脉/祝福/强化/Boss/神魔/仓库/全局 面板渲染。配置本体不入仓
+// 称号/兵魂/成就/商店/转生经脉/祝福/强化/Boss/神魔/仓库/全局/副本 面板渲染。配置本体不入仓
 // (公开仓), 调用方负责拿到
 // config.json 对象后传入 (浏览器解 zip / 本地读文件)。
 // TaskDisplayConfig[taskID][taskState] 行: name/task/description
@@ -510,6 +512,28 @@ export class ConfigTables {
     this.blueDiamondDailyConfRows =
       rowsById(raw.BlueDiamondDailyConfig,
                "level");
+    // 副本配置 (sys20): StaticFubens[fbid]
+    // {fbname,fbConfType,destoryTime,
+    // reliveConfId,enterType?,scenes?,
+    // onHook?,delayOnHook?,warType?...};
+    // FubenType1/2/3Conf[fbId]{fbRefresh?,
+    // fbEnterLimit?,fbEnterPass?} 旧客户
+    // 端无消费点只透出。真实 config 核
+    // 见 fuben.mjs 头注 (fbConfType4 无
+    // 类型表, Type3 fbId22 孤行)。
+    this.staticFubenConfRows =
+      rowsById(raw.StaticFubens, "fbid");
+    this.staticFubenConf = new Map();
+    for (const row of this.staticFubenConfRows)
+      this.staticFubenConf.set(row.fbid, row);
+    this.fubenTypeConf = new Map();
+    for (const type of [1, 2, 3]) {
+      const rows = new Map();
+      for (const row of rowsById(
+          raw[`FubenType${type}Conf`], "fbId"))
+        rows.set(row.fbId, row);
+      this.fubenTypeConf.set(type, rows);
+    }
   }
 
   // 兵魂配置行 (旧 VlaoF.soulWptableConfig[type]): 无返回
@@ -1166,6 +1190,46 @@ export class ConfigTables {
   }
   blueDiamondDailyRows() {
     return [...this.blueDiamondDailyConfRows];
+  }
+
+  // 副本配置 (sys20): 行表 fbid 升序;
+  // 缺表空数组/null。fubenView 合并
+  // StaticFubens 行 + fbConfType 对应
+  // FubenType<type>Conf 行 (type4/0
+  // 无表 typeConf=null, 字段原样透出
+  // 不编造语义)。
+  staticFubenRows() {
+    return [...this.staticFubenConfRows];
+  }
+  staticFubenRow(fbid) {
+    return this.staticFubenConf.get(fbid)
+      ?? null;
+  }
+  fubenTypeRow(type, fbId) {
+    return this.fubenTypeConf.get(type)
+      ?.get(fbId) ?? null;
+  }
+  fubenView(fbid) {
+    const row = this.staticFubenRow(fbid);
+    if (!row) return null;
+    return {
+      fbid: row.fbid,
+      fbname: row.fbname ?? "",
+      fbConfType: row.fbConfType ?? null,
+      destoryTime: row.destoryTime ?? null,
+      reliveConfId: row.reliveConfId ?? null,
+      enterType: row.enterType ?? null,
+      scenes: row.scenes ?? null,
+      defSceneID: row.defSceneID ?? null,
+      onHook: row.onHook ?? null,
+      delayOnHook: row.delayOnHook ?? null,
+      warType: row.warType ?? null,
+      kickTime: row.kickTime ?? null,
+      timeOut: row.timeOut ?? null,
+      consumeList: row.consumeList ?? null,
+      typeConf: this.fubenTypeRow(
+        row.fbConfType, row.fbid),
+    };
   }
 
   // 时装配置行 (旧 VlaoF.FashionattributeConfig[type][id]

@@ -826,6 +826,58 @@
   13/15/17/19/20/24/27/32/33/34/35 从
   protocol-registry 挑下一个,sys26 其余
   消息真实字节待楼主批准零区实测。
+- 副本系统完成(2026-12-25):`src/fuben.mjs`
+  sys20 全注册消息 2 对 (20/4 剩余时间
+  seconds:i32 转 timeRemaining 截止时刻
+  1000*seconds+now,负数照设不钳制+
+  20/5 波次 curWave/allWave/
+  surplusMonNum:i8 有符号溢出照实)+
+  FubenStore (fubenID 初值 null 同旧
+  未初始化/setFubenID 变化清
+  timeRemaining 不清波次残留/倒计时
+  可见条件 fubenID>0&&e>0 同
+  updateFbTime/getAACamp warType/
+  onHook+delayOnHook),0/13 切图
+  fubenID 接线 (变化清 activity
+  currentActId 同旧 setter,回放/live
+  共用),config_tables 扩副本四表
+  (StaticFubens/FubenType1/2/3Conf,
+  本地真实 config 核 26 行 fbid0-25,
+  fbConfType1/2 与类型表键全等,
+  type4 十行无类型表,Type3 fbId22
+  孤行,warType 仅 6/21,onHook16 行),
+  codec 发送 20/1 (仅旧 DebugView
+  语义未定性)/20/2 退出副本/20/3
+  胜利结算退出前发 (语义未命名),
+  会话 requestFuben1/exitFuben/
+  requestFubenWin 带 i32 校验缺省
+  当前 fubenID/setFubenTables,
+  `fuben_panel` 当前副本倒计时/波次/
+  全副本配置行+选中详情+切片 7 开关
+  (字母键全占用,7 空闲)/?fuben=1/
+  live 打开不拉包同旧 FuBenView/
+  按钮退出确认/胜利结算+退出/选中
+  发 20/1,全套测试 315 项(新增 11);
+  零区两份 fixture 均无 sys20 真实帧,
+  本门为合成包验证,node 回放零区
+  fixture 254/254 无回归 (fubenID
+  由真实 0/13 帧置 0,本机无 headless
+  浏览器,未做浏览器验证)。安全:旧
+  FuBenMgr/FuBenView/FuBenRankView/
+  Fuben*View/StaticFubens/
+  FubenType*Conf/FightResultWin/
+  DebugView/GameMapInfo 类 grep
+  http/report/navigate/window.open/
+  ExternalInterface/location/
+  XMLHttpRequest 无命中,无第三方
+  上报/跳转。怪癖:离开副本波次
+  残留、20/1 未定性、20/3 未命名、
+  FubenType*Conf 与 fbname 等旧
+  客户端无消费点只透出;下一步其余
+  未接入系统 13/15/17/19/24/27/32/
+  33/34/35 从 protocol-registry 挑
+  下一个,sys20 真实字节待楼主批准
+  零区实测。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档
