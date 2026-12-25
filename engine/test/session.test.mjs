@@ -125,8 +125,10 @@ test("零区 fixture 全程回放: 登录->进图洪峰->in-game, 保活自动�
   }
   assert.equal(s.state, "in-game");
   assert.equal(s.decodeErrors, 0);
-  // 帧统计: 255/2 尾随 6B 容忍, 28/3 洪峰计数
-  assert.equal(s.frameStats.get("255/2").maxRemaining, 6);
+  // 帧统计: 255/2 尾随 6B 已透出 roleListTail 不计 remaining,
+  // 28/3 洪峰计数
+  assert.equal(s.frameStats.get("255/2").maxRemaining, 0);
+  assert.deepEqual(s.roleListTail, [0, 2, 1, 0, 1, 0]);
   assert.equal(s.frameStats.get("28/3").count, 181);
   assert.equal(s.frameStats.get("28/3").maxRemaining, 0);
   assert.deepEqual(s.selfPos, { x: 108, y: 132, dir: s.selfPos.dir });

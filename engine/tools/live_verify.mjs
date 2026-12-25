@@ -182,7 +182,8 @@ if (roleListFrame) {
     }
   }
   result.roleListFrame = {
-    len: b.length, hex: b.toString("hex") };
+    len: b.length, hex: b.toString("hex"),
+    tail: session.roleListTail };
 }
 await q("skill.requestSkills",
   () => session.requestSkills());

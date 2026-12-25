@@ -85,6 +85,7 @@ export class GameSession {
     this.pid = 0;
     this.accountId = null;
     this.roles = [];
+    this.roleListTail = []; // 255/2 尾随字节透出 (语义未定性)
     this.selectedRoleId = null;
     this.store = new EntityStore();
     this.map = null;
@@ -144,8 +145,9 @@ export class GameSession {
     this.decodeErrors = 0;
     // 帧统计 (live 实测/诊断): key "sys/msg" ->
     // {count, maxLen, maxRemaining, errors[]};
-    // remaining>0 不全是错位 (255/2 尾随 6B、
-    // 9/1 零填充等旧容忍), 逐项判读。
+    // remaining>0 不全是错位 (9/1 零填充等
+    // 旧容忍; 255/2 尾随已透出 tail 不计
+    // remaining), 逐项判读。
     this.frameStats = new Map();
     this._creds = null; // {account, token, serverId} 仅内存
     this._lastHeartbeatAt = 0;
@@ -2345,9 +2347,10 @@ export class GameSession {
           return this._emit({ type: "login-error", code: this.loginError });
         }
         case 2: {
-          const rl = C.decodeRoleList(r); // 尾部 6 字节容忍不读 (30c)
+          const rl = C.decodeRoleList(r); // 尾随字节透出 tail (30c)
           this.accountId = rl.accountId;
           this.roles = rl.roles;
+          this.roleListTail = rl.tail;
           this._setState("roles");
           const ev = this._emit({ type: "role-list", ...rl });
           // 重连后自动重进已选角色

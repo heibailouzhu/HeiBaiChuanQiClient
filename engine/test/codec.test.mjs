@@ -116,7 +116,32 @@ test("255/2 角色列表往返 (含 SimplePlayerInfo)", () => {
   assert.equal(out.accountId, 42);
   assert.deepEqual(out.roles, [{ id: 1001, name: "别无血", faceId: 3, sex: 0, level: 45,
     zsLevel: 2, job: 1, isBan: false, guildName: "黑白楼" }]);
+  assert.deepEqual(out.tail, []);
   assert.equal(d.payload.remaining, 0);
+});
+
+test("255/2 尾随字节透出: 任意长度不影响角色解码", () => {
+  // 零区 fixture 实测尾随 6B; live 曾见可变, 语义未定性只透出
+  for (const tail of [[0, 2, 1, 0, 1, 0], [9], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]]) {
+    const pkt = C.encodeServerPacket(SALT, 255, 2, w => {
+      w.u32(30).i8(1).i32(42).i8(1);
+      w.u32(1001).string("别无血").u8(3).i8(0).i16(45).i16(2).i8(1).i8(0).i8(0).string("");
+      w.raw(tail);
+    });
+    const d = C.decodeServerPacket(pkt, SALT);
+    const out = C.decodeRoleList(d.payload);
+    assert.equal(out.roles.length, 1);
+    assert.equal(out.roles[0].id, 1001);
+    assert.deepEqual(out.tail, tail);
+    assert.equal(d.payload.remaining, 0);
+  }
+  // count=0 带尾随同样透出
+  const pkt = C.encodeServerPacket(SALT, 255, 2, w => {
+    w.u32(30).i8(0).i32(42).i8(0).raw([7, 7]);
+  });
+  const out = C.decodeRoleList(C.decodeServerPacket(pkt, SALT).payload);
+  assert.deepEqual(out.roles, []);
+  assert.deepEqual(out.tail, [7, 7]);
 });
 
 test("255/3 建角结果 / 255/5 随机名 / 255/9 跨服账号", () => {

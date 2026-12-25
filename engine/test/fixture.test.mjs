@@ -32,8 +32,10 @@ test("255/2 角色列表可解码 (名字已脱敏)", () => {
   const rl = C.decodeRoleList(d.payload);
   assert.equal(rl.roles.length, 1);
   assert.ok(/^X+$/.test(rl.roles[0].name));
-  // 实测: 角色列表尾部有 6 字节客户端未读的尾随字段 (docs/30c)
-  assert.equal(d.payload.remaining, 6);
+  // 实测: 角色列表尾部有 6 字节旧客户端未读的尾随字段 (docs/30c),
+  // 本层透出 tail 原样记录, 语义未定性
+  assert.deepEqual(rl.tail, [0, 2, 1, 0, 1, 0]);
+  assert.equal(d.payload.remaining, 0);
 });
 
 test("客户端帧 pid/sys/msg 可解码", () => {

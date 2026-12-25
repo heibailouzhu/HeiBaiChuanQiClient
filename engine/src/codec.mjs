@@ -142,11 +142,17 @@ export const encodeCrossApply = (salt, pid) => encodeClientPacket(salt, pid, 33,
 // 255/1 登录错误: code:i8 (负数取绝对值查 errorCode)
 export function decodeLoginError(r) { return { code: r.i8() }; }
 // 255/2 角色列表: openDay:u32, flag:i8, accountId:i32, count:i8, SimplePlayerInfo[count]
+// 尾随字节: 旧 g_255_2 读完角色即止、不读尾部 (2026-12-26 对照
+// main.min.js 复核); 零区 fixture 实测尾随 6B [00 02 01 00 01 00],
+// live 曾见尾部可变, 语义未定性。本层原样透出 tail 不猜语义,
+// 供 live 比对长度/内容是否恒定; 角色解码不受尾部长度影响。
 export function decodeRoleList(r) {
   const openDay = r.u32(), flag = r.i8(), accountId = r.i32(), count = r.i8();
   const roles = [];
   for (let i = 0; i < count; i++) roles.push(decodeSimplePlayerInfo(r));
-  return { openDay, flag, accountId, roles };
+  const tail = [];
+  while (r.remaining > 0) tail.push(r.u8());
+  return { openDay, flag, accountId, roles, tail };
 }
 // SimplePlayerInfo.read (lib)
 export function decodeSimplePlayerInfo(r) {
