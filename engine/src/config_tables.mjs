@@ -28,6 +28,8 @@
 //   BlueDiamondDailyConfig)
 //   + 副本四表 (StaticFubens/FubenType1Conf/
 //   FubenType2Conf/FubenType3Conf)
+//   + 设置两表 (ItemSettingConfig/
+//   RecyclingSettingConfig)
 // -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色、
 // 称号名/描述/图标/有效期, 供背包面板、HUD 技能栏、任务/活动/
 // 称号/兵魂/成就/商店/转生经脉/祝福/强化/Boss/神魔/仓库/全局/副本 面板渲染。配置本体不入仓
@@ -66,6 +68,43 @@ export class ConfigTables {
     this.tax = (raw.taxconfig
       && typeof raw.taxconfig === "object")
       ? raw.taxconfig : null;
+    // 设置配置 (sys17): ItemSetting
+    // Config[idx]{idx,type,itemid,
+    // openday?,value1,value2} 724 行;
+    // RecyclingSettingConfig[组][idx]
+    // {id,idx,optionid,name,title,
+    // tips,showQuality,itemlevel,
+    // value,ShowLimit?,VipLV?,
+    // Titletips?} 4 组 60 行。
+    // 缺表存 null 与空表区分 (旧
+    // getItems 配置缺失整组不写,
+    // getRecycle 存空对象)。真实
+    // config 核见 setting.mjs 头注。
+    this.itemSettingConfRows =
+      (raw.ItemSettingConfig
+       && typeof raw.ItemSettingConfig
+          === "object")
+        ? Object.values(raw.ItemSettingConfig)
+            .filter((r) => r
+              && typeof r === "object"
+              && r.idx != null)
+            .sort((a, b) => a.idx - b.idx)
+        : null;
+    this.recyclingSettingConfRows =
+      (raw.RecyclingSettingConfig
+       && typeof raw.RecyclingSettingConfig
+          === "object")
+        ? Object.values(
+            raw.RecyclingSettingConfig)
+            .flatMap((g) => (g
+              && typeof g === "object")
+              ? Object.values(g) : [])
+            .filter((r) => r
+              && typeof r === "object"
+              && r.optionid != null)
+            .sort((a, b) =>
+              a.optionid - b.optionid)
+        : null;
     this.skills = new Map();
     for (const row of Object.values(raw.SkillConf ?? {})) {
       if (row?.id != null) this.skills.set(row.id, row);
@@ -1362,6 +1401,53 @@ export class ConfigTables {
       minSellPrice: t.minSellPrice ?? null,
       sellTime: t.sellTime ?? null,
     };
+  }
+
+  // 设置物品行 (sys17 getItems):
+  // idx 升序; 缺表返回 null (与
+  // 空表 [] 区分, 旧整组不写)。
+  // value1/value2 原样透出 (真实
+  // 为布尔, 旧 1==value 判定)。
+  itemSettingRows() {
+    if (!this.itemSettingConfRows)
+      return null;
+    return this.itemSettingConfRows
+      .map((r) => ({
+        idx: r.idx,
+        type: r.type ?? null,
+        itemid: r.itemid ?? null,
+        openday: r.openday ?? null,
+        value1: r.value1 ?? null,
+        value2: r.value2 ?? null,
+      }));
+  }
+  itemSettingRow(idx) {
+    return this.itemSettingRows()
+      ?.find((r) => r.idx === idx)
+      ?? null;
+  }
+  // 设置回收行 (sys17 getRecycle):
+  // optionid 升序展平四组; 缺表
+  // 返回 null。ShowLimit/VipLV 等
+  // 门槛字段原样透出不判定。
+  recyclingSettingRows() {
+    if (!this.recyclingSettingConfRows)
+      return null;
+    return this.recyclingSettingConfRows
+      .map((r) => ({
+        id: r.id ?? null,
+        idx: r.idx ?? null,
+        optionid: r.optionid,
+        name: r.name ?? "",
+        title: r.title ?? "",
+        tips: r.tips ?? "",
+        showQuality: r.showQuality ?? null,
+        itemlevel: r.itemlevel ?? null,
+        value: r.value ?? null,
+        ShowLimit: r.ShowLimit ?? null,
+        VipLV: r.VipLV ?? null,
+        Titletips: r.Titletips ?? null,
+      }));
   }
 
   // 物品视图: 表中无此 id 返回 null (调用方决定占位文案)。

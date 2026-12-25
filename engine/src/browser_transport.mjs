@@ -33,6 +33,7 @@ export class BrowserTransport {
     setIntervalImpl = setInterval,
     clearIntervalImpl = clearInterval,
     now,
+    isMobile = false,
   } = {}) {
     this.url = validateGatewayUrl(url);
     if (typeof WebSocketImpl !== "function")
@@ -55,6 +56,7 @@ export class BrowserTransport {
     this.session = new GameSession({
       send: (bytes) => this._send(bytes),
       onEvent,
+      isMobile,
       ...(now ? { now } : {}),
     });
     this._heartbeatMs = heartbeatMs;

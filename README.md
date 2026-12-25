@@ -1003,6 +1003,97 @@
   protocol-registry 挑下一个,
   sys13 真实字节待楼主批准
   零区实测。
+- 设置系统完成(2026-12-25):
+  `src/setting.mjs` sys17
+  全注册消息 1,2,3,4,5,7,11,12
+  (17/1|11 快捷键全量先清
+  count:i32+KeyUiData
+  type:i8/pos:i32/id:i32+
+  17/2 桌面合并新技能落空位
+  推送候选透出/手机整包不读,
+  17/12 反之仅手机合并空位
+  条件丢弃无推送,17/5 下行
+  合并无平台门+17/3 全量
+  七组顺序 Basic i32位图13key/
+  System i16位图11key 派生
+  帧率60/30/10/缩放1/1.25/1.5/
+  摇杆/音效只透出不改渲染,
+  低转生自动改scale透出
+  autoScaleFix 会话补发3×17/4
+  缺转生上下文不发/Drugs
+  位图bit1-7映射key100-106
+  Per/Blood皆0置Per+5×i8+
+  10×i32 TIME钳300/Protection
+  4×i32+i16状态/AI位图14+
+  4×i8/Recycle 4×i32位数组
+  optionid-1取位/Items
+  count:i8+位数组 All_Pick/
+  All_Mark+每行双位sel1/sel2
+  双键同对象 Pick/Mark汇总
+  回调怪癖复刻 哨兵65533/
+  65534/65535货币名语言键
+  只透出 配置缺失整组不写
+  +initSeting派生透出+17/4
+  单组重读 Recycle=7无分支
+  不读余下怪癖+17/7空handler)
+  +SettingStore keyInfo/
+  setUpInfo/itemList/乐观
+  开关映射(药品位号/物品位/
+  回收optionid),config_tables
+  扩 ItemSettingConfig/
+  RecyclingSettingConfig 两表
+  视图缺表null与空表区分
+  (本地真实config核242表
+  物品724行idx1-724哨兵
+  idx1=65534/idx2=65533,
+  回收4组60行optionid1-61
+  缺21),codec发送17/1|11拉
+  快捷键/17/2|12设/17/3|13清/
+  17/4开关/17/5数值group旧
+  丢弃不发字节同旧/17/6恢复
+  本页默认页签号与分组号不
+  一致/17/7全选, 会话
+  requestShortcutKeys/
+  setShortcutKey/
+  clearShortcutKey按isMobile
+  分包/setSettingSwitch/
+  setSettingValue/
+  resetSettingPage/
+  setItemSelectAll乐观先写
+  再发+参数域校验,
+  `setting_panel`七组开关/
+  数值行+快捷键位+物品拾取
+  标记汇总+切片0开关(7/8/9
+  已给副本/掉落/交易)/?setting=1/
+  live打开不拉包进图自动拉
+  快捷键同旧初始化/开关行
+  点击发17/4/恢复默认17/6/
+  全选17/7,全套测试351项
+  (新增14);零区fixture有
+  真实17/3全量一帧恰好读完
+  (基础0x1fd7/系统0x224/
+  药品Per强制1时间钳300/
+  物品63个i32,真实配置下
+  724行拾取724标记213),
+  combat fixture无sys17,
+  其余消息合成包验证,node
+  回放零区fixture254/254
+  无回归(本机无headless
+  浏览器,未做浏览器验证)。
+  安全:旧XwoNAr/SetUp*类
+  grep http/report/navigate/
+  window.open/External
+  Interface/XMLHttpRequest
+  无命中,无第三方上报/跳转。
+  怪癖:17/7语义未定性、
+  17/4 Recycle无分支、
+  send_17_5丢group、重置
+  页签号不一致、System
+  bit10无key;下一步其余未
+  接入系统19/24/27/32/33/
+  34/35从protocol-registry
+  挑下一个,sys17其余真实
+  字节待楼主批准零区实测。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

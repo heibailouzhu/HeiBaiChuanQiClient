@@ -48,18 +48,23 @@ import { FubenStore } from "./fuben.mjs";
 import { DropStore } from "./drop.mjs";
 import { PrivateDealsStore }
   from "./private_deals.mjs";
+import { SettingStore }
+  from "./setting.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
 
 export class GameSession {
   // send(bytes): 传输层发送一帧; onEvent(ev): 状态/游戏事件;
-  // now(): 毫秒时钟 (测试可注入)。
-  constructor({ send, onEvent = () => {}, now = () => Date.now() } = {}) {
+  // now(): 毫秒时钟 (测试可注入); isMobile: 旧 iFbP 平台
+  // 标志 (sys17 快捷键桌面/手机分包与缩放初值, 默认桌面)。
+  constructor({ send, onEvent = () => {}, now = () => Date.now(),
+                isMobile = false } = {}) {
     if (typeof send !== "function") throw new TypeError("send callback required");
     this._send = send;
     this._onEvent = onEvent;
     this._now = now;
+    this.isMobile = !!isMobile;
     this.state = "idle";
     this.salt = null;
     this.pid = 0;
@@ -105,6 +110,8 @@ export class GameSession {
     this.privateDeals =
       new PrivateDealsStore(
         { now: this._now });
+    this.setting = new SettingStore(
+      { isMobile: this.isMobile });
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -166,6 +173,7 @@ export class GameSession {
     this.fuben.clear();
     this.drop.clear();
     this.privateDeals.clear();
+    this.setting.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -1396,6 +1404,152 @@ export class GameSession {
     return true;
   }
 
+  // 设置: sys17 快捷键进图初始化
+  // 拉 (桌面 17/1/手机 17/11, 旧
+  // NWRFmB; 本层不自动发, live
+  // 层进图调用同 requestBag 先例),
+  // 全量设置 17/3 服务端推送无
+  // 拉取包。发送 17/2|12 设快捷键/
+  // 17/3|13 清除/17/4 开关/17/5
+  // 数值 (group 旧丢弃不发)/17/6
+  // 恢复本页默认/17/7 全选。
+  // 本地乐观更新同旧视图
+  // setCheckBox 先写再发 (组未
+  // 下发 ywzle 空转仍发包)。
+  // 参数域校验防 writeByte/Short/
+  // Int 截断误发。配置表经
+  // setSettingTables 注入。
+  setSettingTables(tables) {
+    this.setting.setConfProviders({
+      itemSettingRows: () =>
+        tables?.itemSettingRows() ?? null,
+      recyclingSettingRows: () =>
+        tables?.recyclingSettingRows()
+        ?? null,
+      itemView: (id) =>
+        tables?.itemView(id) ?? null,
+    });
+  }
+  _settingI32(name, field, value) {
+    if (!Number.isInteger(value)
+        || value < -2147483648
+        || value > 2147483647)
+      throw new RangeError(
+        `${name} ${field} must be i32 integer`);
+    return value;
+  }
+  _settingBit(name, value) {
+    const v = value === true ? 1
+      : value === false ? 0 : value;
+    if (v !== 0 && v !== 1)
+      throw new RangeError(
+        `${name} value must be 0 or 1`);
+    return v;
+  }
+  requestShortcutKeys() {
+    this._inGameFor("requestShortcutKeys");
+    this._packet(this.isMobile
+      ? C.encodeSettingKeysRequestMobile
+      : C.encodeSettingKeysRequest);
+    return true;
+  }
+  setShortcutKey(pos, type, id,
+                 oldPos = -1) {
+    this._inGameFor("setShortcutKey");
+    this._settingI32("setShortcutKey",
+                     "pos", pos);
+    this._settingI32("setShortcutKey",
+                     "type", type);
+    this._settingI32("setShortcutKey",
+                     "id", id);
+    this._settingI32("setShortcutKey",
+                     "oldPos", oldPos);
+    this._packet(this.isMobile
+      ? C.encodeSettingSetKeyMobile
+      : C.encodeSettingSetKey,
+      pos, type, id, oldPos);
+    return true;
+  }
+  clearShortcutKey(pos) {
+    this._inGameFor("clearShortcutKey");
+    this._settingI32("clearShortcutKey",
+                     "pos", pos);
+    this._packet(this.isMobile
+      ? C.encodeSettingClearKeyMobile
+      : C.encodeSettingClearKey, pos);
+    return true;
+  }
+  setSettingSwitch(group, key, value) {
+    this._inGameFor("setSettingSwitch");
+    if (!Number.isInteger(group)
+        || group < 1 || group > 7)
+      throw new RangeError(
+        "setSettingSwitch group must be 1-7");
+    if (!Number.isInteger(key)
+        || key < 0 || key > 32767)
+      throw new RangeError(
+        "setSettingSwitch key must be i16 >=0");
+    const v = this._settingBit(
+      "setSettingSwitch", value);
+    // 旧 setCheckBox 先本地写再发
+    this.setting.applyLocalSwitch(
+      group, key, v);
+    this._packet(C.encodeSettingSwitch,
+                 group, key, v);
+    return true;
+  }
+  setSettingValue(group, key, value) {
+    this._inGameFor("setSettingValue");
+    if (!Number.isInteger(group)
+        || group < 1 || group > 7)
+      throw new RangeError(
+        "setSettingValue group must be 1-7");
+    if (!Number.isInteger(key)
+        || key < 0 || key > 127)
+      throw new RangeError(
+        "setSettingValue key must be i8 >=0");
+    this._settingI32("setSettingValue",
+                     "value", value);
+    this.setting.applyLocalValue(
+      group, key, value);
+    // group 旧 send_17_5 丢弃不发,
+    // 只作本地乐观写定位 (怪癖)
+    this._packet(C.encodeSettingValue,
+                 key, value);
+    return true;
+  }
+  // tabIndex 为 SetUpView 页签序
+  // 0基础/1系统/2物品/3药品/4保护/
+  // 5挂机/6回收, 发 tabIndex+1
+  // (与分组号不一致同旧; 回收页旧
+  // 重置按钮隐藏, 本层仍允许发)。
+  resetSettingPage(tabIndex) {
+    this._inGameFor("resetSettingPage");
+    if (!Number.isInteger(tabIndex)
+        || tabIndex < 0 || tabIndex > 6)
+      throw new RangeError(
+        "resetSettingPage tabIndex must be 0-6");
+    this._packet(C.encodeSettingResetPage,
+                 tabIndex + 1);
+    return true;
+  }
+  // kind0 拾取/kind1 标记全选全不选;
+  // 本地全行置位同旧 isSelected
+  // 先写再发 17/7。
+  setItemSelectAll(kind, value) {
+    this._inGameFor("setItemSelectAll");
+    if (kind !== 0 && kind !== 1)
+      throw new RangeError(
+        "setItemSelectAll kind must be 0 or 1");
+    const v = this._settingBit(
+      "setItemSelectAll", value);
+    this.setting.applyLocalSelectAll(
+      kind, v);
+    this._packet(C.encodeSettingSelectAll,
+                 kind, v);
+    return true;
+  }
+
   // 全局: sys26 杂项 (开服天数/服务器时间/
   // 各转人数/附近玩家/排行榜/沙城/行会榜/
   // 摇钱树/累计在线/QQ蓝钻/激活码/改名/膜拜/
@@ -1902,6 +2056,33 @@ export class GameSession {
         if (ev.autoCancel
             && this.state === "in-game")
           this._packet(C.encodeTradeCancel);
+        return this._emit(ev);
+      }
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 17) {
+      const ev = this.setting.apply(
+        sys, msg, r, {
+          isMobile: this.isMobile,
+          // 转生上下文: 自己属性
+          // AP_ACTOR_CIRCLE, 未进图
+          // 未知 null 不补发 scale
+          circle: this.self?.props.get(
+            PROP.AP_ACTOR_CIRCLE) ?? null,
+          hasSkill: (id) => this.skills
+            .some((s) => s.skillId === id),
+        });
+      if (ev) {
+        // getSystem 低转生自动改
+        // scale: 旧连发 3×17/4
+        if (ev.autoScaleFix?.length
+            && this.state === "in-game")
+          for (const fix of ev.autoScaleFix)
+            this._packet(
+              C.encodeSettingSwitch,
+              fix.group, fix.key,
+              fix.value);
         return this._emit(ev);
       }
       this.store.unknownCount++;

@@ -128,6 +128,19 @@
 // 同意拒绝首条 13/2/锁定 13/5/
 // 确认 13/7/取消 13/6/货币输入
 // 13/4。
+// 设置面板:0 开关/Esc 关闭/
+// ?setting=1 直达 (7/8/9 已给
+// 副本/掉落/交易,1-6 技能,0
+// 空闲), 七组开关/数值行+快捷
+// 键位+物品拾取标记汇总;旧
+// SetUpView 打开不拉包 (快捷键
+// 进图初始化拉 17/1|11,17/3
+// 全量服务端推送), live 打开
+// 不发包、进图自动拉快捷键
+// (同背包/装备/任务/队伍先例),
+// 开关行点击切换发 17/4,恢复
+// 默认按钮发 17/6;?mobile=1
+// 走手机版快捷键包 17/11|12|13。
 // 副本面板:7 开关/Esc 关闭/?fuben=1 直达
 // (字母键已全占用: WASD/F 移动锁怪 +
 // 既有面板键, 7 空闲不冲突 1-6 技能),
@@ -223,6 +236,10 @@ import { PrivateDealsStore }
   from "../src/private_deals.mjs";
 import { privateDealsPanelStateFor }
   from "../src/private_deals_panel.mjs";
+import { SettingStore }
+  from "../src/setting.mjs";
+import { settingPanelStateFor }
+  from "../src/setting_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -429,6 +446,7 @@ const replay = replayName ? {
   fuben: new FubenStore(), // fixture 无 sys20, 面板显示未下发
   drop: new DropStore(), // fixture 无 sys15, 面板显示未下发
   privateDeals: new PrivateDealsStore(), // fixture 无 sys13, 面板显示未下发
+  setting: new SettingStore(), // fixture 有真实 17/3 全量设置一帧
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -438,6 +456,7 @@ const live = liveMode ? {
   transport: null, prevViews: new Map(), views: new Map(), sheets: new Map(),
   status: "未连接", lastMoveAt: 0, bagRequested: false, equipRequested: false,
   taskRequested: false, teamRequested: false,
+  settingRequested: false,
   get store() { return this.transport?.store ?? EMPTY_STORE; },
 } : null;
 if (live) hero.sprite.visible = false;
@@ -599,6 +618,8 @@ function stepReplay(dt, now) {
                                                       ? replay.drop.apply(d.sys, d.msg, d.payload)
                                                       : (d.sys === 13)
                                                         ? replay.privateDeals.apply(d.sys, d.msg, d.payload)
+                                                        : (d.sys === 17)
+                                                          ? replay.setting.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") {
       ensureMap(ev.mapFile);
@@ -692,11 +713,13 @@ if (live) {
       live.equipRequested = false;
       live.taskRequested = false;
       live.teamRequested = false;
+      live.settingRequested = false;
       live.prevViews = new Map();
       for (const vs of live.views.values()) vs.container.destroy({ children: true });
       live.views = new Map();
       const transport = new BrowserTransport({
         url: $("live-url").value.trim(),
+        isMobile: params.get("mobile") === "1",
         onEvent: (ev) => {
           noteEventAction(ev, performance.now());
           if (ev.type === "state") {
@@ -720,6 +743,13 @@ if (live) {
               live.teamRequested = true;
               try { transport.session.requestTeam(); }
               catch { /* 状态竞态, 面板刷新按钮可重试 */ }
+            }
+            if (ev.state === "in-game" && !live.settingRequested) {
+              live.settingRequested = true;
+              // 旧进图初始化拉快捷键
+              // 17/1|11 (NWRFmB)
+              try { transport.session.requestShortcutKeys(); }
+              catch { /* 状态竞态, 面板可重试 */ }
             }
           }
           else if (ev.type === "shop-open") {
@@ -834,6 +864,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key === "7") { toggleFubenPanel(); return; }
   if (entityScene && ev.key === "8") { toggleDropPanel(); return; }
   if (entityScene && ev.key === "9") { toggleDealsPanel(); return; }
+  if (entityScene && ev.key === "0") { toggleSettingPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -847,7 +878,8 @@ addEventListener("keydown", (ev) => {
           || bossUi.open || ghostUi.open
           || warehouseUi.open || globalUi.open
           || fubenUi.open || dropUi.open
-          || dealsUi.open)) {
+          || dealsUi.open
+          || settingUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
@@ -862,6 +894,7 @@ addEventListener("keydown", (ev) => {
     fubenUi.open = false;
     dropUi.open = false;
     dealsUi.open = false;
+    settingUi.open = false;
     stopBlessAuto(); // 旧 hideView 停自动定时
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
@@ -876,6 +909,7 @@ addEventListener("keydown", (ev) => {
     updateFubenPanel(true);
     updateDropPanel(true);
     updateDealsPanel(true);
+    updateSettingPanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -3672,6 +3706,153 @@ dealsPanelEl.addEventListener("click", (ev) => {
   }
 });
 
+// ---- 设置面板 (src/setting_panel.mjs 纯逻辑, 回放/live 共用) ----
+const settingPanelEl =
+  document.getElementById("settingpanel");
+const settingUi = {
+  open: params.get("setting") === "1",
+  selected: null, signature: "" };
+let settingPanel = null;
+let settingTablesWired = null;
+function currentSetting() {
+  return replay ? replay.setting
+    : (live?.transport?.session
+         ?.setting ?? null);
+}
+function wireSettingTables() {
+  if (!configTables
+      || settingTablesWired === configTables)
+    return;
+  settingTablesWired = configTables;
+  replay?.setting.setConfProviders({
+    itemSettingRows: () =>
+      configTables.itemSettingRows(),
+    recyclingSettingRows: () =>
+      configTables.recyclingSettingRows(),
+    itemView: (id) =>
+      configTables.itemView(id),
+  });
+  live?.transport?.session
+    ?.setSettingTables(configTables);
+}
+function toggleSettingPanel() {
+  settingUi.open = !settingUi.open;
+  // 旧 SetUpView 打开不拉包,
+  // 快捷键进图已拉/17/3 推送
+  updateSettingPanel(true);
+}
+function updateSettingPanel(force = false) {
+  if (!entityScene) {
+    settingPanelEl.hidden = true;
+    settingPanel = null; return;
+  }
+  wireSettingTables();
+  settingPanel = settingPanelStateFor({
+    setting: currentSetting(),
+    tables: configTables,
+    open: settingUi.open,
+    selected: settingUi.selected,
+  });
+  settingPanelEl.hidden = !settingPanel.open;
+  if (!settingPanel.open) {
+    settingUi.signature = ""; return;
+  }
+  if (!force && settingPanel.signature
+      === settingUi.signature) return;
+  settingUi.signature = settingPanel.signature;
+  const switchHtml = (r) =>
+    `<div class="row" data-group="${r.group}"`
+    + ` data-sendkey="${r.sendKey}"`
+    + ` data-on="${r.on ? 1 : 0}"`
+    + ` style="cursor:pointer${live
+        ? "" : ";cursor:default"}"`
+    + ` title="${live
+        ? "点击切换发17/4" : ""}">`
+    + `${esc(r.display)}</div>`;
+  settingPanelEl.innerHTML =
+    `<div><b>设置</b> `
+    + `${esc(settingPanel.summaryText)}`
+    + ` <button data-act="close">关闭(0)</button>`
+    + (live
+        ? ` <button data-act="toggle-human">`
+          + `切换显示人物(17/4)</button>`
+          + ` <button data-act="reset">`
+          + `恢复基础页默认(17/6)</button>`
+          + ` <button data-act="pick-all">`
+          + `拾取全选(17/7)</button>`
+          + ` <button data-act="mark-all">`
+          + `标记全选(17/7)</button>`
+        : "")
+    + `</div>`
+    + `<div class="row">`
+    + `${esc(settingPanel.detailText)}</div>`
+    + settingPanel.keyRows.map((r) =>
+        `<div class="row">${esc(r.display)}</div>`)
+        .join("")
+    + settingPanel.groups.map((g) =>
+        `<div class="row"><b>${esc(g.display)}</b></div>`
+        + g.switchRows.map(switchHtml).join("")
+        + g.valueRows.map((r) =>
+            `<div class="row">${esc(r.display)}</div>`)
+            .join(""))
+        .join("")
+    + `<div class="row">物品行`
+    + `${settingPanel.itemSummary.total}`
+    + ` 拾取${settingPanel.itemSummary.pickCount}`
+    + ` 标记${settingPanel.itemSummary.markCount}`
+    + ` (前30行)</div>`
+    + settingPanel.itemRows.slice(0, 30)
+        .map((r) =>
+          `<div class="row">${esc(r.display)}</div>`)
+        .join("");
+}
+settingPanelEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-act]");
+  const ses = live?.transport?.session;
+  if (btn?.dataset.act === "close") {
+    settingUi.open = false;
+    updateSettingPanel(true); return;
+  }
+  if (!ses) return;
+  try {
+    if (btn) {
+      const act = btn.dataset.act;
+      if (act === "toggle-human") {
+        const on = currentSetting()
+          ?.getValue(1, 1);
+        ses.setSettingSwitch(1, 1, on ? 0 : 1);
+        live.status = "显示人物切换已发(17/4)";
+      } else if (act === "reset") {
+        ses.resetSettingPage(0);
+        live.status = "恢复基础页默认已发(17/6)";
+      } else if (act === "pick-all") {
+        ses.setItemSelectAll(0, 1);
+        live.status = "拾取全选已发(17/7)";
+      } else if (act === "mark-all") {
+        ses.setItemSelectAll(1, 1);
+        live.status = "标记全选已发(17/7)";
+      }
+      updateSettingPanel(true); return;
+    }
+    const rowEl = ev.target
+      .closest("[data-group]");
+    if (rowEl) {
+      const group = Number(rowEl.dataset.group);
+      const sendKey =
+        Number(rowEl.dataset.sendkey);
+      const on = rowEl.dataset.on === "1";
+      settingUi.selected = { group, sendKey };
+      ses.setSettingSwitch(
+        group, sendKey, on ? 0 : 1);
+      live.status =
+        `设置开关已发(17/4) 组${group} key${sendKey}`;
+      updateSettingPanel(true);
+    }
+  } catch (e) {
+    live.status = `设置操作失败: ${e.message}`;
+  }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -3745,6 +3926,7 @@ app.ticker.add((ticker) => {
     updateFubenPanel();
     updateDropPanel();
     updateDealsPanel();
+    updateSettingPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
@@ -3911,6 +4093,19 @@ app.ticker.add((ticker) => {
         rows: taskPanel.rows.map((r) => r.display),
         main: taskPanel.main?.display ?? null,
         summaryText: taskPanel.summaryText,
+      },
+      settingPanel: settingPanel && {
+        open: settingPanel.open,
+        loaded: settingPanel.loaded,
+        settingsLoaded:
+          settingPanel.settingsLoaded,
+        keyRows: settingPanel.keyRows
+          .map((r) => r.display),
+        groups: settingPanel.groups
+          .map((g) => g.display),
+        itemSummary: settingPanel.itemSummary,
+        summaryText: settingPanel.summaryText,
+        detailText: settingPanel.detailText,
       },
       viewList: [...entityScene.views.values()].map((vs) => ({
         name: vs.view.name, kind: vs.view.kind, gx: vs.view.gx, gy: vs.view.gy,

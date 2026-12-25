@@ -838,3 +838,73 @@ export const encodeTradeCancel =
 export const encodeTradeConfirm =
   (salt, pid) =>
     encodeClientPacket(salt, pid, 13, 7);
+
+// ---- 设置 C->S (app.XwoNAr, sys17) ----
+// 17/1 拉快捷键 (桌面进图初始化
+// send_17_1, 空载荷, 回包 17/1)
+// 17/11 同手机版 (send_17_11,
+// 回包 17/11 转 post_17_1)
+export const encodeSettingKeysRequest =
+  (salt, pid) =>
+    encodeClientPacket(salt, pid, 17, 1);
+export const encodeSettingKeysRequestMobile =
+  (salt, pid) =>
+    encodeClientPacket(salt, pid, 17, 11);
+// 17/2 设快捷键 (桌面): pos/type/
+// id/oldPos 全 i32 (BagView 拖物品
+// type0/技能 type1; 回包 17/2 合并)
+// 17/12 同手机版 (PhoneMainView)
+export const encodeSettingSetKey =
+  (salt, pid, pos, type, id, oldPos) =>
+    encodeClientPacket(salt, pid, 17, 2,
+      w => w.i32(pos).i32(type)
+            .i32(id).i32(oldPos));
+export const encodeSettingSetKeyMobile =
+  (salt, pid, pos, type, id, oldPos) =>
+    encodeClientPacket(salt, pid, 17, 12,
+      w => w.i32(pos).i32(type)
+            .i32(id).i32(oldPos));
+// 17/3 清除快捷键 (桌面): pos:i32
+// (注意下行 17/3 是全量设置)
+// 17/13 同手机版
+export const encodeSettingClearKey =
+  (salt, pid, pos) =>
+    encodeClientPacket(salt, pid, 17, 3,
+      w => w.i32(pos));
+export const encodeSettingClearKeyMobile =
+  (salt, pid, pos) =>
+    encodeClientPacket(salt, pid, 17, 13,
+      w => w.i32(pos));
+// 17/4 开关类设置: group:i8 +
+// key:i16 + value:i8 (key 口径各
+// 组不同见 setting.mjs; 回包 17/4
+// 单组重读, Recycle 组无回读分支)
+export const encodeSettingSwitch =
+  (salt, pid, group, key, value) =>
+    encodeClientPacket(salt, pid, 17, 4,
+      w => w.i8(group).i16(key)
+            .i8(value));
+// 17/5 数值类设置: 只写
+// key:i8 + value:i32, 旧
+// send_17_5 的 group 参数被丢弃
+// 不发 (怪癖照实, 字节同旧; 注意
+// 下行 17/5 是快捷键合并)
+export const encodeSettingValue =
+  (salt, pid, key, value) =>
+    encodeClientPacket(salt, pid, 17, 5,
+      w => w.i8(key).i32(value));
+// 17/6 恢复本页默认: page:i8
+// (SetUpView tabIndex+1, 页签序
+// 与分组号不一致; 无下行 handler)
+export const encodeSettingResetPage =
+  (salt, pid, page) =>
+    encodeClientPacket(salt, pid, 17, 6,
+      w => w.i8(page));
+// 17/7 物品全选/全不选: kind:i8
+// (0 拾取/1 标记) + value:i8
+// (SetUpItem.isSelected; 回包
+// 17/7 空 handler)
+export const encodeSettingSelectAll =
+  (salt, pid, kind, value) =>
+    encodeClientPacket(salt, pid, 17, 7,
+      w => w.i8(kind).i8(value));
