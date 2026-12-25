@@ -9,6 +9,7 @@ import fs from "node:fs";
 import { RawWS } from "../src/ws_raw.mjs";
 import { GameSession } from "../src/session.mjs";
 import { MOVE_TIME_MS } from "../src/entity_view.mjs";
+import { PROP } from "../src/entity.mjs";
 
 const PORT = Number(process.env.PORT || 9001);
 if (PORT !== 9001) {
@@ -71,9 +72,23 @@ if (out.rolesOk) {
   out.steps = [];
   for (const step of plan) {
     const t0 = Date.now();
+    const from = session.selfPos;
+    // 路径周边实体 (只坐标, 无名字): 定性拒绝是障碍占用
+    // 还是步频/协议问题 (2026-12-26 首跑向西跑两步被拒)。
+    const near = [...session.store.entities.values()]
+      .filter((e) => e !== session.self)
+      .map((e) => ({ x: e.props.get(PROP.AP_X),
+                     y: e.props.get(PROP.AP_Y) }))
+      .filter((p) => Math.abs(p.x - from.x) <= 3 &&
+                     Math.abs(p.y - from.y) <= 3);
+    const ackBefore = counts.actionAck.length;
+    const corrBefore = counts.posCorrect;
     const to = session.move(step.dir, { run: step.run });
-    out.steps.push({ ...step, to });
     await sleep(Math.max(0, MOVE_TIME_MS - (Date.now() - t0)));
+    out.steps.push({ ...step, from, to, near,
+      ack: counts.actionAck.slice(ackBefore),
+      correct: counts.posCorrect - corrBefore,
+      posAfter: session.selfPos });
   }
   await sleep(2000); // 等末步确认/纠正落定
   out.end = session.selfPos;

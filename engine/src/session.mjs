@@ -2236,14 +2236,29 @@ export class GameSession {
   }
 
   // 走/跑一格(两格): 发当前坐标+方向, 乐观更新自己位置。
+  // 路径格被活实体占用时不发包只转方向, 返回 null:
+  // 2026-12-26 零区实测走/跑入怪所在格 (含跑的中间格)
+  // 服务器一律 0/24 拒绝 + 0/8 纠正, 预检避免橡皮筋。
+  // 地图墙体碰撞会话层无地图数据, 仍靠服务器纠正。
   move(dir, { run = false } = {}) {
     const s = this.self;
     if (this.state !== "in-game" || !s) throw new Error(`move in state ${this.state}`);
     const d = ((dir % 8) + 8) % 8;
     const x = s.props.get(PROP.AP_X), y = s.props.get(PROP.AP_Y);
+    const v = DIR_VECTORS[d], steps = run ? 2 : 1;
+    for (let i = 1; i <= steps; i++) {
+      const cx = x + v.x * i, cy = y + v.y * i;
+      for (const e of this.store.entities.values()) {
+        if (e === s || e.dead) continue;
+        if (e.props.get(PROP.AP_X) === cx &&
+            e.props.get(PROP.AP_Y) === cy) {
+          s.props.set(PROP.AP_DIR, d);
+          return null;
+        }
+      }
+    }
     this._packet(run ? C.encodeRun : C.encodeWalk,
       x, y, d, this._now() % 100000000);
-    const v = DIR_VECTORS[d], steps = run ? 2 : 1;
     const to = { x: x + v.x * steps, y: y + v.y * steps };
     s.props.set(PROP.AP_X, to.x);
     s.props.set(PROP.AP_Y, to.y);

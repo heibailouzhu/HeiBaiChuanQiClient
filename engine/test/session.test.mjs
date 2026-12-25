@@ -162,6 +162,22 @@ test("零区 fixture 全程回放: 登录->进图洪峰->in-game, 保活自动�
   s.handleFrame(C.encodeServerPacket(s.salt, 0, 8, (w) => w.u16(108).u16(132)));
   assert.deepEqual([s.selfPos.x, s.selfPos.y], [108, 132]);
 
+  // 占用预检 (2026-12-26 零区实测): 路径格有活实体
+  // 不发包只转方向返回 null; 跑的中间格同样挡; 死实体不挡
+  const blocker = [...s.store.entities.values()]
+    .find((e) => e.kind === "monster");
+  blocker.props.set(PROP.AP_X, 109);
+  blocker.props.set(PROP.AP_Y, 132);
+  const sentBefore = sent.length;
+  assert.equal(s.move(2), null);
+  assert.equal(s.move(2, { run: true }), null);
+  assert.equal(sent.length, sentBefore);
+  assert.deepEqual([s.selfPos.x, s.selfPos.y, s.selfPos.dir],
+    [108, 132, 2]);
+  blocker.dead = true;
+  assert.deepEqual(s.move(2), { x: 109, y: 132 });
+  blocker.dead = false;
+
   // 普攻锁定 5/6 (17 字节) 与技能施法 5/2; skillId=0 拒绝发送
   const monster = [...s.store.entities.values()].find((e) => e.kind === "monster");
   s.lockTarget(monster.recog);
