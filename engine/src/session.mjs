@@ -42,6 +42,7 @@ import { BlessStore } from "./bless.mjs";
 import { StrengthenStore } from "./strengthen.mjs";
 import { BossStore } from "./boss.mjs";
 import { GhostStore } from "./ghost.mjs";
+import { WarehouseStore } from "./warehouse.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -84,6 +85,7 @@ export class GameSession {
     this.strengthen = new StrengthenStore();
     this.boss = new BossStore({ now: this._now });
     this.ghost = new GhostStore();
+    this.warehouse = new WarehouseStore();
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -140,6 +142,7 @@ export class GameSession {
     this.strengthen.clear();
     this.boss.clear();
     this.ghost.clear();
+    this.warehouse.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -1073,6 +1076,49 @@ export class GameSession {
       useYuanbao ? 1 : 0);
   }
 
+  // 仓库: 23/1 拉全量 (WarehouseWin 打开
+  // 发, 进图不自动发) / 23/2 存入 /
+  // 23/3 取出 (series:f64) / 23/6 整理。
+  // VIP 格数/特权需配置表, 经
+  // setWarehouseTables 注入 (同神魔
+  // 先例)。存取勾选/锁格/跨服入口
+  // 拦截是旧视图层行为, 会话不拦
+  // (同祝福先例); series 只校验有限
+  // 数防空占位误发 (旧拖拽取出空
+  // 占位 series 真值亦发, 偏离标注)。
+  setWarehouseTables(tables) {
+    this.warehouse.setConfProviders({
+      warehouseConfig: () =>
+        tables?.warehouseConfig() ?? null,
+    });
+  }
+  requestWarehouseList() {
+    this._inGameFor("requestWarehouseList");
+    this._packet(C.encodeWarehouseListRequest);
+  }
+  _warehouseSeries(name, series) {
+    if (typeof series !== "number"
+        || !Number.isFinite(series))
+      throw new RangeError(
+        `${name} series must be finite number`);
+  }
+  requestWarehouseSave(series) {
+    this._inGameFor("requestWarehouseSave");
+    this._warehouseSeries(
+      "requestWarehouseSave", series);
+    this._packet(C.encodeWarehouseSave, series);
+  }
+  requestWarehouseTake(series) {
+    this._inGameFor("requestWarehouseTake");
+    this._warehouseSeries(
+      "requestWarehouseTake", series);
+    this._packet(C.encodeWarehouseTake, series);
+  }
+  requestWarehouseTidy() {
+    this._inGameFor("requestWarehouseTidy");
+    this._packet(C.encodeWarehouseTidy);
+  }
+
   get self() { return this.store.self; }
   get selfPos() {
     const s = this.self;
@@ -1342,6 +1388,12 @@ export class GameSession {
     }
     if (sys === 31) {
       const ev = this.ghost.apply(sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 23) {
+      const ev = this.warehouse.apply(sys, msg, r);
       if (ev) return this._emit(ev);
       this.store.unknownCount++;
       return null;

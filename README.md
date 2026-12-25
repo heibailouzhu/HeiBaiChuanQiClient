@@ -697,6 +697,69 @@
   步其余未接入系统从 protocol-
   registry 挑下一个,sys31 真实字节
   待楼主批准零区实测。
+- 仓库系统完成(2026-12-25):`src/warehouse.mjs`
+  sys23 全注册消息 23/1(count:i32,count x
+  userItem,先整表清空按 42 件分桶 7 页
+  逐页排序+createGezi 格子 geziIdx
+  1-294,count<=0 清表不读,count>294
+  超出只入存储不可见 overflow 透出)+
+  23/2 存入回包(userItem 追加首个未满
+  页不排序不设 geziIdx 恒显锁,7 页全满
+  静默丢弃计数,23/1 前到旧抛错本层标
+  geziStale 不抛)+23/3 取出回包
+  (series:f64 首个字符串相等匹配删除
+  重建格子,未找到静默)+23/4 数量变化
+  (series:f64+count:u16 新总数,首个
+  匹配改 btCount)+23/6 整理回包(无载荷
+  逐页排序重建)+WarehouseStore
+  sortFunction(装备 bagType1 在前/其余
+  bagType 降序/品质/强化/wItemId 降序)/
+  getBagTwoArr 7行x6/getLineXY/
+  getHaveGezi(VIP 格数首个匹配行,
+  VIP0 无匹配默认 6>VIP1 的 4 怪癖)/
+  isCheckOpen 特权子集,config_tables
+  扩 WarehouseConfig 扁平对象(本地真实
+  config 核 initial4,warehouses vip1-7
+  格数 4/8/84/126/168/210/210,
+  openprivilege vip1+level1 NPC 仓库,
+  openprivilegewith vip4+level1 随身
+  仓库,viptips 仅 1-4),codec 发送
+  encodeWarehouseListRequest(23/1 空
+  载荷,打开窗发进图不自动)/
+  encodeWarehouseSave(23/2 series:f64)/
+  encodeWarehouseTake(23/3 series:f64)/
+  encodeWarehouseTidy(23/6 空载荷),
+  会话 requestWarehouseList/Save/Take/
+  Tidy(series 有限数校验)/
+  setWarehouseTables API 带校验,
+  `warehouse_panel` 五页签(页签图
+  cangku_tabt1_-5_ 文字未核只透出
+  资源名)42 格+锁格/选中详情/特权
+  判定+切片 Q 开关(Q 空闲)/
+  ?warehouse=1/live 打开拉 23/1+同开
+  背包+勾选页签复位(同旧)/格子取出/
+  整理/存取勾选开背包单击存入/仓库
+  开着背包双击改存入/关窗勾选复位,
+  全套测试 293 项(新增 12);零区两份
+  fixture 均无 sys23 真实帧,本门为
+  合成包验证,node 回放零区 fixture
+  254/254 无回归(本机无 headless
+  浏览器,未做浏览器验证)。安全:旧
+  WarehouseMgr/WarehouseWin/
+  WarehouseItemGrid/BagWareHouse
+  TipsView 类及背包存入侧代码段 grep
+  http/report/navigate/window.open/
+  ExternalInterface/location/
+  XMLHttpRequest 无命中,无第三方
+  上报/跳转,tips 提示窗只透出文案
+  不复刻。怪癖:7 页存储 vs 5 页签
+  视图 6/7 页不可见、锁格不拦存取、
+  格子 itemRed 恒 0 无红点、
+  AP_STORAGE_GRID_COUNT 只触发刷新
+  不决定格数、VIP 等级未接线可用格
+  透出未知;下一步其余未接入系统从
+  protocol-registry 挑下一个,sys23
+  真实字节待楼主批准零区实测。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

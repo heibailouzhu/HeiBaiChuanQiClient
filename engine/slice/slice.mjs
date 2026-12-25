@@ -87,6 +87,17 @@
 // 不拦),自动按钮目标默认下一级 (旧
 // GhostAutoView 默认值,弹窗选级未复刻)
 // 150ms 定时达级/材料不足停,关面板停。
+// 仓库面板:Q 开关/Esc 关闭/?warehouse=1
+// 直达 (Q 空闲, WASD/F 与既有面板键均
+// 未占用),五页签 42 格 (锁格按 VIP
+// 格数, VIP 未接线透出未知) + 选中
+// 详情/存取勾选;旧 WarehouseWin 打开
+// send_23_1 拉全量+同开背包+勾选页签
+// 复位 (live 打开拉一次, 关窗勾选
+// 复位同旧),格子取出 23/3/整理 23/6,
+// 存取勾选开时背包单击存入 23/2、
+// 仓库开着背包双击改存入 (同旧
+// BagView),锁格不拦存取。
 // 商店面板:I 开关/Esc 关闭/?shop=1 直达,类型/页签+
 // 商品行 (价格/限购剩余/热卖)+选中详情;live 打开拉
 // 12/1 当前类型页签 (旧 ShopView),切类型/页签重拉,
@@ -155,6 +166,9 @@ import { bossPanelStateFor } from "../src/boss_panel.mjs";
 import { GhostStore, GHOST_ITEM_ID,
          GHOST_AUTO_INTERVAL_MS } from "../src/ghost.mjs";
 import { ghostPanelStateFor } from "../src/ghost_panel.mjs";
+import { WarehouseStore } from "../src/warehouse.mjs";
+import { warehousePanelStateFor }
+  from "../src/warehouse_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -356,6 +370,7 @@ const replay = replayName ? {
   strengthen: new StrengthenStore(), // fixture 无 sys29, 面板显示未加载
   boss: new BossStore(), // fixture 有真实 49/4 一帧, 列表未加载
   ghost: new GhostStore(), // fixture 无 sys31, 面板显示未加载
+  warehouse: new WarehouseStore(), // fixture 无 sys23, 面板显示未加载
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -516,6 +531,8 @@ function stepReplay(dt, now) {
                                             ? replay.boss.apply(d.sys, d.msg, d.payload)
                                             : (d.sys === 31)
                                               ? replay.ghost.apply(d.sys, d.msg, d.payload)
+                                              : (d.sys === 23)
+                                                ? replay.warehouse.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     if (ev?.type === "other-player") {
@@ -739,6 +756,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "j") { toggleStrengthenPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "x") { toggleBossPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "z") { toggleGhostPanel(); return; }
+  if (entityScene && ev.key.toLowerCase() === "q") { toggleWarehousePanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -749,7 +767,8 @@ addEventListener("keydown", (ev) => {
           || mailUi.open || titleUi.open || fashionUi.open
           || soulUi.open || achieveUi.open || shopUi.open
           || circleUi.open || blessUi.open || strengthenUi.open
-          || bossUi.open || ghostUi.open)) {
+          || bossUi.open || ghostUi.open
+          || warehouseUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
@@ -758,6 +777,8 @@ addEventListener("keydown", (ev) => {
     circleUi.open = false; blessUi.open = false;
     strengthenUi.open = false; bossUi.open = false;
     ghostUi.open = false; stopGhostAuto();
+    warehouseUi.open = false;
+    warehouseUi.saveSelect = false;
     stopBlessAuto(); // 旧 hideView 停自动定时
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
@@ -767,6 +788,7 @@ addEventListener("keydown", (ev) => {
     updateCirclePanel(true); updateBlessPanel(true);
     updateStrengthenPanel(true); updateBossPanel(true);
     updateGhostPanel(true);
+    updateWarehousePanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -883,15 +905,38 @@ bagPanelEl.addEventListener("click", (ev) => {
     return;
   }
   const cell = ev.target.closest("[data-series]");
-  if (cell) { bagUi.selectedSeries = Number(cell.dataset.series); updateBagPanel(true); }
+  if (cell) {
+    bagUi.selectedSeries = Number(cell.dataset.series);
+    // 旧 BagView 单击: 存取勾选且仓库窗
+    // 开着时单击背包物品存入 23/2
+    const ses = live?.transport?.session;
+    if (ses && warehouseUi.open
+        && warehouseUi.saveSelect) {
+      try {
+        ses.requestWarehouseSave(
+          Number(cell.dataset.series));
+        live.status = "仓库存入已发";
+      } catch (e) {
+        live.status = `仓库存入失败: ${e.message}`;
+      }
+    }
+    updateBagPanel(true);
+  }
 });
 bagPanelEl.addEventListener("dblclick", (ev) => {
   const cell = ev.target.closest("[data-series]");
   const ses = live?.transport?.session;
   if (!cell || !ses) return; // 回放模式双击不发包
   try {
+    // 旧 useBagItem: 仓库窗开着双击改
+    // 存入 23/2 (不使用/穿戴)
+    if (warehouseUi.open) {
+      ses.requestWarehouseSave(
+        Number(cell.dataset.series));
+      live.status = "仓库存入已发";
+    }
     // 装备页签双击穿戴 (7/1), 其余页签使用物品 (8/8), 核旧客户端
-    if (bagUi.tab === 1) ses.wearEquip(Number(cell.dataset.series));
+    else if (bagUi.tab === 1) ses.wearEquip(Number(cell.dataset.series));
     else ses.useItem(Number(cell.dataset.series));
   } catch (e) { live.status = `使用/穿戴失败: ${e.message}`; }
 });
@@ -2812,6 +2857,171 @@ ghostPanelEl.addEventListener("click", (ev) => {
   } catch (e) { live.status = `神魔操作失败: ${e.message}`; }
 });
 
+// ---- 仓库面板 (src/warehouse_panel.mjs 纯逻辑, 回放/live 共用) ----
+const warehousePanelEl =
+  document.getElementById("warehousepanel");
+const warehouseUi = {
+  open: params.get("warehouse") === "1",
+  signature: "", tab: 0, saveSelect: false,
+  selectedGeziIdx: null };
+let warehousePanel = null;
+let warehouseTablesWired = null;
+function currentWarehouse() {
+  return replay ? replay.warehouse
+    : (live?.transport?.session?.warehouse
+       ?? null);
+}
+function wireWarehouseTables() {
+  if (!configTables
+      || warehouseTablesWired === configTables)
+    return;
+  warehouseTablesWired = configTables;
+  const conf = {
+    warehouseConfig: () =>
+      configTables.warehouseConfig(),
+  };
+  replay?.warehouse.setConfProviders(conf);
+  live?.transport?.session
+    ?.setWarehouseTables(configTables);
+}
+function toggleWarehousePanel() {
+  warehouseUi.open = !warehouseUi.open;
+  const ses = live?.transport?.session;
+  if (warehouseUi.open) {
+    // 旧 WarehouseWin.open: 同开背包,
+    // saveCheck/页签复位, send_23_1 拉全量
+    warehouseUi.saveSelect = false;
+    warehouseUi.tab = 0;
+    bagUi.open = true;
+    updateBagPanel(true);
+    if (ses?.state === "in-game") {
+      try { ses.requestWarehouseList(); }
+      catch { /* 状态竞态不崩 */ }
+    }
+  } else {
+    // 旧 close: saveSelect 复位
+    warehouseUi.saveSelect = false;
+  }
+  updateWarehousePanel(true);
+}
+function updateWarehousePanel(force = false) {
+  if (!entityScene) {
+    warehousePanelEl.hidden = true;
+    warehousePanel = null; return;
+  }
+  wireWarehouseTables();
+  const props = entityScene.store.self?.props;
+  warehousePanel = warehousePanelStateFor({
+    warehouse: currentWarehouse(),
+    tables: configTables,
+    open: warehouseUi.open,
+    tab: warehouseUi.tab,
+    // VIP 等级 (VipData.getMyVipLv)
+    // 未接线透出 null, 可用格未知
+    vipLv: null,
+    level: props?.get(PROP.AP_LEVEL) ?? null,
+    saveSelect: warehouseUi.saveSelect,
+    selectedGeziIdx:
+      warehouseUi.selectedGeziIdx,
+  });
+  warehousePanelEl.hidden = !warehousePanel.open;
+  if (!warehousePanel.open) {
+    warehouseUi.signature = ""; return;
+  }
+  if (!force && warehousePanel.signature
+      === warehouseUi.signature) return;
+  warehouseUi.signature = warehousePanel.signature;
+  warehousePanelEl.innerHTML =
+    `<div><b>仓库</b> `
+    + `${esc(warehousePanel.summaryText)}`
+    + ` <button data-act="close">关闭(Q)</button>`
+    + (live
+        ? ` <button data-act="refresh">刷新</button>`
+          + ` <button data-act="tidy">整理</button>`
+          + ` <button data-act="savecheck">`
+          + `存取勾选${warehouseUi.saveSelect
+              ? "开" : "关"}</button>`
+        : "")
+    + `</div>`
+    + `<div>${warehousePanel.tabs.map((t) =>
+        `<button data-tab="${t.tab}"`
+        + `${t.tab === warehousePanel.activeTab
+            ? ' class="on"' : ""}>`
+        + `${esc(t.display)}</button>`).join("")}`
+    + `</div>`
+    + `<div class="row">`
+    + `${esc(warehousePanel.detailText)}</div>`
+    + warehousePanel.cells
+        .filter((c) => !c.empty)
+        .map((c) =>
+          `<div class="row">${esc(c.display)}`
+          + ` <button data-act="select"`
+          + ` data-gezi="${c.geziIdx}">详情</button>`
+          + (live
+              ? ` <button data-act="take"`
+                + ` data-series="${c.series}">`
+                + `取出</button>` : "")
+          + `</div>`).join("")
+    + (warehousePanel.filledCount === 0
+        ? `<div class="row">本页签无物品</div>`
+        : "")
+    + (warehousePanel.vipTip
+        ? `<div>${esc(warehousePanel.vipTip)}</div>`
+        : "")
+    + (warehousePanel.canOpenWith === false
+        && warehousePanel.tips
+        ? `<div>${esc(warehousePanel.tips)}</div>`
+        : "");
+}
+warehousePanelEl.addEventListener("click", (ev) => {
+  const tabBtn = ev.target.closest("[data-tab]");
+  if (tabBtn) {
+    warehouseUi.tab = Number(tabBtn.dataset.tab);
+    updateWarehousePanel(true); return;
+  }
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "close") {
+    warehouseUi.open = false;
+    warehouseUi.saveSelect = false;
+    updateWarehousePanel(true); return;
+  }
+  if (act === "select") {
+    warehouseUi.selectedGeziIdx =
+      Number(btn.dataset.gezi);
+    updateWarehousePanel(true); return;
+  }
+  if (act === "savecheck") {
+    warehouseUi.saveSelect =
+      !warehouseUi.saveSelect;
+    // 旧 saveSelect 同步 Mgr, 背包单击
+    // 存入以此为准
+    const wh = currentWarehouse();
+    if (wh) wh.saveSelect = warehouseUi.saveSelect;
+    updateWarehousePanel(true); return;
+  }
+  const ses = live?.transport?.session;
+  if (!ses) { updateWarehousePanel(true); return; }
+  try {
+    if (act === "refresh") {
+      ses.requestWarehouseList();
+      live.status = "仓库列表已请求";
+    } else if (act === "tidy") {
+      ses.requestWarehouseTidy();
+      live.status = "仓库整理已发";
+    } else if (act === "take") {
+      // 旧取出查 wItemId, 锁格不拦
+      ses.requestWarehouseTake(
+        Number(btn.dataset.series));
+      live.status = "仓库取出已发";
+    }
+    updateWarehousePanel(true);
+  } catch (e) {
+    live.status = `仓库操作失败: ${e.message}`;
+  }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -2880,6 +3090,7 @@ app.ticker.add((ticker) => {
     updateStrengthenPanel();
     updateBossPanel();
     updateGhostPanel();
+    updateWarehousePanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
@@ -2978,6 +3189,18 @@ app.ticker.add((ticker) => {
         canBless: blessPanel.canBless,
         canAuto: blessPanel.canAuto,
         summaryText: blessPanel.summaryText,
+      },
+      warehousePanel: warehousePanel && {
+        open: warehousePanel.open,
+        loaded: warehousePanel.loaded,
+        activeTab: warehousePanel.activeTab,
+        tabs: warehousePanel.tabs
+          .map((t) => t.display),
+        cells: warehousePanel.cells
+          .filter((c) => !c.empty)
+          .map((c) => c.display),
+        detailText: warehousePanel.detailText,
+        summaryText: warehousePanel.summaryText,
       },
       ghostPanel: ghostPanel && {
         open: ghostPanel.open, loaded: ghostPanel.loaded,

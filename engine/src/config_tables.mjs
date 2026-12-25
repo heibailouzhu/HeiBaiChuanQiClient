@@ -20,9 +20,10 @@
 //   Scenes/Props) + 神魔四表
 //   (demonsbodyConfig/demonslevelConfig/
 //   demonsconstConfig/DemonsReplaceConfig)
+//   + 仓库一表 (WarehouseConfig 扁平对象)
 // -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色、
 // 称号名/描述/图标/有效期, 供背包面板、HUD 技能栏、任务/活动/
-// 称号/兵魂/成就/商店/转生经脉/祝福/强化/Boss/神魔 面板渲染。配置本体不入仓
+// 称号/兵魂/成就/商店/转生经脉/祝福/强化/Boss/神魔/仓库 面板渲染。配置本体不入仓
 // (公开仓), 调用方负责拿到
 // config.json 对象后传入 (浏览器解 zip / 本地读文件)。
 // TaskDisplayConfig[taskID][taskState] 行: name/task/description
@@ -404,6 +405,39 @@ export class ConfigTables {
     this.ghostReplaceRows =
       Object.values(raw.DemonsReplaceConfig ?? {})
         .filter((r) => r && typeof r === "object");
+    // 仓库配置: WarehouseConfig 扁平对象
+    // {initial, warehouses[{vip,count}],
+    // openprivilege/openprivilegewith
+    // {vip,level}, tips, viptips1-4}。
+    // 真实 config 核见 warehouse.mjs 头注;
+    // 缺表为 null 不冒充。
+    const wh = raw.WarehouseConfig;
+    this.warehouseConf = wh
+        && typeof wh === "object"
+        && !Array.isArray(wh)
+      ? {
+          initial: wh.initial ?? null,
+          warehouses: Array.isArray(wh.warehouses)
+            ? wh.warehouses
+                .filter((r) => r
+                  && typeof r === "object")
+                .map((r) => ({ vip: r.vip ?? null,
+                               count: r.count
+                                 ?? null }))
+            : null,
+          openprivilege:
+            wh.openprivilege ?? null,
+          openprivilegewith:
+            wh.openprivilegewith ?? null,
+          tips: wh.tips ?? null,
+          viptips: Object.fromEntries(
+            Object.entries(wh)
+              .filter(([k]) =>
+                /^viptips\d+$/.test(k))
+              .map(([k, v]) =>
+                [Number(k.slice(7)), v])),
+        }
+      : null;
   }
 
   // 兵魂配置行 (旧 VlaoF.soulWptableConfig[type]): 无返回
@@ -1003,6 +1037,19 @@ export class ConfigTables {
         cost: named(next.cost),
       } : null,
     };
+  }
+
+  // 仓库配置 (旧 VlaoF.WarehouseConfig
+  // 扁平对象): 缺表返回 null; viptips
+  // 归一为 {vip等级: 文案}。
+  warehouseConfig() {
+    if (!this.warehouseConf) return null;
+    const c = this.warehouseConf;
+    return { ...c,
+             warehouses: c.warehouses
+               ? c.warehouses.map((r) => ({ ...r }))
+               : null,
+             viptips: { ...c.viptips } };
   }
 
   // 时装配置行 (旧 VlaoF.FashionattributeConfig[type][id]

@@ -621,3 +621,23 @@ export const encodeGhostUp =
   (salt, pid, id, useYuanbao = 0) =>
     encodeClientPacket(salt, pid, 31, 2,
       w => w.i8(id).i8(useYuanbao));
+
+// ---- 仓库 C->S (app.WarehouseMgr, sys23) ----
+// 23/1 拉仓库全量: 空载荷 (WarehouseWin
+// 打开时发, 进图不自动发, 见 warehouse.mjs)
+export const encodeWarehouseListRequest =
+  (salt, pid) => encodeClientPacket(salt, pid, 23, 1);
+// 23/2 存入: series:f64 (ItemSeries.
+// writeToBytes 只写 createTime)
+export const encodeWarehouseSave =
+  (salt, pid, series) =>
+    encodeClientPacket(salt, pid, 23, 2,
+      w => w.f64(series));
+// 23/3 取出: series:f64 (同上)
+export const encodeWarehouseTake =
+  (salt, pid, series) =>
+    encodeClientPacket(salt, pid, 23, 3,
+      w => w.f64(series));
+// 23/6 整理: 空载荷 (finishingBtn 直发)
+export const encodeWarehouseTidy =
+  (salt, pid) => encodeClientPacket(salt, pid, 23, 6);
