@@ -12,6 +12,8 @@ import {
   actionCodeForEvent, eventRecog, diffEntityViews,
   STANDARD_ACTION_TIME_MS, MOVE_TIME_MS, createMoveMotion,
   motionAdvance, motionMoveTo, motionSetXY,
+  ackRateFor, actionDurationMs, castActionCode,
+  createActionQueue, enqueueAction, advanceActionQueue,
 } from "../src/entity_view.mjs";
 
 const load = (name) => JSON.parse(fs.readFileSync(
@@ -198,4 +200,53 @@ test("移动插值: 中途改向从当前渲染位置重算, 吸附清 moving", 
   const xBefore = m.x;
   motionAdvance(m, 10100); // dt<0 钳 0
   assert.equal(m.x, xBefore);
+});
+
+test("战斗动作时长: 普攻900/攻速, 施法1000, 受击人类750怪物1", () => {
+  assert.equal(actionDurationMs("w"), 750);
+  assert.equal(actionDurationMs("r"), 750);
+  assert.equal(actionDurationMs("a"), 900);
+  assert.equal(actionDurationMs("a", { ackRate: 2 }), 450);
+  assert.equal(actionDurationMs("a", { ackRate: 0 }), 900);
+  assert.equal(actionDurationMs("c"), 1000);
+  // skillId==5 旧怪癖: m_dwNextActionTime=100 绝对值, 时长记 0
+  assert.equal(actionDurationMs("c", { skillId: 5 }), 0);
+  assert.equal(actionDurationMs("h", { human: true }), 750);
+  assert.equal(actionDurationMs("h", { human: false }), 1);
+  assert.equal(actionDurationMs("x"), null);
+  // ACK_RATE raw/10000+1, 0/缺失为 1 (旧 getAckRate)
+  const e = { props: new Map([[PROP.ACK_RATE, 5000]]) };
+  assert.equal(ackRateFor(e), 1.5);
+  assert.equal(ackRateFor({ props: new Map() }), 1);
+  assert.equal(ackRateFor({ props: new Map([[PROP.ACK_RATE, 0]]) }), 1);
+  // 施法动作码: SkillConf.action 1=a 2=c, 行缺失=a, 其余不播
+  assert.equal(castActionCode({ action: 1 }), "a");
+  assert.equal(castActionCode({ action: 2 }), "c");
+  assert.equal(castActionCode(undefined), "a");
+  assert.equal(castActionCode({ action: 0 }), null);
+});
+
+test("动作队列: FIFO 排队, 受击被截断, 过期动作丢弃", () => {
+  const q = createActionQueue();
+  // 普攻 900ms 期间施法排队, 到时才启动
+  assert.equal(enqueueAction(q, "a", 0, { durationMs: 900 }), "a");
+  assert.equal(enqueueAction(q, "c", 100, { durationMs: 1000 }), "a");
+  assert.equal(advanceActionQueue(q, 899), "a");
+  assert.equal(advanceActionQueue(q, 900), "c");
+  assert.equal(advanceActionQueue(q, 1900), null);
+  // 受击当前动作被队首非受击截断; 受击接受击不截断
+  assert.equal(enqueueAction(q, "h", 2000, { durationMs: 750 }), "h");
+  assert.equal(enqueueAction(q, "h", 2100, { durationMs: 750 }), "h");
+  assert.equal(advanceActionQueue(q, 2200), "h");
+  // 队首仍是受击时不截断; 第二个受击启动后被队首普攻截断
+  assert.equal(enqueueAction(q, "a", 2300, { durationMs: 900 }), "h");
+  assert.equal(advanceActionQueue(q, 2750), "h");
+  assert.equal(advanceActionQueue(q, 2751), "a");
+  // 排队超过自身时长的动作丢弃 (旧 correct 吸附), 死亡除外
+  const q2 = createActionQueue();
+  enqueueAction(q2, "c", 0, { durationMs: 1000 });
+  enqueueAction(q2, "w", 0, { durationMs: 750 });
+  enqueueAction(q2, "r", 900, { durationMs: 750 });
+  assert.equal(advanceActionQueue(q2, 1000), "r"); // w 已过期跳过
+  assert.equal(enqueueAction(q2, null, 1100, {}), "r");
 });

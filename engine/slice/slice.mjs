@@ -221,6 +221,8 @@ import { applyServerMessage } from "../src/combat.mjs";
 import {
   actionFileFor, actionCodeForEvent, eventRecog, diffEntityViews, gridToPixel,
   MOVE_TIME_MS, createMoveMotion, motionAdvance, motionMoveTo, motionSetXY,
+  actionDurationMs, castActionCode, createActionQueue, enqueueAction,
+  advanceActionQueue,
 } from "../src/entity_view.mjs";
 import { BrowserTransport } from "../src/browser_transport.mjs";
 import { loadConfigPackage } from "../src/config_package.mjs";
@@ -605,8 +607,9 @@ function makeViewSprite(view) {
   const hpBar = new Graphics();
   container.addChild(sprite, hpBar, name);
   entityLayer.addChild(container);
-  return { container, sprite, name, hpBar, view, code: view.code,
-           codeUntil: 0, file: null, action: null, actionStart: 0,
+  return { container, sprite, name, hpBar, view,
+           actions: createActionQueue(),
+           file: null, action: null, actionStart: 0,
            frame: -1, entry: null,
            motion: createMoveMotion(view.x, view.y) };
 }
@@ -735,24 +738,34 @@ function stepReplay(dt, now) {
   stepEntityViews(now);
 }
 function noteEventAction(ev, now) {
-  const code = actionCodeForEvent(ev);
+  let code = actionCodeForEvent(ev);
   const recog = eventRecog(ev);
-  if (code && recog) {
-    syncEntityViews(now);
-    const vs = entityScene.views.get(recog);
-    if (vs && code !== "d") {
-      vs.code = code;
-      // 走/跑动作时长与插值同为旧 SAM_*_TIME 750ms, 其余暂 700
-      vs.codeUntil = now + (code === "w" || code === "r" ? MOVE_TIME_MS : 700);
-    }
+  if (!code || !recog || code === "d" || code === "s") return;
+  // 施法动作码由 SkillConf.action 决定 (1=a/2=c/行缺失=a/其余不播)
+  if (ev.type === "cast") {
+    code = castActionCode(configTables?.skills.get(ev.skillId));
+    if (!code) return;
   }
+  syncEntityViews(now);
+  const vs = entityScene.views.get(recog);
+  if (!vs) return;
+  // 怪物/宠物/NPC 受击不播 h (旧 isCharRole 才播 HIT, 其余 +1ms)
+  if (code === "h" && !vs.view.human) return;
+  // 旧动作队列: FIFO 排队, 时长按 SAM_*_TIME (普攻 900/攻速,
+  // 施法 1000, 受击 750, 走/跑 750), 受击可被后续动作截断
+  enqueueAction(vs.actions, code, now, {
+    durationMs: actionDurationMs(code, {
+      ackRate: vs.view.ackRate, human: vs.view.human,
+      skillId: ev.skillId ?? null,
+    }),
+  });
 }
 function stepEntityViews(now) {
   syncEntityViews(now);
   for (const vs of entityScene.views.values()) {
     const { view } = vs;
     const code = view.dead ? "d"
-      : (now < vs.codeUntil ? vs.code : view.code);
+      : (advanceActionQueue(vs.actions, now) ?? view.code);
     const { file, action } = actionFileFor(view, code);
     if (file !== vs.file || action !== vs.action) {
       vs.file = file; vs.action = action; vs.actionStart = now;
@@ -972,7 +985,11 @@ function stepLiveMove(now) {
   const dir = dirFromVector(vx, vy);
   try { ses.move(dir, { run: !walk }); } catch { /* 状态变化竞态 */ }
   const selfVs = live.views.get(String(ses.self?.recog));
-  if (selfVs) { selfVs.code = walk ? "w" : "r"; selfVs.codeUntil = now + MOVE_TIME_MS; }
+  if (selfVs) {
+    const code = walk ? "w" : "r";
+    enqueueAction(selfVs.actions, code, now,
+      { durationMs: actionDurationMs(code) });
+  }
 }
 
 const keys = new Set();

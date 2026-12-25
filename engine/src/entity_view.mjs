@@ -88,6 +88,8 @@ export function viewStateFor(entity) {
   return {
     recog: String(entity.recog),
     kind: entity.kind,
+    human: body.human,
+    ackRate: ackRateFor(entity),
     name: entity.name ?? "",
     gx, gy, x, y, dir,
     resDir: resDirFor(dir, body),
@@ -207,4 +209,88 @@ export function motionSetXY(m, gx, gy, now = 0) {
   m.vecX = 0; m.vecY = 0; m.lastAt = now; m.endAt = now;
   m.moving = false;
   return m;
+}
+
+// ---- 战斗动作时长与动作队列 (旧 eGgn.setHumanAction/updateTime) ----
+// 证据 (main.min app.StandardActionsTime / CharEffect.getNormhitTime /
+// PropertySet.getAckRate / eGgn.setHumanAction+updateTime):
+// - 普攻 SAM_NORMHIT_TIME=900 除以攻速倍率 ackRate
+//   (ACK_RATE 属性 raw/10000+1, raw=0 或缺失为 1)。
+// - 施法 SAM_SPELL_TIME=1000; skillId==5 怪癖: 旧代码把
+//   m_dwNextActionTime 写成绝对值 100 (非 now+100), 下一动作立即
+//   可执行, 本层记时长 0 复刻该效果, 不猜其意图。
+// - 受击 SAM_UNDER_ATTACK_TIME=750 只对人类 (isCharRole) 播 HIT;
+//   怪物/宠物/NPC 不播受击动作, m_dwNextActionTime=now+1。
+// - 施法动作码由 SkillConf.action 决定: 1=ATTACK(a), 2=CAST(c),
+//   配置行缺失旧播 ATTACK, 其余值旧取消动作 (不播)。
+// - 动作 FIFO 排队 (m_ActionMsgList): 当前动作未到
+//   m_dwNextActionTime 不启动下一个; 当前为受击且队首不是受击时
+//   受击被提前截断 (updateTime 把 nextActionTime 清 0)。
+// - 非自己实体排队超过该动作时长才轮到时旧 correct() 吸附站立,
+//   本层等价为丢弃过期动作 (死亡除外)。
+// 偏离标注: 移动插值 (motion) 不受本队列门控, 位置变化即插值;
+// 旧客户端 moveTo 在走/跑动作出队时才启动。站立 s 不入队
+// (视图默认码), 死亡 d 由 view.dead 直达, 均不经队列。
+export function ackRateFor(entity) {
+  const raw = entity?.props?.get(PROP.ACK_RATE);
+  return raw ? raw / 10000 + 1 : 1;
+}
+
+export function actionDurationMs(code,
+    { ackRate = 1, human = true, skillId = null } = {}) {
+  const T = STANDARD_ACTION_TIME_MS;
+  switch (code) {
+    case "w": return T.walk;
+    case "r": return T.run;
+    case "a": return T.normHit / (ackRate > 0 ? ackRate : 1);
+    case "c": return skillId === 5 ? 0 : T.spell;
+    case "h": return human ? T.underAttack : 1;
+    case "s": return T.idle;
+    case "d": return T.death;
+    default: return null;
+  }
+}
+
+// SkillConf 行 -> 施法动作码; 行缺失按旧播 a, action 非 1/2 不播。
+export function castActionCode(skillConfRow) {
+  if (!skillConfRow) return "a";
+  if (skillConfRow.action === 1) return "a";
+  if (skillConfRow.action === 2) return "c";
+  return null;
+}
+
+export function createActionQueue() {
+  return { current: null, until: 0, queue: [] };
+}
+
+// 推进队列到 now, 返回当前应播动作码 (无则 null, 渲染层回站立)。
+export function advanceActionQueue(q, now) {
+  // 受击可被队首的非受击动作提前截断 (旧 updateTime)
+  if (q.current === "h" && q.queue.length &&
+      q.queue[0].code !== "h") {
+    q.current = null;
+  }
+  while (!q.current || now >= q.until) {
+    const next = q.queue.shift();
+    if (!next) { q.current = null; break; }
+    // 排队超过自身时长: 旧 correct() 吸附, 本层丢弃 (死亡除外)
+    if (next.code !== "d" && now - next.enqueuedAt > next.durationMs) {
+      q.current = null;
+      continue;
+    }
+    q.current = next.code;
+    q.until = now + next.durationMs;
+    break;
+  }
+  return q.current;
+}
+
+// 入队一个动作并立即推进 (空闲时当场启动, 受击截断亦当场生效)。
+// code/durationMs 为 null 时不入队。返回当前应播动作码。
+export function enqueueAction(q, code, now, { durationMs } = {}) {
+  if (code == null || durationMs == null) {
+    return advanceActionQueue(q, now);
+  }
+  q.queue.push({ code, enqueuedAt: now, durationMs });
+  return advanceActionQueue(q, now);
 }
