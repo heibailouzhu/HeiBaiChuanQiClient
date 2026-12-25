@@ -30,9 +30,18 @@
 //   FubenType2Conf/FubenType3Conf)
 //   + 设置两表 (ItemSettingConfig/
 //   RecyclingSettingConfig)
+//   + 锻造十一表 (MergeTotal/
+//   MergeConfig/ItemMergeConfig/
+//   ForgeBaseConfig/ForgeConfig/
+//   YBrecoverConfig/Refining
+//   materialsConfig/Refining
+//   ReplaceConfig/RefiningBase
+//   Config/UpstarConfig/Upstar
+//   PriceConfig) + BagRemain
+//   Config
 // -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色、
 // 称号名/描述/图标/有效期, 供背包面板、HUD 技能栏、任务/活动/
-// 称号/兵魂/成就/商店/转生经脉/祝福/强化/Boss/神魔/仓库/全局/副本 面板渲染。配置本体不入仓
+// 称号/兵魂/成就/商店/转生经脉/祝福/强化/Boss/神魔/仓库/全局/副本/设置/锻造 面板渲染。配置本体不入仓
 // (公开仓), 调用方负责拿到
 // config.json 对象后传入 (浏览器解 zip / 本地读文件)。
 // TaskDisplayConfig[taskID][taskState] 行: name/task/description
@@ -105,6 +114,34 @@ export class ConfigTables {
             .sort((a, b) =>
               a.optionid - b.optionid)
         : null;
+    // 锻造配置 (sys19): 十一表 +
+    // BagRemainConfig 原样存引用
+    // (行字段透出在 forge* 方法),
+    // 缺表存 null 与空表区分。
+    // 真实 config 核见 forge.mjs
+    // 头注 (MergeTotal 8/Merge
+    // Config 33/ItemMerge 279/
+    // YBrecover 9/Refining
+    // materials 223/Upstar
+    // 391x13 等)。
+    this.forgeRaw = {};
+    for (const name of [
+      "MergeTotal", "MergeConfig",
+      "ItemMergeConfig",
+      "ForgeBaseConfig", "ForgeConfig",
+      "YBrecoverConfig",
+      "RefiningmaterialsConfig",
+      "RefiningReplaceConfig",
+      "RefiningBaseConfig",
+      "UpstarConfig",
+      "UpstarPriceConfig",
+      "BagRemainConfig",
+    ]) {
+      const t = raw[name];
+      this.forgeRaw[name] =
+        (t && typeof t === "object")
+          ? t : null;
+    }
     this.skills = new Map();
     for (const row of Object.values(raw.SkillConf ?? {})) {
       if (row?.id != null) this.skills.set(row.id, row);
@@ -1450,6 +1487,147 @@ export class ConfigTables {
       }));
   }
 
+  // ---- 锻造 sys19 配置视图 ----
+  // 缺表返回 null (与空表 []/
+  // 空对象区分); 行字段原样
+  // 透出, 门槛判定在 forge.mjs。
+  mergeTotalRows() {
+    const t = this.forgeRaw.MergeTotal;
+    if (!t) return null;
+    return Object.values(t)
+      .filter((r) => r
+        && typeof r === "object")
+      .map((r) => ({ ...r }));
+  }
+  mergeSecRows(id) {
+    const t = this.forgeRaw.MergeConfig;
+    if (!t) return null;
+    const g = t[id];
+    if (!g) return [];
+    return Object.values(g)
+      .filter((r) => r
+        && typeof r === "object")
+      .map((r) => ({ ...r }));
+  }
+  itemMergeRows(id, index) {
+    const t =
+      this.forgeRaw.ItemMergeConfig;
+    if (!t) return null;
+    const g = t[id]?.[index];
+    if (!g) return [];
+    return Object.values(g)
+      .filter((r) => r
+        && typeof r === "object")
+      .map((r) => ({ ...r }));
+  }
+  itemMergeGroups(id) {
+    const t =
+      this.forgeRaw.ItemMergeConfig;
+    if (!t) return null;
+    const g = t[id];
+    if (!g) return [];
+    return Object.keys(g).map(
+      (index) =>
+        this.itemMergeRows(id, index));
+  }
+  forgeBaseConfig() {
+    const t =
+      this.forgeRaw.ForgeBaseConfig;
+    return t ? { ...t } : null;
+  }
+  forgeConfigRow(id) {
+    const t = this.forgeRaw.ForgeConfig;
+    if (!t) return null;
+    const r = t[id];
+    return r ? { ...r } : null;
+  }
+  ybRecoverRows() {
+    const t =
+      this.forgeRaw.YBrecoverConfig;
+    if (!t) return null;
+    return Object.values(t)
+      .filter((r) => r
+        && typeof r === "object")
+      .map((r) => ({ ...r }))
+      .sort((a, b) => a.id - b.id);
+  }
+  ybRecoverRow(id) {
+    return this.ybRecoverRows()
+      ?.find((r) => r.id === id)
+      ?? null;
+  }
+  // 洗炼材料行; 表缺失返回
+  // undefined (与无此件 null
+  // 区分, sortEquip 据此判
+  // 配置未注入)。
+  refiningMaterials(itemId) {
+    const t = this.forgeRaw
+      .RefiningmaterialsConfig;
+    if (!t) return undefined;
+    const r = t[itemId];
+    return r ? { ...r } : null;
+  }
+  refiningReplaceRows() {
+    const t = this.forgeRaw
+      .RefiningReplaceConfig;
+    if (!t) return null;
+    return Object.values(t)
+      .filter((r) => r
+        && typeof r === "object"
+        && Number(r.id))
+      .map((r) => ({ ...r }))
+      .sort((a, b) => a.id - b.id);
+  }
+  refiningBaseRow(refineId) {
+    const t = this.forgeRaw
+      .RefiningBaseConfig;
+    if (!t) return null;
+    const r = t[refineId];
+    return r ? { ...r } : null;
+  }
+  upstarRows(itemId) {
+    const t = this.forgeRaw.UpstarConfig;
+    if (!t) return null;
+    const g = t[itemId];
+    if (!g) return null;
+    const out = {};
+    for (const [star, r]
+         of Object.entries(g))
+      if (r && typeof r === "object")
+        out[star] = { ...r };
+    return out;
+  }
+  upstarRow(itemId, star) {
+    return this.upstarRows(itemId)
+      ?.[star] ?? null;
+  }
+  upstarMaxStar(itemId) {
+    const rows = this.upstarRows(itemId);
+    if (!rows) return null;
+    const stars = Object.keys(rows)
+      .map(Number);
+    return stars.length
+      ? Math.max(...stars) : null;
+  }
+  upstarPriceRows() {
+    const t = this.forgeRaw
+      .UpstarPriceConfig;
+    if (!t) return null;
+    return Object.values(t)
+      .filter((r) => r
+        && typeof r === "object"
+        && Number(r.id))
+      .map((r) => ({ ...r }))
+      .sort((a, b) => a.id - b.id);
+  }
+  bagRemainRow(idx) {
+    const t =
+      this.forgeRaw.BagRemainConfig;
+    if (!t) return null;
+    const r = t[idx];
+    return r ? { ...r } : null;
+  }
+
   // 物品视图: 表中无此 id 返回 null (调用方决定占位文案)。
   itemView(id) {
     const row = this.items.get(id);
@@ -1468,6 +1646,7 @@ export class ConfigTables {
       packageType: row.packageType ?? null, // 背包页签 0道具/1装备/2材料 (掉落拾取空位判定)
       dropEffect: row.dropEffect ?? null, // 地面掉落特效 id (DropEntity addDropEff)
       denyDeal: row.denyDeal ?? null, // 私人交易禁止 (BagView 拖入 Tips43)
+      itemlevel: row.itemlevel ?? null, // 锻造 sortEquip 排序 (仅装备行有)
       iseffect: row.iseffect ?? null,
       itemEff: row.itemEff ?? null,
     };

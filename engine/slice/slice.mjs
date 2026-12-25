@@ -141,6 +141,21 @@
 // 开关行点击切换发 17/4,恢复
 // 默认按钮发 17/6;?mobile=1
 // 走手机版快捷键包 17/11|12|13。
+// 锻造面板:- 开关/Esc 关闭/
+// ?forge=1 直达 (字母与 0/7/8/9
+// 全占用, - 空闲), 合成菜单/
+// 合成行/概率档/奖励历史/回收
+// 行/洗炼与升星装备行;旧
+// ForgeView 打开拉 19/3、
+// ForgeRecycleView 打开拉
+// 19/7、合成/洗炼/升星打开不
+// 拉包, live 打开同旧拉
+// 19/3+19/7, 行按钮发 19/1
+// 合成/19/2 锻造/19/4 洗炼/
+// 19/5 替换/19/6 回收/19/8
+// 升星;gameMode 未知默认不
+// 传 (?gamemode=0|1 覆盖),
+// 子菜单/合成行随之未知。
 // 副本面板:7 开关/Esc 关闭/?fuben=1 直达
 // (字母键已全占用: WASD/F 移动锁怪 +
 // 既有面板键, 7 空闲不冲突 1-6 技能),
@@ -240,6 +255,10 @@ import { SettingStore }
   from "../src/setting.mjs";
 import { settingPanelStateFor }
   from "../src/setting_panel.mjs";
+import { ForgeStore }
+  from "../src/forge.mjs";
+import { forgePanelStateFor }
+  from "../src/forge_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -447,6 +466,7 @@ const replay = replayName ? {
   drop: new DropStore(), // fixture 无 sys15, 面板显示未下发
   privateDeals: new PrivateDealsStore(), // fixture 无 sys13, 面板显示未下发
   setting: new SettingStore(), // fixture 有真实 17/3 全量设置一帧
+  forge: new ForgeStore(), // fixture 无 sys19, 面板显示未下发
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -457,6 +477,7 @@ const live = liveMode ? {
   status: "未连接", lastMoveAt: 0, bagRequested: false, equipRequested: false,
   taskRequested: false, teamRequested: false,
   settingRequested: false,
+  forgeRequested: false,
   get store() { return this.transport?.store ?? EMPTY_STORE; },
 } : null;
 if (live) hero.sprite.visible = false;
@@ -620,6 +641,8 @@ function stepReplay(dt, now) {
                                                         ? replay.privateDeals.apply(d.sys, d.msg, d.payload)
                                                         : (d.sys === 17)
                                                           ? replay.setting.apply(d.sys, d.msg, d.payload)
+                                                          : (d.sys === 19)
+                                                            ? replay.forge.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") {
       ensureMap(ev.mapFile);
@@ -714,6 +737,7 @@ if (live) {
       live.taskRequested = false;
       live.teamRequested = false;
       live.settingRequested = false;
+      live.forgeRequested = false;
       live.prevViews = new Map();
       for (const vs of live.views.values()) vs.container.destroy({ children: true });
       live.views = new Map();
@@ -743,6 +767,15 @@ if (live) {
               live.teamRequested = true;
               try { transport.session.requestTeam(); }
               catch { /* 状态竞态, 面板刷新按钮可重试 */ }
+            }
+            if (ev.state === "in-game" && forgeUi.open && !live.forgeRequested) {
+              live.forgeRequested = true;
+              // 旧 ForgeView/ForgeRecycleView
+              // 打开拉 19/3+19/7
+              try {
+                transport.session.requestForgeProbability();
+                transport.session.requestForgeRecycleList();
+              } catch { /* 状态竞态, 面板可重试 */ }
             }
             if (ev.state === "in-game" && !live.settingRequested) {
               live.settingRequested = true;
@@ -865,6 +898,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key === "8") { toggleDropPanel(); return; }
   if (entityScene && ev.key === "9") { toggleDealsPanel(); return; }
   if (entityScene && ev.key === "0") { toggleSettingPanel(); return; }
+  if (entityScene && ev.key === "-") { toggleForgePanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -879,7 +913,8 @@ addEventListener("keydown", (ev) => {
           || warehouseUi.open || globalUi.open
           || fubenUi.open || dropUi.open
           || dealsUi.open
-          || settingUi.open)) {
+          || settingUi.open
+          || forgeUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
@@ -895,6 +930,7 @@ addEventListener("keydown", (ev) => {
     dropUi.open = false;
     dealsUi.open = false;
     settingUi.open = false;
+    forgeUi.open = false;
     stopBlessAuto(); // 旧 hideView 停自动定时
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
@@ -910,6 +946,7 @@ addEventListener("keydown", (ev) => {
     updateDropPanel(true);
     updateDealsPanel(true);
     updateSettingPanel(true);
+    updateForgePanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -3853,6 +3890,238 @@ settingPanelEl.addEventListener("click", (ev) => {
   }
 });
 
+// ---- 锻造面板 (src/forge_panel.mjs 纯逻辑, 回放/live 共用) ----
+const forgePanelEl =
+  document.getElementById("forgepanel");
+const forgeUi = {
+  open: params.get("forge") === "1",
+  selected: null, signature: "" };
+let forgePanel = null;
+let forgeTablesWired = null;
+function currentForge() {
+  return replay ? replay.forge
+    : (live?.transport?.session
+         ?.forge ?? null);
+}
+function wireForgeTables() {
+  if (!configTables
+      || forgeTablesWired === configTables)
+    return;
+  forgeTablesWired = configTables;
+  replay?.forge.setConfProviders({
+    itemView: (id) =>
+      configTables.itemView(id),
+    mergeTotalRows: () =>
+      configTables.mergeTotalRows(),
+    mergeSecRows: (id) =>
+      configTables.mergeSecRows(id),
+    itemMergeRows: (id, index) =>
+      configTables.itemMergeRows(
+        id, index),
+    itemMergeGroups: (id) =>
+      configTables.itemMergeGroups(id),
+    forgeConfigRow: (id) =>
+      configTables.forgeConfigRow(id),
+    ybRecoverRows: () =>
+      configTables.ybRecoverRows(),
+    refiningMaterials: (id) =>
+      configTables.refiningMaterials(id),
+  });
+  live?.transport?.session
+    ?.setForgeTables(configTables);
+}
+function toggleForgePanel() {
+  forgeUi.open = !forgeUi.open;
+  // 旧 ForgeView 打开拉 19/3、
+  // ForgeRecycleView 打开拉 19/7
+  const ses = live?.transport?.session;
+  if (forgeUi.open && ses
+      && ses.state === "in-game") {
+    try {
+      ses.requestForgeProbability();
+      ses.requestForgeRecycleList();
+      live.forgeRequested = true;
+    } catch (e) {
+      live.status = `锻造拉取失败: ${e.message}`;
+    }
+  }
+  updateForgePanel(true);
+}
+function updateForgePanel(force = false) {
+  if (!entityScene) {
+    forgePanelEl.hidden = true;
+    forgePanel = null; return;
+  }
+  wireForgeTables();
+  const ses = live?.transport?.session;
+  const self = entityScene.store.self;
+  const globalData = replay
+    ? replay.globalData
+    : ses?.globalData;
+  const equip = replay ? replay.equip
+    : ses?.equip;
+  const bag = replay ? replay.bag
+    : ses?.bag;
+  forgePanel = forgePanelStateFor({
+    forge: currentForge(),
+    tables: configTables,
+    open: forgeUi.open,
+    selected: forgeUi.selected,
+    level: self?.props.get(
+      PROP.AP_LEVEL) ?? null,
+    circle: self?.props.get(
+      PROP.AP_ACTOR_CIRCLE) ?? null,
+    openDay: globalData
+      ?.sectionOpenDay ?? null,
+    gameMode: params.get("gamemode")
+      != null
+      ? Number(params.get("gamemode"))
+      : null,
+    equips: equip
+      ? [...equip.equips,
+         ...equip.suitEquips] : null,
+    bagEquips: bag?.tabs?.[1] ?? null,
+  });
+  forgePanelEl.hidden = !forgePanel.open;
+  if (!forgePanel.open) {
+    forgeUi.signature = ""; return;
+  }
+  if (!force && forgePanel.signature
+      === forgeUi.signature) return;
+  forgeUi.signature = forgePanel.signature;
+  const btn = (act, label, data = "") =>
+    live
+      ? ` <button data-act="${act}"`
+        + `${data}>${label}</button>`
+      : "";
+  forgePanelEl.innerHTML =
+    `<div><b>锻造</b> `
+    + `${esc(forgePanel.summaryText)}`
+    + ` <button data-act="close">关闭(-)</button>`
+    + btn("forge1", "锻造1次(19/2)")
+    + btn("forge10", "锻造10次(19/2)")
+    + btn("prob", "拉概率档(19/3)")
+    + btn("recycle-list", "拉回收(19/7)")
+    + `</div>`
+    + `<div class="row">`
+    + `${esc(forgePanel.detailText)}</div>`
+    + forgePanel.menuRows.map((r) =>
+        `<div class="row" data-menu="${r.id}"`
+        + ` style="cursor:pointer">`
+        + `${esc(r.display)}</div>`)
+        .join("")
+    + forgePanel.secRows.map((r) =>
+        `<div class="row" data-sec="${r.index}"`
+        + ` style="cursor:pointer">`
+        + `${esc(r.display)}</div>`)
+        .join("")
+    + forgePanel.synthesisRows
+        .slice(0, 30).map((r) =>
+          `<div class="row">`
+          + `${esc(r.display)}`
+          + btn("merge1", "合成x1(19/1)",
+                ` data-eid="${r.eid}"`)
+          + btn("merge10", "合成x10(19/1)",
+                ` data-eid="${r.eid}"`)
+          + `</div>`).join("")
+    + forgePanel.rewardRows.map((r) =>
+        `<div class="row">${esc(r.display)}</div>`)
+        .join("")
+    + forgePanel.historyRows.slice(-10)
+        .map((r) =>
+          `<div class="row">${esc(r.display)}</div>`)
+        .join("")
+    + forgePanel.recycleRows.map((r) =>
+        `<div class="row">${esc(r.display)}`
+        + btn("recycle", "回收(19/6)",
+              ` data-id="${r.id}"`)
+        + `</div>`).join("")
+    + forgePanel.refiningRows
+        .slice(0, 20).map((r) =>
+          `<div class="row">${esc(r.display)}`
+          + btn("refining", "洗炼(19/4)",
+                ` data-tab="${r.tab}"`
+                + ` data-series="${r.series}"`)
+          + btn("replace", "替换(19/5)",
+                ` data-tab="${r.tab}"`
+                + ` data-series="${r.series}"`)
+          + `</div>`).join("")
+    + forgePanel.upStarRows
+        .slice(0, 20).map((r) =>
+          `<div class="row">${esc(r.display)}`
+          + btn("upstar", "升星(19/8)",
+                ` data-series="${r.series}"`)
+          + `</div>`).join("");
+}
+forgePanelEl.addEventListener("click", (ev) => {
+  const btnEl = ev.target.closest("[data-act]");
+  const ses = live?.transport?.session;
+  if (btnEl?.dataset.act === "close") {
+    forgeUi.open = false;
+    updateForgePanel(true); return;
+  }
+  const menuEl = ev.target.closest("[data-menu]");
+  if (menuEl) {
+    forgeUi.selected = {
+      menuId: Number(menuEl.dataset.menu),
+      index: null };
+    updateForgePanel(true); return;
+  }
+  const secEl = ev.target.closest("[data-sec]");
+  if (secEl) {
+    forgeUi.selected = {
+      menuId: forgePanel?.selected.menuId,
+      index: Number(secEl.dataset.sec) };
+    updateForgePanel(true); return;
+  }
+  if (!ses || !btnEl) return;
+  try {
+    const act = btnEl.dataset.act;
+    const d = btnEl.dataset;
+    if (act === "forge1") {
+      ses.requestForge(1);
+      live.status = "锻造1次已发(19/2)";
+    } else if (act === "forge10") {
+      ses.requestForge(10);
+      live.status = "锻造10次已发(19/2)";
+    } else if (act === "prob") {
+      ses.requestForgeProbability();
+      live.status = "拉概率档已发(19/3)";
+    } else if (act === "recycle-list") {
+      ses.requestForgeRecycleList();
+      live.status = "拉回收状态已发(19/7)";
+    } else if (act === "merge1"
+               || act === "merge10") {
+      const times = act === "merge10"
+        ? 10 : 1;
+      ses.requestForgeMerge(
+        Number(d.eid), times);
+      live.status =
+        `合成已发(19/1) Eid${d.eid} x${times}`;
+    } else if (act === "recycle") {
+      ses.requestForgeRecycle(
+        Number(d.id));
+      live.status =
+        `回收已发(19/6) id${d.id}`;
+    } else if (act === "refining") {
+      ses.requestForgeRefining(
+        Number(d.tab), Number(d.series), 0);
+      live.status = "洗炼已发(19/4)";
+    } else if (act === "replace") {
+      ses.requestForgeRefiningReplace(
+        Number(d.tab), Number(d.series));
+      live.status = "洗炼替换已发(19/5)";
+    } else if (act === "upstar") {
+      ses.requestForgeUpStar(
+        Number(d.series), 0);
+      live.status = "升星已发(19/8)";
+    }
+    updateForgePanel(true);
+  } catch (e) {
+    live.status = `锻造操作失败: ${e.message}`;
+  }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -3927,6 +4196,7 @@ app.ticker.add((ticker) => {
     updateDropPanel();
     updateDealsPanel();
     updateSettingPanel();
+    updateForgePanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
@@ -4106,6 +4376,22 @@ app.ticker.add((ticker) => {
         itemSummary: settingPanel.itemSummary,
         summaryText: settingPanel.summaryText,
         detailText: settingPanel.detailText,
+      },
+      forgePanel: forgePanel && {
+        open: forgePanel.open,
+        loaded: forgePanel.loaded,
+        probabilityID:
+          forgePanel.probabilityID,
+        menuRows: forgePanel.menuRows
+          .map((r) => r.display),
+        synthesisRows: forgePanel
+          .synthesisRows
+          .map((r) => r.display),
+        recycleRows: forgePanel
+          .recycleRows
+          .map((r) => r.display),
+        summaryText: forgePanel.summaryText,
+        detailText: forgePanel.detailText,
       },
       viewList: [...entityScene.views.values()].map((vs) => ({
         name: vs.view.name, kind: vs.view.kind, gx: vs.view.gx, gy: vs.view.gy,

@@ -1094,6 +1094,79 @@
   34/35从protocol-registry
   挑下一个,sys17其余真实
   字节待楼主批准零区实测。
+- 锻造系统完成(2026-12-25):
+  `src/forge.mjs` sys19 全注册
+  消息1-8(19/1合成空通知不读
+  字节/19/2奖励count+RewardData
+  历史只记已知物品上限200/
+  19/3概率档i8<=0旧返回
+  undefined/19/4洗炼errcode+
+  goodId:u64+replace在两属性
+  串前/19/5替换errcode>0不读
+  余下/19/6回收结果errcode7
+  静默/19/7回收全量cd秒num
+  -1隐藏/19/8升星0成功4失败
+  1/2/3弹文案键)+ForgeStore
+  折叠与派生(合成菜单sort/
+  子菜单gameMode1+id4只留
+  index1/3/合成Eid分mode排除
+  801-807等怪癖/材料红点
+  ownedCount+checkOpen注入
+  未知null/回收列表cd=0行
+  隐藏怪癖/sortEquip洗炼升星
+  排序),`config_tables`扩锻造
+  十一表+BagRemainConfig
+  (本地真实config核242表:
+  MergeTotal8/MergeConfig33/
+  ItemMerge279行Eid1-807/
+  ForgeConfig3档/YBrecover9/
+  Refiningmaterials223/
+  RefiningReplace6/Refining
+  Base15/Upstar391件x13星/
+  UpstarPrice2,ForgeBase
+  锻造等级999材料263单次10
+  十次100),codec发送19/1
+  Eid:u16+times/19/2 times/
+  19/3空/19/4 tab+series:f64
+  (ItemSeries只写createTime,
+  非registry摘要writeByte)+
+  seletePos锁定位图/19/5
+  tab+series/19/6 id:i32/
+  19/7空/19/8 series+selete
+  Pos,会话requestForgeMerge/
+  Forge/Probability/Refining/
+  RefiningReplace/Recycle/
+  RecycleList/UpStar+参数域
+  校验(ownedCount只算背包
+  type0,货币余额未接null),
+  `forge_panel`合成菜单/合成
+  行/奖励历史/回收/洗炼升星
+  装备行+切片-开关(字母与
+  0/7/8/9全占用)/?forge=1/
+  live打开拉19/3+19/7同旧
+  ForgeView/ForgeRecycleView/
+  行按钮发19/1/2/4/5/6/8,
+  全套测试365项(新增14);
+  零区两份fixture均无sys19
+  帧,合成包验证,node回放
+  零区fixture254/254无回归
+  (本机无headless浏览器,未做
+  浏览器验证)。安全:旧
+  ForgeMgr/Forge*/Synthesis*/
+  RefiningData/UpstarData类
+  grep http/report/navigate/
+  window.open/External
+  Interface/location/
+  XMLHttpRequest无命中,无
+  第三方上报/跳转。怪癖:
+  19/1不分成功失败、19/3
+  <=0档、19/6 err7静默、
+  19/8文案键未核、gameMode
+  来源未知;下一步其余未接入
+  24/27/32/33/34/35从
+  protocol-registry挑下一个,
+  sys19真实字节待楼主批准
+  零区实测。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

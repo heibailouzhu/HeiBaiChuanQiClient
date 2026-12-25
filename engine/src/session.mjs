@@ -50,6 +50,7 @@ import { PrivateDealsStore }
   from "./private_deals.mjs";
 import { SettingStore }
   from "./setting.mjs";
+import { ForgeStore } from "./forge.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -112,6 +113,8 @@ export class GameSession {
         { now: this._now });
     this.setting = new SettingStore(
       { isMobile: this.isMobile });
+    this.forge = new ForgeStore(
+      { now: this._now });
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -174,6 +177,7 @@ export class GameSession {
     this.drop.clear();
     this.privateDeals.clear();
     this.setting.clear();
+    this.forge.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -1550,6 +1554,164 @@ export class GameSession {
     return true;
   }
 
+  // 锻造: sys19 合成 19/1/锻造
+  // 19/2/拉概率档 19/3 (旧
+  // ForgeView.open)/洗炼 19/4/
+  // 替换 19/5/回收 19/6/拉回收
+  // 状态 19/7 (旧 ForgeRecycle
+  // View.open+CD 到期)/升星
+  // 19/8。视图层前置 (材料/
+  // 背包余量/消耗缺口/确认框)
+  // 会话不拦, 只校验参数域防
+  // writeByte/Short/Int 截断
+  // 误发。配置表经
+  // setForgeTables 注入;
+  // ownedCount 只算背包 type0
+  // 物品 (货币 type>0 余额映射
+  // 未接返回 null, 红点未知),
+  // checkOpen 接 GlobalStore
+  // (等级/转生取自己属性)。
+  setForgeTables(tables) {
+    this.forge.setConfProviders({
+      itemView: (id) =>
+        tables?.itemView(id) ?? null,
+      mergeTotalRows: () =>
+        tables?.mergeTotalRows() ?? null,
+      mergeSecRows: (id) =>
+        tables?.mergeSecRows(id) ?? null,
+      itemMergeRows: (id, index) =>
+        tables?.itemMergeRows(id, index)
+        ?? null,
+      itemMergeGroups: (id) =>
+        tables?.itemMergeGroups(id)
+        ?? null,
+      forgeConfigRow: (id) =>
+        tables?.forgeConfigRow(id)
+        ?? null,
+      ybRecoverRows: () =>
+        tables?.ybRecoverRows() ?? null,
+      refiningMaterials: (id) =>
+        tables
+          ? tables.refiningMaterials(id)
+          : undefined,
+      ownedCount: (type, id) => {
+        if (type !== 0) return null;
+        let n = 0;
+        for (const tab of this.bag.tabs)
+          for (const it of tab)
+            if (it.wItemId === id)
+              n += it.btCount;
+        return n;
+      },
+      checkOpen: (cond) =>
+        this.globalData.checkOpen(cond, {
+          level: this.self?.props.get(
+            PROP.AP_LEVEL) ?? null,
+          zsLevel: this.self?.props.get(
+            PROP.AP_ACTOR_CIRCLE)
+            ?? null,
+        }),
+    });
+  }
+  _forgeInt(name, field, value,
+            min, max) {
+    if (!Number.isInteger(value)
+        || value < min || value > max)
+      throw new RangeError(
+        `${name} ${field} must be `
+        + `${min}-${max} integer`);
+    return value;
+  }
+  _forgeSeries(name, series) {
+    if (typeof series !== "number"
+        || !Number.isFinite(series))
+      throw new RangeError(
+        `${name} series must be `
+        + `finite number`);
+    return series;
+  }
+  requestForgeMerge(eid, times = 1) {
+    this._inGameFor("requestForgeMerge");
+    this._forgeInt("requestForgeMerge",
+                   "eid", eid, 0, 65535);
+    this._forgeInt("requestForgeMerge",
+                   "times", times, 1, 127);
+    this._packet(C.encodeForgeMerge,
+                 eid, times);
+    return true;
+  }
+  requestForge(times = 1) {
+    this._inGameFor("requestForge");
+    this._forgeInt("requestForge",
+                   "times", times, 1, 127);
+    this._packet(C.encodeForge, times);
+    return true;
+  }
+  requestForgeProbability() {
+    this._inGameFor(
+      "requestForgeProbability");
+    this._packet(
+      C.encodeForgeProbabilityRequest);
+    return true;
+  }
+  requestForgeRefining(tab, series,
+                       seletePos = 0) {
+    this._inGameFor(
+      "requestForgeRefining");
+    this._forgeInt("requestForgeRefining",
+                   "tab", tab, 1, 127);
+    this._forgeSeries(
+      "requestForgeRefining", series);
+    this._forgeInt("requestForgeRefining",
+                   "seletePos", seletePos,
+                   0, 127);
+    this._packet(C.encodeForgeRefining,
+                 tab, series, seletePos);
+    return true;
+  }
+  requestForgeRefiningReplace(tab,
+                              series) {
+    this._inGameFor(
+      "requestForgeRefiningReplace");
+    this._forgeInt(
+      "requestForgeRefiningReplace",
+      "tab", tab, 1, 127);
+    this._forgeSeries(
+      "requestForgeRefiningReplace",
+      series);
+    this._packet(
+      C.encodeForgeRefiningReplace,
+      tab, series);
+    return true;
+  }
+  requestForgeRecycle(id) {
+    this._inGameFor("requestForgeRecycle");
+    this._forgeInt("requestForgeRecycle",
+                   "id", id,
+                   -2147483648, 2147483647);
+    this._packet(C.encodeForgeRecycle, id);
+    return true;
+  }
+  requestForgeRecycleList() {
+    this._inGameFor(
+      "requestForgeRecycleList");
+    this._packet(
+      C.encodeForgeRecycleRequest);
+    return true;
+  }
+  requestForgeUpStar(series,
+                     seletePos = 0) {
+    this._inGameFor("requestForgeUpStar");
+    this._forgeSeries(
+      "requestForgeUpStar", series);
+    this._forgeInt("requestForgeUpStar",
+                   "seletePos", seletePos,
+                   0, 127);
+    this._packet(C.encodeForgeUpStar,
+                 series, seletePos);
+    return true;
+  }
+
   // 全局: sys26 杂项 (开服天数/服务器时间/
   // 各转人数/附近玩家/排行榜/沙城/行会榜/
   // 摇钱树/累计在线/QQ蓝钻/激活码/改名/膜拜/
@@ -2085,6 +2247,13 @@ export class GameSession {
               fix.value);
         return this._emit(ev);
       }
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 19) {
+      const ev = this.forge.apply(
+        sys, msg, r);
+      if (ev) return this._emit(ev);
       this.store.unknownCount++;
       return null;
     }

@@ -908,3 +908,56 @@ export const encodeSettingSelectAll =
   (salt, pid, kind, value) =>
     encodeClientPacket(salt, pid, 17, 7,
       w => w.i8(kind).i8(value));
+
+// ---- 锻造 C->S (app.ForgeMgr, sys19) ----
+// 19/1 合成: Eid:u16 + times:i8
+// (1|10; 回包 19/1 空通知)
+export const encodeForgeMerge =
+  (salt, pid, eid, times) =>
+    encodeClientPacket(salt, pid, 19, 1,
+      w => w.u16(eid).i8(times));
+// 19/2 锻造: times:i8 (1|10;
+// 回包 19/2 奖励列表)
+export const encodeForge =
+  (salt, pid, times) =>
+    encodeClientPacket(salt, pid, 19, 2,
+      w => w.i8(times));
+// 19/3 拉概率档: 空载荷
+// (ForgeView.open; 回包 19/3)
+export const encodeForgeProbabilityRequest =
+  (salt, pid) =>
+    encodeClientPacket(salt, pid, 19, 3);
+// 19/4 洗炼: tab:i8 (1身上/2背包)
+// + series:f64 (ItemSeries.
+// writeToBytes 只写 createTime)
+// + seletePos:i8 (锁定属性位图
+// 1<<RefiningReplaceConfig行id)
+export const encodeForgeRefining =
+  (salt, pid, tab, series, seletePos) =>
+    encodeClientPacket(salt, pid, 19, 4,
+      w => w.i8(tab).f64(series)
+            .i8(seletePos));
+// 19/5 洗炼替换: tab:i8 +
+// series:f64 (确认框后)
+export const encodeForgeRefiningReplace =
+  (salt, pid, tab, series) =>
+    encodeClientPacket(salt, pid, 19, 5,
+      w => w.i8(tab).f64(series));
+// 19/6 元宝回收一项: id:i32
+// (YBrecoverConfig 行 id)
+export const encodeForgeRecycle =
+  (salt, pid, id) =>
+    encodeClientPacket(salt, pid, 19, 6,
+      w => w.i32(id));
+// 19/7 拉回收状态: 空载荷
+// (ForgeRecycleView.open/CD到期)
+export const encodeForgeRecycleRequest =
+  (salt, pid) =>
+    encodeClientPacket(salt, pid, 19, 7);
+// 19/8 升星: series:f64 +
+// seletePos:i8 (付费替换位图
+// 1<<UpstarPriceConfig行id)
+export const encodeForgeUpStar =
+  (salt, pid, series, seletePos) =>
+    encodeClientPacket(salt, pid, 19, 8,
+      w => w.f64(series).i8(seletePos));
