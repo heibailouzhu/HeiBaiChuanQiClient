@@ -641,3 +641,111 @@ export const encodeWarehouseTake =
 // 23/6 整理: 空载荷 (finishingBtn 直发)
 export const encodeWarehouseTidy =
   (salt, pid) => encodeClientPacket(salt, pid, 23, 6);
+
+// ---- 全局 C->S (app.edHC, sys26) ----
+// 26/4 空载荷: 无任何调用点 (死发送, 只编码
+// 透出, 语义未命名不冒充, 见 global.mjs)
+export const encodeGlobal4Request =
+  (salt, pid) => encodeClientPacket(salt, pid, 26, 4);
+// 26/6 上报 QQ 蓝钻身份: blueType/year/level:i8
+// (QQ 平台进图 initPlatformFuli 发)
+export const encodeGlobalQQBlueReport =
+  (salt, pid, blueType, year, level) =>
+    encodeClientPacket(salt, pid, 26, 6,
+      w => w.i8(blueType).i8(year).i8(level));
+// 26/7 拉 QQ 蓝钻礼包状态: 空载荷 (回包
+// 26/7 空 handler, 数据走 26/82)
+export const encodeGlobalQQGiftRequest =
+  (salt, pid) => encodeClientPacket(salt, pid, 26, 7);
+// 26/8 领 QQ 蓝钻礼包: type:i8 (1新手/2成长/
+// 3每日), sub:i8 (成长 day/每日 giftType)
+export const encodeGlobalQQGiftClaim =
+  (salt, pid, type, sub) =>
+    encodeClientPacket(salt, pid, 26, 8,
+      w => w.i8(type).i8(sub));
+// 26/40 改名: series:f64 (改名卡 ItemSeries)
+// + name:string (结果走 26/79; QQ/YY 旧先走
+// 第三方文本过滤, 本层不复刻直发游戏包)
+export const encodeGlobalChangeName =
+  (salt, pid, series, name) =>
+    encodeClientPacket(salt, pid, 26, 40,
+      w => w.f64(series).string(name));
+// 26/44 拉附近玩家: 空载荷 (好友/队伍附近页签)
+export const encodeGlobalNearPlayersRequest =
+  (salt, pid) => encodeClientPacket(salt, pid, 26, 44);
+// 26/45 拉各转人数: 空载荷 (转生窗打开 +
+// 11/2 转生成功自动补发)
+export const encodeGlobalRoleCircleRequest =
+  (salt, pid) => encodeClientPacket(salt, pid, 26, 45);
+// 26/46 膜拜: type:i32 (RankDetailType) +
+// name:string (榜首名)
+export const encodeGlobalWorship =
+  (salt, pid, type, name) =>
+    encodeClientPacket(salt, pid, 26, 46,
+      w => w.i32(type).string(name));
+// 26/61 福利卡购买: type:i8 (cardBuytype1-4)
+export const encodeGlobalBuyCard =
+  (salt, pid, type) =>
+    encodeClientPacket(salt, pid, 26, 61,
+      w => w.i8(type));
+// 26/62 福利卡续购确认: type:i8 (已购/计时
+// 分支 buyTips 查背包容量后发)
+export const encodeGlobalBuyCardConfirm =
+  (salt, pid, type) =>
+    encodeClientPacket(salt, pid, 26, 62,
+      w => w.i8(type));
+// 26/63 激活码兑换: code:string (结果 26/80)
+export const encodeGlobalRedeemCode =
+  (salt, pid, code) =>
+    encodeClientPacket(salt, pid, 26, 63,
+      w => w.string(code));
+// 26/64 狂暴开启: 空载荷 (ViolentStateWin
+// 查余额后发)
+export const encodeGlobalViolentOpen =
+  (salt, pid) => encodeClientPacket(salt, pid, 26, 64);
+// 26/65 拉排行榜: type:i16 (RankDetailType) +
+// count:i8 (膜拜榜 4/100, 回包 26/65)
+export const encodeGlobalRankRequest =
+  (salt, pid, type, count) =>
+    encodeClientPacket(salt, pid, 26, 65,
+      w => w.i16(type).i8(count));
+// 26/66 拉沙城信息: 空载荷 (沙城窗打开发)
+export const encodeGlobalShabakRequest =
+  (salt, pid) => encodeClientPacket(salt, pid, 26, 66);
+// 26/67 官职晋升: 空载荷 (GuanZhiView 查
+// 材料后发, 无注册回包靠属性变化)
+export const encodeGlobalOfficeUp =
+  (salt, pid) => encodeClientPacket(salt, pid, 26, 67);
+// 26/68 拉摇钱树次数: 空载荷 (进图自动发 +
+// 福利窗打开再发, 回包 26/83)
+export const encodeGlobalCashCowRequest =
+  (salt, pid) => encodeClientPacket(salt, pid, 26, 68);
+// 26/69 摇钱树摇一次: 空载荷 (视图先查开放
+// 与次数)
+export const encodeGlobalCashCowClaim =
+  (salt, pid) => encodeClientPacket(salt, pid, 26, 69);
+// 26/70 拉累计在线: 空载荷 (窗打开, 回包 26/85)
+export const encodeGlobalCumulativeRequest =
+  (salt, pid) => encodeClientPacket(salt, pid, 26, 70);
+// 26/71 领累计在线: type:i8 + id:i32
+export const encodeGlobalCumulativeClaim =
+  (salt, pid, type, id) =>
+    encodeClientPacket(salt, pid, 26, 71,
+      w => w.i8(type).i32(id));
+// 26/72 拉行会榜: type:i16 (跨服沙巴克
+// 10021) + count:i8 (50, 回包 26/86)
+export const encodeGlobalGuildRankRequest =
+  (salt, pid, type, count) =>
+    encodeClientPacket(salt, pid, 26, 72,
+      w => w.i16(type).i8(count));
+// 26/73 拉跨服排行榜: type:i16 (跨服膜拜 9) +
+// count:i8 (100, 回包走 26/87/65 同 handler)
+export const encodeGlobalCrossRankRequest =
+  (salt, pid, type, count) =>
+    encodeClientPacket(salt, pid, 26, 73,
+      w => w.i16(type).i8(count));
+// 26/94 查假人属性: rid:u32 (回包 26/94)
+export const encodeGlobalDummyRequest =
+  (salt, pid, rid) =>
+    encodeClientPacket(salt, pid, 26, 94,
+      w => w.u32(rid));

@@ -760,6 +760,72 @@
   透出未知;下一步其余未接入系统从
   protocol-registry 挑下一个,sys23
   真实字节待楼主批准零区实测。
+- 全局系统完成(2026-12-25):`src/global.mjs`
+  sys26 全注册消息 21 对 (26/7 QQ礼包空
+  handler 不读+26/8 服务器时间 mini:u32
+  formatMiniDateTime 高位掩掉+26/28
+  serverID:i32/sectionOpenDay:u16 开服天数+
+  26/40 改名空 handler+26/44 附近玩家
+  count:u32 剔除队友+26/45 各转人数不清
+  旧表残留+26/46 膜拜 result:u32+26/65/87
+  排行榜共用 handler type:i16/count:i8
+  条目含丢弃 u32/superPL 写死 0/
+  OtherPlayerInfos+26/66 沙城+26/78 洗红名
+  次数+26/79 改名结果 6 特殊字符+26/80
+  激活码结果文案表空串走未知错误/
+  codeState 死字段+26/81 大地图开关+26/82
+  QQ蓝钻礼包位图+26/83 摇钱树次数+26/85
+  累计在线位图+26/86 行会榜 type 丢弃+
+  26/93/94/95 假人增删/属性 hp/mp 覆写
+  满值随机落点同 id 丢弃)+GlobalStore
+  SystemOpen 派生 (dicMenu hierarchy 分桶/
+  getSysOpenCfgById 找不到返回末行/
+  getSubIdsByMainId +1/getSysOpenById 子序
+  不重置/isOpenSytemById openLevel/
+  openCircle/openDay/isCheckOpen 全字段)/
+  升级经验/官职红点/摇钱树红点/累计在线
+  红点/QQ蓝钻红点/弹窗分桶/获取途径/
+  消耗缺口 (type2 硬编码 932),config_tables
+  扩全局十表 (本地真实 config 核
+  SystemOpen 22 行 hierarchy1 六行,
+  SystemOpenMain 6 行,LevelUpExp 1000 行,
+  OfficeConfig 28 行,PopupConfig 4 行,
+  GetItemRouteConfig 62 行无 openParam,
+  Moneytree limit zsLevel2,
+  OnlineTimeReward type1 七行+type2 一行,
+  蓝钻两表真实为空),codec 发送 22 对
+  全覆盖 (含 26/4 死发送/26/6 蓝钻上报/
+  26/40 改名 series+name/26/61/62 福利卡/
+  26/63 激活码/26/64 狂暴/26/67 官职/
+  26/72 行会榜 10021/26/73 跨服榜/26/94
+  假人查询),会话 API 带 in-game/参数校验
+  +11/2 转生成功自动补发 26/45 接线+
+  转生面板开服天数/经脉 SystemOpen[8]
+  开放判定接线,`global_panel` 分区行
+  (汇总/各转/附近/排行/沙城行会假人/
+  系统开放/福利红点)+切片 E 开关
+  (E 空闲)/?global=1/live 打开拉
+  26/45+26/44+26/68 按钮拉膜拜榜/沙城/
+  行会榜/累计在线/摇钱树,全套测试 304 项
+  (新增 11);零区 fixture 有真实 sys26 帧
+  26/8/28 (尾随字节旧不读透出)+26/78
+  恰好读完+26/31 未注册计数忽略,node
+  回放零区 fixture 254/254 无回归 (本机无
+  headless 浏览器,未做浏览器验证)。安全:
+  旧 edHC 三处第三方 HTTP 不复刻——
+  qqHallTextFiltering 带 openID/openkey/
+  聊天原文,yyHallTextFiltering 带 msg 原文,
+  guildReport37 拼串后逗号运算符丢弃只
+  GET 裸址 (旧 bug);改名成功 roleInfoUrl/
+  ReportingFunction 上报与 QQ 蓝钻
+  window.openBlueFunction 平台跳转亦不
+  复刻,改名/聊天只发游戏包。怪癖:87 与
+  65 共用 handler、26/45 残留、26/94 随机
+  落点、SystemOpen 三处查找怪癖 (见
+  global.mjs 头注);下一步其余未接入系统
+  13/15/17/19/20/24/27/32/33/34/35 从
+  protocol-registry 挑下一个,sys26 其余
+  消息真实字节待楼主批准零区实测。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

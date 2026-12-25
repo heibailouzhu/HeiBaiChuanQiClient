@@ -43,6 +43,7 @@ import { StrengthenStore } from "./strengthen.mjs";
 import { BossStore } from "./boss.mjs";
 import { GhostStore } from "./ghost.mjs";
 import { WarehouseStore } from "./warehouse.mjs";
+import { GlobalStore } from "./global.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -86,6 +87,13 @@ export class GameSession {
     this.boss = new BossStore({ now: this._now });
     this.ghost = new GhostStore();
     this.warehouse = new WarehouseStore();
+    this.globalData = new GlobalStore(
+      { now: this._now });
+    // 26/44 剔除队友 (旧 Qskf.myTeamList)
+    this.globalData.setContextProviders({
+      teamRoleIds: () =>
+        this.team.members.map((m) => m.roleId),
+    });
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -143,6 +151,7 @@ export class GameSession {
     this.boss.clear();
     this.ghost.clear();
     this.warehouse.clear();
+    this.globalData.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -1119,6 +1128,193 @@ export class GameSession {
     this._packet(C.encodeWarehouseTidy);
   }
 
+
+  // 全局: sys26 杂项 (开服天数/服务器时间/
+  // 各转人数/附近玩家/排行榜/沙城/行会榜/
+  // 摇钱树/累计在线/QQ蓝钻/激活码/改名/膜拜/
+  // 福利卡/狂暴/官职/假人)。配置表经
+  // setGlobalTables 注入 (同仓库先例)。
+  // 视图层拦截 (余额/次数/开放判定/平台文本
+  // 过滤) 会话不拦, 只校验参数域防截断误发;
+  // 第三方文本过滤/上报不复刻 (见 global.mjs)。
+  setGlobalTables(tables) {
+    this.globalData.setConfProviders({
+      systemOpenRows: () =>
+        tables?.systemOpenRows() ?? null,
+      systemOpenMainRows: () =>
+        tables?.systemOpenMainRows() ?? null,
+      levelUpExpRow: (level) =>
+        tables?.levelUpExpRow(level) ?? null,
+      officeRow: (pos) =>
+        tables?.officeRow(pos) ?? null,
+      popupRows: () =>
+        tables?.popupRows() ?? null,
+      getItemRouteRow: (id) =>
+        tables?.getItemRouteRow(id) ?? null,
+      moneytreeConfig: () =>
+        tables?.moneytreeConfig() ?? null,
+      onlineTimeRow: (type, id) =>
+        tables?.onlineTimeRow(type, id) ?? null,
+      onlineTimeRows: (type) =>
+        tables?.onlineTimeRows(type) ?? null,
+      blueDiamondLevelRows: () =>
+        tables?.blueDiamondLevelRows() ?? null,
+      blueDiamondDailyRows: () =>
+        tables?.blueDiamondDailyRows() ?? null,
+    });
+  }
+  _globalByte(name, field, value,
+              min = 0, max = 127) {
+    if (!Number.isInteger(value)
+        || value < min || value > max)
+      throw new RangeError(
+        `${name} ${field} must be integer `
+        + `${min}-${max}`);
+    return value;
+  }
+  _globalString(name, field, value) {
+    if (typeof value !== "string"
+        || value.length === 0)
+      throw new RangeError(
+        `${name} ${field} must be non-empty string`);
+    return value;
+  }
+  // 26/4 死发送 (无调用点): 只透出编码。
+  requestGlobal4() {
+    this._inGameFor("requestGlobal4");
+    this._packet(C.encodeGlobal4Request);
+  }
+  reportQQBlueInfo(blueType, year, level) {
+    this._inGameFor("reportQQBlueInfo");
+    this._packet(C.encodeGlobalQQBlueReport,
+      this._globalByte("reportQQBlueInfo",
+        "blueType", blueType),
+      this._globalByte("reportQQBlueInfo",
+        "year", year),
+      this._globalByte("reportQQBlueInfo",
+        "level", level));
+  }
+  requestQQGiftInfo() {
+    this._inGameFor("requestQQGiftInfo");
+    this._packet(C.encodeGlobalQQGiftRequest);
+  }
+  claimQQGift(type, sub) {
+    this._inGameFor("claimQQGift");
+    this._packet(C.encodeGlobalQQGiftClaim,
+      this._globalByte("claimQQGift", "type",
+        type, 1),
+      this._globalByte("claimQQGift", "sub", sub));
+  }
+  // series 为改名卡 ItemSeries (f64 有限数)。
+  changeName(series, name) {
+    this._inGameFor("changeName");
+    if (typeof series !== "number"
+        || !Number.isFinite(series))
+      throw new RangeError(
+        "changeName series must be finite number");
+    this._packet(C.encodeGlobalChangeName, series,
+      this._globalString("changeName", "name",
+        name));
+  }
+  requestNearPlayers() {
+    this._inGameFor("requestNearPlayers");
+    this._packet(C.encodeGlobalNearPlayersRequest);
+  }
+  requestRoleCircleCounts() {
+    this._inGameFor("requestRoleCircleCounts");
+    this._packet(C.encodeGlobalRoleCircleRequest);
+  }
+  worshipPlayer(type, name) {
+    this._inGameFor("worshipPlayer");
+    this._globalByte("worshipPlayer", "type",
+      type, -2147483648, 2147483647);
+    this._packet(C.encodeGlobalWorship, type,
+      this._globalString("worshipPlayer", "name",
+        name));
+  }
+  buyWelfareCard(type) {
+    this._inGameFor("buyWelfareCard");
+    this._packet(C.encodeGlobalBuyCard,
+      this._globalByte("buyWelfareCard", "type",
+        type, 1));
+  }
+  confirmWelfareCard(type) {
+    this._inGameFor("confirmWelfareCard");
+    this._packet(C.encodeGlobalBuyCardConfirm,
+      this._globalByte("confirmWelfareCard",
+        "type", type, 1));
+  }
+  redeemCode(code) {
+    this._inGameFor("redeemCode");
+    this._packet(C.encodeGlobalRedeemCode,
+      this._globalString("redeemCode", "code",
+        code));
+  }
+  openViolentState() {
+    this._inGameFor("openViolentState");
+    this._packet(C.encodeGlobalViolentOpen);
+  }
+  _globalRank(name, type, count) {
+    this._globalByte(name, "type", type,
+      -32768, 32767);
+    this._globalByte(name, "count", count, 1);
+  }
+  requestRankList(type, count = 100) {
+    this._inGameFor("requestRankList");
+    this._globalRank("requestRankList",
+      type, count);
+    this._packet(C.encodeGlobalRankRequest,
+      type, count);
+  }
+  requestShabakInfo() {
+    this._inGameFor("requestShabakInfo");
+    this._packet(C.encodeGlobalShabakRequest);
+  }
+  requestOfficeUp() {
+    this._inGameFor("requestOfficeUp");
+    this._packet(C.encodeGlobalOfficeUp);
+  }
+  requestCashCow() {
+    this._inGameFor("requestCashCow");
+    this._packet(C.encodeGlobalCashCowRequest);
+  }
+  claimCashCow() {
+    this._inGameFor("claimCashCow");
+    this._packet(C.encodeGlobalCashCowClaim);
+  }
+  requestCumulativeOnline() {
+    this._inGameFor("requestCumulativeOnline");
+    this._packet(C.encodeGlobalCumulativeRequest);
+  }
+  claimCumulativeOnline(type, id) {
+    this._inGameFor("claimCumulativeOnline");
+    this._packet(C.encodeGlobalCumulativeClaim,
+      this._globalByte("claimCumulativeOnline",
+        "type", type, 1),
+      this._globalByte("claimCumulativeOnline",
+        "id", id, 1, 2147483647));
+  }
+  requestGuildRank(type = 10021, count = 50) {
+    this._inGameFor("requestGuildRank");
+    this._globalRank("requestGuildRank",
+      type, count);
+    this._packet(C.encodeGlobalGuildRankRequest,
+      type, count);
+  }
+  requestCrossRankList(type, count = 100) {
+    this._inGameFor("requestCrossRankList");
+    this._globalRank("requestCrossRankList",
+      type, count);
+    this._packet(C.encodeGlobalCrossRankRequest,
+      type, count);
+  }
+  requestDummyInfo(rid) {
+    this._inGameFor("requestDummyInfo");
+    this._globalByte("requestDummyInfo", "rid",
+      rid, 0, 4294967295);
+    this._packet(C.encodeGlobalDummyRequest, rid);
+  }
+
   get self() { return this.store.self; }
   get selfPos() {
     const s = this.self;
@@ -1362,8 +1558,12 @@ export class GameSession {
     }
     if (sys === 11) {
       const ev = this.circle.apply(sys, msg, r);
-      // 11/2 result=1 旧自动 send_26_45: sys26 未
-      // 接入, 只透出 ev.autoRequestGlobal45 不补发
+      // 11/2 result=1 旧 CircleMgr 自动
+      // send_26_45 拉各转人数 (sys26 已接入补发)
+      if (ev?.autoRequestGlobal45
+          && this.state === "in-game")
+        this._packet(
+          C.encodeGlobalRoleCircleRequest);
       if (ev) return this._emit(ev);
       this.store.unknownCount++;
       return null;
@@ -1394,6 +1594,12 @@ export class GameSession {
     }
     if (sys === 23) {
       const ev = this.warehouse.apply(sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 26) {
+      const ev = this.globalData.apply(sys, msg, r);
       if (ev) return this._emit(ev);
       this.store.unknownCount++;
       return null;

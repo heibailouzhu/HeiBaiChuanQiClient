@@ -8,7 +8,7 @@
 //   RoleCircleView (转生条件/按钮) + MeridiansView
 //   (经脉渲染/升级按钮) + MeridiansData (属性行) +
 //   edHC.send_26_45/post_26_45/getZSRed (sys26
-//   Global, 未接入)。配置四表: ExchangCircleConfig
+//   Global, 已接入见 global.mjs)。配置四表: ExchangCircleConfig
 //   [type]{type,value,useLimit,cost} (cost 是标量
 //   不是 {type,id,count}); MeridiansConfig[level]
 //   {level,circle,attrs[{type,value}],cost?[{type,
@@ -46,8 +46,8 @@
 //   post_26_45 是各转生等级人数 count:i8+
 //   {level:i8,count:i32} 存 GlobalData.roleCircle;
 //   RoleCircleView 打开时也 send_26_45 拉同一表)。
-//   sys26 未接入: 本层只透出 autoRequestGlobal45,
-//   不假装已发 26/45, 待 sys26 接入时补发。发送
+//   本层透出 autoRequestGlobal45, 会话层据此
+//   补发 26/45 (sys26 已接入)。发送
 //   send_11_2 空载荷 (RoleCircleView 转生按钮,
 //   showGetPropsView 客户端校验通过后发: 下一转
 //   配置缺失/开服天数<openday/等级<levellimit/
@@ -271,8 +271,7 @@ export class CircleStore {
     if (msg === 2) {
       const result = r.i8();
       this.lastCircleResult = result;
-      // result==1 旧自动 send_26_45 (sys26 未接入,
-      // 只透出不假装已发, 待 sys26 接入补发)
+      // result==1 旧自动 send_26_45, 会话层补发
       return { type: "circle-up-result", result,
                autoRequestGlobal45: result === 1 };
     }

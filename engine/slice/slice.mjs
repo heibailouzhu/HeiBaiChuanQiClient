@@ -98,6 +98,18 @@
 // 存取勾选开时背包单击存入 23/2、
 // 仓库开着背包双击改存入 (同旧
 // BagView),锁格不拦存取。
+// 全局面板:E 开关/Esc 关闭/?global=1 直达
+// (E 空闲, WASD/F 与既有面板键均未占用),
+// 开服天数/服务器时间/各转人数/附近玩家/
+// 排行榜/沙城/行会榜/摇钱树/累计在线/
+// SystemOpen 开放判定;live 打开按旧行为拉
+// 26/45 各转人数 (RoleCircleView) + 26/44
+// 附近玩家 (附近页签) + 26/68 摇钱树 (进图
+// 自动/福利窗),按钮拉膜拜榜 26/65/沙城
+// 26/66/行会榜 26/72/累计在线 26/70/摇一次
+// 26/69;回放 sys26 真实帧 (26/8/28/78)
+// 同步折叠,转生面板开服天数/经脉系统开放
+// 由此接线。第三方文本过滤/上报不复刻。
 // 商店面板:I 开关/Esc 关闭/?shop=1 直达,类型/页签+
 // 商品行 (价格/限购剩余/热卖)+选中详情;live 打开拉
 // 12/1 当前类型页签 (旧 ShopView),切类型/页签重拉,
@@ -169,6 +181,10 @@ import { ghostPanelStateFor } from "../src/ghost_panel.mjs";
 import { WarehouseStore } from "../src/warehouse.mjs";
 import { warehousePanelStateFor }
   from "../src/warehouse_panel.mjs";
+import { GlobalStore, RANK_DETAIL_TYPE }
+  from "../src/global.mjs";
+import { globalPanelStateFor }
+  from "../src/global_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -371,6 +387,7 @@ const replay = replayName ? {
   boss: new BossStore(), // fixture 有真实 49/4 一帧, 列表未加载
   ghost: new GhostStore(), // fixture 无 sys31, 面板显示未加载
   warehouse: new WarehouseStore(), // fixture 无 sys23, 面板显示未加载
+  globalData: new GlobalStore(), // fixture 有真实 26/8/28/78, 26/31 未注册
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -533,6 +550,8 @@ function stepReplay(dt, now) {
                                               ? replay.ghost.apply(d.sys, d.msg, d.payload)
                                               : (d.sys === 23)
                                                 ? replay.warehouse.apply(d.sys, d.msg, d.payload)
+                                                : (d.sys === 26)
+                                                  ? replay.globalData.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") ensureMap(ev.mapFile);
     if (ev?.type === "other-player") {
@@ -757,6 +776,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "x") { toggleBossPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "z") { toggleGhostPanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "q") { toggleWarehousePanel(); return; }
+  if (entityScene && ev.key.toLowerCase() === "e") { toggleGlobalPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -768,7 +788,7 @@ addEventListener("keydown", (ev) => {
           || soulUi.open || achieveUi.open || shopUi.open
           || circleUi.open || blessUi.open || strengthenUi.open
           || bossUi.open || ghostUi.open
-          || warehouseUi.open)) {
+          || warehouseUi.open || globalUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
@@ -779,6 +799,7 @@ addEventListener("keydown", (ev) => {
     ghostUi.open = false; stopGhostAuto();
     warehouseUi.open = false;
     warehouseUi.saveSelect = false;
+    globalUi.open = false;
     stopBlessAuto(); // 旧 hideView 停自动定时
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
@@ -789,6 +810,7 @@ addEventListener("keydown", (ev) => {
     updateStrengthenPanel(true); updateBossPanel(true);
     updateGhostPanel(true);
     updateWarehousePanel(true);
+    updateGlobalPanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -2259,8 +2281,21 @@ function updateCirclePanel(force = false) {
     circleLv: prop(PROP.AP_ACTOR_CIRCLE),
     level: prop(PROP.AP_LEVEL),
     meridiansLv: prop(PROP.PROP_MERIDIANS_LEVEL),
-    // sectionOpenDay/systemOpen 走 sys26 未接入,
-    // 红点透出 null 不冒充 (见 circle.mjs)
+    // sectionOpenDay/systemOpen 走 sys26 全局
+    // (26/28 开服天数 + SystemOpen[8] 经脉开放
+    // 判定; 未下发/未注入透出 null 不冒充)
+    sectionOpenDay: currentGlobal()?.loaded[28]
+      ? currentGlobal().sectionOpenDay : null,
+    systemOpen: (() => {
+      wireGlobalTables();
+      const g = currentGlobal();
+      const state = g?.isOpenSystemById(8, {
+        level: prop(PROP.AP_LEVEL),
+        circle: prop(PROP.AP_ACTOR_CIRCLE),
+        sectionOpenDay: g.loaded[28]
+          ? g.sectionOpenDay : null });
+      return state == null ? null : !!state;
+    })(),
     exp, recycleIntegral: prop(PROP.PROP_RECYCLE_INTEGRAL),
     itemCountFor: (id) =>
       circleBag()?.countByItemId.get(id) ?? 0,
@@ -3022,6 +3057,170 @@ warehousePanelEl.addEventListener("click", (ev) => {
   }
 });
 
+// ---- 全局面板 (src/global_panel.mjs 纯逻辑, 回放/live 共用) ----
+const globalPanelEl =
+  document.getElementById("globalpanel");
+const globalUi = {
+  open: params.get("global") === "1",
+  signature: "" };
+let globalPanel = null;
+let globalTablesWired = null;
+function currentGlobal() {
+  return replay ? replay.globalData
+    : (live?.transport?.session?.globalData
+       ?? null);
+}
+function wireGlobalTables() {
+  if (!configTables
+      || globalTablesWired === configTables)
+    return;
+  globalTablesWired = configTables;
+  const conf = {
+    systemOpenRows: () =>
+      configTables.systemOpenRows(),
+    systemOpenMainRows: () =>
+      configTables.systemOpenMainRows(),
+    levelUpExpRow: (lv) =>
+      configTables.levelUpExpRow(lv),
+    officeRow: (pos) =>
+      configTables.officeRow(pos),
+    popupRows: () => configTables.popupRows(),
+    getItemRouteRow: (id) =>
+      configTables.getItemRouteRow(id),
+    moneytreeConfig: () =>
+      configTables.moneytreeConfig(),
+    onlineTimeRow: (type, id) =>
+      configTables.onlineTimeRow(type, id),
+    onlineTimeRows: (type) =>
+      configTables.onlineTimeRows(type),
+    blueDiamondLevelRows: () =>
+      configTables.blueDiamondLevelRows(),
+    blueDiamondDailyRows: () =>
+      configTables.blueDiamondDailyRows(),
+  };
+  replay?.globalData.setConfProviders(conf);
+  replay?.globalData.setContextProviders({
+    teamRoleIds: () =>
+      replay.team.members.map((m) => m.roleId),
+  });
+  live?.transport?.session
+    ?.setGlobalTables(configTables);
+}
+function toggleGlobalPanel() {
+  globalUi.open = !globalUi.open;
+  const ses = live?.transport?.session;
+  if (globalUi.open && ses?.state === "in-game") {
+    // 旧行为: 转生窗拉各转人数 26/45, 附近
+    // 页签拉附近玩家 26/44, 摇钱树 26/68
+    // 进图自动/福利窗打开拉
+    try {
+      ses.requestRoleCircleCounts();
+      ses.requestNearPlayers();
+      ses.requestCashCow();
+    } catch { /* 状态竞态不崩 */ }
+  }
+  updateGlobalPanel(true);
+}
+function updateGlobalPanel(force = false) {
+  if (!entityScene) {
+    globalPanelEl.hidden = true;
+    globalPanel = null; return;
+  }
+  wireGlobalTables();
+  const props = entityScene.store.self?.props;
+  globalPanel = globalPanelStateFor({
+    globalData: currentGlobal(),
+    tables: configTables,
+    open: globalUi.open,
+    level: props?.get(PROP.AP_LEVEL) ?? null,
+    circle: props?.get(PROP.AP_ACTOR_CIRCLE)
+      ?? null,
+    office: props?.get(PROP.OFFICIAL_POSITION)
+      ?? null,
+  });
+  globalPanelEl.hidden = !globalPanel.open;
+  if (!globalPanel.open) {
+    globalUi.signature = ""; return;
+  }
+  if (!force && globalPanel.signature
+      === globalUi.signature) return;
+  globalUi.signature = globalPanel.signature;
+  const rows = (list, empty) => list.length
+    ? list.map((r) =>
+        `<div class="row">${esc(r.display)}</div>`)
+        .join("")
+    : `<div class="row">${empty}</div>`;
+  globalPanelEl.innerHTML =
+    `<div><b>全局</b> `
+    + `${esc(globalPanel.summaryText)}`
+    + ` <button data-act="close">关闭(E)</button>`
+    + (live
+        ? ` <button data-act="refresh">刷新</button>`
+          + ` <button data-act="rank">膜拜榜</button>`
+          + ` <button data-act="shabak">沙城</button>`
+          + ` <button data-act="guildrank">行会榜</button>`
+          + ` <button data-act="cumulative">累计在线</button>`
+          + ` <button data-act="cashcow">摇钱树</button>`
+        : "")
+    + `</div>`
+    + `<div class="row">`
+    + `${esc(globalPanel.welfareText)}</div>`
+    + `<div><b>各转人数</b></div>`
+    + rows(globalPanel.roleCircleRows,
+           "未拉取(打开拉26/45)")
+    + `<div><b>附近玩家</b></div>`
+    + rows(globalPanel.nearRows,
+           "未拉取(打开拉26/44)")
+    + `<div><b>排行榜</b></div>`
+    + rows(globalPanel.rankRows, "未拉取")
+    + `<div><b>沙城/行会榜/假人</b></div>`
+    + rows([...globalPanel.shabakRows,
+            ...globalPanel.guildRankRows,
+            ...globalPanel.dummyRows], "无数据")
+    + `<div><b>系统开放</b></div>`
+    + rows(globalPanel.systemRows,
+           "配置未加载");
+}
+globalPanelEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "close") {
+    globalUi.open = false;
+    updateGlobalPanel(true); return;
+  }
+  const ses = live?.transport?.session;
+  if (!ses) { updateGlobalPanel(true); return; }
+  try {
+    if (act === "refresh") {
+      ses.requestRoleCircleCounts();
+      ses.requestNearPlayers();
+      ses.requestCashCow();
+      live.status = "全局数据已请求";
+    } else if (act === "rank") {
+      ses.requestRankList(
+        RANK_DETAIL_TYPE.rtMoBaiRankList, 100);
+      live.status = "膜拜榜已请求";
+    } else if (act === "shabak") {
+      ses.requestShabakInfo();
+      live.status = "沙城信息已请求";
+    } else if (act === "guildrank") {
+      ses.requestGuildRank(
+        RANK_DETAIL_TYPE.CrossServerShabak, 50);
+      live.status = "行会榜已请求";
+    } else if (act === "cumulative") {
+      ses.requestCumulativeOnline();
+      live.status = "累计在线已请求";
+    } else if (act === "cashcow") {
+      ses.claimCashCow();
+      live.status = "摇钱树已发";
+    }
+    updateGlobalPanel(true);
+  } catch (e) {
+    live.status = `全局操作失败: ${e.message}`;
+  }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -3091,6 +3290,7 @@ app.ticker.add((ticker) => {
     updateBossPanel();
     updateGhostPanel();
     updateWarehousePanel();
+    updateGlobalPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
@@ -3201,6 +3401,20 @@ app.ticker.add((ticker) => {
           .map((c) => c.display),
         detailText: warehousePanel.detailText,
         summaryText: warehousePanel.summaryText,
+      },
+      globalPanel: globalPanel && {
+        open: globalPanel.open,
+        sectionOpenDay: globalPanel.sectionOpenDay,
+        roleCircleRows: globalPanel.roleCircleRows
+          .map((r) => r.display),
+        nearRows: globalPanel.nearRows
+          .map((r) => r.display),
+        rankRows: globalPanel.rankRows
+          .map((r) => r.display),
+        systemRows: globalPanel.systemRows
+          .map((r) => r.display),
+        summaryText: globalPanel.summaryText,
+        welfareText: globalPanel.welfareText,
       },
       ghostPanel: ghostPanel && {
         open: ghostPanel.open, loaded: ghostPanel.loaded,

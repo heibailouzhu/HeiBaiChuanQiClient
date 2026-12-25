@@ -218,7 +218,7 @@ test("codec 转生/经脉发送包布局 (三空载荷+11/3 type)", () => {
                     d.payload.remaining], [11, 3, 2, 0]);
 });
 
-test("会话转生/经脉 API 发包+11/3 pending+校验+11/2 不补发", () => {
+test("会话转生/经脉 API 发包+11/3 pending+校验+11/2 补发 26/45", () => {
   const sent = [], events = [];
   const ses = new GameSession({ send: (b) => sent.push(b),
     onEvent: (e) => events.push(e) });
@@ -241,12 +241,14 @@ test("会话转生/经脉 API 发包+11/3 pending+校验+11/2 不补发", () => 
     .i8(0).bytes());
   assert.equal(events.at(-1).type, "circle-exchange-result");
   assert.equal(ses.circle.exchangeEntry(1).useTimes, 49);
-  // 11/2 result=1 只透出事件, 不补发 26/45 (sys26 未接入)
+  // 11/2 result=1 自动补发 26/45 (sys26 已接入)
   const before = sent.length;
   ses.handleFrame(new Writer().u16(0x1234).u8(11).u8(2)
     .i8(1).bytes());
   assert.equal(events.at(-1).autoRequestGlobal45, true);
-  assert.equal(sent.length, before);
+  assert.equal(sent.length, before + 1);
+  const resent = decodeClientPacket(sent.at(-1));
+  assert.deepEqual([resent.sys, resent.msg], [26, 45]);
 });
 
 test("config_tables 转生/经脉四表视图+消耗名解析", () => {

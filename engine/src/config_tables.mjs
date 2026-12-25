@@ -21,9 +21,14 @@
 //   (demonsbodyConfig/demonslevelConfig/
 //   demonsconstConfig/DemonsReplaceConfig)
 //   + 仓库一表 (WarehouseConfig 扁平对象)
+//   + 全局十表 (SystemOpen/SystemOpenMain/
+//   LevelUpExp/OfficeConfig/PopupConfig/
+//   GetItemRouteConfig/MoneytreeconstConfig/
+//   OnlineTimeRewardConfig/LevelBlueDiamondConfig/
+//   BlueDiamondDailyConfig)
 // -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色、
 // 称号名/描述/图标/有效期, 供背包面板、HUD 技能栏、任务/活动/
-// 称号/兵魂/成就/商店/转生经脉/祝福/强化/Boss/神魔/仓库 面板渲染。配置本体不入仓
+// 称号/兵魂/成就/商店/转生经脉/祝福/强化/Boss/神魔/仓库/全局 面板渲染。配置本体不入仓
 // (公开仓), 调用方负责拿到
 // config.json 对象后传入 (浏览器解 zip / 本地读文件)。
 // TaskDisplayConfig[taskID][taskState] 行: name/task/description
@@ -438,6 +443,73 @@ export class ConfigTables {
                 [Number(k.slice(7)), v])),
         }
       : null;
+    // 全局配置 (sys26 edHC 消费): SystemOpen
+    // [id]{hierarchy,level,circle,day,openLevel,
+    // openCircle,openDay,name?}; SystemOpenMain
+    // [id]{id,sub[{id}]}; LevelUpExp[level]{value};
+    // OfficeConfig[officelevel]{circle,levellimit,
+    // consume,show,attribute}; PopupConfig[id]
+    // {ConditionType,timelimit?,levellimit,
+    // PopupType,opelimit}; GetItemRouteConfig
+    // [itemid]{Route,itemdesc,itemstr,openParam?};
+    // MoneytreeconstConfig 扁平 {limit,cost1,cost2,
+    // times,ruledisplay}; OnlineTimeRewardConfig
+    // [type][id]{type,id,onlineTimes?,LimitTxt,
+    // reward}; 蓝钻两表 [level] 行 (真实为空表)。
+    // 真实 config 核见 global.mjs 头注。行序按
+    // id 数值升序 (旧 JS 整数键迭代序)。
+    const rowsById = (table, key) =>
+      Object.values(table ?? {})
+        .filter((r) => r && typeof r === "object"
+                       && r[key] != null)
+        .sort((a, b) => a[key] - b[key]);
+    this.systemOpenConfRows =
+      rowsById(raw.SystemOpen, "id");
+    this.systemOpenMainConfRows =
+      rowsById(raw.SystemOpenMain, "id");
+    this.levelUpExpRows = new Map();
+    for (const row of rowsById(raw.LevelUpExp,
+                               "level"))
+      this.levelUpExpRows.set(row.level, row);
+    this.officeRows = new Map();
+    for (const row of rowsById(raw.OfficeConfig,
+                               "officelevel"))
+      this.officeRows.set(row.officelevel, row);
+    this.popupConfRows =
+      rowsById(raw.PopupConfig, "id");
+    this.getItemRouteRows = new Map();
+    for (const [id, row] of Object.entries(
+        raw.GetItemRouteConfig ?? {})) {
+      if (row && typeof row === "object")
+        this.getItemRouteRows.set(
+          row.itemid ?? Number(id), row);
+    }
+    const mt = raw.MoneytreeconstConfig;
+    this.moneytreeConf = mt
+        && typeof mt === "object"
+        && !Array.isArray(mt)
+      ? { limit: mt.limit ?? null,
+          cost1: mt.cost1 ?? null,
+          cost2: mt.cost2 ?? null,
+          times: mt.times ?? null,
+          ruledisplay: mt.ruledisplay ?? null,
+          costdisplay: mt.costdisplay ?? null }
+      : null;
+    this.onlineTimeConf = new Map(); // type -> Map(id->row)
+    for (const [type, byId] of Object.entries(
+        raw.OnlineTimeRewardConfig ?? {})) {
+      const rows = new Map();
+      for (const row of rowsById(byId, "id"))
+        rows.set(row.id, row);
+      if (rows.size)
+        this.onlineTimeConf.set(Number(type), rows);
+    }
+    this.blueDiamondLevelConfRows =
+      rowsById(raw.LevelBlueDiamondConfig,
+               "level");
+    this.blueDiamondDailyConfRows =
+      rowsById(raw.BlueDiamondDailyConfig,
+               "level");
   }
 
   // 兵魂配置行 (旧 VlaoF.soulWptableConfig[type]): 无返回
@@ -1050,6 +1122,50 @@ export class ConfigTables {
                ? c.warehouses.map((r) => ({ ...r }))
                : null,
              viptips: { ...c.viptips } };
+  }
+
+  // 全局配置 (sys26): 行表返回 id 升序数组
+  // (旧整数键迭代序); 缺表空数组/ null。
+  systemOpenRows() {
+    return [...this.systemOpenConfRows];
+  }
+  systemOpenMainRows() {
+    return [...this.systemOpenMainConfRows];
+  }
+  levelUpExpRow(level) {
+    return this.levelUpExpRows.get(level) ?? null;
+  }
+  officeRow(officeLevel) {
+    return this.officeRows.get(officeLevel)
+      ?? null;
+  }
+  officeMaxLevel() {
+    return this.officeRows.size
+      ? Math.max(...this.officeRows.keys())
+      : null;
+  }
+  popupRows() { return [...this.popupConfRows]; }
+  getItemRouteRow(itemId) {
+    return this.getItemRouteRows.get(itemId)
+      ?? null;
+  }
+  moneytreeConfig() {
+    return this.moneytreeConf
+      ? { ...this.moneytreeConf } : null;
+  }
+  onlineTimeRow(type, id) {
+    return this.onlineTimeConf.get(type)
+      ?.get(id) ?? null;
+  }
+  onlineTimeRows(type) {
+    const rows = this.onlineTimeConf.get(type);
+    return rows ? [...rows.values()] : [];
+  }
+  blueDiamondLevelRows() {
+    return [...this.blueDiamondLevelConfRows];
+  }
+  blueDiamondDailyRows() {
+    return [...this.blueDiamondDailyConfRows];
   }
 
   // 时装配置行 (旧 VlaoF.FashionattributeConfig[type][id]
