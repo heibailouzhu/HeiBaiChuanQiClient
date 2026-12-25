@@ -10,6 +10,8 @@ import {
   CELL_SIZE, gridToPixel, pixelToGrid, resDirFor, mirrorXFor,
   bodyResourceFor, actionFileFor, viewStateFor,
   actionCodeForEvent, eventRecog, diffEntityViews,
+  STANDARD_ACTION_TIME_MS, MOVE_TIME_MS, createMoveMotion,
+  motionAdvance, motionMoveTo, motionSetXY,
 } from "../src/entity_view.mjs";
 
 const load = (name) => JSON.parse(fs.readFileSync(
@@ -139,4 +141,61 @@ test("战斗 fixture 回放: 死亡视图 code=d, 消失进 remove, 差分全程
     assert.ok(v.gx >= 0 && v.gx < 296 && v.gy >= 0 && v.gy < 200,
       `${v.name} (${v.gx},${v.gy}) 越界`);
   }
+});
+
+test("移动插值: 走1格/跑2格同为750ms线性, 到时吸附终点", () => {
+  assert.equal(MOVE_TIME_MS, 750);
+  assert.equal(STANDARD_ACTION_TIME_MS.run, 750);
+  assert.equal(STANDARD_ACTION_TIME_MS.teleport, 3);
+  const start = gridToPixel(10, 10);
+  const m = createMoveMotion(start.x, start.y);
+  motionMoveTo(m, 11, 10, 1000); // 走 1 格 = 64px / 750ms
+  assert.equal(m.moving, true);
+  let pos = motionAdvance(m, 1375); // 半程
+  assert.deepEqual([pos.x, pos.y, pos.moving], [start.x + 32, start.y, true]);
+  pos = motionAdvance(m, 1749);
+  assert.equal(pos.moving, true);
+  assert.ok(pos.x < start.x + 64);
+  pos = motionAdvance(m, 1750); // 到时吸附
+  assert.deepEqual([pos.x, pos.y, pos.moving], [start.x + 64, start.y, false]);
+  // 跑 2 格同 750ms: 速度翻倍, 半程走完 1 格
+  motionMoveTo(m, 13, 10, 2000);
+  pos = motionAdvance(m, 2375);
+  assert.deepEqual([pos.x, pos.moving], [start.x + 128, true]);
+  pos = motionAdvance(m, 2750);
+  assert.deepEqual([pos.x, pos.moving], [start.x + 192, false]);
+  // 对角走: x/y 同步线性
+  motionMoveTo(m, 14, 11, 3000);
+  pos = motionAdvance(m, 3375);
+  assert.deepEqual([pos.x, pos.y], [start.x + 224, start.y + 32]);
+});
+
+test("移动插值: 中途改向从当前渲染位置重算, 吸附清 moving", () => {
+  const start = gridToPixel(10, 10);
+  const m = createMoveMotion(start.x, start.y);
+  motionMoveTo(m, 12, 10, 0); // 跑向 (12,10)
+  motionAdvance(m, 375); // 渲染到 (11,10) 中心
+  assert.equal(m.x, start.x + 64);
+  motionMoveTo(m, 11, 12, 375); // 改向南跑 2 格, 仍 750ms
+  let pos = motionAdvance(m, 750);
+  assert.deepEqual([pos.x, pos.y, pos.moving],
+    [start.x + 64, start.y + 64, true]);
+  pos = motionAdvance(m, 1125);
+  assert.deepEqual([pos.x, pos.y, pos.moving],
+    [start.x + 64, start.y + 128, false]);
+  // 传送/纠正吸附: 不插值
+  motionMoveTo(m, 20, 20, 2000);
+  motionAdvance(m, 2100);
+  motionSetXY(m, 50, 60, 2100);
+  const p = gridToPixel(50, 60);
+  assert.deepEqual([m.x, m.y, m.moving], [p.x, p.y, false]);
+  assert.deepEqual(motionAdvance(m, 9999), { x: p.x, y: p.y, moving: false });
+  // 原地 moveTo 不 moving; 时间倒退不回退位置
+  motionMoveTo(m, 50, 60, 10000);
+  assert.equal(m.moving, false);
+  motionMoveTo(m, 51, 60, 10000);
+  motionAdvance(m, 10375);
+  const xBefore = m.x;
+  motionAdvance(m, 10100); // dt<0 钳 0
+  assert.equal(m.x, xBefore);
 });

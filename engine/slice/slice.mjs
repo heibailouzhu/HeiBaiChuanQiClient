@@ -220,6 +220,7 @@ import { EntityStore, PROP } from "../src/entity.mjs";
 import { applyServerMessage } from "../src/combat.mjs";
 import {
   actionFileFor, actionCodeForEvent, eventRecog, diffEntityViews, gridToPixel,
+  MOVE_TIME_MS, createMoveMotion, motionAdvance, motionMoveTo, motionSetXY,
 } from "../src/entity_view.mjs";
 import { BrowserTransport } from "../src/browser_transport.mjs";
 import { loadConfigPackage } from "../src/config_package.mjs";
@@ -606,7 +607,8 @@ function makeViewSprite(view) {
   entityLayer.addChild(container);
   return { container, sprite, name, hpBar, view, code: view.code,
            codeUntil: 0, file: null, action: null, actionStart: 0,
-           frame: -1, entry: null };
+           frame: -1, entry: null,
+           motion: createMoveMotion(view.x, view.y) };
 }
 function drawHpBar(vs) {
   const { hpBar, view } = vs;
@@ -616,7 +618,7 @@ function drawHpBar(vs) {
   hpBar.rect(-24, -100, 48 * view.hpRatio, 5)
     .fill(view.hpRatio > 0.3 ? 0x33cc33 : 0xcc3333);
 }
-function syncEntityViews() {
+function syncEntityViews(now = performance.now()) {
   const diff = diffEntityViews(entityScene.prevViews, entityScene.store);
   entityScene.prevViews = diff.next;
   for (const view of diff.create) {
@@ -626,7 +628,16 @@ function syncEntityViews() {
   }
   for (const view of diff.update) {
     const vs = entityScene.views.get(view.recog);
-    if (vs) { vs.view = view; vs.name.text = view.name; drawHpBar(vs); }
+    if (!vs) continue;
+    // 位置变化走旧 moveTo 750ms 线性插值; 格差 >2 为传送/纠正/
+    // 切图吸附 (旧 setXY), 不滑过去。
+    if (view.gx !== vs.view.gx || view.gy !== vs.view.gy) {
+      const jump = Math.max(Math.abs(view.gx - vs.view.gx),
+                            Math.abs(view.gy - vs.view.gy));
+      if (jump > 2) motionSetXY(vs.motion, view.gx, view.gy, now);
+      else motionMoveTo(vs.motion, view.gx, view.gy, now);
+    }
+    vs.view = view; vs.name.text = view.name; drawHpBar(vs);
   }
   for (const recog of diff.remove) {
     const vs = entityScene.views.get(recog);
@@ -727,13 +738,17 @@ function noteEventAction(ev, now) {
   const code = actionCodeForEvent(ev);
   const recog = eventRecog(ev);
   if (code && recog) {
-    syncEntityViews();
+    syncEntityViews(now);
     const vs = entityScene.views.get(recog);
-    if (vs && code !== "d") { vs.code = code; vs.codeUntil = now + 700; }
+    if (vs && code !== "d") {
+      vs.code = code;
+      // 走/跑动作时长与插值同为旧 SAM_*_TIME 750ms, 其余暂 700
+      vs.codeUntil = now + (code === "w" || code === "r" ? MOVE_TIME_MS : 700);
+    }
   }
 }
 function stepEntityViews(now) {
-  syncEntityViews();
+  syncEntityViews(now);
   for (const vs of entityScene.views.values()) {
     const { view } = vs;
     const code = view.dead ? "d"
@@ -760,15 +775,17 @@ function stepEntityViews(now) {
       }
     }
     vs.sprite.scale.x = view.mirrorX;
-    vs.container.position.set(view.x, view.y);
-    vs.container.zIndex = view.y;
+    const renderPos = motionAdvance(vs.motion, now);
+    vs.container.position.set(renderPos.x, renderPos.y);
+    vs.container.zIndex = renderPos.y;
   }
 }
 function entityFocus() {
   const self = entityScene.store.self;
   const vs = (self && entityScene.views.get(String(self.recog)))
     || entityScene.views.values().next().value;
-  return vs ? vs.view : hero;
+  // 相机跟插值渲染位置, 不跟逻辑格, 避免逐格跳动
+  return vs ? { x: vs.motion.x, y: vs.motion.y } : hero;
 }
 
 // ---- live 登录面板与操作 ----
@@ -948,12 +965,14 @@ function stepLiveMove(now) {
     - (keys.has("w") || keys.has("arrowup") ? 1 : 0);
   if (!vx && !vy) return;
   const walk = keys.has("shift");
-  if (now - live.lastMoveAt < (walk ? 320 : 240)) return; // 步频节流
+  // 步频节流: 旧动作队列 SAM_WALK/RUN_TIME 均为 750ms,
+  // 下一动作须等 m_dwNextActionTime (走/跑相同)
+  if (now - live.lastMoveAt < MOVE_TIME_MS) return;
   live.lastMoveAt = now;
   const dir = dirFromVector(vx, vy);
   try { ses.move(dir, { run: !walk }); } catch { /* 状态变化竞态 */ }
   const selfVs = live.views.get(String(ses.self?.recog));
-  if (selfVs) { selfVs.code = walk ? "w" : "r"; selfVs.codeUntil = now + 400; }
+  if (selfVs) { selfVs.code = walk ? "w" : "r"; selfVs.codeUntil = now + MOVE_TIME_MS; }
 }
 
 const keys = new Set();

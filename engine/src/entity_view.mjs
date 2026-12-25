@@ -145,3 +145,66 @@ export function diffEntityViews(prev, store) {
   }
   return { create, update, remove, next };
 }
+
+// ---- 移动插值 (旧客户端 moveTo/advanceTime 语义) ----
+// 证据 (main.min StandardActionsTime + CharRole.moveTo/advanceTime):
+// - SAM_WALK_TIME=SAM_RUN_TIME=750ms: 走 1 格与跑 2 格同为 750ms,
+//   vec=(目标像素-当前渲染像素)/750 (px/ms), 逐帧 x+=vec*dt,
+//   到 m_dwNextActionTime (=动作开始+750) 直接吸附终点 endMove。
+// - 中途新 moveTo: 从当前渲染位置重新算 vec 到新终点, 仍 750ms。
+// - 传送/纠正走 setXY 直接吸附, 不插值 (SAM_TELEPORTING_TIME=3)。
+// - 自己移动同样经 setHumanAction 动作队列, 下一动作须等
+//   m_dwNextActionTime, 故发步节流亦为 750ms (走/跑相同)。
+// 偏离标注: 旧客户端非自己实体消息排队超 750ms 时 correct() 吸附;
+// 本层事件无入队时间戳, 不复刻该判定, 由调用方对大跳变
+// (传送/纠正/切图, 格差 >2) 用 motionSetXY 吸附。
+export const STANDARD_ACTION_TIME_MS = Object.freeze({
+  walk: 750, run: 750, idle: 300, normHit: 900, spell: 1000,
+  underAttack: 750, death: 750, specialMove: 750, teleport: 3,
+  underRecruit: 3000,
+});
+export const MOVE_TIME_MS = STANDARD_ACTION_TIME_MS.walk;
+
+// 渲染位置状态: x/y 为当前渲染像素, moving 时 vec 为 px/ms。
+export function createMoveMotion(x, y) {
+  return { x, y, endX: x, endY: y, vecX: 0, vecY: 0,
+           lastAt: 0, endAt: 0, moving: false };
+}
+
+// 推进到 now (ms), 返回 {x, y, moving}。到时吸附终点同旧 endMove。
+export function motionAdvance(m, now) {
+  if (!m.moving) return { x: m.x, y: m.y, moving: false };
+  if (now >= m.endAt) {
+    m.x = m.endX; m.y = m.endY; m.moving = false; m.lastAt = now;
+    return { x: m.x, y: m.y, moving: false };
+  }
+  const dt = Math.max(0, now - m.lastAt);
+  m.x += m.vecX * dt;
+  m.y += m.vecY * dt;
+  m.lastAt = now;
+  return { x: m.x, y: m.y, moving: true };
+}
+
+// 向格子 (gx, gy) 移动: 先推进到 now, 再按旧 moveTo 重算 vec。
+export function motionMoveTo(m, gx, gy, now,
+                             { durationMs = MOVE_TIME_MS } = {}) {
+  motionAdvance(m, now);
+  const end = gridToPixel(gx, gy);
+  m.endX = end.x; m.endY = end.y;
+  m.vecX = (end.x - m.x) / durationMs;
+  m.vecY = (end.y - m.y) / durationMs;
+  m.lastAt = now;
+  m.endAt = now + durationMs;
+  m.moving = m.vecX !== 0 || m.vecY !== 0;
+  if (!m.moving) { m.x = end.x; m.y = end.y; }
+  return m;
+}
+
+// 直接吸附到格子 (出生/传送/纠正/切图), 同旧 setXY。
+export function motionSetXY(m, gx, gy, now = 0) {
+  const p = gridToPixel(gx, gy);
+  m.x = p.x; m.y = p.y; m.endX = p.x; m.endY = p.y;
+  m.vecX = 0; m.vecY = 0; m.lastAt = now; m.endAt = now;
+  m.moving = false;
+  return m;
+}
