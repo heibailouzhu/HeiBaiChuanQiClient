@@ -1009,3 +1009,38 @@ export const encodeTradeReceive =
 export const encodeTradeReceiveListRequest =
   (salt, pid) =>
     encodeClientPacket(salt, pid, 27, 8);
+
+// ---- 宠物设置 C->S
+// (app.PetSettingMgr sys34 +
+// app.PetSettingTwoMgr sys35) ----
+// 34/1 宠物状态: state:i8
+// (writeByte; 1 休息/2 攻击,
+// 旧切换发 1==state?2:1,
+// updatePet 自动发 2)
+export const encodePetState =
+  (salt, pid, state) =>
+    encodeClientPacket(salt, pid, 34, 1,
+      w => w.i8(state));
+// 34/2 召回跟随: 空载荷
+// (petFollow 按钮)
+export const encodePetFollow =
+  (salt, pid) =>
+    encodeClientPacket(salt, pid, 34, 2);
+// 34/3: 空载荷 (旧无调用点,
+// 死发送, 语义未命名)
+export const encodePet34_3 =
+  (salt, pid) =>
+    encodeClientPacket(salt, pid, 34, 3);
+// 35/1 拉圣宠列表: 空载荷
+// (RolePetView/OtherRole
+// PetView 打开)
+export const encodePetListRequest =
+  (salt, pid) =>
+    encodeClientPacket(salt, pid, 35, 1);
+// 35/2 圣宠展示切换:
+// id:u32 (writeUnsignedInt;
+// 展示发条目 id, 不展示发 0)
+export const encodePetGoOut =
+  (salt, pid, id) =>
+    encodeClientPacket(salt, pid, 35, 2,
+      w => w.u32(id));

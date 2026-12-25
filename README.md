@@ -1250,6 +1250,96 @@
   从protocol-registry挑下一
   个,sys27其余真实字节待
   楼主批准零区实测。
+- 宠物设置系统完成(2026-12-25):
+  `src/pet_setting.mjs`
+  sys34+35 全注册消息
+  (34/1 宠物数量 petNum:i8/
+  35/1 圣宠全量 wipe+
+  count:i32+count×{id:u16,
+  type:u16,timeRaw:i32}
+  以 type 为键 time 经
+  DateUtils.formatMini
+  DateTime 转毫秒高位掩
+  0x7fffffff/35/2 与 35/4
+  单条 upsert 布局逐字相同
+  语义区别未命名/35/3 首
+  u16 id 读后丢弃按第二
+  字段 type 删除),
+  PetSettingStore 折叠与
+  派生 (攻休切换 1==state?
+  2:1 文案休息中/攻击中/
+  updatePet petNum>0 显示
+  PETSTATE 属性126 取值
+  本地<=0 自动发 34/1(2)
+  怪癖+手机版道士变体/
+  召唤守卫 petNum>0 弹
+  只能召唤一只宠物/圣宠
+  激活 time>serverTime
+  剩余秒/展示按钮 id==
+  AP_PICKUPPET 属性75 判
+  定展 示/不展示/拾取展示
+  查 lootPetConfig icon+
+  距离/PetSettingTwoMgr
+  .petNum 死字段恒0/
+  OtherRolePetView 拉自己
+  35/1 却查他人 peiInfo
+  [代表行 id] 怪癖),
+  `config_tables` 扩
+  lootPetConfig (本地真实
+  config 核 242 表: 4 类
+  type1-4 多角虫/雪狼/
+  大眼鹰/小火灵每类 5 行
+  id 步长4 同类仅 id 与
+  PetTime 不同, 代表行取
+  最小 id 同旧 objectTo
+  Array[0]), codec 发送
+  34/1 state:i8/34/2 空
+  召回跟随/34/3 空死发送
+  无调用点/35/1 空拉列表/
+  35/2 id:u32 展示切换
+  (不展示发 0), 会话
+  requestPetState/
+  togglePetState/
+  requestPetFollow/
+  requestPet34_3/
+  requestPetList/
+  requestPetGoOut+参数域
+  校验, `pet_setting_panel`
+  宠物组/圣宠行+切片 [
+  开关 (= 已给交易行,
+  字母数字全占用)/?pet=1/
+  live 打开拉 35/1 同旧
+  RolePetView/行按钮发
+  34/1/34/2/35/2, 全套
+  测试388项(新增12);零区
+  fixture 有真实 34/1 一帧
+  (payload 0 无宠物)恰好
+  读完, 战斗 fixture 无
+  sys34/35, sys35 消息
+  合成包验证, node 回放
+  零区 fixture254/254无
+  回归 (本机无 headless
+  浏览器, 未做浏览器
+  验证)。安全:旧
+  PetSettingMgr/PetSetting
+  TwoMgr/RolePetView/
+  OtherRolePetView/
+  RolePetItem 与宠物按钮
+  调用点 grep http/report/
+  navigate/window.open/
+  ExternalInterface/
+  location/XMLHttpRequest
+  无命中, 无第三方上报/
+  跳转。怪癖/未定性:
+  34/3 语义、35/2 与 35/4
+  区别、petNum 负值/大于1
+  含义、PETSTATE 1/2 外
+  取值、圣宠 attr 属性名
+  未接入;下一步其余未接入
+  24/32/33 从 protocol-
+  registry 挑下一个,
+  sys35 真实字节待楼主
+  批准零区实测。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

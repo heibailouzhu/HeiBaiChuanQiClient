@@ -53,6 +53,9 @@ import { SettingStore }
 import { ForgeStore } from "./forge.mjs";
 import { TradeLineStore }
   from "./trade_line.mjs";
+import { PetSettingStore,
+         nextPetState }
+  from "./pet_setting.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -119,6 +122,8 @@ export class GameSession {
       { now: this._now });
     this.tradeLine = new TradeLineStore(
       { now: this._now });
+    this.petSetting = new PetSettingStore(
+      { now: this._now });
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
@@ -183,6 +188,7 @@ export class GameSession {
     this.setting.clear();
     this.forge.clear();
     this.tradeLine.clear();
+    this.petSetting.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -1830,6 +1836,74 @@ export class GameSession {
     return true;
   }
 
+  // 宠物设置: sys34 攻/休
+  // 34/1 (1 休息/2 攻击)/
+  // 召回跟随 34/2/死发送
+  // 34/3 (无调用点只透出);
+  // sys35 拉圣宠列表 35/1
+  // (旧 RolePetView 打开)/
+  // 展示切换 35/2 (条目 id,
+  // 不展示 0)。视图层前置
+  // (petNum>0 才显示宠物组/
+  // 攻休与召回冷却/道士
+  // 判定) 会话不拦, 只校验
+  // 参数域防 writeByte/
+  // writeUnsignedInt 截断
+  // 误发。配置表经
+  // setPetSettingTables 注入。
+  setPetSettingTables(tables) {
+    this.petSetting.setConfProviders({
+      lootPetRows: () =>
+        tables?.lootPetRows() ?? null,
+      lootPetRow: (id) =>
+        tables?.lootPetRow(id) ?? null,
+    });
+  }
+  requestPetState(state) {
+    this._inGameFor("requestPetState");
+    this._forgeInt("requestPetState",
+                   "state", state,
+                   -128, 127);
+    this._packet(C.encodePetState,
+                 state);
+    return true;
+  }
+  // 旧攻/休按钮: 发
+  // 1==当前?2:1, 返回新状态
+  // (本地乐观同旧视图)。
+  togglePetState(currentState) {
+    const next = nextPetState(
+      currentState);
+    this.requestPetState(next);
+    return next;
+  }
+  requestPetFollow() {
+    this._inGameFor("requestPetFollow");
+    this._packet(C.encodePetFollow);
+    return true;
+  }
+  // 34/3 死发送 (无调用点):
+  // 只透出编码。
+  requestPet34_3() {
+    this._inGameFor("requestPet34_3");
+    this._packet(C.encodePet34_3);
+    return true;
+  }
+  requestPetList() {
+    this._inGameFor("requestPetList");
+    this._packet(
+      C.encodePetListRequest);
+    return true;
+  }
+  requestPetGoOut(id) {
+    this._inGameFor("requestPetGoOut");
+    this._forgeInt("requestPetGoOut",
+                   "id", id,
+                   0, 4294967295);
+    this._packet(C.encodePetGoOut, id);
+    return true;
+  }
+
   // 全局: sys26 杂项 (开服天数/服务器时间/
   // 各转人数/附近玩家/排行榜/沙城/行会榜/
   // 摇钱树/累计在线/QQ蓝钻/激活码/改名/膜拜/
@@ -2377,6 +2451,13 @@ export class GameSession {
     }
     if (sys === 27) {
       const ev = this.tradeLine.apply(
+        sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 34 || sys === 35) {
+      const ev = this.petSetting.apply(
         sys, msg, r);
       if (ev) return this._emit(ev);
       this.store.unknownCount++;

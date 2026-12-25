@@ -167,6 +167,15 @@
 // 拉 27/1, 行按钮发 27/3
 // 购买/27/4 上架 (价格输入
 // 框)/27/6 下架/27/7 领取。
+// 宠物面板:[ 开关/Esc 关闭/
+// ?pet=1 直达 (= 已给交易行,
+// [ 空闲), 宠物数量/攻休
+// 状态/圣宠行 (激活剩余/
+// 展示按钮);旧 RolePetView
+// 打开拉 35/1, live 打开同
+// 旧拉 35/1, 行按钮发 34/1
+// 攻休切换/34/2 召回跟随/
+// 35/2 展示切换。
 // 副本面板:7 开关/Esc 关闭/?fuben=1 直达
 // (字母键已全占用: WASD/F 移动锁怪 +
 // 既有面板键, 7 空闲不冲突 1-6 技能),
@@ -274,6 +283,10 @@ import { TradeLineStore }
   from "../src/trade_line.mjs";
 import { tradeLinePanelStateFor }
   from "../src/trade_line_panel.mjs";
+import { PetSettingStore }
+  from "../src/pet_setting.mjs";
+import { petSettingPanelStateFor }
+  from "../src/pet_setting_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -483,6 +496,7 @@ const replay = replayName ? {
   setting: new SettingStore(), // fixture 有真实 17/3 全量设置一帧
   forge: new ForgeStore(), // fixture 无 sys19, 面板显示未下发
   tradeLine: new TradeLineStore(), // fixture 有真实 27/9 红点一帧
+  petSetting: new PetSettingStore(), // fixture 有真实 34/1 宠物数0一帧, 无 sys35
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -495,6 +509,7 @@ const live = liveMode ? {
   settingRequested: false,
   forgeRequested: false,
   tradeRequested: false,
+  petRequested: false,
   get store() { return this.transport?.store ?? EMPTY_STORE; },
 } : null;
 if (live) hero.sprite.visible = false;
@@ -662,6 +677,8 @@ function stepReplay(dt, now) {
                                                             ? replay.forge.apply(d.sys, d.msg, d.payload)
                                                             : (d.sys === 27)
                                                               ? replay.tradeLine.apply(d.sys, d.msg, d.payload)
+                                                              : (d.sys === 34 || d.sys === 35)
+                                                                ? replay.petSetting.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") {
       ensureMap(ev.mapFile);
@@ -758,6 +775,7 @@ if (live) {
       live.settingRequested = false;
       live.forgeRequested = false;
       live.tradeRequested = false;
+      live.petRequested = false;
       live.prevViews = new Map();
       for (const vs of live.views.values()) vs.container.destroy({ children: true });
       live.views = new Map();
@@ -803,6 +821,14 @@ if (live) {
               // 默认购买页签拉 27/1
               try {
                 transport.session.requestTradeBuyList();
+              } catch { /* 状态竞态, 面板可重试 */ }
+            }
+            if (ev.state === "in-game" && petUi.open && !live.petRequested) {
+              live.petRequested = true;
+              // 旧 RolePetView 打开
+              // 拉 35/1
+              try {
+                transport.session.requestPetList();
               } catch { /* 状态竞态, 面板可重试 */ }
             }
             if (ev.state === "in-game" && !live.settingRequested) {
@@ -928,6 +954,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key === "0") { toggleSettingPanel(); return; }
   if (entityScene && ev.key === "-") { toggleForgePanel(); return; }
   if (entityScene && ev.key === "=") { toggleTradePanel(); return; }
+  if (entityScene && ev.key === "[") { togglePetPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -944,7 +971,8 @@ addEventListener("keydown", (ev) => {
           || dealsUi.open
           || settingUi.open
           || forgeUi.open
-          || tradeUi.open)) {
+          || tradeUi.open
+          || petUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
@@ -962,6 +990,7 @@ addEventListener("keydown", (ev) => {
     settingUi.open = false;
     forgeUi.open = false;
     tradeUi.open = false;
+    petUi.open = false;
     stopBlessAuto(); // 旧 hideView 停自动定时
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
@@ -979,6 +1008,7 @@ addEventListener("keydown", (ev) => {
     updateSettingPanel(true);
     updateForgePanel(true);
     updateTradePanel(true);
+    updatePetPanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -4342,6 +4372,143 @@ tradePanelEl.addEventListener("click", (ev) => {
   }
 });
 
+// ---- 宠物面板 (src/pet_setting_panel.mjs 纯逻辑, 回放/live 共用) ----
+const petPanelEl =
+  document.getElementById("petpanel");
+const petUi = {
+  open: params.get("pet") === "1",
+  selectedType: null,
+  localPetState: 0, signature: "" };
+let petPanel = null;
+let petTablesWired = null;
+function currentPetSetting() {
+  return replay ? replay.petSetting
+    : (live?.transport?.session
+         ?.petSetting ?? null);
+}
+function wirePetTables() {
+  if (!configTables
+      || petTablesWired === configTables)
+    return;
+  petTablesWired = configTables;
+  replay?.petSetting.setConfProviders({
+    lootPetRows: () =>
+      configTables.lootPetRows(),
+    lootPetRow: (id) =>
+      configTables.lootPetRow(id),
+  });
+  live?.transport?.session
+    ?.setPetSettingTables(configTables);
+}
+function togglePetPanel() {
+  petUi.open = !petUi.open;
+  // 旧 RolePetView 打开拉 35/1
+  const ses = live?.transport?.session;
+  if (petUi.open && ses
+      && ses.state === "in-game") {
+    try {
+      ses.requestPetList();
+      live.petRequested = true;
+    } catch (e) {
+      live.status = `圣宠拉取失败: ${e.message}`;
+    }
+  }
+  updatePetPanel(true);
+}
+function updatePetPanel(force = false) {
+  if (!entityScene) {
+    petPanelEl.hidden = true;
+    petPanel = null; return;
+  }
+  wirePetTables();
+  const ses = live?.transport?.session;
+  const self = entityScene.store.self;
+  const globalData = replay
+    ? replay.globalData
+    : ses?.globalData;
+  petPanel = petSettingPanelStateFor({
+    petSetting: currentPetSetting(),
+    tables: configTables,
+    open: petUi.open,
+    selectedType: petUi.selectedType,
+    propPetState: self?.props.get(
+      PROP.PETSTATE) ?? 0,
+    pickUpPet: self?.props.get(
+      PROP.AP_PICKUPPET) ?? null,
+    serverTimeMs: globalData?.loaded?.[8]
+      ? globalData.serverTimeMs()
+      : null,
+    localPetState: petUi.localPetState,
+  });
+  petPanelEl.hidden = !petPanel.open;
+  if (!petPanel.open) {
+    petUi.signature = ""; return;
+  }
+  if (!force && petPanel.signature
+      === petUi.signature) return;
+  petUi.signature = petPanel.signature;
+  const btn = (act, label, data = "") =>
+    live
+      ? ` <button data-act="${act}"`
+        + `${data}>${label}</button>`
+      : "";
+  petPanelEl.innerHTML =
+    `<div><b>宠物/圣宠</b> `
+    + `${esc(petPanel.summaryText)}`
+    + ` <button data-act="close">关闭([)</button>`
+    + btn("list", "拉圣宠(35/1)")
+    + (petPanel.groupVisible
+        ? btn("toggle-state",
+              `${petPanel.petStateLabel
+                  ?? "攻/休"}(34/1)`)
+          + btn("follow", "召回跟随(34/2)")
+        : "")
+    + `</div>`
+    + `<div class="row">`
+    + `${esc(petPanel.detailText)}</div>`
+    + petPanel.petRows.map((r) =>
+        `<div class="row">`
+        + `${esc(r.display)}`
+        + (r.goOutVisible
+            ? btn("go-out",
+                  `${r.goOutLabel}(35/2)`,
+                  ` data-id="${r.goOutSendId}"`)
+            : "")
+        + `</div>`).join("");
+}
+petPanelEl.addEventListener("click", (ev) => {
+  const btnEl = ev.target.closest("[data-act]");
+  const ses = live?.transport?.session;
+  if (btnEl?.dataset.act === "close") {
+    petUi.open = false;
+    updatePetPanel(true); return;
+  }
+  if (!ses || !btnEl) return;
+  try {
+    const act = btnEl.dataset.act;
+    const d = btnEl.dataset;
+    if (act === "list") {
+      ses.requestPetList();
+      live.status = "拉圣宠列表已发(35/1)";
+    } else if (act === "toggle-state") {
+      petUi.localPetState =
+        ses.togglePetState(
+          petPanel?.petState
+            ?? petUi.localPetState);
+      live.status = "宠物状态切换已发(34/1)";
+    } else if (act === "follow") {
+      ses.requestPetFollow();
+      live.status = "召回跟随已发(34/2)";
+    } else if (act === "go-out") {
+      ses.requestPetGoOut(Number(d.id));
+      live.status = "圣宠展示切换已发(35/2)";
+    }
+    updatePetPanel(true);
+  } catch (e) {
+    live.status = `宠物操作失败: ${e.message}`;
+  }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -4418,6 +4585,7 @@ app.ticker.add((ticker) => {
     updateSettingPanel();
     updateForgePanel();
     updateTradePanel();
+    updatePetPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
@@ -4631,6 +4799,17 @@ app.ticker.add((ticker) => {
           .map((r) => r.display),
         summaryText: tradePanel.summaryText,
         detailText: tradePanel.detailText,
+      },
+      petPanel: petPanel && {
+        open: petPanel.open,
+        loaded: petPanel.loaded,
+        petNum: petPanel.petNum,
+        groupVisible: petPanel.groupVisible,
+        petState: petPanel.petState,
+        petRows: petPanel.petRows
+          .map((r) => r.display),
+        summaryText: petPanel.summaryText,
+        detailText: petPanel.detailText,
       },
       viewList: [...entityScene.views.values()].map((vs) => ({
         name: vs.view.name, kind: vs.view.kind, gx: vs.view.gx, gy: vs.view.gy,

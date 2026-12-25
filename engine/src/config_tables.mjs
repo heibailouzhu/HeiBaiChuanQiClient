@@ -41,10 +41,11 @@
 //   Config + 交易行两表
 //   (TradeLineConfig/
 //   editionConf, taxconfig
-//   见私人交易)
+//   见私人交易) + 宠物一表
+//   (lootPetConfig)
 // -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色、
 // 称号名/描述/图标/有效期, 供背包面板、HUD 技能栏、任务/活动/
-// 称号/兵魂/成就/商店/转生经脉/祝福/强化/Boss/神魔/仓库/全局/副本/设置/锻造/交易行 面板渲染。配置本体不入仓
+// 称号/兵魂/成就/商店/转生经脉/祝福/强化/Boss/神魔/仓库/全局/副本/设置/锻造/交易行/宠物 面板渲染。配置本体不入仓
 // (公开仓), 调用方负责拿到
 // config.json 对象后传入 (浏览器解 zip / 本地读文件)。
 // TaskDisplayConfig[taskID][taskState] 行: name/task/description
@@ -164,6 +165,21 @@ export class ConfigTables {
         (t && typeof t === "object")
           ? t : null;
     }
+    // 宠物配置 (sys34/35):
+    // lootPetConfig[type][id]
+    // {id,type,attr,icon,
+    // nameIcon,PetName,PetStr,
+    // PetTime,nDropPetLoot
+    // Distance} (真实 4 类
+    // type1-4 每类 5 行)。
+    // 缺表存 null 与空表区分。
+    // 真实 config 核见
+    // pet_setting.mjs 头注。
+    this.lootPetConf =
+      (raw.lootPetConfig
+       && typeof raw.lootPetConfig
+          === "object")
+        ? raw.lootPetConfig : null;
     this.skills = new Map();
     for (const row of Object.values(raw.SkillConf ?? {})) {
       if (row?.id != null) this.skills.set(row.id, row);
@@ -1495,6 +1511,70 @@ export class ConfigTables {
         t.nosetopenday ?? null,
       JiaoYiEDuRate:
         t.JiaoYiEDuRate ?? null,
+    };
+  }
+
+  // ---- 宠物 sys34/35 配置视图 ----
+  // 圣宠代表行: 旧 getPet
+  // DataList 每类取 objectTo
+  // Array(group)[0] (整数键
+  // 升序即最小 id 行), 按
+  // type 升序; 缺表返回
+  // null (与空表 [] 区分)。
+  lootPetRows() {
+    const t = this.lootPetConf;
+    if (!t) return null;
+    const rows = [];
+    for (const typeKey of Object.keys(t)
+        .sort((a, b) => Number(a)
+          - Number(b))) {
+      const group = t[typeKey];
+      if (!group
+          || typeof group !== "object")
+        continue;
+      const first = Object.keys(group)
+        .sort((a, b) => Number(a)
+          - Number(b))
+        .map((k) => group[k])
+        .find((r) => r
+          && typeof r === "object");
+      if (first) rows.push(
+        this._lootPetView(first));
+    }
+    return rows.sort((a, b) =>
+      a.type - b.type);
+  }
+  // 任意圣宠行 (旧 isShow
+  // PetId 按 AP_PICKUPPET 值
+  // 全表查 id): 缺表/查不到
+  // 返回 null。
+  lootPetRow(id) {
+    const t = this.lootPetConf;
+    if (!t) return null;
+    for (const group of Object.values(t)) {
+      if (!group
+          || typeof group !== "object")
+        continue;
+      const row = group[id];
+      if (row && typeof row === "object")
+        return this._lootPetView(row);
+    }
+    return null;
+  }
+  _lootPetView(r) {
+    return {
+      id: r.id ?? null,
+      type: r.type ?? null,
+      attr: Array.isArray(r.attr)
+        ? r.attr.map((a) => ({ ...a }))
+        : [],
+      icon: r.icon ?? null,
+      nameIcon: r.nameIcon ?? null,
+      PetName: r.PetName ?? "",
+      PetStr: r.PetStr ?? "",
+      PetTime: r.PetTime ?? null,
+      nDropPetLootDistance:
+        r.nDropPetLootDistance ?? null,
     };
   }
 
