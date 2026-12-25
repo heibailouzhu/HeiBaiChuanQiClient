@@ -1344,6 +1344,8 @@ export class ConfigTables {
       quality,
       qualityBg: `quality_${quality}`,
       dup: row.dup ?? null, // 堆叠上限 (0=不堆叠, 语义核 StdItems 表)
+      packageType: row.packageType ?? null, // 背包页签 0道具/1装备/2材料 (掉落拾取空位判定)
+      dropEffect: row.dropEffect ?? null, // 地面掉落特效 id (DropEntity addDropEff)
       iseffect: row.iseffect ?? null,
       itemEff: row.itemEff ?? null,
     };

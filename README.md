@@ -878,6 +878,61 @@
   33/34/35 从 protocol-registry 挑
   下一个,sys20 真实字节待楼主批准
   零区实测。
+- 地面掉落系统完成(2026-12-25):`src/drop.mjs`
+  sys15 全注册消息 (15/10 出生 packId:u32+
+  packetId:u16(65534金币/65535元宝哨兵)+
+  nX/nY:u16+pickDelaySec:u32 保护期转
+  timeRemaining 截止时刻+isBest:i8[极]+
+  amount:u16 货币图标档 getCoinIcon/
+  getYBIcon,物品分支旧不用未定性+
+  15/11 消失 packId:u32+15/12 本人拾取
+  名单 count:i8+packId:u32[] push _pickUp
+  不删掉落+15/13 宠物拾取名单同构读包前
+  payPickUpMc 动画标记)+DropStore
+  (packId 表/格索引/名单飞入消费顺序:
+  名单先到 15/11 destroy 才飞入背包,
+  先到名单残留/同 packId 重复出生覆盖
+  格重复 push/切图 dCGQ destroy 全部
+  消费名单名单不清/手动拾取首个保护期
+  Tips44 拦截不看其余+背包满继续全满
+  Tips72+getBagTypeItemNum 非0页签预留
+  10格+StdItems 无行 free 跨轮残留/
+  自动全捡与选中过滤 isSelected1+
+  65533 bestSelected/宠物方格范围
+  petChickDrop 升序黑名单),掉落物独立
+  packId 非 sys0 实体,config_tables
+  itemView 扩 packageType/dropEffect
+  (本地真实 config 核 StdItems 1379 行
+  packageType0:15/1:745/2:619,
+  showQuality 缺省663,dropEffect 非零
+  631,哨兵不在表内),codec 发送 15/9
+  本人拾取/15/10 宠物拾取同构 count:i8+
+  packIds (同号下行 15/10 出生布局
+  不同),会话 pickupDrops/petPickupDrops
+  (空不发同旧,>255 拒绝不截断)/
+  manualPickup 脚下判定发单件/
+  setDropTables,0/13 切图清掉落接线,
+  `drop_panel` 掉落行/保护期/待飞入
+  名单+切片 8 开关(7 已给副本)/
+  ?drop=1/live 打开不拉包同旧无面板
+  推送/按钮拾取选中/脚下拾取,全套
+  测试 326 项(新增 11);零区两份
+  fixture 均无 sys15 真实帧,本门为
+  合成包验证,node 回放零区 fixture
+  254/254 无回归(本机无 headless
+  浏览器,未做浏览器验证)。安全:旧
+  hADk/DropEntity/NWRFmB/qTVCL/
+  PlayerRole/ZAJw 类 grep http/report/
+  navigate/window.open/ExternalInterface/
+  location/XMLHttpRequest 无命中,无
+  第三方上报/跳转。怪癖:amount 物品
+  语义未定性、名单残留误飞、自动
+  选中分支已删实体旧抛错本层跳过
+  计数、设置过滤 sys17 未接入由
+  调用方注入;下一步其余未接入系统
+  13/17/19/24/27/32/33/34/35 从
+  protocol-registry 挑下一个,sys15
+  真实字节待楼主批准零区实测。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

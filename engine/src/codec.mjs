@@ -771,3 +771,26 @@ export const encodeFubenWin =
   (salt, pid, fubenId) =>
     encodeClientPacket(salt, pid, 20, 3,
       w => w.i32(fubenId));
+
+// ---- 地面掉落 C->S (app.hADk, sys15) ----
+// 15/9 本人拾取: count:i8 +
+// count×packId:u32 (手动单件/自动
+// 脚下格多件; 空数组旧不发, 会话
+// 层拦截)。注意下行 15/10 是掉落
+// 出生, 与上行 15/10 宠物拾取同号
+// 不同布局。
+export const encodeDropPickup =
+  (salt, pid, packIds) =>
+    encodeClientPacket(salt, pid, 15, 9,
+      w => { w.i8(packIds.length);
+             for (const id of packIds)
+               w.u32(id); });
+// 15/10 宠物拾取: 同构 count:i8 +
+// count×packId:u32 (petChickDrop
+// 范围选集)。
+export const encodeDropPetPickup =
+  (salt, pid, packIds) =>
+    encodeClientPacket(salt, pid, 15, 10,
+      w => { w.i8(packIds.length);
+             for (const id of packIds)
+               w.u32(id); });

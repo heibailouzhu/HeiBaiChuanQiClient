@@ -110,6 +110,15 @@
 // 26/69;回放 sys26 真实帧 (26/8/28/78)
 // 同步折叠,转生面板开服天数/经脉系统开放
 // 由此接线。第三方文本过滤/上报不复刻。
+// 掉落面板:8 开关/Esc 关闭/?drop=1 直达
+// (7 已给副本, 8 空闲), 地面掉落行
+// (名[极]/货币量/坐标/保护期)+选中
+// 详情;旧无掉落面板 (地图直渲+悬停
+// showDrop), live 打开不发包 (15/10
+// 出生/15/11 消失/15/12/13 名单全
+// 服务端推送),按钮选中拾取 15/9/
+// 脚下格手动拾取 (保护期/背包判定
+// 同旧 pickUpFunction)。
 // 副本面板:7 开关/Esc 关闭/?fuben=1 直达
 // (字母键已全占用: WASD/F 移动锁怪 +
 // 既有面板键, 7 空闲不冲突 1-6 技能),
@@ -198,6 +207,9 @@ import { globalPanelStateFor }
 import { FubenStore } from "../src/fuben.mjs";
 import { fubenPanelStateFor }
   from "../src/fuben_panel.mjs";
+import { DropStore } from "../src/drop.mjs";
+import { dropPanelStateFor }
+  from "../src/drop_panel.mjs";
 
 const hud = document.getElementById("hud");
 const params = new URLSearchParams(location.search);
@@ -402,6 +414,7 @@ const replay = replayName ? {
   warehouse: new WarehouseStore(), // fixture 无 sys23, 面板显示未加载
   globalData: new GlobalStore(), // fixture 有真实 26/8/28/78, 26/31 未注册
   fuben: new FubenStore(), // fixture 无 sys20, 面板显示未下发
+  drop: new DropStore(), // fixture 无 sys15, 面板显示未下发
   sheets: new Map(), // file -> Promise<{sheet, sheetData}|null>
 } : null;
 // ---- live 模式: BrowserTransport + GameSession ----
@@ -568,6 +581,8 @@ function stepReplay(dt, now) {
                                                   ? replay.globalData.apply(d.sys, d.msg, d.payload)
                                                   : (d.sys === 20)
                                                     ? replay.fuben.apply(d.sys, d.msg, d.payload)
+                                                    : (d.sys === 15)
+                                                      ? replay.drop.apply(d.sys, d.msg, d.payload)
           : applyServerMessage(replay.store, d.sys, d.msg, d.payload);
     if (ev?.type === "map") {
       ensureMap(ev.mapFile);
@@ -575,6 +590,7 @@ function stepReplay(dt, now) {
       // currentActId + timeRemaining
       if (replay.fuben.setFubenID(ev.fubenID))
         replay.activity.currentActId = 0;
+      replay.drop.clearMap(); // 旧 dCGQ 切图清掉落
     }
     if (ev?.type === "other-player") {
       roleUi.mode = "other"; roleUi.open = true; updateRolePanel(true);
@@ -800,6 +816,7 @@ addEventListener("keydown", (ev) => {
   if (entityScene && ev.key.toLowerCase() === "q") { toggleWarehousePanel(); return; }
   if (entityScene && ev.key.toLowerCase() === "e") { toggleGlobalPanel(); return; }
   if (entityScene && ev.key === "7") { toggleFubenPanel(); return; }
+  if (entityScene && ev.key === "8") { toggleDropPanel(); return; }
   if (entityScene && ev.key === "Enter") {
     chatUi.open = true; updateChatPanel(true);
     document.getElementById("chat-input").focus(); return;
@@ -812,7 +829,7 @@ addEventListener("keydown", (ev) => {
           || circleUi.open || blessUi.open || strengthenUi.open
           || bossUi.open || ghostUi.open
           || warehouseUi.open || globalUi.open
-          || fubenUi.open)) {
+          || fubenUi.open || dropUi.open)) {
     bagUi.open = false; roleUi.open = false; taskUi.open = false;
     teamUi.open = false; guildUi.open = false; activityUi.open = false;
     friendUi.open = false; mailUi.open = false; titleUi.open = false;
@@ -825,6 +842,7 @@ addEventListener("keydown", (ev) => {
     warehouseUi.saveSelect = false;
     globalUi.open = false;
     fubenUi.open = false;
+    dropUi.open = false;
     stopBlessAuto(); // 旧 hideView 停自动定时
     updateBagPanel(true); updateRolePanel(true); updateTaskPanel(true);
     updateTeamPanel(true); updateGuildPanel(true); updateActivityPanel(true);
@@ -837,6 +855,7 @@ addEventListener("keydown", (ev) => {
     updateWarehousePanel(true);
     updateGlobalPanel(true);
     updateFubenPanel(true);
+    updateDropPanel(true);
     return;
   }
   if (live) { liveKeyAction(ev); return; }
@@ -3365,6 +3384,124 @@ fubenPanelEl.addEventListener("click", (ev) => {
   }
 });
 
+// ---- 掉落面板 (src/drop_panel.mjs 纯逻辑, 回放/live 共用) ----
+const dropPanelEl =
+  document.getElementById("droppanel");
+const dropUi = {
+  open: params.get("drop") === "1",
+  selectedPackId: null, signature: "" };
+let dropPanel = null;
+let dropTablesWired = null;
+function currentDrop() {
+  return replay ? replay.drop
+    : (live?.transport?.session?.drop
+       ?? null);
+}
+function wireDropTables() {
+  if (!configTables
+      || dropTablesWired === configTables)
+    return;
+  dropTablesWired = configTables;
+  replay?.drop.setConfProviders({
+    itemView: (id) =>
+      configTables.itemView(id),
+  });
+  live?.transport?.session
+    ?.setDropTables(configTables);
+}
+function toggleDropPanel() {
+  dropUi.open = !dropUi.open;
+  // 旧无掉落面板/无拉取包, 15/10
+  // 出生靠服务端推送, 打开不发包
+  updateDropPanel(true);
+}
+function updateDropPanel(force = false) {
+  if (!entityScene) {
+    dropPanelEl.hidden = true;
+    dropPanel = null; return;
+  }
+  wireDropTables();
+  const selfPos = live?.transport?.session
+    ?.selfPos ?? null;
+  dropPanel = dropPanelStateFor({
+    drop: currentDrop(),
+    tables: configTables,
+    open: dropUi.open,
+    selectedPackId: dropUi.selectedPackId,
+    selfX: selfPos?.x ?? null,
+    selfY: selfPos?.y ?? null,
+  });
+  dropPanelEl.hidden = !dropPanel.open;
+  if (!dropPanel.open) {
+    dropUi.signature = ""; return;
+  }
+  if (!force && dropPanel.signature
+      === dropUi.signature) return;
+  dropUi.signature = dropPanel.signature;
+  dropPanelEl.innerHTML =
+    `<div><b>地面掉落</b> `
+    + `${esc(dropPanel.summaryText)}`
+    + ` <button data-act="close">关闭(8)</button>`
+    + (live
+        ? ` <button data-act="pickup">拾取选中(15/9)</button>`
+          + ` <button data-act="manual">脚下拾取</button>`
+        : "")
+    + `</div>`
+    + `<div class="row">`
+    + `${esc(dropPanel.detailText)}</div>`
+    + (dropPanel.rows.length
+        ? dropPanel.rows.map((r) =>
+            `<div class="row" data-pack="${r.packId}"`
+            + ` style="cursor:pointer${
+                r.packId
+                  === dropPanel.selected?.packId
+                  ? ";background:rgba(255,180,0,.25)"
+                  : ""}">`
+            + `${esc(r.display)}</div>`)
+            .join("")
+        : `<div class="row">地面无掉落</div>`);
+}
+dropPanelEl.addEventListener("click", (ev) => {
+  const rowEl = ev.target.closest("[data-pack]");
+  if (rowEl) {
+    dropUi.selectedPackId =
+      Number(rowEl.dataset.pack);
+    updateDropPanel(true); return;
+  }
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "close") {
+    dropUi.open = false;
+    updateDropPanel(true); return;
+  }
+  const ses = live?.transport?.session;
+  if (!ses) { updateDropPanel(true); return; }
+  try {
+    if (act === "pickup") {
+      const packId =
+        dropPanel?.selected?.packId;
+      if (packId == null) return;
+      ses.pickupDrops([packId]);
+      live.status = `拾取已发(15/9) packId${packId}`;
+    } else if (act === "manual") {
+      const pos = ses.selfPos;
+      if (!pos) return;
+      const res = ses.manualPickup(pos.x, pos.y);
+      live.status = res.sent
+        ? `脚下拾取已发 packId${res.packId}`
+        : res.tip === "not-yet"
+          ? "捡取时间未到!"
+          : res.tip === "bag-full"
+            ? "背包剩余格数不足"
+            : "脚下无掉落";
+    }
+    updateDropPanel(true);
+  } catch (e) {
+    live.status = `掉落操作失败: ${e.message}`;
+  }
+});
+
 let fpsAvg = 0;
 let hudAt = 0;
 app.ticker.add((ticker) => {
@@ -3436,6 +3573,7 @@ app.ticker.add((ticker) => {
     updateWarehousePanel();
     updateGlobalPanel();
     updateFubenPanel();
+    updateDropPanel();
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay

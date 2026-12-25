@@ -45,6 +45,7 @@ import { GhostStore } from "./ghost.mjs";
 import { WarehouseStore } from "./warehouse.mjs";
 import { GlobalStore } from "./global.mjs";
 import { FubenStore } from "./fuben.mjs";
+import { DropStore } from "./drop.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
 
 export const HEARTBEAT_MS = 2000;
@@ -96,6 +97,8 @@ export class GameSession {
         this.team.members.map((m) => m.roleId),
     });
     this.fuben = new FubenStore(
+      { now: this._now });
+    this.drop = new DropStore(
       { now: this._now });
     this.targetRecog = null;
     this.loginError = null;
@@ -156,6 +159,7 @@ export class GameSession {
     this.warehouse.clear();
     this.globalData.clear();
     this.fuben.clear();
+    this.drop.clear();
     this.targetRecog = null;
     this._pendingMove = null;
     const { account, token, serverId } = this._creds;
@@ -1183,6 +1187,82 @@ export class GameSession {
                     fubenId));
   }
 
+  // 地面掉落: sys15 无拉取包 (15/10
+  // 出生/15/11 消失/15/12 本人拾取
+  // 名单/15/13 宠物拾取名单全服务
+  // 端推送); 发送 15/9 本人拾取/
+  // 15/10 宠物拾取同构 count:i8+
+  // packId:u32[], 空数组旧不发
+  // (返回 false), >255 旧 writeByte
+  // 截断本层拒绝。配置表经
+  // setDropTables 注入 StdItems
+  // itemView (名/图标/packageType)。
+  // 拾取判定 (保护期/背包空位/设置
+  // 过滤) 在 DropStore, 背包空位
+  // 按旧 getBagTypeItemNum: 页签
+  // 空位, packageType 非 0 再 -10;
+  // 背包未加载透出 null 不判满。
+  setDropTables(tables) {
+    this.drop.setConfProviders({
+      itemView: (id) =>
+        tables?.itemView(id) ?? null,
+    });
+  }
+  _bagFreeFor() {
+    if (!this.bag.loaded) return null;
+    return (packageType) => {
+      const t = packageType ?? 0;
+      const free = (this.bag.gridNums[t] ?? 0)
+        - (this.bag.tabs[t]?.length ?? 0);
+      return t === 0 ? free : free - 10;
+    };
+  }
+  _dropPackIds(name, packIds) {
+    if (!Array.isArray(packIds))
+      throw new TypeError(
+        `${name} packIds must be array`);
+    if (packIds.length > 255)
+      throw new RangeError(
+        `${name} packIds length >255`);
+    for (const id of packIds)
+      if (!Number.isInteger(id)
+          || id < 0 || id > 4294967295)
+        throw new RangeError(
+          `${name} packId must be u32 integer`);
+    return packIds;
+  }
+  // 15/9 本人拾取名单; 空不发同旧。
+  pickupDrops(packIds) {
+    this._inGameFor("pickupDrops");
+    const ids = this._dropPackIds(
+      "pickupDrops", packIds);
+    if (!ids.length) return false;
+    this._packet(C.encodeDropPickup, ids);
+    return true;
+  }
+  // 15/10 宠物拾取名单; 空不发同旧。
+  petPickupDrops(packIds) {
+    this._inGameFor("petPickupDrops");
+    const ids = this._dropPackIds(
+      "petPickupDrops", packIds);
+    if (!ids.length) return false;
+    this._packet(C.encodeDropPetPickup, ids);
+    return true;
+  }
+  // 旧 pickUpFunction: 脚下格手动
+  // 拾取一个 (保护期/背包判定在
+  // DropStore), 命中发 15/9 单件,
+  // 返回 {packId, tip, sent}。
+  manualPickup(x, y) {
+    this._inGameFor("manualPickup");
+    const res = this.drop.manualPickup(x, y,
+      { bagFreeFor: this._bagFreeFor() });
+    const sent = res.packId != null
+      ? this.pickupDrops([res.packId])
+      : false;
+    return { ...res, sent };
+  }
+
 
   // 全局: sys26 杂项 (开服天数/服务器时间/
   // 各转人数/附近玩家/排行榜/沙城/行会榜/
@@ -1500,6 +1580,10 @@ export class GameSession {
       if (this.fuben.setFubenID(
             this.map.fubenID))
         this.activity.currentActId = 0;
+      // 旧 post_g_0_13 -> dCGQ: 切图
+      // destroy 全部地面掉落 (消费
+      // 拾取名单), 名单本身不清
+      this.drop.clearMap();
       return this._emit({ type: "map", ...this.map });
     }
     if (sys === 0 && msg === 8) { // 位置纠正 (走位被拒等)
@@ -1667,6 +1751,12 @@ export class GameSession {
     }
     if (sys === 20) {
       const ev = this.fuben.apply(sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
+    }
+    if (sys === 15) {
+      const ev = this.drop.apply(sys, msg, r);
       if (ev) return this._emit(ev);
       this.store.unknownCount++;
       return null;
