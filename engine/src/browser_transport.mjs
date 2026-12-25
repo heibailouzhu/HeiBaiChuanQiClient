@@ -28,10 +28,13 @@ export class BrowserTransport {
     onEvent = () => {},
     reconnectDelays = [1000, 2000, 5000, 10000],
     heartbeatMs = 500,
-    setTimeoutImpl = setTimeout,
-    clearTimeoutImpl = clearTimeout,
-    setIntervalImpl = setInterval,
-    clearIntervalImpl = clearInterval,
+    // 默认定时器必须箭头包装: 裸存 setTimeout 再以
+    // this._setTimeout() 调用, 浏览器 Illegal invocation
+    // (2026-12-25 零区 live 渲染实测发现, Node 不报错)。
+    setTimeoutImpl = (...a) => setTimeout(...a),
+    clearTimeoutImpl = (...a) => clearTimeout(...a),
+    setIntervalImpl = (...a) => setInterval(...a),
+    clearIntervalImpl = (...a) => clearInterval(...a),
     now,
     isMobile = false,
   } = {}) {

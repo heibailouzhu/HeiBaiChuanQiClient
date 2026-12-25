@@ -146,3 +146,33 @@ test("手动 close 不重连; 未 open 时 send 计数丢弃不崩", async () =>
   t.session.tick(Date.now() + 100000);
   assert.ok(t.droppedSends >= before);
 });
+
+test("默认定时器浏览器严格性: 裸存未绑定调用不 Illegal invocation", () => {
+  // 模拟浏览器: 全局定时器以非全局 this 调用即抛
+  const orig = {};
+  for (const k of ["setTimeout", "clearTimeout",
+                   "setInterval", "clearInterval"]) {
+    orig[k] = globalThis[k];
+    globalThis[k] = function (...a) {
+      if (this !== undefined && this !== globalThis)
+        throw new TypeError("Illegal invocation");
+      return orig[k](...a);
+    };
+  }
+  try {
+    FakeWS.instances = [];
+    const t = new BrowserTransport({
+      url: "ws://127.0.0.1:9001",
+      WebSocketImpl: FakeWS,
+      reconnectDelays: [60000],
+    });
+    t.connect("XXXX", "X".repeat(32), 1);
+    const ws = FakeWS.instances[0];
+    ws.open();          // _startHeartbeat
+    ws.serverClose();   // _stopHeartbeat + 重连定时
+    t.close();          // 清重连定时
+  } finally {
+    for (const k of Object.keys(orig))
+      globalThis[k] = orig[k];
+  }
+});

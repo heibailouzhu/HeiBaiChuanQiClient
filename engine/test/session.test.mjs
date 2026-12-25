@@ -125,6 +125,10 @@ test("零区 fixture 全程回放: 登录->进图洪峰->in-game, 保活自动�
   }
   assert.equal(s.state, "in-game");
   assert.equal(s.decodeErrors, 0);
+  // 帧统计: 255/2 尾随 6B 容忍, 28/3 洪峰计数
+  assert.equal(s.frameStats.get("255/2").maxRemaining, 6);
+  assert.equal(s.frameStats.get("28/3").count, 181);
+  assert.equal(s.frameStats.get("28/3").maxRemaining, 0);
   assert.deepEqual(s.selfPos, { x: 108, y: 132, dir: s.selfPos.dir });
   assert.ok(s.map, "0/13 切图应已记录");
   assert.equal(s.store.entities.size, 6); // 自己 + 5 野猪
@@ -152,6 +156,11 @@ test("零区 fixture 全程回放: 登录->进图洪峰->in-game, 保活自动�
   const lock = clientHead(sent.at(-1));
   assert.deepEqual([lock.sys, lock.msg], [5, 6]);
   assert.equal(lock.payload.u64(), monster.recog);
+  // 拉技能列表 5/1 空载荷
+  s.requestSkills();
+  const skillReq = clientHead(sent.at(-1));
+  assert.deepEqual([skillReq.sys, skillReq.msg], [5, 1]);
+  assert.equal(sent.at(-1).length, 8);
   s.useSkill(7, monster.recog);
   const cast = clientHead(sent.at(-1));
   assert.deepEqual([cast.sys, cast.msg], [5, 2]);

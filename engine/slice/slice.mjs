@@ -800,6 +800,7 @@ if (live) {
       live.taskRequested = false;
       live.teamRequested = false;
       live.settingRequested = false;
+      live.skillRequested = false;
       live.forgeRequested = false;
       live.tradeRequested = false;
       live.petRequested = false;
@@ -857,6 +858,13 @@ if (live) {
               try {
                 transport.session.requestPetList();
               } catch { /* 状态竞态, 面板可重试 */ }
+            }
+            if (ev.state === "in-game" && !live.skillRequested) {
+              live.skillRequested = true;
+              // 技能列表进图不主动下发, 主动拉 5/1
+              // (2026-12-25 零区 live 实测)
+              try { transport.session.requestSkills(); }
+              catch { /* 状态竞态 */ }
             }
             if (ev.state === "in-game" && !live.settingRequested) {
               live.settingRequested = true;

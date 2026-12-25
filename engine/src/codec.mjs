@@ -123,6 +123,10 @@ export const encodeUseSkill = (salt, pid, skillId, targetRecog, targetX, targetY
 // 服务端自动攻击; 5/2 skillId=0 会被 0/24 拒绝, 2026-12-23 零区实测)
 export const encodeLockTarget = (salt, pid, targetRecog, dir) =>
   encodeClientPacket(salt, pid, 5, 6, w => w.u64(targetRecog).u8(dir));
+// C->S 5/1 NGcJ.s_5_1 拉技能列表: 空载荷 (进图不主动下发,
+// 2026-12-25 零区 live 实测无 5/1 下行, 须主动拉)
+export const encodeSkillListRequest = (salt, pid) =>
+  encodeClientPacket(salt, pid, 5, 1);
 // C->S 255/3 建角成功后回空包, 服务端再下发 255/2 角色列表
 export const encodeCreateRoleAck = (salt, pid) => encodeClientPacket(salt, pid, 255, 3);
 // C->S 9/1 ChatMgr.s_9_1 聊天: channel:u8, content, target, isGood:u8, [createTime:f64, wSeries:u16, btServer:u8, btReserve:u8]

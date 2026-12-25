@@ -77,7 +77,9 @@ export class IconAtlas {
     const sy = displaySize / f.sourceH;
     return {
       name: f.name,
-      image: `url("${this.imageUrl}")`,
+      // 单引号: 调用方把整串嵌进 style="..." 属性,
+      // 双引号会截断属性致图标空白 (2026-12-25 live 实测)
+      image: `url('${this.imageUrl.replace(/'/g, "%27")}')`,
       size: `${px(this.imageSize.w * sx)} ${px(this.imageSize.h * sy)}`,
       position: `${px(-(f.x - f.offX) * sx)} ${px(-(f.y - f.offY) * sy)}`,
       frame: f,

@@ -41,7 +41,7 @@ test("cssLayer: 裁剪偏移折算与整图缩放 (60 格 -> 48 显示)", () => 
   // scale=0.8; position=-((228-11)*0.8), -((1031-16)*0.8)
   assert.equal(layer.position, "-173.6px -812px");
   assert.equal(layer.size, "1638.4px 1638.4px");
-  assert.equal(layer.image, 'url("http://x/itemIcon.png")');
+  assert.equal(layer.image, "url('http://x/itemIcon.png')");
 });
 
 test("cssLayer: 缺帧/缺自然尺寸/非法尺寸返回 null 不崩", () => {
@@ -72,7 +72,7 @@ test("bagCellBackground: 图标在上品质底在下, 单层可用也返回", ()
   const bg = r.bagCellBackground(
     { empty: false, iconName: "10000", qualityBg: "quality_5" }, 48);
   assert.equal(bg.backgroundImage,
-    'url("http://x/itemIcon.png"), url("http://x/itemIcon.png")');
+    "url('http://x/itemIcon.png'), url('http://x/itemIcon.png')");
   assert.equal(bg.backgroundPosition.split(", ").length, 2);
   assert.equal(bg.backgroundRepeat, "no-repeat");
   const onlyBg = r.bagCellBackground(

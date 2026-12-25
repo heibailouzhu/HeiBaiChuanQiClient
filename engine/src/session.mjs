@@ -138,6 +138,11 @@ export class GameSession {
     this.targetRecog = null;
     this.loginError = null;
     this.decodeErrors = 0;
+    // 帧统计 (live 实测/诊断): key "sys/msg" ->
+    // {count, maxLen, maxRemaining, errors[]};
+    // remaining>0 不全是错位 (255/2 尾随 6B、
+    // 9/1 零填充等旧容忍), 逐项判读。
+    this.frameStats = new Map();
     this._creds = null; // {account, token, serverId} 仅内存
     this._lastHeartbeatAt = 0;
     this._pendingMove = null;
@@ -2247,6 +2252,17 @@ export class GameSession {
       t.props.get(PROP.AP_X) - p.x, t.props.get(PROP.AP_Y) - p.y) ?? p.dir ?? 4;
   }
 
+  // 拉技能列表 5/1 (进图服务端不主动下发,
+  // 2026-12-25 零区 live 实测)。
+  requestSkills() {
+    if (this.state !== "in-game" &&
+        this.state !== "entering")
+      throw new Error(
+        `requestSkills in state ${this.state}`);
+    this._packet(C.encodeSkillListRequest);
+    return true;
+  }
+
   // 普攻: 5/6 锁定目标, 服务端自动攻击。
   lockTarget(recog) {
     if (this.state !== "in-game") throw new Error(`lockTarget in state ${this.state}`);
@@ -2288,10 +2304,27 @@ export class GameSession {
       this.decodeErrors++;
       return this._emit({ type: "decode-error", error: String(e.message || e) });
     }
+    const statKey = `${d.sys}/${d.msg}`;
+    let stat = this.frameStats.get(statKey);
+    if (!stat) {
+      stat = { count: 0, maxLen: 0,
+               maxRemaining: 0, errors: [] };
+      this.frameStats.set(statKey, stat);
+    }
+    stat.count++;
+    if (buf.length > stat.maxLen)
+      stat.maxLen = buf.length;
     try {
-      return this._dispatch(d.sys, d.msg, d.payload);
+      const ev = this._dispatch(d.sys, d.msg, d.payload);
+      const rem = d.payload.remaining;
+      if (rem > stat.maxRemaining)
+        stat.maxRemaining = rem;
+      return ev;
     } catch (e) {
       this.decodeErrors++;
+      if (stat.errors.length < 3)
+        stat.errors.push(
+          String(e.message || e));
       return this._emit({ type: "decode-error", sys: d.sys, msg: d.msg,
                           error: String(e.message || e) });
     }
