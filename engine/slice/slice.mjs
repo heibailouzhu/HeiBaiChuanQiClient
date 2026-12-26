@@ -14,7 +14,8 @@
 // 皮肤覆盖层:?skin=mainbottom 加载 MainBottomSkin.exml 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
-// 索引缺失退回未展开并在状态栏显形, scale9Grid 暂整图拉伸)。
+// 索引缺失退回未展开并在状态栏显形, scale9Grid 暂整图拉伸;
+// 主按钮 iconDisplay 按旧 MainBottomView.initUI 表运行时换图)。
 // 配置包:默认 assetBase 下 resource_Publish/cfg/config.xml(zip 内
 // config.json)异步加载(?config=<url> 覆盖,?config=off 关闭),成功后
 // HUD 技能格补真实技能名/图标名,失败不崩页只在状态栏警告。
@@ -240,6 +241,8 @@ import { buildDrawList, fitScale, summarizeDrawList }
   from "../src/skin_view.mjs";
 import { parseSkinIndex, loadSkinClosure }
   from "../src/skin_loader.mjs";
+import { applyMainBottomButtonIcons }
+  from "../src/main_button_icons.mjs";
 import { ChatStore } from "../src/chat.mjs";
 import { chatPanelStateFor } from "../src/chat_panel.mjs";
 import { TaskStore, CONVEY } from "../src/task.mjs";
@@ -420,7 +423,11 @@ if (skinInfo.enabled) {
       skinIndexInfo = { loaded: false, error: e.message };
     }
     const sheetsNeeded = new Map();
-    for (const item of buildDrawList(skin, { resIndex, skinFor }).items) {
+    const probe = buildDrawList(skin, { resIndex, skinFor });
+    // 主按钮运行时换图先应用一遍, 换图后用到的图集才收得全
+    // (条件 4 项按非特殊服含入, 同旧 specialId!=srvid)
+    applyMainBottomButtonIcons(probe, { resIndex });
+    for (const item of probe.items) {
       const r = item.image?.resolved;
       if (r?.kind === "sheet") sheetsNeeded.set(r.sheet, r.url);
     }
@@ -444,6 +451,14 @@ if (skinInfo.enabled) {
       resIndex,
       skinFor,
       intrinsicFor: (node, resolved) => {
+        const f = resolved?.kind === "sheet"
+          ? atlases.get(resolved.sheet)?.frame(resolved.frame) : null;
+        return f ? { width: f.sourceW, height: f.sourceH } : null;
+      },
+    });
+    const buttonIcons = applyMainBottomButtonIcons(list, {
+      resIndex,
+      intrinsicFor: (source, resolved) => {
         const f = resolved?.kind === "sheet"
           ? atlases.get(resolved.sheet)?.frame(resolved.frame) : null;
         return f ? { width: f.sourceW, height: f.sourceH } : null;
@@ -535,9 +550,16 @@ if (skinInfo.enabled) {
     addEventListener("resize", fit);
     const s = summarizeDrawList(list);
     skinInfo = { enabled: true, loaded: true, rendered,
-      design: list.design, summary: s, skinIndex: skinIndexInfo };
+      design: list.design, summary: s, skinIndex: skinIndexInfo,
+      buttonIcons: { applied: buttonIcons.applied,
+        buttons: buttonIcons.buttons, labApplied: buttonIcons.labApplied,
+        sourceHit: buttonIcons.sourceHit,
+        sourceMissing: buttonIcons.sourceMissing,
+        hostMissing: buttonIcons.hostMissing,
+        iconDisplayMissing: buttonIcons.iconDisplayMissing } };
     skinNotice = `皮肤覆盖层 MainBottom ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
+      + ` 主按钮icon ${buttonIcons.applied}/${buttonIcons.buttons}`
       + ` sizeKnown=false ${s.sizeUnknown}`
       + (skinIndexInfo.loaded
         ? ` 引用展开 ${s.skinExpanded}/${s.skinRefs}`

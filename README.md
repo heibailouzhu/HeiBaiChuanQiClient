@@ -1554,3 +1554,31 @@
   新增 4 项测试, 全套 449/449; 未 live 复连。下一步:
   iconDisplay 运行时换图核 main.min.js、Label 文本测量、
   scale9Grid 九宫格。
+- 主按钮 iconDisplay 运行时换图 (2026-12-26 15:19, 1:1 界面重写
+  第五步): 核旧 main.min.js 定性 12 个缺失 source (MainBtn5/6
+  默认 m_btn_map x8、MainBtn7 默认 icon_haoyou x4) 非
+  PlayFunConfig 换图 -- app.MainBottomView.initUI 硬编码 btns
+  数组 16 项 + 条件 4 项 (specialId!=srvid 才 push
+  CrossServer/returnServer/privateDeals/tradeLine), open 时逐项
+  MainButton3.setButtonInfo(icon, lab, ...) 设
+  iconDisplay.source 与 imageLabel.source/visible, 之后才查
+  PlayFunConfig[configid] 挂点击/红点 (其 icon 字段属
+  RuleIconBase, 如 flyButton 此处 btn_feixiei 而配置 icon 是
+  icon_feixie)。新增 `src/main_button_icons.mjs`:
+  MAIN_BOTTOM_BUTTON_ICONS 表 (20 项/lab 6 项/条件 4 项) +
+  applyMainBottomButtonIcons 给绘制清单换图并按帧尺寸居中重算
+  矩形, 宿主/iconDisplay 缺失、条件跳过、图集未命中、
+  PlayFunConfig 行缺失均计数显形。切片 `?skin=mainbottom` 接入
+  (状态栏主按钮 icon 20/20), check_skin_view 同步核对 (含
+  config.xml PlayFunConfig 行核对)。真实核对: 20/20 应用、
+  lab 6、全部命中 main_json、PlayFunConfig 行缺失 0;
+  MainBottom source 缺失 12->0、命中 170->183 (含 CrossServer
+  空串占位补齐)、sizeKnown=false 225->212。headless Chrome
+  真渲染截图 (Pixi CDN 本地拦截, 截图留 goal hidden_files):
+  已渲染 116、左侧成长之路/我要变强/回到原服与右下角色/背包/
+  技能/回收/合成/行会 icon 均出图; 底部好友/邮件/组队/排行/
+  飞鞋/交易/寄售/设置 8 个 MainBtn5/6 按钮在 HorizontalLayout
+  组内坐标未排布仍叠在一处 (layout 容器排布未接, 下一步)。
+  新增 3 项测试, 全套 452/452; 未 live 复连。下一步:
+  HorizontalLayout/VerticalLayout 容器排布、Label 文本测量、
+  scale9Grid 九宫格。

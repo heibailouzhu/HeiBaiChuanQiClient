@@ -10,6 +10,9 @@ import { join } from "node:path";
 import { parseExmlSkin, parseResIndex } from "../src/exml.mjs";
 import { buildDrawList, summarizeDrawList } from "../src/skin_view.mjs";
 import { parseEgretSheet } from "../src/icon_atlas.mjs";
+import { applyMainBottomButtonIcons }
+  from "../src/main_button_icons.mjs";
+import { parseConfigPackage } from "../src/config_package.mjs";
 
 const webRoot = process.argv[2];
 if (!webRoot) {
@@ -46,9 +49,24 @@ const skinFor = (className) => {
   return skinCache.get(className);
 };
 
+// MainBottom 主按钮 iconDisplay 运行时换图 (旧 MainBottomView
+// .initUI btns 表): 先在探针清单上应用, 换图后的图集才收得全;
+// PlayFunConfig 只核对 configid 行存在, 不影响换图
+const isMainBottom = skin.className === "MainBottomSkin";
+let playFunConfig = null;
+const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
+if (isMainBottom && existsSync(cfgFile)) {
+  const pkg = await parseConfigPackage(readFileSync(cfgFile));
+  playFunConfig = pkg.raw.PlayFunConfig ?? null;
+}
+const probe = buildDrawList(skin, { resIndex, skinFor });
+if (isMainBottom) {
+  applyMainBottomButtonIcons(probe, { resIndex, playFunConfig });
+}
+
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
 const sheetsNeeded = new Map(); // sheet名 -> url
-for (const item of buildDrawList(skin, { resIndex, skinFor }).items) {
+for (const item of probe.items) {
   const r = item.image?.resolved;
   if (r?.kind === "sheet") sheetsNeeded.set(r.sheet, r.url);
   const byState = item.button?.inline?.byState ?? {};
@@ -81,6 +99,15 @@ const list = buildDrawList(skin, {
     ? frameSizes.get(`${resolved.sheet}:${resolved.frame}`) ?? null
     : null,
 });
+const iconStats = isMainBottom
+  ? applyMainBottomButtonIcons(list, {
+    resIndex,
+    playFunConfig,
+    intrinsicFor: (source, resolved) => resolved?.kind === "sheet"
+      ? frameSizes.get(`${resolved.sheet}:${resolved.frame}`) ?? null
+      : null,
+  })
+  : null;
 const s = summarizeDrawList(list);
 console.log(`皮肤 ${skinRel} class=${list.className} 设计 ${list.design.width}x${list.design.height} 状态 ${list.state ?? "(无)"}`);
 console.log(`节点 ${s.nodes}, 标签:`, Object.entries(s.byTag)
@@ -88,6 +115,22 @@ console.log(`节点 ${s.nodes}, 标签:`, Object.entries(s.byTag)
 console.log(`Image ${s.images}: source 命中 ${s.sourceHit}, 缺失 ${s.sourceMissing}, 空串占位 ${s.sourceEmpty}`);
 console.log(`sizeKnown=false ${s.sizeUnknown}, 容器自动测量 ${s.measured}, 不可见(含祖先) ${s.invisible}, 矩形越界 ${s.outOfBounds}, 绑定表达式 ${s.bindings}`);
 console.log(`Button ${s.buttons} (内联皮肤 ${s.inlineButtons}), skinName 引用 ${s.skinRefs}: 展开 ${s.skinExpanded}, 缺失 ${s.skinMissing}, 成环/超深 ${s.skinCycle} (类名索引 ${skinFiles.size} 个)`);
+if (iconStats) {
+  console.log(`主按钮运行时换图: 应用 ${iconStats.applied}/${iconStats.buttons}`
+    + ` (lab ${iconStats.labApplied}, 条件项含在内), 图集命中`
+    + ` ${iconStats.sourceHit}, 未命中 ${iconStats.sourceMissing},`
+    + ` 宿主缺失 ${iconStats.hostMissing.length},`
+    + ` iconDisplay缺失 ${iconStats.iconDisplayMissing.length},`
+    + ` PlayFunConfig行缺失 ${iconStats.configMissing.length}`
+    + (playFunConfig ? "" : " (config.xml 未加载, 未核对)"));
+  for (const d of iconStats.details) {
+    console.log(`  ICON ${d.id} configid=${d.configid}`
+      + `${d.conditional ? " (条件)" : ""} ${d.from} -> ${d.to}`
+      + `${d.labTo ? ` lab ${d.labFrom} -> ${d.labTo}` : ""}`
+      + ` ${d.resolved ? `命中 ${d.resolved.sheet}` : "未命中"}`
+      + ` rect ${d.rect.x},${d.rect.y} ${d.rect.width}x${d.rect.height}`);
+  }
+}
 for (const i of list.items.filter((x) => x.skinRef?.status === "missing")) {
   console.log(`  SKIN MISSING ${i.path} skinName=${i.skinRef.className}`);
 }
