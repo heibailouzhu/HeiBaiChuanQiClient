@@ -13,7 +13,8 @@
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom 加载 MainBottomSkin.exml 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
-// skinName 引用皮肤未展开, scale9Grid 暂整图拉伸)。
+// skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
+// 索引缺失退回未展开并在状态栏显形, scale9Grid 暂整图拉伸)。
 // 配置包:默认 assetBase 下 resource_Publish/cfg/config.xml(zip 内
 // config.json)异步加载(?config=<url> 覆盖,?config=off 关闭),成功后
 // HUD 技能格补真实技能名/图标名,失败不崩页只在状态栏警告。
@@ -237,6 +238,8 @@ import { loadIconAtlases, IconAtlas } from "../src/icon_atlas.mjs";
 import { parseExmlSkin, parseResIndex } from "../src/exml.mjs";
 import { buildDrawList, fitScale, summarizeDrawList }
   from "../src/skin_view.mjs";
+import { parseSkinIndex, loadSkinClosure }
+  from "../src/skin_loader.mjs";
 import { ChatStore } from "../src/chat.mjs";
 import { chatPanelStateFor } from "../src/chat_panel.mjs";
 import { TaskStore, CONVEY } from "../src/task.mjs";
@@ -382,8 +385,10 @@ const bgStyle = (bg) => bg
 // ---- 皮肤 1:1 覆盖层 (?skin=mainbottom, 默认关, 不动现有 HUD/面板):
 // 加载 MainBottomSkin.exml + default.res.json, 按绘制清单把
 // Image/Label/Button 内联底图渲染到设计尺寸等比缩放的覆盖层。
-// skinName 引用的外部皮肤本步不展开 (只透出引用, 矩形已知时画
-// 虚线框标注); scale9Grid 九宫格暂整图拉伸近似; 加载失败不崩页。
+// skinName 引用皮肤经 skin-index.json (tools/make_skin_index.mjs
+// 在 assetBase 侧本地生成, 不入仓) 拉传递闭包后展开; 索引缺失
+// 退回未展开 (矩形已知时画虚线框标注) 并在状态栏显形;
+// scale9Grid 九宫格暂整图拉伸近似; 加载失败不崩页。
 let skinNotice = "";
 let skinInfo = { enabled: params.get("skin") === "mainbottom", loaded: false };
 if (skinInfo.enabled) {
@@ -398,8 +403,24 @@ if (skinInfo.enabled) {
       "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
+    // skinName 引用闭包: 索引缺失不崩页, 退回未展开并显形
+    let skinFor = null;
+    let skinIndexInfo = { loaded: false };
+    try {
+      const index = parseSkinIndex(JSON.parse(await fetchText(
+        "resource/eui_skins/skin-index.json")));
+      const closure = await loadSkinClosure(
+        { rootSkin: skin, index, fetchText });
+      skinFor = closure.skinFor;
+      skinIndexInfo = { loaded: true, indexSize: index.size,
+        closureSize: closure.skins.size,
+        missing: closure.missing,
+        failed: closure.failed.map((f) => f.className) };
+    } catch (e) {
+      skinIndexInfo = { loaded: false, error: e.message };
+    }
     const sheetsNeeded = new Map();
-    for (const item of buildDrawList(skin, { resIndex }).items) {
+    for (const item of buildDrawList(skin, { resIndex, skinFor }).items) {
       const r = item.image?.resolved;
       if (r?.kind === "sheet") sheetsNeeded.set(r.sheet, r.url);
     }
@@ -421,6 +442,7 @@ if (skinInfo.enabled) {
     }));
     const list = buildDrawList(skin, {
       resIndex,
+      skinFor,
       intrinsicFor: (node, resolved) => {
         const f = resolved?.kind === "sheet"
           ? atlases.get(resolved.sheet)?.frame(resolved.frame) : null;
@@ -492,11 +514,13 @@ if (skinInfo.enabled) {
         place(el, rect);
         stage.appendChild(el);
         rendered++;
-      } else if (item.button?.skinName && item.sizeKnown
+      } else if (item.button?.skinName
+          && item.skinRef?.status !== "expanded" && item.sizeKnown
           && rect.width > 0 && rect.height > 0) {
         const el = document.createElement("div");
         el.className = "skinref";
-        el.title = `${item.path} skinName=${item.button.skinName} (未展开)`;
+        el.title = `${item.path} skinName=${item.button.skinName}`
+          + ` (${item.skinRef?.status ?? "未展开"})`;
         place(el, rect);
         stage.appendChild(el);
       }
@@ -511,10 +535,14 @@ if (skinInfo.enabled) {
     addEventListener("resize", fit);
     const s = summarizeDrawList(list);
     skinInfo = { enabled: true, loaded: true, rendered,
-      design: list.design, summary: s };
+      design: list.design, summary: s, skinIndex: skinIndexInfo };
     skinNotice = `皮肤覆盖层 MainBottom ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
-      + ` sizeKnown=false ${s.sizeUnknown}`;
+      + ` sizeKnown=false ${s.sizeUnknown}`
+      + (skinIndexInfo.loaded
+        ? ` 引用展开 ${s.skinExpanded}/${s.skinRefs}`
+          + ` (闭包 ${skinIndexInfo.closureSize} 皮肤)`
+        : ` ⚠ skin-index 未加载 (${skinIndexInfo.error}), 引用未展开`);
   })().catch((e) => {
     skinInfo = { enabled: true, loaded: false, error: e.message };
     skinNotice = `⚠ 皮肤覆盖层加载失败 (${e.message}), 现有 HUD 不受影响`;

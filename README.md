@@ -1534,3 +1534,23 @@
 ## 安全约定
 - 仓库内禁止任何 token/密码/账号凭证；抓包脚本账号走环境变量 `ACCOUNT`，token 只在服务器内使用。
 - fixture 已脱敏（token/账号/角色名等长替换）。
+- 切片覆盖层接 skinName 引用展开 (2026-12-26 13:19, 1:1 界面重写第四步):
+  新增 `src/skin_loader.mjs` (skin-index 解析校验/skinRefsOf 只收
+  skinName 含状态变体不收 itemRenderer/loadSkinClosure 传递闭包
+  并行拉取, 缺失记 missing、fetch/解析/class 不符记 failed、
+  成环 visited 去重, skinFor 直喂 buildDrawList) +
+  `tools/make_skin_index.mjs` (扫 eui_skins 生成类名->相对路径
+  skin-index.json, 类名重复失败、输出落在仓库内拒绝; 索引与皮肤
+  本体只放 assetBase 侧不入公开仓)。切片 `?skin=mainbottom`
+  改经索引拉闭包展开, 索引缺失退回未展开并状态栏显形, 已展开
+  引用不再画虚线框。真实核对: 索引 615 类名无重复, MainBottom
+  闭包 16 皮肤 (MainBtn3/4/5/6/7、bloodBar、skillItem、Chat 等)
+  missing/failed 均 0, 节点 573、引用展开 46/46 与 check 工具一致。
+  headless Chrome 真渲染截图 (Pixi CDN 本地拦截): 状态栏
+  「节点 573 已渲染 104 source缺失 12 sizeKnown=false 225
+  引用展开 46/46 (闭包 16 皮肤)」, 底部栏/聊天框/技能钮/血条
+  均出图; 右侧按钮 icon 仍空 (iconDisplay 默认图缺失, 运行时按
+  configid 换图待核)、标签多为皮肤默认文案 (运行时赋值未接)。
+  新增 4 项测试, 全套 449/449; 未 live 复连。下一步:
+  iconDisplay 运行时换图核 main.min.js、Label 文本测量、
+  scale9Grid 九宫格。
