@@ -3,6 +3,8 @@
 // 读作 intrinsic, 与切片渲染同一口径。
 // 用法: node engine/tools/check_skin_view.mjs <web资源根> [皮肤相对路径] [items=N]
 //   items=N 给每个 List/TabBar 喂 N 个空运行时项展开核对 (缺省无数据)
+//   buffs=sample / achieve=sample: 真实 config.xml 配置 +
+//     合成条目喂 MainBottom / AchievementViewSkin 列表核对赋值
 //   例: node engine/tools/check_skin_view.mjs ../HeiBaiChuanQi/deploy/web/www/web
 //       默认皮肤 resource/eui_skins/web/main/MainBottomSkin.exml
 // 皮肤与资源本体不入仓, 本工具只读本地真实文件出统计, 不连服务器。
@@ -17,24 +19,38 @@ import { applyMainBottomButtonIcons }
 import { mainBottomBuffData, AckList, mainBottomListItemsFor,
   applyMainBottomListData } from "../src/main_bottom_data.mjs";
 import { parseConfigPackage } from "../src/config_package.mjs";
+import { AchievementStore } from "../src/achievement.mjs";
+import { Writer, Reader } from "../src/codec.mjs";
+import { achievementSkinData, achievementListItemsFor,
+  applyAchievementSkinData } from "../src/achievement_skin_data.mjs";
 
 const webRoot = process.argv[2];
 if (!webRoot) {
   console.error("用法: node engine/tools/check_skin_view.mjs <web资源根> [皮肤相对路径]");
   process.exit(2);
 }
-const skinRel = (process.argv[3]?.startsWith("items=")
-  || process.argv[3] === "buffs=sample")
-  ? "resource/eui_skins/web/main/MainBottomSkin.exml" : process.argv[3]
-  ?? "resource/eui_skins/web/main/MainBottomSkin.exml";
+const skinRel = process.argv[3] === "achieve=sample"
+  ? "resource/eui_skins/web/achievement/AchievementViewSkin.exml"
+  : (process.argv[3]?.startsWith("items=")
+    || process.argv[3] === "buffs=sample")
+    ? "resource/eui_skins/web/main/MainBottomSkin.exml"
+    : process.argv[3]
+      ?? "resource/eui_skins/web/main/MainBottomSkin.exml";
 const itemsArg = process.argv.find((a) => a.startsWith("items="));
 const itemsPerList = itemsArg ? Number(itemsArg.slice(6)) : null;
 // buffs=sample: 真实 BuffConf 样本喂 buffList/buffList1/
 // attackList (每 iconshow 取样 + 244 savior; attack 两项为
 // 合成攻击者, 只验赋值路径), 与 items= 互斥优先
 const buffSample = process.argv.includes("buffs=sample");
+// achieve=sample: 真实 AchievePageConfig/AchieveConfig/
+// MedalConfig + 合成成就条目 (页1 前 6 行 id, 状态
+// 1/0/2 轮换) + 合成红点 [1,3] + 合成勋章 1 级与
+// 玩家值/属性串 (属性文案规则未核, 合成串只验展开
+// 与赋值路径), 与 items=/buffs= 互斥优先
+const achieveSample = process.argv.includes("achieve=sample");
 let sampleData = null;
-const listItemsFor = buffSample ? null
+let achieveData = null;
+const listItemsFor = buffSample || achieveSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -72,7 +88,8 @@ const isMainBottom = skin.className === "MainBottomSkin";
 let playFunConfig = null;
 let configTables = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
-if ((isMainBottom || buffSample) && existsSync(cfgFile)) {
+if ((isMainBottom || buffSample || achieveSample)
+    && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
   configTables = pkg.tables;
@@ -101,10 +118,45 @@ if (buffSample) {
   sampleData = { buffData, ackItems: ack.items(), sampleBuffs };
   effectiveListItemsFor = mainBottomListItemsFor(sampleData);
 }
+if (achieveSample) {
+  if (!configTables) {
+    console.error("achieve=sample 需 config.xml"); process.exit(2);
+  }
+  const page1Ids = [...(configTables.achieveByPage.get(1)?.keys()
+    ?? [])].sort((a, b) => a - b).slice(0, 6);
+  const store = new AchievementStore();
+  store.setConfProviders({
+    achieveNameFor: (id) => configTables.achieveConf(id)?.name
+      ?? null,
+  });
+  const states = [1, 0, 2, 1, 0, 2];
+  const w = new Writer().i8(1).i32(page1Ids.length);
+  page1Ids.forEach((id, i) => {
+    w.i32(id).i32(10).i32(states[i] === 0 ? 4 : 10)
+      .i32(0).i32(0).i8(states[i]);
+  });
+  store.apply(28, 1, new Reader(w.bytes()));
+  store.apply(28, 3, new Reader(new Writer().i8(2).i8(1).i8(3)
+    .bytes()));
+  const mw = new Writer().i32(1).i8(2)
+    .i32(page1Ids[0]).i32(1).i32(page1Ids[1]).i32(0);
+  store.apply(28, 11, new Reader(mw.bytes()));
+  achieveData = achievementSkinData({
+    store, tables: configTables, tabIndex: 0,
+    popularity: 12345, playerLevel: 40, circle: 0, openDay: 8,
+    medalAttribFor: (id, isNext) => isNext
+      ? ["样本属性甲+9", "样本属性乙+9"]
+      : ["样本属性甲+5", "样本属性乙+5"],
+  });
+  effectiveListItemsFor = achievementListItemsFor(achieveData);
+}
 const probe = buildDrawList(skin,
   { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
   applyMainBottomButtonIcons(probe, { resIndex, playFunConfig });
+}
+if (achieveData) {
+  applyAchievementSkinData(probe, achieveData, { resIndex });
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -156,6 +208,9 @@ const iconStats = isMainBottom
   : null;
 const listDataStats = sampleData
   ? applyMainBottomListData(list, { ...sampleData, resIndex })
+  : null;
+const achieveStats = achieveData
+  ? applyAchievementSkinData(list, achieveData, { resIndex })
   : null;
 const s = summarizeDrawList(list);
 console.log(`皮肤 ${skinRel} class=${list.className} 设计 ${list.design.width}x${list.design.height} 状态 ${list.state ?? "(无)"}`);
@@ -244,6 +299,39 @@ if (listDataStats) {
     + ` savior可见 ${listDataStats.saviorVisible}`
     + ` attackGroup可见 ${listDataStats.attackGroupVisible}`
     + ` 宿主缺失 ${listDataStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (achieveStats) {
+  const ad = achieveData;
+  console.log(`成就样本: 页签 ${ad.pages.length}`
+    + ` [${ad.pages.map((p) => `${p.id}:${p.page}/red${p.red}`)
+      .join(" ")}]`
+    + ` 成就项 ${ad.achieveItems.length}`
+    + ` [${ad.achieveItems.map((i) =>
+      `${i.id}/state${i.nSate}/${i.progressText}`).join(" ")}]`
+    + ` 缺配置行 ${ad.missingConf}`
+    + ` 勋章 level=${ad.medal?.level}`
+    + ` cur=${ad.medal?.lbCurItem} next=${ad.medal?.lbNextItem}`
+    + ` needitem ${ad.medal?.needItems.length}`
+    + ` 条件行 ${ad.medal?.upConditions.length}`
+    + ` (条目/红点/勋章/玩家值/属性串为合成, 配置为真实表)`);
+  console.log(`成就赋值: tab项 ${achieveStats.tabItems}`
+    + ` 页签项 ${achieveStats.pageItems}`
+    + ` 成就项 ${achieveStats.achieveItems}`
+    + ` 属性项 cur${achieveStats.curAttribItems}`
+    + `/next${achieveStats.nextAttribItems}`
+    + ` 条件项 ${achieveStats.upItems}`
+    + ` 消耗项 ${achieveStats.needItems}`
+    + ` 红点亮 ${achieveStats.redDots}`
+    + ` 赋值source命中 ${achieveStats.sourceHit}`
+    + ` 未命中 ${achieveStats.sourceMissing}`
+    + ` gp可见 ${achieveStats.gpVisible}`
+    + ` 宿主缺失 ${achieveStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

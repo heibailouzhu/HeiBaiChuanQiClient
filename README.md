@@ -1714,3 +1714,29 @@
   截图仍待 (本机无 chromium)。下一步: 零区 live 打开
   ?skin=mainbottom 截图核 buff/ack 重建, 或成就面板
   1:1 先行。
+- 成就面板 1:1 数据赋值层 (2026-12-26 23:19, 1:1 界面重写
+  第十三步, 系统面板第一个): 核旧 main.min.js
+  AchievementView/AchieveOptTarBtnItemView/
+  AchievementItemView/initMadel 赋值规则 -- tabBar 两页签
+  (成就/勋章) 只设 barText、optTab=AchievePageConfig 全行
+  +findPageIndex 红点 (返回1才亮 common_hongdian)、
+  listAchieve 排序列表项 lbTitle/lbTarget 查当前页
+  AchieveConfig、进度色达成 0x28ee01/未达成 0xcbad7b、
+  nSate 0/1/其余 btnGet 与 reachedIcon 显隐、state_0/1
+  奇偶底图; 勋章区声望/当前下一勋章 StdItems 名/ItemBase
+  quality+icon/gUpNeedList 消耗名*数量/gUpList 等级开服
+  转生条件+完成成就行色/gCur gNext 属性行 (项皮肤名在旧
+  类构造, 经 skinName 覆盖补), Button label 同步
+  labelDisplay (eui setter 语义)。新增
+  src/achievement_skin_data.mjs (未加载/stale 页空列表显形
+  不冒充、缺配置计数、勋章属性串经 medalAttribFor 注入
+  未注入标 attribUnfed 不喂), check_skin_view 加
+  achieve=sample。真实核对 (真实 config 三表+皮肤, 条目
+  合成标注): 节点 241、List/TabBar 7 处展开 24 项、
+  Image 84 source 命中 82/缺失 0/空串占位 2、赋值
+  source 命中 4/4、红点亮 2。新增 6 项全套 484/484;
+  未 live 复连。切片 ?skin=achievement 未接 (覆盖层
+  MainBottom 专属结构, 成就接线+赋值后 Label 重测待
+  下轮); AchievementDetailedView 奖励弹窗规则已摸清
+  未做。下一步: 切片接成就覆盖层截图核像素, 或奖励
+  弹窗赋值层。
