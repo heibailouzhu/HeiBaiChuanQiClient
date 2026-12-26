@@ -764,8 +764,8 @@ function stepEntityViews(now) {
     const { view } = vs;
     const code = view.dead ? "d"
       : (advanceActionQueue(vs.actions, now) ?? view.code);
-    // 人物多层 (body/weapon/hair/bodyeff/weaponeff/special) 按
-    // CharMcOrder 叠放于名牌/血条之下; 套装/怪物/NPC 只有 body 层。
+    // 人物多层按旧 FRAME_ODER[dir] 显示序 (layersFor 已排好,
+    // z 为下标) 叠放于名牌/血条之下; 套装/怪物/NPC 只有 body。
     const wanted = layersFor(view, code);
     const wantedOrders = new Set(wanted.map((l) => l.order));
     for (const [order, ls] of vs.layers) {
@@ -780,10 +780,7 @@ function stepEntityViews(now) {
                actionStart: now, frame: -1, entry: null };
         if (layer.blend === "add") ls.sprite.blendMode = "add";
         vs.layers.set(layer.order, ls);
-        // 插到 hpBar 之前并保持 order 升序
-        const idx = [...vs.layers.keys()].sort((a, b) => a - b)
-          .indexOf(layer.order);
-        vs.container.addChildAt(ls.sprite, idx);
+        vs.container.addChildAt(ls.sprite, layer.z);
       }
       if (layer.file !== ls.file || layer.action !== ls.action) {
         ls.file = layer.file; ls.action = layer.action;
@@ -807,6 +804,9 @@ function stepEntityViews(now) {
         }
       }
       ls.sprite.scale.x = view.mirrorX;
+      // 方向变化时 FRAME_ODER 序随之变, 每帧按 z 重排到名牌之下
+      if (vs.container.getChildIndex(ls.sprite) !== layer.z)
+        vs.container.addChildAt(ls.sprite, layer.z);
     }
     const renderPos = motionAdvance(vs.motion, now);
     vs.container.position.set(renderPos.x, renderPos.y);

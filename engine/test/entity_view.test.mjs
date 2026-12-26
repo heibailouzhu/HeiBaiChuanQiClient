@@ -256,19 +256,32 @@ test("动作队列: FIFO 排队, 受击被截断, 过期动作丢弃", () => {
   assert.equal(enqueueAction(q2, null, 1100, {}), "r");
 });
 
-test("人物多层: 无套装 body/weapon/hair/bodyeff/weaponeff 按 CharMcOrder", () => {
+test("人物多层: 无套装五层按 FRAME_ODER[dir] 显示序 (dir4 bodyeff 在最下)", () => {
   const view = viewStateFor({ kind: "player", name: "x", recog: 2n,
     props: new Map([[PROP.AP_BODY_ID, 2], [PROP.AP_SEX, 1],
       [PROP.AP_DIR, 4], [PROP.AP_FACE_ID, 3], [PROP.AP_WEAPON, 37],
       [PROP.ACTOR_WEAPON_DISPLAY, 47], [PROP.ACTOR_FASHION_DISPLAY, 21]]) });
-  assert.deepEqual(layersFor(view, "a").map((l) => [l.order, l.file, l.action]), [
-    [1, "res/body/body002_1", "body002_1_4a"],
-    [2, "res/weapon/weapon037_1", "weapon037_1_4a"],
-    [9, "res/hair/hair003_1", "hair003_1_4a"],
-    [10, "res/bodyeff/bodyeff_21_1", "bodyeff_21_1_4a"],
-    [11, "res/weaponeff/weaponeff047_1", "weaponeff047_1_4a"],
+  // dir4 旧 FRAME_ODER: BODYEFF,WEAPON,WEAPONEFF,BODY,HAIR
+  assert.deepEqual(layersFor(view, "a").map((l) => [l.z, l.order, l.file, l.action]), [
+    [0, 10, "res/bodyeff/bodyeff_21_1", "bodyeff_21_1_4a"],
+    [1, 2, "res/weapon/weapon037_1", "weapon037_1_4a"],
+    [2, 11, "res/weaponeff/weaponeff047_1", "weaponeff047_1_4a"],
+    [3, 1, "res/body/body002_1", "body002_1_4a"],
+    [4, 9, "res/hair/hair003_1", "hair003_1_4a"],
   ]);
-  assert.equal(layersFor(view, "a").at(-1).blend, "add");
+  assert.equal(layersFor(view, "a")[2].blend, "add");
+  // 同一人物转方向只变叠放序: dir0 武器在身后, dir1 身体在最下
+  const kindsAt = (dir) => layersFor(viewStateFor({ kind: "player",
+    name: "x", recog: 2n, props: new Map([[PROP.AP_BODY_ID, 2],
+      [PROP.AP_SEX, 1], [PROP.AP_DIR, dir], [PROP.AP_FACE_ID, 3],
+      [PROP.AP_WEAPON, 37], [PROP.ACTOR_WEAPON_DISPLAY, 47],
+      [PROP.ACTOR_FASHION_DISPLAY, 21]]) }), "s").map((l) => l.kind);
+  assert.deepEqual(kindsAt(0),
+    ["weapon", "weaponeff", "body", "hair", "bodyeff"]);
+  assert.deepEqual(kindsAt(1),
+    ["body", "hair", "weapon", "weaponeff", "bodyeff"]);
+  assert.deepEqual(kindsAt(3),
+    ["bodyeff", "body", "hair", "weapon", "weaponeff"]);
   // fashionDisplay=20 的 bodyeff 恒移除; body020 叠 special 单动作层
   const v20 = viewStateFor({ kind: "player", name: "x", recog: 3n,
     props: new Map([[PROP.AP_BODY_ID, 20], [PROP.AP_SEX, 0],

@@ -105,15 +105,29 @@ export function actionFileFor(view, code) {
 // setWeaponEff 设 BlendMode.ADD。bodyStr==body020 时 addSpecialMC
 // 叠 res/body/bodyeff_20_3 (单动作同名, 无方向), 且 setBodyEff
 // 对 bodyeff_20_ 前缀恒移除 BODYEFF 层。套装时只剩 BODY 一层。
-// WING/SOUL/ZHANLING 等其余层本轮未接 (来源属性未核), 不猜。
+// WING=3/FOUR=4/MEDAL=5/HEIR=6/SOUL=7/ZHANLING=8 在旧客户端
+// 只有枚举 (WING/SOUL/ZHANLING 另在 hasDir 名单), 全文无任何
+// 添加点, 属死层不接 (2026-12-26 核)。
+// 叠放顺序不是 CharMcOrder 数值序: CharEffect.sortEffect 按
+// FRAME_ODER[dir] 逐方向重排 (武器朝北在身后、朝南在身前等),
+// dir3 表中还有一个空洞元素 (旧表原样, 跳过)。layersFor 返回
+// 数组即自下而上的显示序, z 为该序下标, order 仍是层 id。
 export const CHAR_MC_ORDER = Object.freeze({
   body: 1, weapon: 2, hair: 9, bodyeff: 10, weaponeff: 11, special: 12,
 });
+const { body: B, weapon: W, hair: H, bodyeff: BE, weaponeff: WE,
+        special: SP } = CHAR_MC_ORDER;
+export const FRAME_ORDER = Object.freeze([
+  [W, WE, B, H, BE, SP], [B, H, W, WE, BE, SP],
+  [B, H, W, WE, BE, SP], [BE, B, H, W, WE, SP],
+  [BE, W, WE, B, H, SP], [W, WE, B, H, BE, SP],
+  [W, WE, B, H, BE, SP], [W, WE, B, H, BE, SP],
+].map((row) => Object.freeze(row)));
 export function layersFor(view, code) {
   const { body } = view;
   const bodyLayer = { order: CHAR_MC_ORDER.body, kind: "body",
                       ...actionFileFor(view, code) };
-  if (!body.human || body.suit) return [bodyLayer];
+  if (!body.human || body.suit) return [{ ...bodyLayer, z: 0 }];
   const layers = [bodyLayer];
   const at = (order, kind, dir, base, extra = {}) => layers.push({
     order, kind, file: dir + base,
@@ -135,7 +149,10 @@ export function layersFor(view, code) {
     layers.push({ order: CHAR_MC_ORDER.special, kind: "special",
                   file: "res/body/bodyeff_20_3", action: "bodyeff_20_3",
                   loop: true });
-  return layers.sort((a, b) => a.order - b.order);
+  const frame = FRAME_ORDER[((view.dir % 8) + 8) % 8];
+  return layers
+    .sort((a, b) => frame.indexOf(a.order) - frame.indexOf(b.order))
+    .map((layer, z) => ({ ...layer, z }));
 }
 
 // 实体 -> 视图状态。code 为当前应播动作码 (站立 s / 死亡 d);
