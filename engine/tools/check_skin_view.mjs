@@ -11,8 +11,8 @@
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseExmlSkin, parseResIndex } from "../src/exml.mjs";
-import { buildDrawList, summarizeDrawList, scale9Slices }
-  from "../src/skin_view.mjs";
+import { buildDrawList, summarizeDrawList, scale9Slices,
+  remeasureAssignedLabels } from "../src/skin_view.mjs";
 import { parseEgretSheet } from "../src/icon_atlas.mjs";
 import { applyMainBottomButtonIcons }
   from "../src/main_button_icons.mjs";
@@ -212,7 +212,17 @@ const listDataStats = sampleData
 const achieveStats = achieveData
   ? applyAchievementSkinData(list, achieveData, { resIndex })
   : null;
+// 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
+const labelRemeasure = (sampleData || achieveData)
+  ? remeasureAssignedLabels(list, {}) : null;
 const s = summarizeDrawList(list);
+if (labelRemeasure) {
+  console.log(`Label赋值重测: 已赋值 ${labelRemeasure.assigned}`
+    + ` 重测 ${labelRemeasure.remeasured}`
+    + ` 改尺寸 ${labelRemeasure.resized}`
+    + ` 布局排布跳过 ${labelRemeasure.layoutSkipped}`
+    + ` 显式尺寸保留 ${labelRemeasure.explicitKept}`);
+}
 console.log(`皮肤 ${skinRel} class=${list.className} 设计 ${list.design.width}x${list.design.height} 状态 ${list.state ?? "(无)"}`);
 console.log(`节点 ${s.nodes}, 标签:`, Object.entries(s.byTag)
   .sort((a, b) => b[1] - a[1]).map(([t, c]) => `${t}:${c}`).join(" "));

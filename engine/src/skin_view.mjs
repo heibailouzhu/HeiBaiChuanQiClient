@@ -371,6 +371,93 @@ export function labelMeasureOf(node, stateCtx, measureText) {
   return { style, measured };
 }
 
+// 数据赋值后 Label 重测 (2026-12-27, 1:1 界面重写第十四步):
+// buildDrawList 按皮肤静态文本测量定矩形, apply*SkinData
+// 运行时赋值 (runtimeData.text) 改文本后, 无显式宽/高 (且非
+// left+right/top+bottom 拉满) 的 Label 矩形仍是旧文本尺寸
+// (空占位文本宽未知=0), 与旧 Egret 赋值即重测不一致。本函数
+// 对已赋值 Label 按新文本重测: 更新 label.measured, 自动
+// 宽/高维度改 rect 尺寸并按 right/horizontalCenter (bottom/
+// verticalCenter) 锚定反向平移 x/y (同 layoutNode 公式);
+// 显式尺寸维度不动 (旧客户端同样不随文本变); 父容器布局
+// 排布 (layoutPlaced) 的项只更新 measured 不改矩形并计数
+// 显形 (改尺寸须整容器重排, 本层不冒充)。赋值为空串时
+// 文本已定, 宽按 0 计 (区别于未赋值占位的宽未知 null)。
+// measureText 同 buildDrawList (canvas 真测; 缺省估算标记)。
+export function remeasureAssignedLabels(list, {
+  measureText = undefined,
+} = {}) {
+  const stats = { assigned: 0, remeasured: 0, resized: 0,
+    layoutSkipped: 0, explicitKept: 0 };
+  const clamp = (v, lo, hi) => Math.min(hi ?? Infinity,
+    Math.max(lo ?? 0, v));
+  for (const item of list.items) {
+    const text = item.runtimeData?.text;
+    if (!item.label || typeof text !== "string"
+        || item.label.text !== text
+        || /\{[^{}]*\}/.test(text)) continue;
+    stats.assigned++;
+    const a = item.attrs ?? {};
+    const maxW = numOrNull(a.maxWidth);
+    const constraint = item.label.measured?.widthConstraint
+      ?? (a.width !== undefined && !String(a.width).endsWith("%")
+        ? numOrNull(a.width)
+        : (maxW !== null && maxW < 100000 ? maxW : null));
+    const m = measureLabelText(text, {
+      size: item.label.size, fontFamily: item.label.fontFamily,
+      bold: item.label.bold, italic: item.label.italic,
+      lineSpacing: item.label.lineSpacing,
+      wordWrap: item.label.wordWrap,
+      widthConstraint: constraint,
+      measureText: measureText ?? undefined,
+    });
+    const width = text === "" ? 0
+      : clamp(m.width, numOrNull(a.minWidth), maxW);
+    const height = clamp(m.height, numOrNull(a.minHeight),
+      numOrNull(a.maxHeight));
+    item.label.measured = { width, height, lines: m.lines,
+      lineCount: m.lineCount, estimated: m.estimated,
+      widthConstraint: constraint, assigned: true };
+    stats.remeasured++;
+    const autoW = a.width === undefined
+      && !(a.left !== undefined && a.right !== undefined);
+    const autoH = a.height === undefined
+      && !(a.top !== undefined && a.bottom !== undefined);
+    if (!autoW && !autoH) { stats.explicitKept++; continue; }
+    if (item.layoutPlaced) { stats.layoutSkipped++; continue; }
+    let changed = false;
+    if (autoW && item.rect.width !== width) {
+      const dw = width - item.rect.width;
+      if (a.left === undefined && a.right !== undefined) {
+        item.rect.x -= dw;
+      } else if (a.left === undefined && a.right === undefined
+          && a.horizontalCenter !== undefined) {
+        item.rect.x -= dw / 2;
+      }
+      item.rect.width = width;
+      changed = true;
+    }
+    if (autoH && item.rect.height !== height) {
+      const dh = height - item.rect.height;
+      if (a.top === undefined && a.bottom !== undefined) {
+        item.rect.y -= dh;
+      } else if (a.top === undefined && a.bottom === undefined
+          && a.verticalCenter !== undefined) {
+        item.rect.y -= dh / 2;
+      }
+      item.rect.height = height;
+      changed = true;
+    }
+    if (changed) {
+      stats.resized++;
+      if (item.rect.width > 0 && item.rect.height > 0) {
+        item.sizeKnown = true;
+      }
+    }
+  }
+  return stats;
+}
+
 const resolveOrMark = (resIndex, source) => {
   if (!source) return { source: source ?? "", resolved: null, missing: false, sourceEmpty: true };
   if (!resIndex) return { source, resolved: null, missing: null, sourceEmpty: false };

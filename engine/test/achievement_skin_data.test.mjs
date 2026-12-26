@@ -10,7 +10,8 @@ import { parseExmlSkin, parseResIndex } from "../src/exml.mjs";
 import { buildDrawList } from "../src/skin_view.mjs";
 import {
   achievementSkinData, achievementListItemsFor,
-  applyAchievementSkinData, ACHIEVE_COLOR,
+  applyAchievementSkinData, achievementSkinSignature,
+  ACHIEVE_COLOR,
 } from "../src/achievement_skin_data.mjs";
 
 const makeTables = () => new ConfigTables({
@@ -391,4 +392,29 @@ test("清单赋值: 勋章页 gp_1/ItemBase/条件与消耗列表/属性项皮�
   });
   assert.equal(find(list2, "gCurList").list.itemCount, null);
   assert.equal(find(list2, "gUpList").list.itemCount, 4);
+});
+
+test("覆盖层重建签名: 同数据同签名, 状态/红点/勋章变化必变", () => {
+  const tables = makeTables();
+  const base = achievementSkinData({
+    store: storeWith({ entries: [[1, 4, 10, 0, 0, 0]] }), tables });
+  const same = achievementSkinData({
+    store: storeWith({ entries: [[1, 4, 10, 0, 0, 0]] }), tables });
+  assert.equal(achievementSkinSignature(base),
+    achievementSkinSignature(same));
+  const progressed = achievementSkinData({
+    store: storeWith({ entries: [[1, 10, 10, 0, 0, 1]] }), tables });
+  assert.notEqual(achievementSkinSignature(base),
+    achievementSkinSignature(progressed));
+  const red = achievementSkinData({
+    store: storeWith({ entries: [[1, 4, 10, 0, 0, 0]],
+      reds: [2] }), tables });
+  assert.notEqual(achievementSkinSignature(base),
+    achievementSkinSignature(red));
+  const medal = achievementSkinData({
+    store: storeWith({ entries: [[1, 4, 10, 0, 0, 0]],
+      medal: { level: 1, state: [] } }), tables });
+  assert.notEqual(achievementSkinSignature(base),
+    achievementSkinSignature(medal));
+  assert.equal(achievementSkinSignature(null), "none");
 });

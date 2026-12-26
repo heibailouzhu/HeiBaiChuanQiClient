@@ -237,8 +237,11 @@ import { EquipStore } from "../src/equip.mjs";
 import { rolePanelStateFor, otherRolePanelStateFor, roleSlotDetailText } from "../src/role_panel.mjs";
 import { loadIconAtlases, IconAtlas } from "../src/icon_atlas.mjs";
 import { parseExmlSkin, parseResIndex } from "../src/exml.mjs";
-import { buildDrawList, fitScale, summarizeDrawList, clipCssFor }
-  from "../src/skin_view.mjs";
+import { buildDrawList, fitScale, summarizeDrawList, clipCssFor,
+  remeasureAssignedLabels } from "../src/skin_view.mjs";
+import { achievementSkinData, achievementListItemsFor,
+  applyAchievementSkinData, achievementSkinSignature }
+  from "../src/achievement_skin_data.mjs";
 import { parseSkinIndex, loadSkinClosure }
   from "../src/skin_loader.mjs";
 import { applyMainBottomButtonIcons }
@@ -390,8 +393,8 @@ const bgStyle = (bg) => bg
     + `background-position:${bg.backgroundPosition};background-repeat:no-repeat"`
   : "";
 
-// ---- 皮肤 1:1 覆盖层 (?skin=mainbottom, 默认关, 不动现有 HUD/面板):
-// 加载 MainBottomSkin.exml + default.res.json, 按绘制清单把
+// ---- 皮肤 1:1 覆盖层 (?skin=mainbottom|achievement, 默认关,
+// 不动现有 HUD/面板): 加载对应 EXML + default.res.json, 按绘制清单把
 // Image/Label/Button 内联底图渲染到设计尺寸等比缩放的覆盖层。
 // skinName 引用皮肤经 skin-index.json (tools/make_skin_index.mjs
 // 在 assetBase 侧本地生成, 不入仓) 拉传递闭包后展开; 索引缺失
@@ -403,7 +406,9 @@ const bgStyle = (bg) => bg
 // inset 裁剪 (同旧 viewport scrollRect), 完全裁掉跳过渲染
 // 并计数显形; 加载失败不崩页。
 let skinNotice = "";
-let skinInfo = { enabled: params.get("skin") === "mainbottom", loaded: false };
+const skinKind = ["mainbottom", "achievement"]
+  .includes(params.get("skin")) ? params.get("skin") : null;
+let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
 // 与攻击者列表 (5/6 进、消失/死亡移除、20s 过期) 折叠进
 // MainBottomLiveState; 主循环 500ms 比签名, 变了才重建。
@@ -420,14 +425,45 @@ const skinCounterAtk = () => {
   } catch { return true; }
 };
 const noteSkinEvent = (ev, store) => {
-  if (!skinInfo.enabled || skinLive.sample) return;
+  if (skinKind !== "mainbottom" || skinLive.sample) return;
   skinLive.state.noteEvent(ev, { store,
     now: performance.now(), counterAtk: skinCounterAtk() });
+};
+// 成就覆盖层数据: 真实 AchievementStore (回放/live) + 配置表;
+// ?skintab=0|1 页签、?skinpage=<optTab 下标> 选页; 声望/
+// 开服天数/勋章属性串来源未核, 不喂 (赋值层显形不冒充),
+// 等级/转生取自己实体属性。currentAchievements 定义在后,
+// 本函数只在主循环/覆盖层异步回调里调用, 那时已初始化。
+const buildAchievementSkinData = () => {
+  // 覆盖层异步回调可能抢在 replay/live/entityScene 初始化
+  // 前恢复 (顶层 await 竞态), TDZ 时按未加载处理, 主循环
+  // 签名重建会在初始化后补上真实数据。
+  let self = null, store = null;
+  try {
+    self = entityScene?.store?.self ?? null;
+    store = currentAchievements();
+  } catch { /* 初始化未完, 未加载态 */ }
+  return achievementSkinData({
+    store, tables: configTables,
+    tabIndex: params.get("skintab") === "1" ? 1 : 0,
+    selectedPageIndex: Number(params.get("skinpage") ?? 0) || 0,
+    playerLevel: self?.props.get(PROP.AP_LEVEL) ?? null,
+    circle: self?.props.get(PROP.AP_ACTOR_CIRCLE) ?? null,
+  });
 };
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
   skinLive.lastCheck = now;
+  if (skinKind === "achievement") {
+    const data = buildAchievementSkinData();
+    const sig = `${achievementSkinSignature(data)}`
+      + `|${configTables ? 1 : 0}`;
+    if (sig === skinLive.lastSig) return;
+    skinLive.lastSig = sig;
+    skinLive.rebuild(data);
+    return;
+  }
   skinLive.state.prune({ now, counterAtk: skinCounterAtk() });
   const globalData = currentGlobal();
   const data = skinLive.state.listData({
@@ -451,8 +487,9 @@ if (skinInfo.enabled) {
       if (!res.ok) throw new Error(`HTTP ${res.status} ${rel}`);
       return res.text();
     };
-    const skin = parseExmlSkin(await fetchText(
-      "resource/eui_skins/web/main/MainBottomSkin.exml"));
+    const skin = parseExmlSkin(await fetchText(skinKind === "achievement"
+      ? "resource/eui_skins/web/achievement/AchievementViewSkin.exml"
+      : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
     // skinName 引用闭包: 索引缺失不崩页, 退回未展开并显形
@@ -483,7 +520,12 @@ if (skinInfo.enabled) {
     // 攻击者验 attackList 赋值; 无参数则三列表无数据不展开,
     // 同旧网页版进图前状态。live 实体 buff 接入待覆盖层重建)
     let listData = null;
-    if (params.get("skinbuff") || params.get("skinattack")) {
+    if (skinKind === "achievement") {
+      if (configPromise) await configPromise.catch(() => null);
+      listData = buildAchievementSkinData();
+      skinLive.lastSig = `${achievementSkinSignature(listData)}`
+        + `|${configTables ? 1 : 0}`;
+    } else if (params.get("skinbuff") || params.get("skinattack")) {
       if (configPromise) await configPromise.catch(() => null);
       const ids = (params.get("skinbuff") ?? "")
         .split(",").map(Number).filter((n) => n > 0);
@@ -504,12 +546,22 @@ if (skinInfo.enabled) {
     // 按当前列表数据探一遍用到的图集, 缺的才拉 (重建时
     // 新 buff 图标可能带新图集); 主按钮换图先应用一遍,
     // 换图后用到的图集才收得全 (条件 4 项按非特殊服含入)
+    const listItemsForData = (data) => !data ? null
+      : skinKind === "achievement"
+        ? achievementListItemsFor(data)
+        : mainBottomListItemsFor(data);
+    const applyData = (list, data) => !data ? null
+      : skinKind === "achievement"
+        ? applyAchievementSkinData(list, data, { resIndex })
+        : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
-      const itemsFor = data ? mainBottomListItemsFor(data) : null;
       const probe = buildDrawList(skin,
-        { resIndex, skinFor, measureText, listItemsFor: itemsFor });
-      if (data) applyMainBottomListData(probe, { ...data, resIndex });
-      applyMainBottomButtonIcons(probe, { resIndex });
+        { resIndex, skinFor, measureText,
+          listItemsFor: listItemsForData(data) });
+      applyData(probe, data);
+      if (skinKind === "mainbottom") {
+        applyMainBottomButtonIcons(probe, { resIndex });
+      }
       const sheetsNeeded = new Map();
       for (const item of probe.items) {
         const r = item.image?.resolved;
@@ -544,24 +596,26 @@ if (skinInfo.enabled) {
         resIndex,
         skinFor,
         measureText,
-        listItemsFor: data ? mainBottomListItemsFor(data) : null,
+        listItemsFor: listItemsForData(data),
       intrinsicFor: (node, resolved) => {
         const f = resolved?.kind === "sheet"
           ? atlases.get(resolved.sheet)?.frame(resolved.frame) : null;
         return f ? { width: f.sourceW, height: f.sourceH } : null;
       },
       });
-      const listDataStats = data
-        ? applyMainBottomListData(list, { ...data, resIndex })
-        : null;
-      const buttonIcons = applyMainBottomButtonIcons(list, {
+      const listDataStats = applyData(list, data);
+      // 赋值改文本后重测 Label (自动宽高改矩形, 同旧 Egret)
+      const labelRemeasure = data
+        ? remeasureAssignedLabels(list, { measureText }) : null;
+      const buttonIcons = skinKind === "mainbottom"
+        ? applyMainBottomButtonIcons(list, {
       resIndex,
       intrinsicFor: (source, resolved) => {
         const f = resolved?.kind === "sheet"
           ? atlases.get(resolved.sheet)?.frame(resolved.frame) : null;
         return f ? { width: f.sourceW, height: f.sourceH } : null;
       },
-      });
+        }) : null;
       stage.style.width = `${list.design.width}px`;
       stage.style.height = `${list.design.height}px`;
       stage.replaceChildren();
@@ -717,26 +771,40 @@ if (skinInfo.enabled) {
         });
       }
       const s = summarizeDrawList(list);
-      skinInfo = { enabled: true, loaded: true, rendered,
+      skinInfo = { enabled: true, kind: skinKind, loaded: true, rendered,
+      labelRemeasure,
       clip: { rendered: clipRendered, skipped: clipSkipped },
       scale9: { rendered: scale9Rendered, fallback: scale9Fallback,
         stretched: scale9Stretched },
       design: list.design, summary: s, skinIndex: skinIndexInfo,
       listData: listDataStats, rebuilds: skinLive.rebuilds,
-      buttonIcons: { applied: buttonIcons.applied,
+      buttonIcons: buttonIcons ? { applied: buttonIcons.applied,
         buttons: buttonIcons.buttons, labApplied: buttonIcons.labApplied,
         sourceHit: buttonIcons.sourceHit,
         sourceMissing: buttonIcons.sourceMissing,
         hostMissing: buttonIcons.hostMissing,
-        iconDisplayMissing: buttonIcons.iconDisplayMissing } };
-      skinNotice = `皮肤覆盖层 MainBottom ${list.design.width}x${list.design.height}`
+        iconDisplayMissing: buttonIcons.iconDisplayMissing } : null };
+      skinNotice = `皮肤覆盖层 ${skinKind === "achievement"
+        ? "Achievement" : "MainBottom"}`
+      + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
-      + ` 主按钮icon ${buttonIcons.applied}/${buttonIcons.buttons}`
-      + (listDataStats
-        ? ` 列表buff ${listDataStats.buffItems}`
-          + ` attack ${listDataStats.attackItems}`
-          + ` savior ${listDataStats.saviorVisible ? "显" : "隐"}`
-        : "")
+      + (buttonIcons
+        ? ` 主按钮icon ${buttonIcons.applied}/${buttonIcons.buttons}` : "")
+      + (skinKind === "achievement" && data
+        ? ` 成就 ${data.loaded
+            ? (data.stalePage ? "页未拉取" : `${data.achieveItems.length}项`)
+            : "未加载"} 页签${data.tabIndex}`
+          + ` 勋章 ${data.medal ? `${data.medal.level}级` : "未加载"}`
+          + (listDataStats
+            ? ` 红点 ${listDataStats.redDots}` : "")
+        : listDataStats
+          ? ` 列表buff ${listDataStats.buffItems}`
+            + ` attack ${listDataStats.attackItems}`
+            + ` savior ${listDataStats.saviorVisible ? "显" : "隐"}`
+          : "")
+      + (labelRemeasure
+        ? ` Label重测 ${labelRemeasure.remeasured}`
+          + ` 改尺寸 ${labelRemeasure.resized}` : "")
       + ` 布局排布 ${s.layoutPlaced}`
       + ` Label测宽 ${s.labelMeasured}/${s.labels}`
       + ` 九宫格 ${scale9Rendered}/${s.scale9}`

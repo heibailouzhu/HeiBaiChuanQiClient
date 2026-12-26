@@ -495,3 +495,24 @@ export function applyAchievementSkinData(list, data, {
   }
   return stats;
 }
+
+// 覆盖层重建签名 (切片 500ms 比对, 变了才重建): 只含影响
+// 绘制的数据面 (页签/页/成就项状态进度/勋章), 配置未到与
+// 未加载也进签名, 配置包到达后自动重建补赋值。
+export function achievementSkinSignature(data) {
+  if (!data) return "none";
+  return JSON.stringify({
+    tab: data.tabIndex, page: data.selectedPageId,
+    loaded: data.loaded, stale: data.stalePage,
+    pages: data.pages.map((p) => [p.id, p.red]),
+    items: data.achieveItems.map((i) => [i.id, i.nSate,
+      i.progressText, i.title]),
+    medal: data.medal ? [data.medal.level, data.medal.lbCount,
+      data.medal.lbCurItem, data.medal.lbNextItem,
+      data.medal.needItems.map((n) => n.lbGift),
+      data.medal.upConditions.map((c) => [c.content, c.state])]
+      : null,
+    medalLoaded: data.medalLoaded,
+    medalConfMissing: data.medalConfMissing,
+  });
+}

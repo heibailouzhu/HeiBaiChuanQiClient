@@ -1740,3 +1740,24 @@
   下轮); AchievementDetailedView 奖励弹窗规则已摸清
   未做。下一步: 切片接成就覆盖层截图核像素, 或奖励
   弹窗赋值层。
+- 切片接成就覆盖层+赋值后 Label 重测 (2026-12-27 00:19,
+  1:1 界面重写第十四步): 切片 ?skin=achievement
+  (?skintab=0|1 页签、?skinpage=<optTab 下标> 选页)
+  与 MainBottom 共用覆盖层渲染器, 数据走真实
+  AchievementStore (回放/live) + 配置表, 等级/转生取
+  自己实体属性; 声望/开服天数/勋章属性串来源未核不喂
+  (赋值层显形); 主循环 500ms 比 achievementSkinSignature
+  变了才重建 (配置包到达/28/1·28/3·28/11 到达自动补),
+  覆盖层异步回调抢在 replay/live 初始化前时按未加载态
+  处理不崩。skin_view 新增 remeasureAssignedLabels:
+  apply* 赋值改文本后按新文本重测, 自动宽高改矩形并按
+  right/horizontalCenter 等锚定反向平移 (同 layoutNode
+  公式), 显式尺寸不动, 布局排布项只更新 measured 计数
+  显形; MainBottom 覆盖层同样受益。真实核对:
+  achieve=sample 已赋值 64/重测 64/改尺寸 59/显式保留
+  4 (节点 241、source 命中 82/缺失 0 不变),
+  buffs=sample 已赋值 18/改尺寸 17 (节点 644、命中
+  209/缺失 0)。新增 3 项全套 487/487; 未 live 复连,
+  浏览器真渲染截图仍待 (本机无 chromium)。下一步:
+  AchievementDetailedView 奖励弹窗赋值层, 或零区 live
+  打开 ?skin=achievement 截图核像素。

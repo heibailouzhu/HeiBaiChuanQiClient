@@ -7,6 +7,7 @@ import { parseExmlSkin, parseResIndex } from "../src/exml.mjs";
 import {
   buildDrawList, fitScale, scaleRect, summarizeDrawList,
   estimateTextWidth, measureLabelText, clipCssFor,
+  remeasureAssignedLabels,
 } from "../src/skin_view.mjs";
 import { IconAtlas } from "../src/icon_atlas.mjs";
 
@@ -773,4 +774,68 @@ test("clip 统计: summarize 分部分裁剪与完全裁掉", () => {
   assert.equal(clipCssFor(out).fullyClipped, true);
   const inside = list.items.find((i) => i.id === "in");
   assert.equal(clipCssFor(inside), null);
+});
+
+test("赋值后 Label 重测: 空占位自动宽按新文本定尺寸", () => {
+  const skin = parseExmlSkin(`<e:Skin class="S" width="400" height="300"
+      xmlns:e="http://ns.egret.com/eui">
+    <e:Label id="auto" x="10" y="20" size="20"/>
+    <e:Label id="rightAnchored" right="30" y="60" size="20"/>
+    <e:Label id="centered" horizontalCenter="0" y="100" size="20"/>
+    <e:Label id="boxed" x="10" y="140" width="50" height="24"
+             size="20" text="旧"/>
+    <e:Label id="plain" x="10" y="180" size="20" text="静态"/>
+  </e:Skin>`);
+  const list = buildDrawList(skin, {});
+  const assign = (id, text) => {
+    const it = byId(list, id);
+    it.label = { ...it.label, text };
+    it.runtimeData = { text };
+    return it;
+  };
+  const auto = assign("auto", "成就标题");
+  assert.equal(auto.rect.width, 0); // 空占位宽未知
+  const right = assign("rightAnchored", "成就");
+  const centered = assign("centered", "成就");
+  const boxed = assign("boxed", "很长的成就标题文本");
+  const stats = remeasureAssignedLabels(list, {});
+  assert.deepEqual(stats, { assigned: 4, remeasured: 4,
+    resized: 3, layoutSkipped: 0, explicitKept: 1 });
+  // 全角 4 字 x size20 = 80, 高 20
+  assert.deepEqual([auto.rect.x, auto.rect.width, auto.rect.height],
+    [10, 80, 20]);
+  assert.equal(auto.sizeKnown, true);
+  assert.equal(auto.label.measured.assigned, true);
+  // right 锚定: 右缘保持 400-30=370
+  assert.equal(right.rect.x + right.rect.width, 370);
+  assert.equal(right.rect.width, 40);
+  // horizontalCenter: 中心保持 200
+  assert.equal(centered.rect.x + centered.rect.width / 2, 200);
+  // 显式宽高不动, 只更新 measured
+  assert.deepEqual([boxed.rect.width, boxed.rect.height], [50, 24]);
+  assert.ok(boxed.label.measured.lineCount > 1); // 按显式宽折行
+  // 未赋值静态 Label 不碰
+  assert.equal(byId(list, "plain").label.measured.assigned, undefined);
+});
+
+test("赋值后 Label 重测: 布局排布项只更新 measured 不改矩形", () => {
+  const skin = parseExmlSkin(`<e:Skin class="S" width="400" height="300"
+      xmlns:e="http://ns.egret.com/eui">
+    <e:Group id="row" x="0" y="0" width="200" height="40">
+      <e:layout><e:HorizontalLayout gap="4"/></e:layout>
+      <e:Label id="a" size="20"/>
+      <e:Label id="b" size="20" text="乙"/>
+    </e:Group>
+  </e:Skin>`);
+  const list = buildDrawList(skin, {});
+  const a = byId(list, "a");
+  assert.equal(a.layoutPlaced, true);
+  const before = { ...a.rect };
+  a.label = { ...a.label, text: "成就标题" };
+  a.runtimeData = { text: "成就标题" };
+  const stats = remeasureAssignedLabels(list, {});
+  assert.equal(stats.layoutSkipped, 1);
+  assert.equal(stats.resized, 0);
+  assert.deepEqual(a.rect, before);
+  assert.equal(a.label.measured.width, 80);
 });
