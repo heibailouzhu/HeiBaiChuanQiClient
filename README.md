@@ -1790,3 +1790,32 @@
   截图仍待 (本机无 chromium)。下一步: 成就主面板
   标题 txt_name 接入, 或下一个系统面板 1:1, 或零区
   live 打开 ?skin=achievedetail 截图核像素。
+- 成就主面板标题接入+宿主 currentState 展开状态
+  (2026-12-27 02:19, 1:1 界面重写第十六步): 核旧
+  AchievementView.initUI dragDropUI.setTitle
+  (language_System50「成就」), achievementSkinData
+  出 title、apply 经 dragDropUI 展开子树 txt_name
+  赋值 (旧守卫: 缺宿主/缺 txt_name 显形 hostMissing,
+  stats.titleAssigned), 签名含 title; 切片
+  ?skin=achievement 共用同一 apply 自动受益。
+  核对中发现展开层忽略宿主 currentState: 主面板
+  dragDropUI currentState="default5" 此前按
+  UIViewFrameSkin 首状态 default 展开, txt_name
+  矩形 404,22 176x24/size24 为错状态值。skin_view
+  新增 refSkinStateFor/refSkinDesignFor: 宿主
+  currentState 在引用皮肤 states 内才切该状态
+  (否则回退引用皮肤 currentState ?? 首状态, 不冒充),
+  设计尺寸取根 width.<state>/height.<state>,
+  intrinsic/preferredSize/skinRef.state+design 同口径。
+  真实核对 achieve=sample: 节点 241、Image 命中
+  82/缺失 0 不变, txt_name「成就」size22 rect
+  415,11 156x22 (44+(898-156)/2, top.default5=11),
+  Label 已赋值 64->65、宽未知 3->2、不可见
+  120->114 (default5 includeIn/visible 生效);
+  detail=sample (23 节点/txt_name 165,17) 与
+  buffs=sample (644 节点/命中 209) 数字不变;
+  全部 32 份带 currentState 的真实皮肤逐份展开
+  无失败。新增 2 项全套 491/491; 未 live 复连,
+  浏览器真渲染截图仍待 (本机无 chromium)。
+  下一步: 下一个系统面板 1:1, 或零区 live 打开
+  ?skin=achievement 截图核像素。

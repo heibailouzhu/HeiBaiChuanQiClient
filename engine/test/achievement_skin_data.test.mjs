@@ -219,6 +219,7 @@ test("勋章边界: 0级无当前勋章/满级/配置行缺失/属性注入", ()
 const SKIN = `<?xml version="1.0" encoding="utf-8"?>
 <e:Skin class="AchievementViewSkin" width="941" height="618" xmlns:e="http://ns.egret.com/eui" xmlns:app="app.*">
  <e:Group id="gpAll" width="941" height="617">
+  <app:UIViewFrame id="dragDropUI" width="898" height="617" x="44" currentState="default5" skinName="UIViewFrameSkin"/>
   <e:TabBar id="tabBar" width="45" height="556" y="49" x="2" itemRendererSkinName="CommonTarBtnItemSkin1">
    <e:layout><e:VerticalLayout gap="3"/></e:layout>
   </e:TabBar>
@@ -260,6 +261,10 @@ const SKIN = `<?xml version="1.0" encoding="utf-8"?>
  </e:Group>
 </e:Skin>`;
 const ITEM_SKINS = {
+  UIViewFrameSkin: `<e:Skin class="UIViewFrameSkin" width="898" height="617" xmlns:e="http://ns.egret.com/eui" states="default,default5">
+    <e:Group width="898" height="617">
+     <e:Label id="txt_name" width="156" textAlign="center" size="22" top.default5="11" horizontalCenter.default5="0" bold.default5="true" includeIn="default,default5"/>
+    </e:Group></e:Skin>`,
   CommonTarBtnItemSkin1: `<e:Skin class="CommonTarBtnItemSkin1" width="46" height="93" xmlns:e="http://ns.egret.com/eui" xmlns:app="app.*" states="up,down">
     <e:Label id="barText" width="24" size="22" text=""/>
     <app:RedDotControl id="redDot" width="20" height="20" visible="false"/></e:Skin>`,
@@ -331,6 +336,12 @@ test("清单赋值: 页签/红点/成就项/gp显隐/Button label传播", () => 
   assert.equal(stats.achieveItems, 2);
   assert.equal(stats.redDots, 1);
   assert.equal(stats.gpVisible, 0);
+  // initUI 标题 dragDropUI.setTitle(language_System50)
+  assert.equal(data.title, "成就");
+  assert.equal(stats.titleAssigned, true);
+  assert.equal(find(list, "dragDropUI").runtimeData.title, "成就");
+  assert.equal(find(list, "txt_name").label.text, "成就");
+  assert.deepEqual(stats.hostMissing, []);
   assert.deepEqual(list.items.filter((i) => i.id === "barText")
     .map((i) => i.label.text), ["成 就", "勋 章"]);
   assert.deepEqual(list.items.filter((i) => i.id === "labelDisplay"
@@ -422,6 +433,35 @@ test("覆盖层重建签名: 同数据同签名, 状态/红点/勋章变化必�
   assert.notEqual(achievementSkinSignature(base),
     achievementSkinSignature(medal));
   assert.equal(achievementSkinSignature(null), "none");
+});
+
+test("主面板标题: 缺 dragDropUI/txt_name 显形不崩", () => {
+  const data = achievementSkinData({
+    store: storeWith({ entries: [] }), tables: makeTables() });
+  // 无 dragDropUI 宿主
+  const bare = `<e:Skin class="AchievementViewSkin" width="941" height="618" xmlns:e="http://ns.egret.com/eui">
+   <e:Group id="gpAll" width="941" height="617">
+    <e:Group id="gp_0" width="880" height="564"/>
+    <e:Group id="gp_1" width="880" height="564" visible="false"/>
+   </e:Group></e:Skin>`;
+  const list = buildDrawList(parseExmlSkin(bare), {});
+  const stats = applyAchievementSkinData(list, data, {});
+  assert.equal(stats.titleAssigned, false);
+  assert.deepEqual(stats.hostMissing, ["dragDropUI"]);
+  // 有宿主但展开皮肤无 txt_name (旧守卫不赋值)
+  const noName = bare.replace("<e:Group id=\"gp_0\"",
+    "<app:UIViewFrame id=\"dragDropUI\" width=\"898\" height=\"617\""
+    + " skinName=\"NoNameFrameSkin\"/><e:Group id=\"gp_0\"")
+    .replace("xmlns:e=", "xmlns:app=\"app.*\" xmlns:e=");
+  const list2 = buildDrawList(parseExmlSkin(noName), {
+    skinFor: (name) => name === "NoNameFrameSkin"
+      ? parseExmlSkin(`<e:Skin class="NoNameFrameSkin" width="898" height="617" xmlns:e="http://ns.egret.com/eui"><e:Group width="898" height="617"/></e:Skin>`)
+      : null,
+  });
+  const stats2 = applyAchievementSkinData(list2, data, {});
+  assert.equal(stats2.titleAssigned, false);
+  assert.deepEqual(stats2.hostMissing, ["txt_name"]);
+  assert.equal(find(list2, "dragDropUI").runtimeData.title, "成就");
 });
 
 // 合成皮肤镜像真实 AchievementDetailedViewSkin 结构与 id

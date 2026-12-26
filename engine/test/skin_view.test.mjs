@@ -195,7 +195,7 @@ test("skinName 引用展开: 宿主取设计尺寸, 子节点以宿主矩形为�
   const list = buildDrawList(parseExmlSkin(SKIN), { resIndex: RES, skinFor });
   const bag = byId(list, "bagButton");
   assert.deepEqual(bag.skinRef,
-    { className: "MainBtn3Skin", status: "expanded",
+    { className: "MainBtn3Skin", status: "expanded", state: "up",
       design: { width: 47, height: 47 } });
   assert.equal(bag.sizeKnown, true);
   assert.deepEqual([bag.rect.width, bag.rect.height], [47, 47]);
@@ -239,6 +239,49 @@ test("skinName 引用: 无 skinFor 未解析/查不到缺失/成环不展开", (
   assert.equal(byId(loop, "host").skinRef.status, "expanded");
   assert.equal(byId(loop, "again").skinRef.status, "cycle");
   assert.equal(summarizeDrawList(loop).skinCycle, 1);
+});
+
+test("skinName 引用: 宿主 currentState 切展开状态与设计尺寸", () => {
+  // 镜像 UIViewFrameSkin: 状态专属 width/height 与子节点
+  // 状态后缀属性 (成就主面板 dragDropUI default5)
+  const frameSkin = `<e:Skin class="FrameSkin" states="default,default5"
+      width.default="417" height.default="611"
+      width.default5="898" height.default5="617"
+      xmlns:e="http://ns.egret.com/eui">
+    <e:Group width="100%" height="100%">
+     <e:Label id="txt_name" width="176" size="24" x="119" y="19"
+       width.default5="156" size.default5="22" top.default5="11"
+       horizontalCenter.default5="0" textAlign="center"/>
+    </e:Group></e:Skin>`;
+  const host = (state) => `<e:Skin width="941" height="618"
+      xmlns:e="http://ns.egret.com/eui" xmlns:app="app.*">
+    <app:UIViewFrame id="dragDropUI" x="44" y="0"
+      ${state ? `currentState="${state}"` : ""}
+      skinName="FrameSkin"/></e:Skin>`;
+  const forFrame = (n) => n === "FrameSkin"
+    ? parseExmlSkin(frameSkin) : null;
+  const list = buildDrawList(parseExmlSkin(host("default5")),
+    { skinFor: forFrame });
+  const frame = byId(list, "dragDropUI");
+  assert.equal(frame.skinRef.state, "default5");
+  assert.deepEqual(frame.skinRef.design, { width: 898, height: 617 });
+  // 宿主无显式尺寸取 default5 设计尺寸
+  assert.deepEqual([frame.rect.width, frame.rect.height], [898, 617]);
+  const name = byId(list, "txt_name");
+  assert.equal(name.label.size, 22);
+  assert.deepEqual([name.rect.x, name.rect.y, name.rect.width],
+    [44 + (898 - 156) / 2, 11, 156]);
+  // 无 currentState 回退首状态 default
+  const plain = buildDrawList(parseExmlSkin(host(null)),
+    { skinFor: forFrame });
+  assert.equal(byId(plain, "dragDropUI").skinRef.state, "default");
+  assert.deepEqual(byId(plain, "dragDropUI").skinRef.design,
+    { width: 417, height: 611 });
+  assert.equal(byId(plain, "txt_name").label.size, 24);
+  // currentState 不在引用皮肤 states 内同样回退, 不冒充
+  const bad = buildDrawList(parseExmlSkin(host("nope")),
+    { skinFor: forFrame });
+  assert.equal(byId(bad, "dragDropUI").skinRef.state, "default");
 });
 
 test("fitScale/scaleRect 等比缩放居中换算", () => {

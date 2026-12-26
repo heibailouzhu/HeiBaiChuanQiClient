@@ -376,6 +376,7 @@ if (achieveStats) {
     + ` 赋值source命中 ${achieveStats.sourceHit}`
     + ` 未命中 ${achieveStats.sourceMissing}`
     + ` gp可见 ${achieveStats.gpVisible}`
+    + ` 标题${achieveStats.titleAssigned ? `「${ad.title}」已赋值` : "未赋值"}`
     + ` 宿主缺失 ${achieveStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

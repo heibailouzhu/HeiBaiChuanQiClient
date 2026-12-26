@@ -13,8 +13,10 @@
 // - skinName 属性引用的外部皮肤 (2026-12-26 第二步): 调用方传
 //   skinFor(className)->parseExmlSkin 结果|null (615 皮肤类名全唯一,
 //   233 个引用仅 MainSkillItemSkin/ChatPhoneSkin 无对应文件), 展开
-//   规则同内联 (宿主矩形为父尺寸, 状态切引用皮肤 currentState ??
-//   首状态, 路径加 @类名 段); 宿主无显式尺寸时取引用皮肤设计尺寸
+//   规则同内联 (宿主矩形为父尺寸, 状态切宿主 currentState
+//   (在引用皮肤 states 内时) 否则引用皮肤 currentState ??
+//   首状态, 路径加 @类名 段, skinRef.state 透出); 宿主无
+//   显式尺寸时取引用皮肤该状态设计尺寸
 //   作 intrinsic (EUI 按皮肤测组件尺寸, MainButton3 等靠此定尺寸)。
 //   无 skinFor 标 unresolved、查不到标 missing、引用成环标 cycle、
 //   超深度标 depth, 都不展开不冒充。itemRendererSkinName 是 List
@@ -115,6 +117,33 @@ const numOrNull = (v) => {
   const x = Number(v);
   return Number.isFinite(x) ? x : null;
 };
+
+// 引用皮肤的展开状态: 宿主控件 currentState 属性优先
+// (EUI 语义, 如 AchievementViewSkin 的 dragDropUI
+// currentState="default5" 切 UIViewFrameSkin 的
+// default5 状态, txt_name 的 top/horizontalCenter/
+// width/size 均按该状态取值), 须在引用皮肤 states 内
+// 才生效; 否则引用皮肤 currentState ?? 首状态。
+export function refSkinStateFor(hostNode, refSkin) {
+  if (!refSkin) return null;
+  const host = hostNode?.attrs?.currentState ?? null;
+  if (host && refSkin.states.includes(host)) return host;
+  return refSkin.currentState ?? refSkin.states[0] ?? null;
+}
+
+// 引用皮肤在展开状态下的设计尺寸 (根 width.<state> /
+// height.<state> 优先, 如 UIViewFrameSkin width.default5
+// =898 而基础 width 无值)。
+export function refSkinDesignFor(hostNode, refSkin) {
+  if (!refSkin) return null;
+  const state = refSkinStateFor(hostNode, refSkin);
+  return {
+    width: numOrNull(attrFor(refSkin.root, "width", state))
+      ?? refSkin.width,
+    height: numOrNull(attrFor(refSkin.root, "height", state))
+      ?? refSkin.height,
+  };
+}
 
 // 容器 <e:layout><e:*Layout/></e:layout> 解析。默认值核旧
 // eui.min.js: LinearLayoutBase gap=6/padding=0/horizontalAlign=
@@ -578,9 +607,9 @@ export function buildDrawList(skin, {
       if (ch === null) ch = intr?.height ?? null;
     }
     if ((cw === null || ch === null) && skinFor && get("skinName")) {
-      const ref = skinFor(get("skinName"));
-      if (cw === null) cw = ref?.width ?? null;
-      if (ch === null) ch = ref?.height ?? null;
+      const design = refSkinDesignFor(child, skinFor(get("skinName")));
+      if (cw === null) cw = design?.width ?? null;
+      if (ch === null) ch = design?.height ?? null;
     }
     if ((cw === null || ch === null) && TEXT_TAGS.has(child.tag)) {
       const { measured: lm } = labelMeasureOf(child, childState,
@@ -981,9 +1010,10 @@ export function buildDrawList(skin, {
       };
     }
     if (refSkin) {
+      const design = refSkinDesignFor(node, refSkin);
       intrinsic = {
-        width: intrinsic?.width ?? refSkin.width,
-        height: intrinsic?.height ?? refSkin.height,
+        width: intrinsic?.width ?? design.width,
+        height: intrinsic?.height ?? design.height,
       };
     }
     const rel = layoutNode(node, parentSize, { state: stateCtx, intrinsic });
@@ -1067,8 +1097,8 @@ export function buildDrawList(skin, {
       item.skinRef = {
         className: refName,
         status: refStatus,
-        design: refSkin
-          ? { width: refSkin.width, height: refSkin.height } : null,
+        state: refSkinStateFor(node, refSkin),
+        design: refSkinDesignFor(node, refSkin),
       };
     }
     // List/TabBar: 项数/内容尺寸透出 (无数据 itemCount=null)
@@ -1170,10 +1200,11 @@ export function buildDrawList(skin, {
         clip: childClip,
       });
     }
-    // skinName 引用皮肤展开: 宿主矩形为父尺寸, 状态切引用皮肤
-    // currentState ?? 首状态 (up), 路径 @类名 段区分来源
+    // skinName 引用皮肤展开: 宿主矩形为父尺寸, 状态切宿主
+    // currentState (合法时) 否则引用皮肤 currentState ??
+    // 首状态 (up), 路径 @类名 段区分来源
     if (refSkin) {
-      const refState = refSkin.currentState ?? refSkin.states[0] ?? null;
+      const refState = refSkinStateFor(node, refSkin);
       for (const [idx, child] of refSkin.root.children.entries()) {
         const seg = child.attrs.id
           ? `${child.tag}#${child.attrs.id}` : `${child.tag}[${idx}]`;

@@ -20,8 +20,12 @@
 //   gp_0/gp_1 只显 i 对应组 (i 非 0/1 两组全隐);
 //   initUI 静态文案 txtMyCount/txtCurAtt/txtNextAtt
 //   (language_Achievement_TxtPopularity/TxtCurAtt/
-//   TxtNextAtt), 标题 dragDropUI=language_System50
-//   (UIViewFrame 标题赋值不在本层, 未核其皮肤字段)。
+//   TxtNextAtt), 标题 dragDropUI.setTitle
+//   (language_System50「成就」; UIViewFrame.setTitle
+//   核旧代码为 txt_name && (txt_name.text=title),
+//   主面板皮肤 dragDropUI skinName=UIViewFrameSkin
+//   currentState=default5, txt_name 在该状态 includeIn
+//   内, 展开子树赋值, 缺宿主/缺 txt_name 显形)。
 // - AchievementItemView.dataChanged (data 非空才赋值):
 //   protxt=language_Achievement_Txtpro「进度：」;
 //   lbTitle/lbTarget = AchieveConfig[pageIndex][id]
@@ -96,7 +100,7 @@
 //   查不到 lbGift 为假值记 null 不赋值)。btnConfim
 //   皮肤 label「确 定」经 Button label 传播到
 //   labelDisplay, 点击关弹窗属交互层。
-// 未核/不赋值: dragDropUI 标题与关闭钮、RedDotControl
+// 未核/不赋值: dragDropUI 关闭钮、RedDotControl
 // 的 img 子节点 (皮肤树无此节点, 只标 runtimeData)、
 // ItemBase itemEff 特效、btnUp enabled 条件 (旧代码
 // 从不禁用)、shopBtn 点击开 ShopView(8,1) 属交互层。
@@ -272,6 +276,7 @@ export function achievementSkinData({
   }
 
   return {
+    title: ACHIEVE_TEXT.title,
     tabIndex, tabs, pages, selectedPageIndex: selIdx,
     selectedPageId, loaded, stalePage,
     achieveItems, missingConf,
@@ -333,7 +338,7 @@ export function applyAchievementSkinData(list, data, {
     curAttribItems: 0, nextAttribItems: 0,
     upItems: 0, needItems: 0, redDots: 0,
     sourceHit: 0, sourceMissing: 0, hostMissing: [],
-    gpVisible: null,
+    gpVisible: null, titleAssigned: false,
   };
   const byPath = new Map(list.items.map((i) => [i.path, i]));
   const setLabel = (item, text, extra = {}) => {
@@ -371,6 +376,20 @@ export function applyAchievementSkinData(list, data, {
     if (!gp) { stats.hostMissing.push(`gp_${idx}`); continue; }
     setVisible(gp, data.tabIndex === idx);
     if (data.tabIndex === idx) stats.gpVisible = idx;
+  }
+  // initUI 标题 dragDropUI.setTitle(language_System50):
+  // txt_name 存在才赋值 (旧守卫), 缺宿主/缺节点显形
+  const frame = byId("dragDropUI");
+  if (!frame) stats.hostMissing.push("dragDropUI");
+  else {
+    frame.runtimeData = { ...(frame.runtimeData ?? {}),
+      title: data.title ?? ACHIEVE_TEXT.title };
+    const txtName = childOf(frame, "txt_name");
+    if (!txtName) stats.hostMissing.push("txt_name");
+    else {
+      setLabel(txtName, data.title ?? ACHIEVE_TEXT.title);
+      stats.titleAssigned = true;
+    }
   }
   // initUI 静态文案
   setLabel(byId("txtMyCount") ?? {}, ACHIEVE_TEXT.popularity);
@@ -521,6 +540,7 @@ export function applyAchievementSkinData(list, data, {
 export function achievementSkinSignature(data) {
   if (!data) return "none";
   return JSON.stringify({
+    title: data.title ?? null,
     tab: data.tabIndex, page: data.selectedPageId,
     loaded: data.loaded, stale: data.stalePage,
     pages: data.pages.map((p) => [p.id, p.red]),
