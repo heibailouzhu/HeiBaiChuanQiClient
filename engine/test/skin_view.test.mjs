@@ -606,3 +606,124 @@ test("Label 进绘制清单: 无尺寸按文本定矩形, 绑定/空文本不冒
     measureText: (t, style) => [...t].length * style.size });
   assert.equal(byId(real, "title").label.measured.estimated, false);
 });
+
+test("List 运行时项: 按布局排布+项皮肤展开+内容测量定尺寸", () => {
+  const skin = parseExmlSkin(`<e:Skin class="L" width="400" height="300"
+      xmlns:e="http://ns.egret.com/eui">
+    <e:List id="rows" x="10" y="20" width="200"
+            itemRendererSkinName="RowSkin">
+      <e:layout><e:VerticalLayout gap="2"/></e:layout>
+    </e:List>
+    <e:TabBar id="tabs" x="10" y="200" itemRendererSkinName="TabSkin"/>
+  </e:Skin>`);
+  const skins = {
+    RowSkin: parseExmlSkin(`<e:Skin class="RowSkin" width="200" height="30"
+        xmlns:e="http://ns.egret.com/eui">
+      <e:Label id="t" text="{data.name}" size="16"/></e:Skin>`),
+    TabSkin: parseExmlSkin(`<e:Skin class="TabSkin" width="45" height="50"
+        xmlns:e="http://ns.egret.com/eui">
+      <e:Image id="bg" width="45" height="50"/></e:Skin>`),
+  };
+  const list = buildDrawList(skin, {
+    skinFor: (n) => skins[n] ?? null,
+    listItemsFor: ({ id }) => id === "rows"
+      ? [{ data: { name: "甲" } }, { data: { name: "乙" } }, {}]
+      : [{}, {}],
+  });
+  const rows = byId(list, "rows");
+  // 无显式 height: 内容高 30*3+2*2=94, 宽显式 200
+  assert.deepEqual([rows.rect.width, rows.rect.height], [200, 94]);
+  assert.equal(rows.sizeKnown, true);
+  assert.deepEqual([rows.list.itemCount, rows.list.contentWidth,
+    rows.list.contentHeight, rows.list.virtual], [3, 200, 94, true]);
+  const items = list.items.filter((i) => i.tag === "ItemRenderer"
+    && i.path.startsWith("List#rows"));
+  assert.deepEqual(items.map((i) => [i.rect.x, i.rect.y,
+    i.rect.width, i.rect.height]),
+    [[10, 20, 200, 30], [10, 52, 200, 30], [10, 84, 200, 30]]);
+  assert.equal(items[0].data.name, "甲");
+  assert.equal(items[0].skinRef.status, "expanded");
+  // 项皮肤子节点展开且路径带 item[i]@类名
+  const label = list.items.find((i) =>
+    i.path === "List#rows/item[1]@RowSkin/Label#t");
+  assert.deepEqual([label.rect.x, label.rect.y], [10, 52]);
+  // TabBar 无 layout: 旧默认 HorizontalLayout gap0 justify,
+  // 无显式尺寸按内容 90x50, 且非虚拟布局
+  const tabs = byId(list, "tabs");
+  assert.deepEqual([tabs.rect.width, tabs.rect.height], [90, 50]);
+  assert.equal(tabs.layout.defaulted, true);
+  assert.equal(tabs.layout.type, "HorizontalLayout");
+  assert.equal(tabs.list.virtual, false);
+  const s = summarizeDrawList(list);
+  assert.deepEqual([s.lists, s.listItems, s.listsNoData], [2, 5, 0]);
+  // 无回调: 不展开, itemCount=null 显形, 尺寸未知不冒充
+  const bare = buildDrawList(skin, { skinFor: (n) => skins[n] ?? null });
+  assert.equal(byId(bare, "rows").list.itemCount, null);
+  assert.equal(bare.items.some((i) => i.tag === "ItemRenderer"), false);
+  assert.equal(summarizeDrawList(bare).listsNoData, 2);
+});
+
+test("List 项无皮肤/皮肤缺失: 标记显形, 项显式尺寸仍排布", () => {
+  const skin = parseExmlSkin(`<e:Skin class="L" width="400" height="300"
+      xmlns:e="http://ns.egret.com/eui">
+    <e:List id="a" x="0" y="0" width="100" height="100">
+      <e:layout><e:HorizontalLayout gap="5"/></e:layout>
+    </e:List>
+    <e:List id="b" x="0" y="120" width="100" height="100"
+            itemRendererSkinName="NoSuchSkin">
+      <e:layout><e:VerticalLayout gap="0"/></e:layout>
+    </e:List>
+  </e:Skin>`);
+  const list = buildDrawList(skin, {
+    skinFor: () => null,
+    listItemsFor: ({ id }) => id === "a"
+      ? [{ width: 30, height: 10 }, { width: 20, height: 10 }]
+      : [{ height: 25 }],
+  });
+  const a = list.items.filter((i) => i.path.startsWith("List#a/item"));
+  assert.deepEqual(a.map((i) => [i.rect.x, i.rect.width]),
+    [[0, 30], [35, 20]]);
+  assert.equal(a[0].skinRef, null); // 无 itemRendererSkinName
+  const b = list.items.find((i) => i.path.startsWith("List#b/item"));
+  assert.equal(b.skinRef.status, "missing");
+  assert.equal(b.rect.height, 25);
+  assert.equal(b.sizeKnown, false); // 宽未知 (皮肤缺失无设计尺寸)
+});
+
+test("Scroller: viewport 裁剪+滚动偏移+策略默认 auto", () => {
+  const skin = parseExmlSkin(`<e:Skin class="S" width="400" height="300"
+      xmlns:e="http://ns.egret.com/eui">
+    <e:Scroller id="sc" x="50" y="40" width="200" height="100"
+                scrollPolicyH="off">
+      <e:List id="rows" width="200" height="300"
+              itemRendererSkinName="RowSkin">
+        <e:layout><e:VerticalLayout gap="0"/></e:layout>
+      </e:List>
+    </e:Scroller>
+  </e:Skin>`);
+  const row = parseExmlSkin(`<e:Skin class="RowSkin" width="200"
+      height="30" xmlns:e="http://ns.egret.com/eui">
+    <e:Image id="bg" width="200" height="30"/></e:Skin>`);
+  const list = buildDrawList(skin, {
+    skinFor: () => row,
+    listItemsFor: () => [{}, {}, {}, {}, {}],
+    scrollFor: ({ id }) => id === "sc" ? { scrollV: 45 } : null,
+  });
+  const sc = byId(list, "sc");
+  assert.deepEqual([sc.scroller.scrollPolicyH, sc.scroller.scrollPolicyV,
+    sc.scroller.viewportId, sc.scroller.scrollV],
+    ["off", "auto", "rows", 45]);
+  assert.equal(sc.clip, null);
+  const rows = byId(list, "rows");
+  // viewport 矩形强制=Scroller 矩形 (作者 height=300 被覆盖)
+  // 再整体上移滚动偏移 45, clip=Scroller 矩形
+  assert.deepEqual([rows.rect.x, rows.rect.y,
+    rows.rect.width, rows.rect.height], [50, -5, 200, 100]);
+  assert.deepEqual(rows.clip, { x: 50, y: 40, width: 200, height: 100 });
+  const item2 = list.items.find((i) => i.path === "Scroller#sc/List#rows/item[2]");
+  assert.equal(item2.rect.y, 55);
+  assert.deepEqual(item2.clip, rows.clip);
+  const s = summarizeDrawList(list);
+  assert.equal(s.scrollers, 1);
+  assert.ok(s.clipped >= 6); // List+5 项 (项子节点另计)
+});

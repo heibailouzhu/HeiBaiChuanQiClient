@@ -1637,3 +1637,29 @@
   无崩 (节点 12927, Label 2447 测宽 1161)。新增 3 项测试,
   全套 465/465; 未 live 复连, 浏览器真渲染截图待下轮。
   下一步: List/Scroller 运行时项排布。
+- List/Scroller 运行时项排布 (2026-12-26 19:19, 1:1 界面重写
+  第九步): `src/skin_view.mjs` 新增 listItemsFor/scrollFor
+  回调 -- List/TabBar/DataGroup 运行时项经 itemRendererSkinName
+  项皮肤展开 (路径 item[i]@类名, 项可覆盖 skinName/width/
+  height 并透出 data), 按 <e:layout> 排布; 无 layout 时旧
+  默认 List=VerticalLayout gap0+contentJustify、TabBar=
+  HorizontalLayout gap0+justify/contentJustify 且非虚拟
+  (List useVirtualLayout 默认 true 只标 virtual, 展开调用方
+  给的全部项); 无数据 itemCount=null 不展开不冒充, 无皮肤/
+  缺失/成环标 no-renderer/missing/cycle。List 无显式尺寸按
+  项内容测量定尺寸 (父容器测量同样吃内容尺寸)。Scroller:
+  scrollPolicyH/V 默认 auto, viewport 矩形强制=Scroller
+  矩形 (旧 updateDisplayList 覆盖作者 x/y/宽高, 如成就页
+  gUpList 作者 x=542 实际贴 Scroller 左上), viewport 后代
+  带 clip (与祖先取交集), scrollFor 给滚动偏移整体反向平移。
+  check_skin_view 加 items=N 喂空项核对。真实核对:
+  MainBottom items=5 节点 573->858、List 10 展开 50 项
+  (buffList 5 项内容 204x40、attackList 247x227、聊天
+  Scroller clip 99 节点); AchievementViewSkin items=5
+  List/TabBar 7 展开 35 项、Scroller 3、矩形越界 28->2
+  (viewport 强制矩形修正); 全 615 皮肤 items=3 展开无崩
+  (节点 23433、List/TabBar 444 处展开 1332 项、Scroller
+  201 处)。新增 3 项测试, 全套 468/468; 未 live 复连,
+  浏览器真渲染截图仍待下轮 (切片尚未接真实数据喂 List)。
+  下一步: 切片覆盖层接 clip 渲染+真实数据喂 buffList/
+  attackList, 或逐个系统面板 1:1 (成就面板先行)。

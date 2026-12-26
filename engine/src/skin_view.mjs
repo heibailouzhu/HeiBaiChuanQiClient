@@ -41,7 +41,7 @@
 //   columnWidth/rowHeight 分格, 默认 align=justify 填满格)。
 //   被排布子节点的 x/y/锚定属性被布局覆盖 (Egret 同), 清单
 //   item.layoutPlaced 标明; includeInLayout=false 不参与排布。
-//   List 的运行时项不在 EXML 里, 无子节点时排布为空不猜。
+//   List 的运行时项排布见下面运行时项条。
 //   容器无显式尺寸时自动测量改走布局测量 (主轴求和+gap、
 //   交叉轴取最大, Tile 按格数), 与 Egret measureReal 同口径。
 // - scale9Grid 九宫格 (2026-12-26 第四步): Image 的
@@ -67,9 +67,47 @@
 //   并在 measured.estimated 标明, 不冒充真测。空文本 (运行时
 //   赋值占位如 labelDisplay) 只知高=size、宽未知; text 含
 //   数据绑定表达式时宽高都未知, 不拿绑定字面量冒充。
+// - List/TabBar/DataGroup 运行时项 (2026-12-26 第六步): 项不在
+//   EXML 里, 调用方传 listItemsFor(info)->数组|null 给数据
+//   (info={id,tag,path,itemRendererSkinName,attrs}, 测量阶段
+//   path 可能为 null, 以 id 为键且回调须纯函数; 每项可带
+//   {skinName,width,height,data} 覆盖项皮肤/尺寸并透出 data)。
+//   项皮肤取 itemRendererSkinName (旧 itemToRendererClass:
+//   itemRenderer 类优先, 本层只认皮肤名), 经 skinFor 展开,
+//   按 List 的 <e:layout> 排布; 无 layout 时旧默认: List/
+//   DataGroup VerticalLayout gap=0+contentJustify, TabBar
+//   HorizontalLayout gap=0+justify/contentJustify。无回调/
+//   返回 null 时不展开、itemCount=null 显形不猜; 旧
+//   useVirtualLayout List 默认 true (只实例化可见项)、
+//   TabBar 构造里改 false, 本层展开调用方给的全部项并标 virtual,
+//   可见裁剪靠祖先 Scroller 的 clip。List 无显式尺寸时按项
+//   内容测量定尺寸 (同 Egret measure)。
+// - Scroller (同上): scrollPolicyH/V 默认 auto (旧 $Scroller
+//   初值), 首个非布局子节点为 viewport; 旧 updateDisplayList
+//   把 viewport 矩形强制为 Scroller 矩形 (作者 x/y/宽高被
+//   覆盖, 如 gUpList 作者 x=542 实际贴 Scroller 左上);
+//   viewport 及其后代
+//   带 clip=Scroller 矩形 (与祖先 clip 取交集), scrollFor
+//   (info)->{scrollH,scrollV} 给滚动偏移, viewport 整体反向
+//   平移 (同旧 viewport.scrollH/V)。无 scrollFor 偏移为 0。
 import { attrFor, layoutNode, resolveSource } from "./exml.mjs";
 
 const NON_VISUAL = new Set(["Config", "layout", "skinName", "Skin"]);
+const DATA_TAGS = new Set(["List", "TabBar", "DataGroup"]);
+// 旧 DataGroup.createChildren 无 layout 时的默认布局
+const DEFAULT_DATA_LAYOUT = {
+  type: "VerticalLayout", gap: 0,
+  horizontalAlign: "contentJustify", verticalAlign: "top",
+  paddingLeft: 0, paddingRight: 0, paddingTop: 0, paddingBottom: 0,
+  defaulted: true,
+};
+// TabBar.createChildren 默认横排 (与 List 不同)
+const DEFAULT_TAB_LAYOUT = {
+  type: "HorizontalLayout", gap: 0,
+  horizontalAlign: "justify", verticalAlign: "contentJustify",
+  paddingLeft: 0, paddingRight: 0, paddingTop: 0, paddingBottom: 0,
+  defaulted: true,
+};
 const isLayoutClass = (tag) => tag.endsWith("Layout");
 
 const numOrNull = (v) => {
@@ -375,14 +413,58 @@ function inlineButtonStates(node, resIndex) {
 // skinFor(className) -> parseExmlSkin 结果|null 按类名查引用皮肤,
 // maxSkinDepth 引用展开深度上限 (防成环/异常嵌套),
 // measureText(text,style)->字宽 (canvas 真测; 缺省估算并标记,
-// 显式传 null 禁用 Label 测量退回未知尺寸)。
+// 显式传 null 禁用 Label 测量退回未知尺寸),
+// listItemsFor(info)->数组|null 给 List/TabBar 运行时项,
+// scrollFor(info)->{scrollH,scrollV} 给 Scroller 滚动偏移。
 export function buildDrawList(skin, {
   state, resIndex = null, intrinsicFor = null,
   skinFor = null, maxSkinDepth = 8, measureText = undefined,
+  listItemsFor = null, scrollFor = null,
 } = {}) {
   const design = { width: skin.width ?? 0, height: skin.height ?? 0 };
   const currentState = state ?? skin.currentState ?? skin.states[0] ?? null;
   const items = [];
+
+  // List/TabBar 运行时项: 回调结果按节点缓存 (测量与展开共用
+  // 同一份, 防回调两次返回不一致); null=无数据不展开。
+  const listDataCache = new WeakMap();
+  const listDataOf = (node, path = null) => {
+    if (!DATA_TAGS.has(node.tag) || !listItemsFor) return null;
+    if (!listDataCache.has(node)) {
+      const raw = listItemsFor({
+        id: node.attrs.id ?? null, tag: node.tag, path,
+        itemRendererSkinName: node.attrs.itemRendererSkinName ?? null,
+        attrs: { ...node.attrs },
+      });
+      listDataCache.set(node, Array.isArray(raw)
+        ? raw.map((e) => (e && typeof e === "object" ? e : {}))
+        : null);
+    }
+    return listDataCache.get(node);
+  };
+  const dataLayoutOf = (node) => layoutOf(node)
+    ?? (node.tag === "TabBar" ? DEFAULT_TAB_LAYOUT : DEFAULT_DATA_LAYOUT);
+  // 项的 preferred 尺寸: 项显式 width/height > 项皮肤设计尺寸
+  const listKidsOf = (node, entries) => entries.map((entry, index) => {
+    const skinName = entry.skinName
+      ?? node.attrs.itemRendererSkinName ?? null;
+    const refSkin = skinName && skinFor ? skinFor(skinName) ?? null : null;
+    return {
+      node: { entry, index }, entry, index, skinName, refSkin,
+      pref: {
+        width: numOrNull(entry.width) ?? refSkin?.width ?? null,
+        height: numOrNull(entry.height) ?? refSkin?.height ?? null,
+        percentWidth: null, percentHeight: null,
+      },
+    };
+  });
+  // 项内容尺寸 (Egret DataGroup measure: 布局测量口径);
+  // 无数据返回 null, 项尺寸未知该维 null。
+  const listContentSize = (node) => {
+    const entries = listDataOf(node);
+    if (!entries) return null;
+    return layoutMeasure(dataLayoutOf(node), listKidsOf(node, entries));
+  };
 
   // 子节点 preferred 尺寸 (Egret getPreferredBounds 口径的近似):
   // 显式 width/height > 图片 intrinsic > skinName 引用皮肤设计
@@ -419,8 +501,13 @@ export function buildDrawList(skin, {
       if (cw === null) cw = lm?.width ?? null;
       if (ch === null) ch = lm?.height ?? null;
     }
+    if ((cw === null || ch === null) && DATA_TAGS.has(child.tag)) {
+      const content = listContentSize(child);
+      if (cw === null) cw = content?.width ?? null;
+      if (ch === null) ch = content?.height ?? null;
+    }
     if ((cw === null || ch === null) && !TEXT_TAGS.has(child.tag)
-        && child.children.length) {
+        && !DATA_TAGS.has(child.tag) && child.children.length) {
       const sub = measureContent(child, childState);
       if (cw === null) cw = sub.width;
       if (ch === null) ch = sub.height;
@@ -757,7 +844,7 @@ export function buildDrawList(skin, {
 
   const visit = (node, ctx) => {
     const { parentSize, offsetX, offsetY, parentVisible, path, depth,
-      stateCtx, skinChain = [], layoutRect = null } = ctx;
+      stateCtx, skinChain = [], layoutRect = null, clip = null } = ctx;
     const get = (name) => attrFor(node, name, stateCtx);
     // skinName 引用皮肤: 先定状态, 尺寸要赶在 layoutNode 前作 intrinsic
     const refName = get("skinName") ?? null;
@@ -787,7 +874,17 @@ export function buildDrawList(skin, {
       };
     }
     let measured = null;
-    if (node.tag !== "Image" && !TEXT_TAGS.has(node.tag)
+    if (DATA_TAGS.has(node.tag)
+        && (get("width") === undefined || get("height") === undefined)) {
+      // List 无显式尺寸按运行时项内容测量; 无数据不测不冒充
+      measured = listContentSize(node);
+      if (measured) {
+        intrinsic = {
+          width: intrinsic?.width ?? measured.width,
+          height: intrinsic?.height ?? measured.height,
+        };
+      }
+    } else if (node.tag !== "Image" && !TEXT_TAGS.has(node.tag)
         && (get("width") === undefined || get("height") === undefined)
         && node.children.length) {
       measured = measureContent(node, stateCtx);
@@ -837,6 +934,7 @@ export function buildDrawList(skin, {
       attrs: { ...node.attrs },
       stateAttrs: node.stateAttrs,
       bindings: bindingsOf(node),
+      clip,
       transform: {
         scaleX: numOrNull(get("scaleX")),
         scaleY: numOrNull(get("scaleY")),
@@ -886,10 +984,49 @@ export function buildDrawList(skin, {
           ? { width: refSkin.width, height: refSkin.height } : null,
       };
     }
-    // 容器布局: 按本节点矩形排子节点 (显式尺寸标记供 Tile 折算列数)
-    const layout = layoutOf(node);
+    // List/TabBar: 项数/内容尺寸透出 (无数据 itemCount=null)
+    const listEntries = DATA_TAGS.has(node.tag)
+      ? listDataOf(node, path) : null;
+    if (DATA_TAGS.has(node.tag)) {
+      const content = listEntries ? listContentSize(node) : null;
+      item.list = {
+        itemRendererSkinName: get("itemRendererSkinName") ?? null,
+        itemCount: listEntries ? listEntries.length : null,
+        contentWidth: content?.width ?? null,
+        contentHeight: content?.height ?? null,
+        virtual: node.tag !== "TabBar", // List 默认 true, TabBar 改 false
+      };
+    }
+    // Scroller: 策略默认 auto, viewport=首个非布局子节点,
+    // 滚动偏移 scrollFor 给 (缺省 0)
+    let scrollerInfo = null;
+    if (node.tag === "Scroller") {
+      const viewport = node.children.find((c) => c.tag !== "layout"
+        && c.tag !== "Config" && !isLayoutClass(c.tag)) ?? null;
+      const scroll = scrollFor ? scrollFor({
+        id: node.attrs.id ?? null, tag: node.tag, path,
+        attrs: { ...node.attrs },
+      }) : null;
+      scrollerInfo = {
+        scrollPolicyH: get("scrollPolicyH") ?? "auto",
+        scrollPolicyV: get("scrollPolicyV") ?? "auto",
+        viewportTag: viewport?.tag ?? null,
+        viewportId: viewport?.attrs.id ?? null,
+        scrollH: numOrNull(scroll?.scrollH) ?? 0,
+        scrollV: numOrNull(scroll?.scrollV) ?? 0,
+        viewportNode: viewport,
+      };
+      const { viewportNode, ...pub } = scrollerInfo;
+      item.scroller = pub;
+    }
+    // 容器布局: 按本节点矩形排子节点 (显式尺寸标记供 Tile 折算列数);
+    // List 的布局排运行时项 (见下), EXML 子节点只有 layout 本身
+    const layout = DATA_TAGS.has(node.tag) ? null : layoutOf(node);
     let arranged = null;
-    if (layout) {
+    if (DATA_TAGS.has(node.tag)) {
+      item.layout = { ...dataLayoutOf(node),
+        placed: listEntries ? listEntries.length : 0 };
+    } else if (layout) {
       const explicitDim = (name) => {
         const v = get(name);
         return v !== undefined && !String(v).endsWith("%");
@@ -915,6 +1052,19 @@ export function buildDrawList(skin, {
         ? (child.children.find((c) => c.tag === "Skin").attrs.states ?? "")
           .split(",").map((s) => s.trim()).filter(Boolean)
         : null;
+      // Scroller viewport: clip=Scroller 矩形与祖先取交集,
+      // 整体按滚动偏移反向平移 (旧 viewport.scrollH/V)
+      const isViewport = scrollerInfo?.viewportNode === child;
+      let childClip = clip;
+      if (isViewport) {
+        childClip = clip ? {
+          x: Math.max(clip.x, rect.x), y: Math.max(clip.y, rect.y),
+          width: Math.max(0, Math.min(clip.x + clip.width,
+            rect.x + rect.width) - Math.max(clip.x, rect.x)),
+          height: Math.max(0, Math.min(clip.y + clip.height,
+            rect.y + rect.height) - Math.max(clip.y, rect.y)),
+        } : { ...rect };
+      }
       visit(child, {
         parentSize: { width: rect.width, height: rect.height },
         offsetX: rect.x,
@@ -924,7 +1074,13 @@ export function buildDrawList(skin, {
         depth: depth + 1,
         stateCtx: inlineStates?.length ? inlineStates[0] : stateCtx,
         skinChain,
-        layoutRect: arranged?.get(child) ?? null,
+        // viewport 矩形强制=Scroller 矩形再按滚动偏移平移
+        layoutRect: isViewport ? {
+          x: -scrollerInfo.scrollH, y: -scrollerInfo.scrollV,
+          width: rect.width, height: rect.height,
+          known: item.sizeKnown,
+        } : arranged?.get(child) ?? null,
+        clip: childClip,
       });
     }
     // skinName 引用皮肤展开: 宿主矩形为父尺寸, 状态切引用皮肤
@@ -943,7 +1099,76 @@ export function buildDrawList(skin, {
           depth: depth + 1,
           stateCtx: refState,
           skinChain: [...skinChain, refName],
+          clip,
         });
+      }
+    }
+    // List/TabBar 运行时项展开: 按布局排布, 项皮肤递归展开
+    // (路径 item[i]@类名), 无皮肤/查不到/成环标状态不冒充
+    if (listEntries) {
+      const kids = listKidsOf(node, listEntries);
+      const explicitDim = (name) => {
+        const v = get(name);
+        return v !== undefined && !String(v).endsWith("%");
+      };
+      const placed = arrangeLayout(dataLayoutOf(node), kids, {
+        width: rect.width, height: rect.height,
+        explicitWidth: explicitDim("width")
+          || (get("left") !== undefined && get("right") !== undefined),
+        explicitHeight: explicitDim("height")
+          || (get("top") !== undefined && get("bottom") !== undefined),
+      });
+      for (const kid of kids) {
+        const relRect = placed.get(kid.node)
+          ?? { x: 0, y: 0, width: kid.pref.width ?? 0,
+               height: kid.pref.height ?? 0, known: false };
+        const itemRect = {
+          x: rect.x + relRect.x, y: rect.y + relRect.y,
+          width: relRect.width, height: relRect.height,
+        };
+        let status = null;
+        if (!kid.skinName) status = "no-renderer";
+        else if (!skinFor) status = "unresolved";
+        else if (skinChain.includes(kid.skinName)) status = "cycle";
+        else if (skinChain.length >= maxSkinDepth) status = "depth";
+        else status = kid.refSkin ? "expanded" : "missing";
+        const entryItem = {
+          path: `${path}/item[${kid.index}]`,
+          id: null, ns: node.ns, tag: "ItemRenderer",
+          depth: depth + 1, rect: itemRect,
+          visible: true, effectiveVisible: item.effectiveVisible,
+          sizeKnown: relRect.known, layoutPlaced: true,
+          measured: null, renderable: true,
+          attrs: {}, stateAttrs: {}, bindings: [], clip,
+          transform: { scaleX: null, scaleY: null,
+            rotation: null, alpha: null },
+          listIndex: kid.index,
+          data: kid.entry.data ?? null,
+          skinRef: kid.skinName ? {
+            className: kid.skinName, status,
+            design: kid.refSkin
+              ? { width: kid.refSkin.width,
+                  height: kid.refSkin.height } : null,
+          } : null,
+        };
+        items.push(entryItem);
+        if (status === "expanded" && kid.refSkin) {
+          const refState = kid.refSkin.currentState
+            ?? kid.refSkin.states[0] ?? null;
+          for (const [idx, child] of kid.refSkin.root.children.entries()) {
+            const seg = child.attrs.id
+              ? `${child.tag}#${child.attrs.id}` : `${child.tag}[${idx}]`;
+            visit(child, {
+              parentSize: { width: itemRect.width,
+                height: itemRect.height },
+              offsetX: itemRect.x, offsetY: itemRect.y,
+              parentVisible: item.effectiveVisible,
+              path: `${entryItem.path}@${kid.skinName}/${seg}`,
+              depth: depth + 2, stateCtx: refState,
+              skinChain: [...skinChain, kid.skinName], clip,
+            });
+          }
+        }
       }
     }
     return item;
@@ -1001,6 +1226,8 @@ export function summarizeDrawList(list) {
   let scale9 = 0, scale9Invalid = 0;
   let labels = 0, labelMeasured = 0, labelEstimated = 0;
   let labelUnknown = 0;
+  let lists = 0, listItems = 0, listsNoData = 0;
+  let scrollers = 0, clipped = 0;
   let buttons = 0, inlineButtons = 0, skinRefs = 0;
   let skinExpanded = 0, skinMissing = 0, skinCycle = 0, skinUnresolved = 0;
   const { width: dw, height: dh } = list.design;
@@ -1010,6 +1237,13 @@ export function summarizeDrawList(list) {
     if (item.measured?.width || item.measured?.height) measured++;
     if (item.layout) layoutContainers++;
     if (item.layoutPlaced) layoutPlaced++;
+    if (item.list) {
+      lists++;
+      if (item.list.itemCount === null) listsNoData++;
+      else listItems += item.list.itemCount;
+    }
+    if (item.scroller) scrollers++;
+    if (item.clip) clipped++;
     if (!item.effectiveVisible) invisible++;
     bindings += item.bindings.length;
     const r = item.rect;
@@ -1050,6 +1284,7 @@ export function summarizeDrawList(list) {
     nodes: list.items.length, byTag, images,
     sourceHit, sourceMissing, sourceEmpty,
     sizeUnknown, measured, layoutContainers, layoutPlaced,
+    lists, listItems, listsNoData, scrollers, clipped,
     scale9, scale9Invalid,
     labels, labelMeasured, labelEstimated, labelUnknown,
     invisible, outOfBounds, bindings,

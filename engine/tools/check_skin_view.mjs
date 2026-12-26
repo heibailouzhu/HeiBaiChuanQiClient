@@ -1,7 +1,8 @@
 // 本地核对单份皮肤的绘制清单: 节点/Image/source 命中与缺失/
 // 矩形越界/sizeKnown=false。图集帧尺寸 (sourceW/H) 从 sheet JSON
 // 读作 intrinsic, 与切片渲染同一口径。
-// 用法: node engine/tools/check_skin_view.mjs <web资源根> [皮肤相对路径]
+// 用法: node engine/tools/check_skin_view.mjs <web资源根> [皮肤相对路径] [items=N]
+//   items=N 给每个 List/TabBar 喂 N 个空运行时项展开核对 (缺省无数据)
 //   例: node engine/tools/check_skin_view.mjs ../HeiBaiChuanQi/deploy/web/www/web
 //       默认皮肤 resource/eui_skins/web/main/MainBottomSkin.exml
 // 皮肤与资源本体不入仓, 本工具只读本地真实文件出统计, 不连服务器。
@@ -20,8 +21,13 @@ if (!webRoot) {
   console.error("用法: node engine/tools/check_skin_view.mjs <web资源根> [皮肤相对路径]");
   process.exit(2);
 }
-const skinRel = process.argv[3]
+const skinRel = process.argv[3]?.startsWith("items=")
+  ? "resource/eui_skins/web/main/MainBottomSkin.exml" : process.argv[3]
   ?? "resource/eui_skins/web/main/MainBottomSkin.exml";
+const itemsArg = process.argv.find((a) => a.startsWith("items="));
+const itemsPerList = itemsArg ? Number(itemsArg.slice(6)) : null;
+const listItemsFor = itemsPerList === null ? null
+  : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
 const resIndex = parseResIndex(JSON.parse(readFileSync(
   join(webRoot, "resource_Publish/default.res.json"), "utf8")));
@@ -60,7 +66,7 @@ if (isMainBottom && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
 }
-const probe = buildDrawList(skin, { resIndex, skinFor });
+const probe = buildDrawList(skin, { resIndex, skinFor, listItemsFor });
 if (isMainBottom) {
   applyMainBottomButtonIcons(probe, { resIndex, playFunConfig });
 }
@@ -98,6 +104,7 @@ for (const [sheet, url] of sheetsNeeded) {
 const list = buildDrawList(skin, {
   resIndex,
   skinFor,
+  listItemsFor,
   intrinsicFor: (node, resolved) => resolved?.kind === "sheet"
     ? frameSizes.get(`${resolved.sheet}:${resolved.frame}`) ?? null
     : null,
@@ -118,6 +125,12 @@ console.log(`节点 ${s.nodes}, 标签:`, Object.entries(s.byTag)
 console.log(`Image ${s.images}: source 命中 ${s.sourceHit}, 缺失 ${s.sourceMissing}, 空串占位 ${s.sourceEmpty}`);
 console.log(`sizeKnown=false ${s.sizeUnknown}, 容器自动测量 ${s.measured}, 不可见(含祖先) ${s.invisible}, 矩形越界 ${s.outOfBounds}, 绑定表达式 ${s.bindings}`);
 console.log(`布局容器 ${s.layoutContainers}, 布局排布子节点 ${s.layoutPlaced}`);
+console.log(`List/TabBar ${s.lists} (无数据 ${s.listsNoData}, 展开项 ${s.listItems}), Scroller ${s.scrollers}, 带 clip 节点 ${s.clipped}`);
+for (const i of list.items.filter((x) => x.list || x.scroller)) {
+  console.log(i.list
+    ? `  LIST ${i.path} renderer=${i.list.itemRendererSkinName} items=${i.list.itemCount} content=${i.list.contentWidth}x${i.list.contentHeight} rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)} ${Math.round(i.rect.width)}x${Math.round(i.rect.height)} sizeKnown=${i.sizeKnown}`
+    : `  SCROLLER ${i.path} H=${i.scroller.scrollPolicyH} V=${i.scroller.scrollPolicyV} viewport=${i.scroller.viewportTag}#${i.scroller.viewportId} rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)} ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+}
 console.log(`Label ${s.labels}: 文本测宽 ${s.labelMeasured}`
   + ` (估算 ${s.labelEstimated}, Node 无 canvas), 宽未知 ${s.labelUnknown}`
   + ` (空文本/绑定)`);
