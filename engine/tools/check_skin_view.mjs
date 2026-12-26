@@ -5,7 +5,7 @@
 //   例: node engine/tools/check_skin_view.mjs ../HeiBaiChuanQi/deploy/web/www/web
 //       默认皮肤 resource/eui_skins/web/main/MainBottomSkin.exml
 // 皮肤与资源本体不入仓, 本工具只读本地真实文件出统计, 不连服务器。
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseExmlSkin, parseResIndex } from "../src/exml.mjs";
 import { buildDrawList, summarizeDrawList } from "../src/skin_view.mjs";
@@ -22,9 +22,33 @@ const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
 const resIndex = parseResIndex(JSON.parse(readFileSync(
   join(webRoot, "resource_Publish/default.res.json"), "utf8")));
 
+// skinName 类名索引: 扫 eui_skins 全部 exml 的 class 属性
+// (615 个类名全唯一), 引用皮肤按需解析并缓存
+const skinFiles = new Map(); // className -> 绝对路径
+const scanSkins = (dir) => {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) scanSkins(p);
+    else if (e.name.endsWith(".exml")) {
+      const m = readFileSync(p, "utf8").match(/<e:Skin[^>]*\bclass="([^"]*)"/);
+      if (m) skinFiles.set(m[1], p);
+    }
+  }
+};
+scanSkins(join(webRoot, "resource/eui_skins"));
+const skinCache = new Map();
+const skinFor = (className) => {
+  if (!skinCache.has(className)) {
+    const file = skinFiles.get(className);
+    skinCache.set(className, file
+      ? parseExmlSkin(readFileSync(file, "utf8")) : null);
+  }
+  return skinCache.get(className);
+};
+
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
 const sheetsNeeded = new Map(); // sheet名 -> url
-for (const item of buildDrawList(skin, { resIndex }).items) {
+for (const item of buildDrawList(skin, { resIndex, skinFor }).items) {
   const r = item.image?.resolved;
   if (r?.kind === "sheet") sheetsNeeded.set(r.sheet, r.url);
   const byState = item.button?.inline?.byState ?? {};
@@ -52,6 +76,7 @@ for (const [sheet, url] of sheetsNeeded) {
 
 const list = buildDrawList(skin, {
   resIndex,
+  skinFor,
   intrinsicFor: (node, resolved) => resolved?.kind === "sheet"
     ? frameSizes.get(`${resolved.sheet}:${resolved.frame}`) ?? null
     : null,
@@ -62,7 +87,10 @@ console.log(`节点 ${s.nodes}, 标签:`, Object.entries(s.byTag)
   .sort((a, b) => b[1] - a[1]).map(([t, c]) => `${t}:${c}`).join(" "));
 console.log(`Image ${s.images}: source 命中 ${s.sourceHit}, 缺失 ${s.sourceMissing}, 空串占位 ${s.sourceEmpty}`);
 console.log(`sizeKnown=false ${s.sizeUnknown}, 容器自动测量 ${s.measured}, 不可见(含祖先) ${s.invisible}, 矩形越界 ${s.outOfBounds}, 绑定表达式 ${s.bindings}`);
-console.log(`Button ${s.buttons} (内联皮肤 ${s.inlineButtons}), skinName 引用 ${s.skinRefs} (本步不展开)`);
+console.log(`Button ${s.buttons} (内联皮肤 ${s.inlineButtons}), skinName 引用 ${s.skinRefs}: 展开 ${s.skinExpanded}, 缺失 ${s.skinMissing}, 成环/超深 ${s.skinCycle} (类名索引 ${skinFiles.size} 个)`);
+for (const i of list.items.filter((x) => x.skinRef?.status === "missing")) {
+  console.log(`  SKIN MISSING ${i.path} skinName=${i.skinRef.className}`);
+}
 console.log(`图集 ${sheetsNeeded.size} 张: ${[...sheetsNeeded.keys()].join(" ")}`);
 for (const e of sheetErrors) console.log("  SHEET FAIL", e);
 const missing = list.items.filter((i) => i.image?.missing);

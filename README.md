@@ -1503,6 +1503,27 @@
 - 图层方向序 FRAME_ODER（2026-12-26 09:19 轮，真实游玩打磨）：上轮多层按 CharMcOrder 数值固定叠放，复核旧 CharEffect.sortEffect 发现实际按 FRAME_ODER[dir] 逐方向重排——dir0/5/6/7 武器+武器特效在身后，dir1/2 身体最下，dir3 身体特效最下（旧表含一空洞元素），dir4 身体特效/武器/武器特效在身体之下、头发最上。本轮 `entity_view.mjs` 新增 FRAME_ORDER 八方向表，`layersFor` 返回自下而上显示序并带 z 下标（order 仍为层 id），切片每帧按 z 重排精灵（转向即换序）。顺带定性 WING/FOUR/MEDAL/HEIR/SOUL/ZHANLING：旧客户端只有枚举（WING/SOUL/ZHANLING 另在 hasDir 名单），全文无添加点，属死层不接，上轮「来源属性未核」就此关闭。验证：多层测试扩 dir0/1/3/4 四方向序断言，全套 423/423，slice/entity_view 语法检查过；本轮未 live 复连（纯叠放序，待零区浏览器战斗实测一并看）。下一步：零区浏览器战斗手感实测（动作队列+多层+方向序）或面板像素；资源分发/1:1 复刻还是砍系统/UI 双套等楼主拍板项不擅自决定。
 - EXML 皮肤引擎地基（2026-12-26 10:19 轮，楼主定版方向后 1:1 界面重写第一步：不用自己设计页面、按旧客户端重写）：旧界面布局事实源是 EUI 皮肤文件 `resource/eui_skins/**/*.exml` 共 615 个（此前自写简化面板只验证数据通路，后续逐个换 1:1）。主界面构成核清：MainBottomSkin 设计尺寸 1920x1076（MainBottomView 四边全 0 全屏锚定，Group 95/Image 85/Label 34/Button 18/List 6/ProgressBar 3，66 个 source 名全命中图集）、MainTopLeftSkin 321x152（摇杆/宠物状态，m_yaogan_* 6 图两份 res.json 均无、资源缺失）、MainRightSkin 300x500 占位。本轮新增 `engine/src/exml.mjs`：EXML 解析（状态后缀属性 visible.nStand/source.down、内联 skinName、app: 组件、layout 子元素、实体/注释，坏输入抛错带偏移）、attrFor 状态取值、layoutNode 按 EUI 语义求矩形（left/right/top/bottom/horizontalCenter/verticalCenter/百分比/anchorOffset/left+right 拉伸，未知尺寸标 sizeKnown=false 不冒充）、parseResIndex/resolveSource 把 source 名解析到 default.res.json 图集 subkey（裸名与 `boss_json.boss_hp_1` 图集限定名两种写法）。新增 `engine/tools/check_exml.mjs` 本地全量核对：615/615 皮肤解析成功、9584 节点 78 种标签、res 索引 4398 key 无重名、1094 个 source 名缺失 63（集中 phone 皮肤 m_* 图与零散旧图，桌面主界面 MainBottom 干净）、226 个 skinName 引用全部有对应皮肤文件。验证：新增 9 项全套测试 432/432。本轮未 live 复连（纯本地解析层）。下一步：皮肤渲染层（Image/Label/Button/Group 按矩形+图集帧渲染进切片，MainBottom 先行）与旧界面截图对照核像素；分发签名/UI 双套/网页版去留等楼主拍板项不擅自决定。
 - 皮肤渲染层第一步 MainBottom 先行（2026-12-26 11:19 轮，1:1 界面重写）：新增 `engine/src/skin_view.mjs` 纯逻辑——皮肤树按设计尺寸递归展开为绘制清单（节点路径/id/标签、父偏移累加的绝对矩形、visible 状态后缀按当前状态取值、Image source 解析到图集+subkey/缺失标 missing/空串标占位、Label 文本字号颜色原样透出、Button skinName 引用与内联皮肤 up/down/disabled 状态 source、Group/List/ProgressBar 容器透出不猜数据绑定、绑定表达式原样标记不求值、未知尺寸标 sizeKnown=false），含 fitScale/scaleRect 等比缩放与 summarizeDrawList 统计。关键语义：EUI 容器自动测量——Group 无显式尺寸按子内容范围测宽高（MainBottom 底部栏 Group 只有 height+horizontalCenter，靠测量居中；Label 文本尺寸与 skinName 引用皮肤尺寸不估仍标未知），真实皮肤矩形越界由 63 降到 10。`icon_atlas.mjs` 新增 cssLayerRect 矩形分轴折算（cssLayer 改为其方格特例）。切片加 `?skin=mainbottom` 开关（默认关、不动现有 HUD/面板）：加载本地 assetBase 下 MainBottomSkin.exml+default.res.json+5 张图集，把 Image（图集帧背景定位）/Label/Button 内联底图渲染到设计尺寸等比缩放覆盖层，skinName 引用矩形已知时虚线框标注，加载失败状态栏提示不崩页；scale9Grid 九宫格暂整图拉伸近似。新增 `engine/tools/check_skin_view.mjs` 本地真实核对 MainBottomSkin：334 节点、Image 85（source 命中 80/缺失 0/空串占位 5）、sizeKnown=false 158（多为 Label/MainButton3/List 等靠引用皮肤或文本测量定尺寸）、容器自动测量 46、不可见 132、越界 10、Button 18（内联 9）、skinName 引用 41 本步不展开。验证：新增 11 项全套测试 443/443，slice/tools 语法检查过；未做浏览器像素对照（本机 loopback/Chrome 策略挡住 headless 实测，覆盖层渲染代码未经真实浏览器验证），未 live 复连。下一步：浏览器截图与旧界面对照核像素、skinName 引用皮肤递归展开（MainButton3/技能格/血条）、Label 文本测量；分发签名/UI 双套/网页版去留等楼主拍板项不擅自决定。
+- skinName 引用皮肤递归展开完成 (2026-12-26 12:19, 1:1 界面重写第三步):
+  `buildDrawList` 新增 `skinFor(className)` 选项 (615 皮肤类名全唯一,
+  233 个 skinName/itemRendererSkinName 引用仅 MainSkillItemSkin×10、
+  ChatPhoneSkin×1 无对应文件, 疑编译进 main.min.js 或资源缺失, 不猜)。
+  展开规则同内联皮肤: 宿主矩形为父尺寸、状态切引用皮肤
+  currentState ?? 首状态 (up)、路径加 @类名 段; 宿主无显式尺寸取
+  引用皮肤设计尺寸作 intrinsic (MainButton3/技能格/血条靠此定尺寸),
+  容器自动测量同样吃引用尺寸。无 skinFor 标 unresolved、查不到标
+  missing、成环标 cycle、超深 (8) 标 depth, 均不展开不冒充;
+  itemRendererSkinName 是 List 项模板不展开。`check_skin_view` 扫
+  eui_skins 建类名索引 (615 个) 传入 skinFor, 真实 MainBottomSkin
+  核对: 节点 334->573、skinName 引用 46 全部展开 0 缺失 0 成环
+  (含 ChatSkin 等嵌套引用)、Image 247 (命中 170/空串占位 65/
+  缺失 12 全为引用皮肤 iconDisplay 默认图 icon_haoyou、m_btn_map,
+  应为运行时按 configid 换图, 待旧 view 代码核对)、
+  sizeKnown=false 225 (多为 Label/List/运行时定尺寸节点)、
+  容器自动测量 53、越界 13。新增 2 项测试, 全套 445/445。
+  切片覆盖层尚未接 skinFor (浏览器侧需类名->路径索引, 索引文件
+  放 assetBase 侧本地生成不入仓, 下一步); 未做浏览器像素对照,
+  未 live 复连。下一步: 切片接引用展开+浏览器截图核像素、
+  Label 文本测量、iconDisplay 运行时换图规则核 main.min.js。
 - 游戏资源约 3GB 不入仓、不塞安装包，微端边玩边下载+本地缓存。
 
 ## 文档

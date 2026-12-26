@@ -9,8 +9,16 @@
 //   属性按当前状态取值 (attrFor)。
 // - 内联皮肤 (<e:skinName><e:Skin states="up,down,disabled">, Button
 //   常见) 的子节点一并展开, 矩形以宿主控件矩形为父尺寸, 状态上下文
-//   切到内联皮肤的首个状态 (up); skinName 属性引用的外部皮肤本步
-//   只透出引用名, 不展开 (需按类名找皮肤文件, 下一步)。
+//   切到内联皮肤的首个状态 (up)。
+// - skinName 属性引用的外部皮肤 (2026-12-26 第二步): 调用方传
+//   skinFor(className)->parseExmlSkin 结果|null (615 皮肤类名全唯一,
+//   233 个引用仅 MainSkillItemSkin/ChatPhoneSkin 无对应文件), 展开
+//   规则同内联 (宿主矩形为父尺寸, 状态切引用皮肤 currentState ??
+//   首状态, 路径加 @类名 段); 宿主无显式尺寸时取引用皮肤设计尺寸
+//   作 intrinsic (EUI 按皮肤测组件尺寸, MainButton3 等靠此定尺寸)。
+//   无 skinFor 标 unresolved、查不到标 missing、引用成环标 cycle、
+//   超深度标 depth, 都不展开不冒充。itemRendererSkinName 是 List
+//   项模板 (无数据不展开), 只透出。
 // - source 解析走 exml.resolveSource: 命中给图集名+subkey(frame),
 //   非空但未命中标 missing=true, 空串 (运行时赋值占位) 标
 //   sourceEmpty, 无 resIndex 时 missing=null 表示未核对。
@@ -90,8 +98,13 @@ function inlineButtonStates(node, resIndex) {
 // 皮肤 -> 绘制清单。skin 为 parseExmlSkin 结果; 选项:
 // state 当前状态 (默认 currentState ?? states[0] ?? null),
 // resIndex parseResIndex 结果 (可空), intrinsicFor(node, resolved)
-// -> {width,height}|null 图片自然尺寸 (图集帧 sourceW/H)。
-export function buildDrawList(skin, { state, resIndex = null, intrinsicFor = null } = {}) {
+// -> {width,height}|null 图片自然尺寸 (图集帧 sourceW/H),
+// skinFor(className) -> parseExmlSkin 结果|null 按类名查引用皮肤,
+// maxSkinDepth 引用展开深度上限 (防成环/异常嵌套)。
+export function buildDrawList(skin, {
+  state, resIndex = null, intrinsicFor = null,
+  skinFor = null, maxSkinDepth = 8,
+} = {}) {
   const design = { width: skin.width ?? 0, height: skin.height ?? 0 };
   const currentState = state ?? skin.currentState ?? skin.states[0] ?? null;
   const items = [];
@@ -129,6 +142,11 @@ export function buildDrawList(skin, { state, resIndex = null, intrinsicFor = nul
         if (cw === null) cw = intr?.width ?? null;
         if (ch === null) ch = intr?.height ?? null;
       }
+      if ((cw === null || ch === null) && skinFor && get("skinName")) {
+        const ref = skinFor(get("skinName"));
+        if (cw === null) cw = ref?.width ?? null;
+        if (ch === null) ch = ref?.height ?? null;
+      }
       if (cw === null || ch === null) {
         const sub = measureContent(child, childState);
         if (cw === null) cw = sub.width;
@@ -146,8 +164,22 @@ export function buildDrawList(skin, { state, resIndex = null, intrinsicFor = nul
   };
 
   const visit = (node, ctx) => {
-    const { parentSize, offsetX, offsetY, parentVisible, path, depth, stateCtx } = ctx;
+    const { parentSize, offsetX, offsetY, parentVisible, path, depth,
+      stateCtx, skinChain = [] } = ctx;
     const get = (name) => attrFor(node, name, stateCtx);
+    // skinName 引用皮肤: 先定状态, 尺寸要赶在 layoutNode 前作 intrinsic
+    const refName = get("skinName") ?? null;
+    let refSkin = null;
+    let refStatus = null;
+    if (refName) {
+      if (!skinFor) refStatus = "unresolved";
+      else if (skinChain.includes(refName)) refStatus = "cycle";
+      else if (skinChain.length >= maxSkinDepth) refStatus = "depth";
+      else {
+        refSkin = skinFor(refName) ?? null;
+        refStatus = refSkin ? "expanded" : "missing";
+      }
+    }
     // Image 先解析 source, intrinsic 才能按帧尺寸供 layoutNode
     const sourceInfo = node.tag === "Image" || get("source") !== undefined
       ? resolveOrMark(resIndex, get("source") ?? "")
@@ -162,6 +194,12 @@ export function buildDrawList(skin, { state, resIndex = null, intrinsicFor = nul
       intrinsic = {
         width: intrinsic?.width ?? measured.width,
         height: intrinsic?.height ?? measured.height,
+      };
+    }
+    if (refSkin) {
+      intrinsic = {
+        width: intrinsic?.width ?? refSkin.width,
+        height: intrinsic?.height ?? refSkin.height,
       };
     }
     const rel = layoutNode(node, parentSize, { state: stateCtx, intrinsic });
@@ -226,6 +264,14 @@ export function buildDrawList(skin, { state, resIndex = null, intrinsicFor = nul
         inline: inlineButtonStates(node, resIndex),
       };
     }
+    if (refName) {
+      item.skinRef = {
+        className: refName,
+        status: refStatus,
+        design: refSkin
+          ? { width: refSkin.width, height: refSkin.height } : null,
+      };
+    }
     items.push(item);
 
     for (const [idx, child] of node.children.entries()) {
@@ -246,7 +292,27 @@ export function buildDrawList(skin, { state, resIndex = null, intrinsicFor = nul
         path: `${path}/${seg}`,
         depth: depth + 1,
         stateCtx: inlineStates?.length ? inlineStates[0] : stateCtx,
+        skinChain,
       });
+    }
+    // skinName 引用皮肤展开: 宿主矩形为父尺寸, 状态切引用皮肤
+    // currentState ?? 首状态 (up), 路径 @类名 段区分来源
+    if (refSkin) {
+      const refState = refSkin.currentState ?? refSkin.states[0] ?? null;
+      for (const [idx, child] of refSkin.root.children.entries()) {
+        const seg = child.attrs.id
+          ? `${child.tag}#${child.attrs.id}` : `${child.tag}[${idx}]`;
+        visit(child, {
+          parentSize: { width: rect.width, height: rect.height },
+          offsetX: rect.x,
+          offsetY: rect.y,
+          parentVisible: item.effectiveVisible,
+          path: `${path}@${refName}/${seg}`,
+          depth: depth + 1,
+          stateCtx: refState,
+          skinChain: [...skinChain, refName],
+        });
+      }
     }
     return item;
   };
@@ -300,6 +366,7 @@ export function summarizeDrawList(list) {
   let sizeUnknown = 0, invisible = 0, outOfBounds = 0, bindings = 0;
   let measured = 0;
   let buttons = 0, inlineButtons = 0, skinRefs = 0;
+  let skinExpanded = 0, skinMissing = 0, skinCycle = 0, skinUnresolved = 0;
   const { width: dw, height: dh } = list.design;
   for (const item of list.items) {
     byTag[item.tag] = (byTag[item.tag] ?? 0) + 1;
@@ -322,11 +389,18 @@ export function summarizeDrawList(list) {
       if (item.button.inline) inlineButtons++;
       if (item.button.skinName) skinRefs++;
     }
+    if (item.skinRef) {
+      if (item.skinRef.status === "expanded") skinExpanded++;
+      else if (item.skinRef.status === "missing") skinMissing++;
+      else if (item.skinRef.status === "cycle" || item.skinRef.status === "depth") skinCycle++;
+      else skinUnresolved++;
+    }
   }
   return {
     nodes: list.items.length, byTag, images,
     sourceHit, sourceMissing, sourceEmpty,
     sizeUnknown, measured, invisible, outOfBounds, bindings,
     buttons, inlineButtons, skinRefs,
+    skinExpanded, skinMissing, skinCycle, skinUnresolved,
   };
 }

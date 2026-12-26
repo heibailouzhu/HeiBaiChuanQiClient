@@ -165,6 +165,80 @@ test("Group 自动测量: 无宽靠子内容测宽并 horizontalCenter 居中", 
   assert.equal(byId(list, "tip").sizeKnown, false);
 });
 
+// 引用皮肤合成件: 镜像 MainBtn3Skin (47x47, iconDisplay 居中,
+// redImage visible=false) 与血条皮肤 (嵌套再引用一层)
+const REF_SKINS = {
+  MainBtn3Skin: `<e:Skin class="MainBtn3Skin" states="up,down,disabled"
+      width="47" height="47" xmlns:e="http://ns.egret.com/eui">
+    <e:Image id="iconDisplay" source="m_bg" width="40" height="40"
+             horizontalCenter="0" verticalCenter="0"
+             x.down="0" scaleX.down="0.95"/>
+    <e:Image id="redImage" source="m_bg" width="20" height="20"
+             horizontalCenter="14.5" verticalCenter="-19.5" visible="false"/>
+  </e:Skin>`,
+  bloodBarSkin2: `<e:Skin class="bloodBarSkin2" width="200" height="20"
+      xmlns:e="http://ns.egret.com/eui">
+    <e:Image id="barBg" source="m_bg" width="100%" height="100%"/>
+    <e:Button id="innerBtn" skinName="MainBtn3Skin" x="150" y="0"/>
+  </e:Skin>`,
+  LoopSkin: `<e:Skin class="LoopSkin" width="10" height="10"
+      xmlns:e="http://ns.egret.com/eui">
+    <e:Button id="again" skinName="LoopSkin" x="0" y="0"/>
+  </e:Skin>`,
+};
+const skinFor = (name) => REF_SKINS[name]
+  ? parseExmlSkin(REF_SKINS[name]) : null;
+
+test("skinName 引用展开: 宿主取设计尺寸, 子节点以宿主矩形为父", () => {
+  const list = buildDrawList(parseExmlSkin(SKIN), { resIndex: RES, skinFor });
+  const bag = byId(list, "bagButton");
+  assert.deepEqual(bag.skinRef,
+    { className: "MainBtn3Skin", status: "expanded",
+      design: { width: 47, height: 47 } });
+  assert.equal(bag.sizeKnown, true);
+  assert.deepEqual([bag.rect.width, bag.rect.height], [47, 47]);
+  const icon = list.items.find((i) => i.path ===
+    "MainButton3#bagButton@MainBtn3Skin/Image#iconDisplay");
+  assert.deepEqual([icon.rect.x, icon.rect.y], [1073 + 3.5, 20 + 3.5]);
+  assert.equal(icon.transform.scaleX, null); // up 状态不吃 scaleX.down
+  const red = list.items.find((i) => i.id === "redImage"
+    && i.path.includes("bagButton"));
+  assert.equal(red.effectiveVisible, false);
+  // 嵌套引用: hpBar -> bloodBarSkin2 -> MainBtn3Skin
+  const hp = byId(list, "hpBar");
+  assert.deepEqual([hp.rect.width, hp.rect.height], [200, 20]);
+  const innerIcon = list.items.find((i) => i.path ===
+    "ProgressBar#hpBar@bloodBarSkin2/Button#innerBtn@MainBtn3Skin/Image#iconDisplay");
+  assert.deepEqual([innerIcon.rect.x, innerIcon.rect.y],
+    [75 + 150 + 3.5, 43 + 3.5]);
+  const s = summarizeDrawList(list);
+  assert.equal(s.skinExpanded, 3); // bag + hp + innerBtn
+  assert.equal(s.skinMissing, 0);
+  // itemRendererSkinName 模板不展开
+  assert.equal(byId(list, "buffList").skinRef, undefined);
+});
+
+test("skinName 引用: 无 skinFor 未解析/查不到缺失/成环不展开", () => {
+  const noResolver = buildDrawList(parseExmlSkin(SKIN), { resIndex: RES });
+  assert.equal(byId(noResolver, "bagButton").skinRef.status, "unresolved");
+  assert.equal(byId(noResolver, "bagButton").sizeKnown, false);
+  assert.equal(summarizeDrawList(noResolver).skinUnresolved, 2);
+
+  const missing = buildDrawList(parseExmlSkin(SKIN),
+    { resIndex: RES, skinFor: () => null });
+  assert.equal(byId(missing, "bagButton").skinRef.status, "missing");
+  assert.equal(summarizeDrawList(missing).skinMissing, 2);
+
+  const loopSkin = parseExmlSkin(`<e:Skin width="100" height="100"
+      xmlns:e="http://ns.egret.com/eui">
+    <e:Button id="host" skinName="LoopSkin" x="0" y="0"/>
+  </e:Skin>`);
+  const loop = buildDrawList(loopSkin, { skinFor });
+  assert.equal(byId(loop, "host").skinRef.status, "expanded");
+  assert.equal(byId(loop, "again").skinRef.status, "cycle");
+  assert.equal(summarizeDrawList(loop).skinCycle, 1);
+});
+
 test("fitScale/scaleRect 等比缩放居中换算", () => {
   const fit = fitScale({ width: 1920, height: 1076 },
     { width: 960, height: 1076 });
