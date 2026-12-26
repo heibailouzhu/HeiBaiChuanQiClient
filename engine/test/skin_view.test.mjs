@@ -400,3 +400,108 @@ test("includeInLayout=false 不占位, visible=false 仍占位; gap 默认 6", (
   assert.deepEqual(["a", "hidden", "b"].map((id) => byId(list, id).rect.x),
     [0, 46, 92]);
 });
+
+import { parseScale9Grid, scale9Slices } from "../src/skin_view.mjs";
+
+test("scale9Grid 解析: 合法/状态后缀/格式坏标 invalid/无属性 null", () => {
+  assert.deepEqual(parseScale9Grid("9,9,1,1"),
+    { raw: "9,9,1,1", x: 9, y: 9, width: 1, height: 1, valid: true });
+  assert.equal(parseScale9Grid(undefined), null);
+  assert.equal(parseScale9Grid("9,9,1").valid, false);
+  assert.equal(parseScale9Grid("a,b,c,d").valid, false);
+  assert.equal(parseScale9Grid("9,9,-1,1").valid, false);
+  const list = buildDrawList(parseExmlSkin(
+    `<e:Skin width="400" height="200" states="up,down"
+       xmlns:e="http://ns.egret.com/eui">
+       <e:Image id="bg" source="m_bg" width="293" height="40"
+         scale9Grid="5,5,32,32" scale9Grid.down="9,9,1,1"/>
+       <e:Image id="bad" source="m_bg" width="10" height="10"
+         scale9Grid="1,2"/>
+     </e:Skin>`), { resIndex: RES });
+  assert.equal(byId(list, "bg").image.scale9Grid.raw, "5,5,32,32");
+  const down = buildDrawList(parseExmlSkin(
+    `<e:Skin width="400" height="200" states="up,down"
+       xmlns:e="http://ns.egret.com/eui">
+       <e:Image id="bg" source="m_bg" width="293" height="40"
+         scale9Grid="5,5,32,32" scale9Grid.down="9,9,1,1"/>
+     </e:Skin>`), { resIndex: RES, state: "down" });
+  assert.equal(byId(down, "bg").image.scale9Grid.raw, "9,9,1,1");
+  const s = summarizeDrawList(list);
+  assert.equal(s.scale9, 1);
+  assert.equal(s.scale9Invalid, 1);
+});
+
+test("scale9Slices: 四角不缩放/边单轴/中心双轴 (无裁剪帧)", () => {
+  // 源 42x42, grid 5,5,32,32 -> 边距 5/5/5/5, 目标 293x40
+  const cut = scale9Slices(parseScale9Grid("5,5,32,32"),
+    { w: 42, h: 42, offX: 0, offY: 0, sourceW: 42, sourceH: 42 },
+    { width: 293, height: 40 });
+  assert.equal(cut.fallback, false);
+  assert.equal(cut.slices.length, 9);
+  const at = (dx, dy) => cut.slices.find((s) => s.dx === dx && s.dy === dy);
+  assert.deepEqual(at(0, 0),
+    { sx: 0, sy: 0, sw: 5, sh: 5, dx: 0, dy: 0, dw: 5, dh: 5 });
+  // 中心: 源 32x32 拉到 (293-10)x(40-10)
+  assert.deepEqual(at(5, 5),
+    { sx: 5, sy: 5, sw: 32, sh: 32, dx: 5, dy: 5, dw: 283, dh: 30 });
+  // 右下角不缩放, 贴目标右下
+  assert.deepEqual(at(288, 35),
+    { sx: 37, sy: 37, sw: 5, sh: 5, dx: 288, dy: 35, dw: 5, dh: 5 });
+  // 切片无缝覆盖目标
+  const area = cut.slices.reduce((a, s) => a + s.dw * s.dh, 0);
+  assert.equal(area, 293 * 40);
+});
+
+test("scale9Slices: 裁剪帧偏移折算/grid 零宽补 1/目标过小整图回退", () => {
+  // 原图 100x50, 裁剪后 80x40 offset 10,5; grid 在原图坐标
+  const frame = { w: 80, h: 40, offX: 10, offY: 5, sourceW: 100, sourceH: 50 };
+  const cut = scale9Slices(parseScale9Grid("20,15,10,10"), frame,
+    { width: 200, height: 100 });
+  assert.equal(cut.fallback, false);
+  // left=20-10=10, top=15-5=10, right=80-10-10=60, bottom=40-10-10=20
+  // 目标裁剪区 p=200-(100-80)=180, d=100-(50-40)=90
+  const center = cut.slices.find((s) => s.sx === 10 && s.sy === 10);
+  assert.deepEqual([center.dx, center.dy, center.dw, center.dh],
+    [20, 15, 180 - 10 - 60, 90 - 10 - 20]);
+  const corner = cut.slices.find((s) => s.sx === 0 && s.sy === 0);
+  assert.deepEqual([corner.dx, corner.dy, corner.dw, corner.dh],
+    [10, 5, 10, 10]);
+  // grid 宽 0 -> 补 1px 中心列 (旧公式)
+  const zero = scale9Slices(parseScale9Grid("9,9,0,1"),
+    { w: 20, h: 20, offX: 0, offY: 0, sourceW: 20, sourceH: 20 },
+    { width: 100, height: 100 });
+  assert.equal(zero.slices.find((s) => s.sx === 9).sw, 1);
+  // 目标宽 8 < 左右边距 5+5 -> 整图拉伸回退
+  const small = scale9Slices(parseScale9Grid("5,5,32,32"),
+    { w: 42, h: 42, offX: 0, offY: 0, sourceW: 42, sourceH: 42 },
+    { width: 8, height: 40 });
+  assert.equal(small.fallback, true);
+  assert.deepEqual(small.slices,
+    [{ sx: 0, sy: 0, sw: 42, sh: 42, dx: 0, dy: 0, dw: 8, dh: 40 }]);
+  assert.equal(scale9Slices(parseScale9Grid("1,2"),
+    { w: 10, h: 10 }, { width: 10, height: 10 }), null);
+});
+
+test("IconAtlas.cssScale9Layers: 九片 CSS 背景对准源区", () => {
+  const atlas = new IconAtlas(
+    { file: "a.png", frames: { bg: { x: 100, y: 50, w: 42, h: 42,
+      offX: 0, offY: 0, sourceW: 42, sourceH: 42 } } },
+    { imageUrl: "http://x/a.png", imageSize: { w: 512, h: 512 } });
+  const cut = atlas.cssScale9Layers("bg", 293, 40,
+    parseScale9Grid("5,5,32,32"));
+  assert.equal(cut.fallback, false);
+  assert.equal(cut.layers.length, 9);
+  const corner = cut.layers.find((l) => l.dx === 0 && l.dy === 0);
+  // 角片 1:1: 整图 512 不缩放, position 对准帧内 (100,50)
+  assert.equal(corner.size, "512px 512px");
+  assert.equal(corner.position, "-100px -50px");
+  const center = cut.layers.find((l) => l.dx === 5 && l.dy === 5);
+  assert.deepEqual([center.dw, center.dh], [283, 30]);
+  // 中心片 x 缩放 283/32, position=-(100+5)*283/32
+  assert.equal(center.position.split(" ")[0],
+    `${Math.round(-105 * 283 / 32 * 100) / 100}px`);
+  assert.equal(atlas.cssScale9Layers("nope", 10, 10,
+    parseScale9Grid("5,5,32,32")), null);
+  assert.equal(atlas.cssScale9Layers("bg", 10, 10,
+    parseScale9Grid("bad")), null);
+});

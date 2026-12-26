@@ -44,6 +44,14 @@
 //   List 的运行时项不在 EXML 里, 无子节点时排布为空不猜。
 //   容器无显式尺寸时自动测量改走布局测量 (主轴求和+gap、
 //   交叉轴取最大, Tile 按格数), 与 Egret measureReal 同口径。
+// - scale9Grid 九宫格 (2026-12-26 第四步): Image 的
+//   scale9Grid="x,y,w,h" (源图坐标的中心拉伸区) 解析进
+//   item.image.scale9Grid, 格式坏标 valid=false 不猜;
+//   scale9Slices 按旧 egret.min.js
+//   BitmapNode.$updateTextureDataWithScale9Grid 公式算九切片
+//   (四角不缩放/边单轴拉伸/中心双轴, 裁剪帧 offX/offY 折算,
+//   grid 宽高为 0 时补 1px, 目标比左右/上下边距还小时整图
+//   拉伸回退), 切片覆盖层据此渲染, 不再整图拉伸近似。
 import { attrFor, layoutNode, resolveSource } from "./exml.mjs";
 
 const NON_VISUAL = new Set(["Config", "layout", "skinName", "Skin"]);
@@ -108,6 +116,75 @@ export function bindingsOf(node) {
   }
   if (node.text) scan("#text", node.text);
   return out;
+}
+
+// scale9Grid="x,y,w,h" 解析 (EUI registerProperty egret.Rectangle,
+// 格式坏旧客户端报 EXML 错误 2016): 返回 {raw,x,y,width,height,
+// valid}; 无属性返回 null。负宽高/非数字/段数不对标 valid=false。
+export function parseScale9Grid(value) {
+  if (value === undefined || value === null || value === "") return null;
+  const raw = String(value);
+  const parts = raw.split(",").map((v) => Number(v.trim()));
+  const valid = parts.length === 4 && parts.every(Number.isFinite)
+    && parts[2] >= 0 && parts[3] >= 0;
+  return valid
+    ? { raw, x: parts[0], y: parts[1], width: parts[2], height: parts[3], valid }
+    : { raw, x: null, y: null, width: null, height: null, valid };
+}
+
+// 九宫格切片几何 (旧 Egret 公式, TextureScaleFactor=1):
+// grid 为 parseScale9Grid 结果; frame 为图集帧 {w,h,offX,offY,
+// sourceW,sourceH} (裁剪尺寸+原图偏移+原图尺寸, 无裁剪时
+// off=0/w=sourceW); dest 为目标矩形尺寸。返回
+// {fallback, slices:[{sx,sy,sw,sh,dx,dy,dw,dh}]}: sx/sy 相对
+// 裁剪帧左上, dx/dy 相对目标矩形左上。目标宽 < 左+右边距或
+// 高 < 上+下边距时 fallback=true 且单切片整图拉伸 (同旧
+// drawImage 回退)。源/目标任一维 <=0 的切片不产出 (旧守卫)。
+export function scale9Slices(grid, frame, dest) {
+  if (!grid?.valid || !frame || !(dest?.width > 0) || !(dest?.height > 0)
+      || !(frame.w > 0) || !(frame.h > 0)) return null;
+  const offX = frame.offX ?? 0;
+  const offY = frame.offY ?? 0;
+  const sourceW = frame.sourceW ?? frame.w;
+  const sourceH = frame.sourceH ?? frame.h;
+  // 目标裁剪区尺寸: 扣掉原图透明边距 (textureW-bitmapW)
+  const p = dest.width - (sourceW - frame.w);
+  const d = dest.height - (sourceH - frame.h);
+  let left = grid.x - offX;
+  let top = grid.y - offY;
+  let centerW = grid.width;
+  let centerH = grid.height;
+  if (centerH === 0) { centerH = 1; if (top >= frame.h) top--; }
+  if (centerW === 0) { centerW = 1; if (left >= frame.w) left--; }
+  const right = frame.w - left - centerW;
+  const bottom = frame.h - top - centerH;
+  if (left + right > p || top + bottom > d) {
+    return { fallback: true, slices: [{
+      sx: 0, sy: 0, sw: frame.w, sh: frame.h,
+      dx: offX, dy: offY, dw: p, dh: d,
+    }] };
+  }
+  const cols = [
+    { sx: 0, sw: left, dx: offX, dw: left },
+    { sx: left, sw: centerW, dx: offX + left, dw: p - left - right },
+    { sx: left + centerW, sw: right,
+      dx: offX + (p - right), dw: right },
+  ];
+  const rows = [
+    { sy: 0, sh: top, dy: offY, dh: top },
+    { sy: top, sh: centerH, dy: offY + top, dh: d - top - bottom },
+    { sy: top + centerH, sh: bottom,
+      dy: offY + (d - bottom), dh: bottom },
+  ];
+  const slices = [];
+  for (const r of rows) {
+    for (const c of cols) {
+      if (c.sw > 0 && r.sh > 0 && c.dw > 0 && r.dh > 0) {
+        slices.push({ ...c, ...r });
+      }
+    }
+  }
+  return { fallback: false, slices };
 }
 
 const resolveOrMark = (resIndex, source) => {
@@ -605,7 +682,11 @@ export function buildDrawList(skin, {
         alpha: numOrNull(get("alpha")),
       },
     };
-    if (sourceInfo) item.image = sourceInfo;
+    if (sourceInfo) {
+      item.image = sourceInfo;
+      const grid = parseScale9Grid(get("scale9Grid"));
+      if (grid) item.image.scale9Grid = grid;
+    }
     if (node.tag === "Label") {
       item.label = {
         text: get("text") ?? node.text ?? "",
@@ -751,6 +832,7 @@ export function summarizeDrawList(list) {
   let sizeUnknown = 0, invisible = 0, outOfBounds = 0, bindings = 0;
   let measured = 0;
   let layoutContainers = 0, layoutPlaced = 0;
+  let scale9 = 0, scale9Invalid = 0;
   let buttons = 0, inlineButtons = 0, skinRefs = 0;
   let skinExpanded = 0, skinMissing = 0, skinCycle = 0, skinUnresolved = 0;
   const { width: dw, height: dh } = list.design;
@@ -765,6 +847,10 @@ export function summarizeDrawList(list) {
     const r = item.rect;
     if (r.x < 0 || r.y < 0 || r.x + r.width > dw || r.y + r.height > dh) {
       outOfBounds++;
+    }
+    if (item.image?.scale9Grid) {
+      if (item.image.scale9Grid.valid) scale9++;
+      else scale9Invalid++;
     }
     if (item.tag === "Image") {
       images++;
@@ -788,6 +874,7 @@ export function summarizeDrawList(list) {
     nodes: list.items.length, byTag, images,
     sourceHit, sourceMissing, sourceEmpty,
     sizeUnknown, measured, layoutContainers, layoutPlaced,
+    scale9, scale9Invalid,
     invisible, outOfBounds, bindings,
     buttons, inlineButtons, skinRefs,
     skinExpanded, skinMissing, skinCycle, skinUnresolved,

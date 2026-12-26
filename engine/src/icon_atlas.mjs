@@ -18,6 +18,7 @@
 //   sourceW,sourceH}}}: w/h 是裁剪后尺寸, offX/offY 是原图
 //   (sourceW x sourceH) 内的偏移。sheet JSON 不带整图尺寸,
 //   CSS background-size 必须由调用方提供图片自然尺寸。
+import { scale9Slices } from "./skin_view.mjs";
 
 export const ICON_ATLAS_PATHS = {
   item: {
@@ -75,7 +76,7 @@ export class IconAtlas {
 
   // 矩形版 (皮肤 Image 矩形宽高不等时用, 2026-12-26 皮肤渲染层):
   // 分轴缩放把帧原图 (sourceW x sourceH) 填满目标矩形。
-  // scale9Grid 九宫格本层不处理, 调用方标注为整图拉伸近似。
+  // 带 scale9Grid 的 Image 改走 cssScale9Layers 九切片。
   cssLayerRect(name, displayW, displayH) {
     const f = this.frame(name);
     if (!f || !this.imageUrl || !this.imageSize?.w || !this.imageSize?.h
@@ -90,6 +91,36 @@ export class IconAtlas {
       size: `${px(this.imageSize.w * sx)} ${px(this.imageSize.h * sy)}`,
       position: `${px(-(f.x - f.offX) * sx)} ${px(-(f.y - f.offY) * sy)}`,
       frame: f,
+    };
+  }
+  // 九宫格版 (2026-12-26): grid 为 parseScale9Grid 结果, 按
+  // skin_view.scale9Slices (旧 Egret 公式) 把帧切九片, 每片
+  // 返回子矩形 {dx,dy,dw,dh} (相对目标矩形) + 该片 CSS 背景
+  // (整图集按片缩放比放大, position 对准片源区)。调用方逐片
+  // 建子元素定位, CSS 单层背景无法裁到子矩形。目标过小回退
+  // 整图拉伸时 fallback=true 单片。缺帧/缺自然尺寸/grid 无效
+  // 返回 null, 调用方回退 cssLayerRect 整图拉伸并显形。
+  cssScale9Layers(name, displayW, displayH, grid) {
+    const f = this.frame(name);
+    if (!f || !this.imageUrl || !this.imageSize?.w || !this.imageSize?.h) {
+      return null;
+    }
+    const cut = scale9Slices(grid, f,
+      { width: displayW, height: displayH });
+    if (!cut) return null;
+    const image = `url('${this.imageUrl.replace(/'/g, "%27")}')`;
+    return {
+      fallback: cut.fallback,
+      layers: cut.slices.map((sl) => {
+        const sx = sl.dw / sl.sw;
+        const sy = sl.dh / sl.sh;
+        return {
+          dx: sl.dx, dy: sl.dy, dw: sl.dw, dh: sl.dh,
+          image,
+          size: `${px(this.imageSize.w * sx)} ${px(this.imageSize.h * sy)}`,
+          position: `${px(-(f.x + sl.sx) * sx)} ${px(-(f.y + sl.sy) * sy)}`,
+        };
+      }),
     };
   }
 }

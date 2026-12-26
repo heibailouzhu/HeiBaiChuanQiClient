@@ -8,7 +8,8 @@
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseExmlSkin, parseResIndex } from "../src/exml.mjs";
-import { buildDrawList, summarizeDrawList } from "../src/skin_view.mjs";
+import { buildDrawList, summarizeDrawList, scale9Slices }
+  from "../src/skin_view.mjs";
 import { parseEgretSheet } from "../src/icon_atlas.mjs";
 import { applyMainBottomButtonIcons }
   from "../src/main_button_icons.mjs";
@@ -77,6 +78,7 @@ for (const item of probe.items) {
   }
 }
 const frameSizes = new Map(); // `${sheet}:${frame}` -> {width,height}
+const frameRects = new Map(); // `${sheet}:${frame}` -> 完整帧 (九宫格用)
 const sheetErrors = [];
 for (const [sheet, url] of sheetsNeeded) {
   const file = join(webRoot, "resource_Publish", url.split("?")[0]);
@@ -86,6 +88,7 @@ for (const [sheet, url] of sheetsNeeded) {
     for (const f of frames.values()) {
       frameSizes.set(`${sheet}:${f.name}`,
         { width: f.sourceW, height: f.sourceH });
+      frameRects.set(`${sheet}:${f.name}`, f);
     }
   } catch (err) {
     sheetErrors.push(`${sheet}: ${err.message}`);
@@ -115,6 +118,25 @@ console.log(`节点 ${s.nodes}, 标签:`, Object.entries(s.byTag)
 console.log(`Image ${s.images}: source 命中 ${s.sourceHit}, 缺失 ${s.sourceMissing}, 空串占位 ${s.sourceEmpty}`);
 console.log(`sizeKnown=false ${s.sizeUnknown}, 容器自动测量 ${s.measured}, 不可见(含祖先) ${s.invisible}, 矩形越界 ${s.outOfBounds}, 绑定表达式 ${s.bindings}`);
 console.log(`布局容器 ${s.layoutContainers}, 布局排布子节点 ${s.layoutPlaced}`);
+// 九宫格核对: 与切片覆盖层同口径 (可见+图集帧+矩形>0 才切)
+let s9Cut = 0, s9Fallback = 0, s9Stretched = 0, s9Slices = 0;
+for (const i of list.items) {
+  const grid = i.image?.scale9Grid;
+  if (!grid || !i.renderable || !i.effectiveVisible
+      || !(i.rect.width > 0) || !(i.rect.height > 0)) continue;
+  const r = i.image.resolved;
+  if (!r) continue; // 空 source 运行时占位, 切片层不渲染
+  const frame = r?.kind === "sheet"
+    ? frameRects.get(`${r.sheet}:${r.frame}`) : null;
+  const cut = grid.valid && frame
+    ? scale9Slices(grid, frame, i.rect) : null;
+  if (cut?.fallback) s9Fallback++;
+  else if (cut) { s9Cut++; s9Slices += cut.slices.length; }
+  else s9Stretched++;
+}
+console.log(`九宫格 scale9Grid ${s.scale9} (无效 ${s.scale9Invalid}):`
+  + ` 可见可切 ${s9Cut} 共 ${s9Slices} 片, 回退整图 ${s9Fallback},`
+  + ` 整图拉伸 ${s9Stretched}`);
 for (const i of list.items.filter((x) => x.layout)) {
   console.log(`  LAYOUT ${i.path} ${i.layout.type} placed=${i.layout.placed}`
     + ` rect ${i.rect.x},${i.rect.y} ${i.rect.width}x${i.rect.height}`);

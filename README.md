@@ -1603,3 +1603,18 @@
   source 命中 183/缺失 0 不变。新增 6 项测试, 全套
   458/458; 未 live 复连。下一步: Label 文本测量、
   scale9Grid 九宫格、List/Scroller 运行时项排布。
+- scale9Grid 九宫格 (2026-12-26 17:19, 1:1 界面重写第七步):
+  `src/skin_view.mjs` 新增 parseScale9Grid (状态后缀取值、
+  格式坏标 valid=false) 与 scale9Slices, 公式核旧
+  egret.min.js BitmapNode.$updateTextureDataWithScale9Grid
+  (四角不缩放/边单轴拉伸/中心双轴、裁剪帧 offX/offY 折算、
+  grid 宽高 0 补 1px、目标小于边距和整图拉伸回退);
+  `src/icon_atlas.mjs` cssScale9Layers 出九片 CSS 背景,
+  切片 `?skin=mainbottom` 逐片子元素渲染 (非图集单图/无效
+  grid 整图拉伸并状态栏计数), check_skin_view 同步核对。
+  真实核对 MainBottom: scale9Grid 29 (无效 0), 可见可切
+  15 处共 135 片, 回退 0、整图拉伸 0 (其余不可见/空 source
+  占位/零矩形); 全皮肤 238 个 exml 带 scale9Grid, 后续
+  面板直接受益。新增 4 项测试, 全套 462/462; 未 live 复连,
+  浏览器真渲染截图待下轮 (上轮本地服务浏览器打不开)。
+  下一步: Label 文本测量、List/Scroller 运行时项排布。

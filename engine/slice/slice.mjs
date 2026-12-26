@@ -14,7 +14,7 @@
 // 皮肤覆盖层:?skin=mainbottom 加载 MainBottomSkin.exml 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
-// 索引缺失退回未展开并在状态栏显形, scale9Grid 暂整图拉伸;
+// 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
 // 主按钮 iconDisplay 按旧 MainBottomView.initUI 表运行时换图)。
 // 配置包:默认 assetBase 下 resource_Publish/cfg/config.xml(zip 内
 // config.json)异步加载(?config=<url> 覆盖,?config=off 关闭),成功后
@@ -391,7 +391,8 @@ const bgStyle = (bg) => bg
 // skinName 引用皮肤经 skin-index.json (tools/make_skin_index.mjs
 // 在 assetBase 侧本地生成, 不入仓) 拉传递闭包后展开; 索引缺失
 // 退回未展开 (矩形已知时画虚线框标注) 并在状态栏显形;
-// scale9Grid 九宫格暂整图拉伸近似; 加载失败不崩页。
+// scale9Grid 九宫格按旧 Egret 公式九切片渲染 (图集帧), 非图集
+// 单图与无效 grid 仍整图拉伸并在状态栏计数显形; 加载失败不崩页。
 let skinNotice = "";
 let skinInfo = { enabled: params.get("skin") === "mainbottom", loaded: false };
 if (skinInfo.enabled) {
@@ -479,6 +480,7 @@ if (skinInfo.enabled) {
       el.style.height = `${rect.height}px`;
     };
     let rendered = 0;
+    let scale9Rendered = 0, scale9Fallback = 0, scale9Stretched = 0;
     for (const item of list.items) {
       if (!item.renderable || !item.effectiveVisible) continue;
       const { rect } = item;
@@ -490,13 +492,38 @@ if (skinInfo.enabled) {
         el.title = item.path;
         place(el, rect);
         if (r.kind === "sheet") {
-          const layer = atlases.get(r.sheet)
-            ?.cssLayerRect(r.frame, rect.width, rect.height);
-          if (!layer) continue;
-          el.style.backgroundImage = layer.image;
-          el.style.backgroundSize = layer.size;
-          el.style.backgroundPosition = layer.position;
+          const atlas = atlases.get(r.sheet);
+          const grid = item.image.scale9Grid;
+          const cut = grid?.valid
+            ? atlas?.cssScale9Layers(r.frame, rect.width, rect.height, grid)
+            : null;
+          if (cut) {
+            // 九切片: 每片一个子元素 (CSS 背景无法裁到子矩形)
+            for (const sl of cut.layers) {
+              const sub = document.createElement("div");
+              sub.className = "skinimg";
+              sub.style.left = `${sl.dx}px`;
+              sub.style.top = `${sl.dy}px`;
+              sub.style.width = `${sl.dw}px`;
+              sub.style.height = `${sl.dh}px`;
+              sub.style.backgroundImage = sl.image;
+              sub.style.backgroundSize = sl.size;
+              sub.style.backgroundPosition = sl.position;
+              el.appendChild(sub);
+            }
+            if (cut.fallback) scale9Fallback++;
+            else scale9Rendered++;
+          } else {
+            const layer = atlas
+              ?.cssLayerRect(r.frame, rect.width, rect.height);
+            if (!layer) continue;
+            el.style.backgroundImage = layer.image;
+            el.style.backgroundSize = layer.size;
+            el.style.backgroundPosition = layer.position;
+            if (grid) scale9Stretched++;
+          }
         } else {
+          if (item.image.scale9Grid) scale9Stretched++;
           el.style.backgroundImage =
             `url('${assetUrl(`resource_Publish/${r.url}`).replace(/'/g, "%27")}')`;
           el.style.backgroundSize = "100% 100%";
@@ -550,6 +577,8 @@ if (skinInfo.enabled) {
     addEventListener("resize", fit);
     const s = summarizeDrawList(list);
     skinInfo = { enabled: true, loaded: true, rendered,
+      scale9: { rendered: scale9Rendered, fallback: scale9Fallback,
+        stretched: scale9Stretched },
       design: list.design, summary: s, skinIndex: skinIndexInfo,
       buttonIcons: { applied: buttonIcons.applied,
         buttons: buttonIcons.buttons, labApplied: buttonIcons.labApplied,
@@ -561,6 +590,10 @@ if (skinInfo.enabled) {
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
       + ` 主按钮icon ${buttonIcons.applied}/${buttonIcons.buttons}`
       + ` 布局排布 ${s.layoutPlaced}`
+      + ` 九宫格 ${scale9Rendered}/${s.scale9}`
+      + (scale9Fallback ? ` 回退${scale9Fallback}` : "")
+      + (scale9Stretched ? ` 整图拉伸${scale9Stretched}` : "")
+      + (s.scale9Invalid ? ` grid无效${s.scale9Invalid}` : "")
       + ` sizeKnown=false ${s.sizeUnknown}`
       + (skinIndexInfo.loaded
         ? ` 引用展开 ${s.skinExpanded}/${s.skinRefs}`
