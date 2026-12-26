@@ -1888,3 +1888,51 @@
   真渲染截图仍待 (本机无 chromium)。下一步: 下一个
   系统面板 1:1, 或零区 live 打开 ?skin=mail 截图核像素
   (矩形缺口已修)。
+- 好友面板 1:1 数据赋值层+切片接线 (2026-12-27 05:19,
+  1:1 界面重写第十九步, 系统面板第三个): 核旧
+  main.min.js 原文件 FriendView/FriendViewPage/
+  FriendHeaderView/FriendCommonItemView/
+  CommonTabBarWin -- 标题 setTitle(language_System13
+  「关系」经 dragDropUI 子树 txt_name), 六页签
+  好友/附近/关注/黑名单/申请/仇人图标 t_gxyq_*
+  +1/2 赋值 (选中 down 态 draw list 未切换,
+  runtimeData.selected 显形), setFunBtns 按钮组
+  (tab0 操作钮/ tab2 设色取消关注按条数显隐;
+  黑名单分支旧误写重复 2==e 永不执行, 走 else
+  组按条数显隐, 原文件核实复刻), 表头 setHead
+  只显当前组+setHeadTxt 全六组文案, 数量组仅
+  好友/关注页显 (关注页亦「好友数量:n/99」+
+  「在线好友」数关注在线), 空列表六页签各自
+  提示文案; 列表项 setShowGp(type) 只显对应
+  gp_1..5 (申请 type6 映射 gp_1 且 playerGuild
+  填性别), 等级 turn 转/level 级、职业/性别
+  文案、关注 szys_<color> (0 空串; 颜色菜单
+  szys_4 资源缺失)、斑马底奇偶、在线色
+  0xe5ddcf/离线 0x807b73/选中 0xeee104+选中底,
+  仇人文案两 killType (场景名 Scenes.scencename,
+  缺行空串计数, 富文本纯文本剥标记)、
+  report_timer format_2 忽略入参取当前时间
+  (旧怪癖, 签名不含 timer)。新增
+  src/friend_skin_data.mjs (friendSkinData/
+  friendListItemsFor/applyFriendSkinData/
+  friendSkinSignature), check_skin_view 加
+  friend=sample[0-5|-empty], 切片 ?skin=friend
+  (?skinfriendtab=0..5) 共用覆盖层+500ms 签名
+  重建, 数据走真实 FriendStore+GlobalStore 附近
+  列表+配置表, 无数据空列表如实呈现。旧 open/
+  切页签拉列表、添加/删除/同意/拒绝/设色/操作
+  菜单属交互层不复刻, 覆盖层只读赋值; QQ
+  FriendQQItemSkin 分支不复刻。真实核对 (合成
+  六列表 4/2/3/2/2/3 + 真实 Scenes/皮肤):
+  friend=sample 节点 308、Image 命中 124/缺失 0、
+  页签项 6/列表项 4、赋值 source 命中 12/未命中
+  0、Label 重测 52/改尺寸 49、Image 重测 12/改 0;
+  sample1..5 节点 232/270/232/232/270、Image
+  命中 92/107(+空串 1)/92/92/108 缺失均 0,
+  sample-empty 节点 156、空提示显、命中 60/60;
+  mail=sample (161 节点命中 63)、achieve=sample
+  (241 节点命中 82) 数字不变。新增 7 项全套
+  508/508; 未 live 复连, 浏览器真渲染截图仍待
+  (本机无 chromium), 未声称像素对照完成。
+  下一步: 下一个系统面板 1:1, 或零区 live 打开
+  ?skin=friend 截图核像素。

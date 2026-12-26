@@ -4,9 +4,11 @@
 // 用法: node engine/tools/check_skin_view.mjs <web资源根> [皮肤相对路径] [items=N]
 //   items=N 给每个 List/TabBar 喂 N 个空运行时项展开核对 (缺省无数据)
 //   buffs=sample / achieve=sample / detail=sample /
-//     mail=sample: 真实 config.xml 配置 + 合成条目喂
-//     MainBottom / AchievementViewSkin /
-//     AchievementDetailedViewSkin / MailSkin 核对赋值
+//     mail=sample / friend=sample[0-5|-empty]: 真实
+//     config.xml 配置 + 合成条目喂 MainBottom /
+//     AchievementViewSkin / AchievementDetailedViewSkin
+//     / MailSkin / FriendViewSkin 核对赋值 (friend
+//     后缀选页签, -empty 为空好友列表)
 //   例: node engine/tools/check_skin_view.mjs ../HeiBaiChuanQi/deploy/web/www/web
 //       默认皮肤 resource/eui_skins/web/main/MainBottomSkin.exml
 // 皮肤与资源本体不入仓, 本工具只读本地真实文件出统计, 不连服务器。
@@ -28,6 +30,9 @@ import { Writer, Reader } from "../src/codec.mjs";
 import { MailStore } from "../src/mail.mjs";
 import { mailSkinData, mailListItemsFor, applyMailSkinData }
   from "../src/mail_skin_data.mjs";
+import { FriendStore } from "../src/friend.mjs";
+import { friendSkinData, friendListItemsFor,
+  applyFriendSkinData } from "../src/friend_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -38,7 +43,11 @@ if (!webRoot) {
   console.error("用法: node engine/tools/check_skin_view.mjs <web资源根> [皮肤相对路径]");
   process.exit(2);
 }
-const skinRel = process.argv[3] === "mail=sample"
+const friendArg = process.argv.find(
+  (a) => a.startsWith("friend=sample"));
+const skinRel = friendArg
+  ? "resource/eui_skins/web/friend/FriendViewSkin.exml"
+  : process.argv[3] === "mail=sample"
   ? "resource/eui_skins/web/mail/MailSkin.exml"
   : process.argv[3] === "achieve=sample"
   ? "resource/eui_skins/web/achievement/AchievementViewSkin.exml"
@@ -69,13 +78,21 @@ const detailSample = process.argv.includes("detail=sample");
 // 已读带附件/已领无附件轮换, 选中最新一封), 与
 // items=/buffs=/achieve=/detail= 互斥优先
 const mailSample = process.argv.includes("mail=sample");
+// friend=sample[0-5|-empty]: 合成六列表条目 (在线/离线/
+// 转生/关注颜色/申请/仇人两 killType+缺场景行) + 真实
+// Scenes 行喂 FriendViewSkin, 后缀选页签 (缺省 0 好友),
+// -empty 空 Store 验空列表提示; 与其余样本互斥优先
+const friendSample = !!friendArg;
+const friendTab = friendArg === "friend=sample-empty" ? 0
+  : Number(friendArg?.slice("friend=sample".length)) || 0;
 let sampleData = null;
 let achieveData = null;
 let detailData = null;
 let detailAudit = null;
 let mailData = null;
+let friendData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
-  || mailSample ? null
+  || mailSample || friendSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -114,7 +131,7 @@ let playFunConfig = null;
 let configTables = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
-    || mailSample)
+    || mailSample || friendSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -237,6 +254,68 @@ if (mailSample) {
     numKeys: [numKeys[0], numKeys[1] ?? numKeys[0]] };
   effectiveListItemsFor = mailListItemsFor(mailData);
 }
+if (friendSample) {
+  if (!configTables) {
+    console.error("friend=sample 需 config.xml"); process.exit(2);
+  }
+  const scene = [...configTables.sceneRows.values()]
+    .find((r) => r.scencename);
+  const person = (roleId, nickName, extra = {}) => ({
+    roleId, nickName, profession: 1, level: 80, icon: 0,
+    sex: 0, color: 0, turn: 0, online: 1, guild: "样本行会",
+    time: 0, superLv: 0, ...extra });
+  const store = new FriendStore();
+  if (friendArg !== "friend=sample-empty") {
+    store.friends = [
+      person(101, "样本好友甲", { type: 1 }),
+      person(102, "样本好友乙", { type: 1, profession: 2,
+        sex: 1, level: 75, online: 0, guild: "" }),
+      person(103, "样本好友丙", { type: 1, profession: 3,
+        level: 84, turn: 5 }),
+      person(104, "样本好友丁", { type: 1, level: 60,
+        online: 0 }),
+    ];
+    store.concernList = [
+      person(201, "样本关注甲", { type: 3, color: 2 }),
+      person(202, "样本关注乙", { type: 3, color: 0,
+        online: 0, profession: 2 }),
+      person(203, "样本关注丙", { type: 3, color: 3,
+        turn: 2, level: 70 }),
+    ];
+    store.blackList = [
+      person(301, "样本黑名单甲", { type: 2 }),
+      person(302, "样本黑名单乙", { type: 2, online: 0,
+        turn: 1, level: 66 }),
+    ];
+    store.applications = [
+      { roleId: 401, nickName: "样本申请甲", level: 72,
+        profession: 2, sex: 1, superLv: 0, type: 6 },
+      { roleId: 402, nickName: "样本申请乙", level: 68,
+        profession: 3, sex: 0, superLv: 0, type: 6 },
+    ];
+    store.reportList = [
+      { roleId: 501, nickName: "样本仇人甲", time: 0,
+        sceneID: scene.sceneid, killType: 0, type: 5 },
+      { roleId: 502, nickName: "样本仇人乙", time: 0,
+        sceneID: scene.sceneid, killType: 1, type: 5 },
+      { roleId: 0, nickName: "样本BOSS", time: 0,
+        sceneID: 999999, killType: 0, type: 5 },
+    ];
+    store.loadedTypes = new Set([1, 2, 3]);
+    store.reportLoaded = true;
+  }
+  const nearList = friendArg === "friend=sample-empty" ? [] : [
+    person(601, "样本附近甲", { type: 4 }),
+    person(602, "样本附近乙", { type: 4, profession: 3,
+      sex: 1, level: 77, guild: "" }),
+  ];
+  friendData = friendSkinData({ store, nearList,
+    tables: configTables, tabIndex: friendTab,
+    selectedRoleId: friendTab === 0 ? 103 : null });
+  friendData.sampleScene = scene
+    ? `${scene.sceneid}/${scene.scencename}` : null;
+  effectiveListItemsFor = friendListItemsFor(friendData);
+}
 const probe = buildDrawList(skin,
   { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
@@ -247,6 +326,7 @@ if (achieveData) {
 }
 if (detailData) applyAchievementDetailSkinData(probe, detailData);
 if (mailData) applyMailSkinData(probe, mailData, { resIndex });
+if (friendData) applyFriendSkinData(probe, friendData, { resIndex });
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
 const sheetsNeeded = new Map(); // sheet名 -> url
@@ -323,13 +403,15 @@ const detailStats = detailData
   ? applyAchievementDetailSkinData(list, detailData) : null;
 const mailStats = mailData
   ? applyMailSkinData(list, mailData, { resIndex }) : null;
+const friendStats = friendData
+  ? applyFriendSkinData(list, friendData, { resIndex }) : null;
 // 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
 const labelRemeasure = (sampleData || achieveData || detailData
-  || mailData)
+  || mailData || friendData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
-  || mailData)
+  || mailData || friendData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -515,6 +597,34 @@ if (mailStats) {
     + ` 详情${mailStats.detailVisible ? "显" : "隐"}`
     + ` 领取钮${mailStats.btnGetAttachVisible ? "显" : "隐"}`
     + ` 宿主缺失 ${mailStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (friendStats) {
+  const fd = friendData;
+  console.log(`好友样本: 页签 ${fd.tabIndex}`
+    + ` 六列表计数 [${fd.counts.join("/")}]`
+    + ` 本页项 ${fd.items.length}`
+    + ` [${fd.items.map((i) =>
+      `${i.roleId}/type${i.type}/gp${i.gp}`
+      + `${i.online ? "/在线" : "/离线"}`
+      + `${i.selected ? "/选中" : ""}`).join(" ")}]`
+    + ` 数量组${fd.numGrpVisible
+      ? `显 ${fd.friendNumText} ${fd.onlineNumText}` : "隐"}`
+    + ` 空提示${fd.emptyTipsVisible ? "显" : "隐"}`
+    + ` 场景样本 ${fd.sampleScene} 缺场景行 ${fd.missingScene}`
+    + ` (条目为合成, Scenes 为真实表)`);
+  console.log(`好友赋值: 页签项 ${friendStats.tabItems}`
+    + ` 列表项 ${friendStats.friendItems}`
+    + ` 赋值source命中 ${friendStats.sourceHit}`
+    + ` 未命中 ${friendStats.sourceMissing}`
+    + ` 标题${friendStats.titleAssigned
+      ? `「${fd.title}」已赋值` : "未赋值"}`
+    + ` 宿主缺失 ${friendStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

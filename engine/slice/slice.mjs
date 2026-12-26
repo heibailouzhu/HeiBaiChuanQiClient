@@ -268,6 +268,9 @@ import { MailStore } from "../src/mail.mjs";
 import { mailSkinData, mailListItemsFor, applyMailSkinData,
   mailSkinSignature } from "../src/mail_skin_data.mjs";
 import { mailPanelStateFor } from "../src/mail_panel.mjs";
+import { friendSkinData, friendListItemsFor,
+  applyFriendSkinData, friendSkinSignature }
+  from "../src/friend_skin_data.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -413,7 +416,7 @@ const bgStyle = (bg) => bg
 // 并计数显形; 加载失败不崩页。
 let skinNotice = "";
 const skinKind = ["mainbottom", "achievement", "achievedetail",
-  "mail"]
+  "mail", "friend"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -488,19 +491,39 @@ const buildMailSkinData = () => {
     selectedId: idParam > 0 ? idParam : null,
   });
 };
+// 好友覆盖层数据: 真实 FriendStore (回放/live) + 附近
+// 列表 (GlobalStore sys26/44) + 配置表 (仇人场景名);
+// ?skinfriendtab=0..5 选页签 (旧 open 缺省 0 好友),
+// 无数据时空列表如实呈现; 旧 open/切页签拉列表与
+// 添加/删除/同意等属交互层, 覆盖层只读赋值。
+// currentFriends/currentGlobal 定义在后, TDZ 同邮件。
+const buildFriendSkinData = () => {
+  let store = null, nearList = [];
+  try {
+    store = currentFriends();
+    nearList = currentGlobal()?.nearPlayerList ?? [];
+  } catch { /* 初始化未完 */ }
+  const tabParam = Number(params.get("skinfriendtab"));
+  return friendSkinData({
+    store, nearList, tables: configTables,
+    tabIndex: tabParam >= 0 && tabParam < 6 ? tabParam : 0,
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
   skinLive.lastCheck = now;
   if (skinKind === "achievement" || skinKind === "achievedetail"
-      || skinKind === "mail") {
+      || skinKind === "mail" || skinKind === "friend") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
+      : skinKind === "friend" ? buildFriendSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
       : skinKind === "mail" ? mailSkinSignature(data)
+      : skinKind === "friend" ? friendSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -538,6 +561,8 @@ if (skinInfo.enabled) {
           ? "resource/eui_skins/web/achievement/AchievementDetailedViewSkin.exml"
           : skinKind === "mail"
             ? "resource/eui_skins/web/mail/MailSkin.exml"
+            : skinKind === "friend"
+              ? "resource/eui_skins/web/friend/FriendViewSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -570,15 +595,17 @@ if (skinInfo.enabled) {
     // 同旧网页版进图前状态。live 实体 buff 接入待覆盖层重建)
     let listData = null;
     if (skinKind === "achievement" || skinKind === "achievedetail"
-        || skinKind === "mail") {
+        || skinKind === "mail" || skinKind === "friend") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
         : skinKind === "mail" ? buildMailSkinData()
+        : skinKind === "friend" ? buildFriendSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
         : skinKind === "mail" ? mailSkinSignature(listData)
+        : skinKind === "friend" ? friendSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -618,6 +645,8 @@ if (skinInfo.enabled) {
           ? achievementDetailListItemsFor(data)
           : skinKind === "mail"
             ? mailListItemsFor(data)
+            : skinKind === "friend"
+              ? friendListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -626,6 +655,8 @@ if (skinInfo.enabled) {
           ? applyAchievementDetailSkinData(list, data)
           : skinKind === "mail"
             ? applyMailSkinData(list, data, { resIndex })
+            : skinKind === "friend"
+              ? applyFriendSkinData(list, data, { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
       const probe = buildDrawList(skin,
@@ -877,7 +908,8 @@ if (skinInfo.enabled) {
       skinNotice = `皮肤覆盖层 ${skinKind === "achievement"
         ? "Achievement" : skinKind === "achievedetail"
           ? "AchievementDetail" : skinKind === "mail"
-            ? "Mail" : "MainBottom"}`
+            ? "Mail" : skinKind === "friend"
+              ? "Friend" : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
       + (buttonIcons
@@ -894,6 +926,10 @@ if (skinInfo.enabled) {
             : "未加载"}`
           + (listDataStats
             ? ` 红点 ${listDataStats.redDots}` : "")
+        : skinKind === "friend" && data
+        ? ` 好友页签${data.tabIndex} ${data.items.length}项`
+          + ` 六列表[${data.counts.join("/")}]`
+          + (data.emptyTipsVisible ? " 空列表" : "")
         : skinKind === "achievement" && data
         ? ` 成就 ${data.loaded
             ? (data.stalePage ? "页未拉取" : `${data.achieveItems.length}项`)
