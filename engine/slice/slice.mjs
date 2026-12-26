@@ -244,7 +244,8 @@ import { parseSkinIndex, loadSkinClosure }
 import { applyMainBottomButtonIcons }
   from "../src/main_button_icons.mjs";
 import { mainBottomBuffData, AckList, mainBottomListItemsFor,
-  applyMainBottomListData } from "../src/main_bottom_data.mjs";
+  applyMainBottomListData, MainBottomLiveState }
+  from "../src/main_bottom_data.mjs";
 import { ChatStore } from "../src/chat.mjs";
 import { chatPanelStateFor } from "../src/chat_panel.mjs";
 import { TaskStore, CONVEY } from "../src/task.mjs";
@@ -297,7 +298,7 @@ import { PrivateDealsStore }
   from "../src/private_deals.mjs";
 import { privateDealsPanelStateFor }
   from "../src/private_deals_panel.mjs";
-import { SettingStore }
+import { SettingStore, SETTING_KEY }
   from "../src/setting.mjs";
 import { settingPanelStateFor }
   from "../src/setting_panel.mjs";
@@ -403,6 +404,45 @@ const bgStyle = (bg) => bg
 // 并计数显形; 加载失败不崩页。
 let skinNotice = "";
 let skinInfo = { enabled: params.get("skin") === "mainbottom", loaded: false };
+// 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
+// 与攻击者列表 (5/6 进、消失/死亡移除、20s 过期) 折叠进
+// MainBottomLiveState; 主循环 500ms 比签名, 变了才重建。
+// ?skinbuff/?skinattack 样本模式不接 live (验赋值用)。
+const skinLive = {
+  state: new MainBottomLiveState(),
+  rebuild: null, lastSig: null, lastCheck: 0, rebuilds: 0,
+  sample: !!(params.get("skinbuff") || params.get("skinattack")),
+};
+const skinCounterAtk = () => {
+  try {
+    return !!(currentSetting()
+      ?.getValue(1, SETTING_KEY.counterAtk));
+  } catch { return true; }
+};
+const noteSkinEvent = (ev, store) => {
+  if (!skinInfo.enabled || skinLive.sample) return;
+  skinLive.state.noteEvent(ev, { store,
+    now: performance.now(), counterAtk: skinCounterAtk() });
+};
+const checkSkinRebuild = (now) => {
+  if (!skinInfo.enabled || skinLive.sample
+      || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
+  skinLive.lastCheck = now;
+  skinLive.state.prune({ now, counterAtk: skinCounterAtk() });
+  const globalData = currentGlobal();
+  const data = skinLive.state.listData({
+    store: entityScene?.store ?? null,
+    buffConf: (id) => configTables?.buff(id) ?? null,
+    now,
+    serverTimeMs: globalData?.loaded?.[8]
+      ? globalData.serverTimeMs() : null,
+  });
+  const sig = `${data.signature}|${configTables ? 1 : 0}`
+    + `|${entityScene?.store?.selfRecog ?? ""}`;
+  if (sig === skinLive.lastSig) return;
+  skinLive.lastSig = sig;
+  skinLive.rebuild(data);
+};
 if (skinInfo.enabled) {
   skinNotice = "皮肤覆盖层加载中…";
   (async () => {
@@ -460,86 +500,90 @@ if (skinInfo.enabled) {
       }
       listData = { buffData, ackItems: ack.items() };
     }
-    const listItemsFor = listData
-      ? mainBottomListItemsFor(listData) : null;
-    const sheetsNeeded = new Map();
-    const probe = buildDrawList(skin,
-      { resIndex, skinFor, measureText, listItemsFor });
-    if (listData) {
-      applyMainBottomListData(probe, { ...listData, resIndex });
-    }
-    // 主按钮运行时换图先应用一遍, 换图后用到的图集才收得全
-    // (条件 4 项按非特殊服含入, 同旧 specialId!=srvid)
-    applyMainBottomButtonIcons(probe, { resIndex });
-    for (const item of probe.items) {
-      const r = item.image?.resolved;
-      if (r?.kind === "sheet") sheetsNeeded.set(r.sheet, r.url);
-    }
     const atlases = new Map();
-    await Promise.all([...sheetsNeeded].map(async ([sheet, url]) => {
-      const jsonUrl = assetUrl(`resource_Publish/${url}`);
-      const res = await fetch(jsonUrl);
-      if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
-      const sheetJson = await res.json();
-      const imageUrl = new URL(sheetJson.file, jsonUrl).href;
-      const imageSize = await new Promise((resolve, reject) => {
-        const img = new Image();
-        img.onload = () => resolve(
-          { w: img.naturalWidth, h: img.naturalHeight });
-        img.onerror = () => reject(new Error(`图集图片加载失败 ${sheet}`));
-        img.src = imageUrl;
-      });
-      atlases.set(sheet, new IconAtlas(sheetJson, { imageUrl, imageSize }));
-    }));
-    const list = buildDrawList(skin, {
-      resIndex,
-      skinFor,
-      measureText,
-      listItemsFor,
+    // 按当前列表数据探一遍用到的图集, 缺的才拉 (重建时
+    // 新 buff 图标可能带新图集); 主按钮换图先应用一遍,
+    // 换图后用到的图集才收得全 (条件 4 项按非特殊服含入)
+    const ensureAtlases = async (data) => {
+      const itemsFor = data ? mainBottomListItemsFor(data) : null;
+      const probe = buildDrawList(skin,
+        { resIndex, skinFor, measureText, listItemsFor: itemsFor });
+      if (data) applyMainBottomListData(probe, { ...data, resIndex });
+      applyMainBottomButtonIcons(probe, { resIndex });
+      const sheetsNeeded = new Map();
+      for (const item of probe.items) {
+        const r = item.image?.resolved;
+        if (r?.kind === "sheet" && !atlases.has(r.sheet)) {
+          sheetsNeeded.set(r.sheet, r.url);
+        }
+      }
+      await Promise.all([...sheetsNeeded].map(async ([sheet, url]) => {
+        const jsonUrl = assetUrl(`resource_Publish/${url}`);
+        const res = await fetch(jsonUrl);
+        if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
+        const sheetJson = await res.json();
+        const imageUrl = new URL(sheetJson.file, jsonUrl).href;
+        const imageSize = await new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(
+            { w: img.naturalWidth, h: img.naturalHeight });
+          img.onerror = () => reject(new Error(`图集图片加载失败 ${sheet}`));
+          img.src = imageUrl;
+        });
+        atlases.set(sheet, new IconAtlas(sheetJson, { imageUrl, imageSize }));
+      }));
+    };
+    const overlay = document.createElement("div");
+    overlay.id = "skinoverlay";
+    const stage = document.createElement("div");
+    stage.className = "skinstage";
+    overlay.appendChild(stage);
+    document.body.appendChild(overlay);
+    const renderOverlay = (data) => {
+      const list = buildDrawList(skin, {
+        resIndex,
+        skinFor,
+        measureText,
+        listItemsFor: data ? mainBottomListItemsFor(data) : null,
       intrinsicFor: (node, resolved) => {
         const f = resolved?.kind === "sheet"
           ? atlases.get(resolved.sheet)?.frame(resolved.frame) : null;
         return f ? { width: f.sourceW, height: f.sourceH } : null;
       },
-    });
-    const listDataStats = listData
-      ? applyMainBottomListData(list, { ...listData, resIndex })
-      : null;
-    const buttonIcons = applyMainBottomButtonIcons(list, {
+      });
+      const listDataStats = data
+        ? applyMainBottomListData(list, { ...data, resIndex })
+        : null;
+      const buttonIcons = applyMainBottomButtonIcons(list, {
       resIndex,
       intrinsicFor: (source, resolved) => {
         const f = resolved?.kind === "sheet"
           ? atlases.get(resolved.sheet)?.frame(resolved.frame) : null;
         return f ? { width: f.sourceW, height: f.sourceH } : null;
       },
-    });
-    const overlay = document.createElement("div");
-    overlay.id = "skinoverlay";
-    const stage = document.createElement("div");
-    stage.className = "skinstage";
-    stage.style.width = `${list.design.width}px`;
-    stage.style.height = `${list.design.height}px`;
-    overlay.appendChild(stage);
-    document.body.appendChild(overlay);
-    const place = (el, rect) => {
+      });
+      stage.style.width = `${list.design.width}px`;
+      stage.style.height = `${list.design.height}px`;
+      stage.replaceChildren();
+      const place = (el, rect) => {
       el.style.left = `${rect.x}px`;
       el.style.top = `${rect.y}px`;
       el.style.width = `${rect.width}px`;
       el.style.height = `${rect.height}px`;
-    };
-    let rendered = 0;
-    let scale9Rendered = 0, scale9Fallback = 0, scale9Stretched = 0;
-    let clipRendered = 0, clipSkipped = 0;
-    // Scroller clip: 返回 false=完全在 viewport 外跳过渲染
-    const applyClip = (el, item) => {
+      };
+      let rendered = 0;
+      let scale9Rendered = 0, scale9Fallback = 0, scale9Stretched = 0;
+      let clipRendered = 0, clipSkipped = 0;
+      // Scroller clip: 返回 false=完全在 viewport 外跳过渲染
+      const applyClip = (el, item) => {
       const c = clipCssFor(item);
       if (!c) return true;
       if (c.fullyClipped) { clipSkipped++; return false; }
       el.style.clipPath = c.css;
       clipRendered++;
       return true;
-    };
-    for (const item of list.items) {
+      };
+      for (const item of list.items) {
       if (!item.renderable || !item.effectiveVisible) continue;
       const { rect } = item;
       if (item.tag === "Image" && item.image?.resolved
@@ -655,29 +699,37 @@ if (skinInfo.enabled) {
         if (!applyClip(el, item)) continue;
         stage.appendChild(el);
       }
-    }
-    const fit = () => {
+      }
+      const fit = () => {
       const f = fitScale(list.design,
         { width: innerWidth, height: innerHeight });
       stage.style.transform =
         `translate(${f.offsetX}px, ${f.offsetY}px) scale(${f.scale})`;
-    };
-    fit();
-    addEventListener("resize", fit);
-    const s = summarizeDrawList(list);
-    skinInfo = { enabled: true, loaded: true, rendered,
+      };
+      fit();
+      if (!stage.dataset.fitBound) {
+        stage.dataset.fitBound = "1";
+        addEventListener("resize", () => {
+          const f = fitScale(list.design,
+            { width: innerWidth, height: innerHeight });
+          stage.style.transform =
+            `translate(${f.offsetX}px, ${f.offsetY}px) scale(${f.scale})`;
+        });
+      }
+      const s = summarizeDrawList(list);
+      skinInfo = { enabled: true, loaded: true, rendered,
       clip: { rendered: clipRendered, skipped: clipSkipped },
       scale9: { rendered: scale9Rendered, fallback: scale9Fallback,
         stretched: scale9Stretched },
       design: list.design, summary: s, skinIndex: skinIndexInfo,
-      listData: listDataStats,
+      listData: listDataStats, rebuilds: skinLive.rebuilds,
       buttonIcons: { applied: buttonIcons.applied,
         buttons: buttonIcons.buttons, labApplied: buttonIcons.labApplied,
         sourceHit: buttonIcons.sourceHit,
         sourceMissing: buttonIcons.sourceMissing,
         hostMissing: buttonIcons.hostMissing,
         iconDisplayMissing: buttonIcons.iconDisplayMissing } };
-    skinNotice = `皮肤覆盖层 MainBottom ${list.design.width}x${list.design.height}`
+      skinNotice = `皮肤覆盖层 MainBottom ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
       + ` 主按钮icon ${buttonIcons.applied}/${buttonIcons.buttons}`
       + (listDataStats
@@ -697,6 +749,25 @@ if (skinInfo.enabled) {
         ? ` 引用展开 ${s.skinExpanded}/${s.skinRefs}`
           + ` (闭包 ${skinIndexInfo.closureSize} 皮肤)`
         : ` ⚠ skin-index 未加载 (${skinIndexInfo.error}), 引用未展开`);
+    };
+    await ensureAtlases(listData);
+    renderOverlay(listData);
+    let rebuildBusy = false, rebuildPending = null;
+    skinLive.rebuild = async (data) => {
+      if (rebuildBusy) { rebuildPending = data; return; }
+      rebuildBusy = true;
+      try {
+        let cur = data;
+        while (cur) {
+          await ensureAtlases(cur);
+          renderOverlay(cur);
+          skinLive.rebuilds++;
+          cur = rebuildPending; rebuildPending = null;
+        }
+      } catch (e) {
+        skinNotice = `⚠ 皮肤覆盖层重建失败 (${e.message})`;
+      } finally { rebuildBusy = false; }
+    };
   })().catch((e) => {
     skinInfo = { enabled: true, loaded: false, error: e.message };
     skinNotice = `⚠ 皮肤覆盖层加载失败 (${e.message}), 现有 HUD 不受影响`;
@@ -1061,6 +1132,7 @@ function stepReplay(dt, now) {
       roleUi.mode = "other"; roleUi.open = true; updateRolePanel(true);
     }
     noteEventAction(ev, now);
+    noteSkinEvent(ev, replay.store);
   }
   replay.done = replay.index >= replay.frames.length;
   stepEntityViews(now);
@@ -1192,6 +1264,7 @@ if (live) {
         isMobile: params.get("mobile") === "1",
         onEvent: (ev) => {
           noteEventAction(ev, performance.now());
+          noteSkinEvent(ev, transport.session.store);
           if (ev.type === "state") {
             setStatus(`状态 ${ev.state}`);
             if (ev.state === "in-game" && !live.bagRequested) {
@@ -5142,6 +5215,7 @@ app.ticker.add((ticker) => {
   const dt = Math.min(ticker.deltaMS, 100) / 1000;
   fpsAvg = fpsAvg ? fpsAvg * 0.95 + ticker.FPS * 0.05 : ticker.FPS;
 
+  checkSkinRebuild(now);
   if (replay) {
     stepReplay(dt, now);
   } else if (live) {

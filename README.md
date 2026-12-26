@@ -1694,3 +1694,23 @@
   buffList 6/buffList1 5/savior 244/赋值 source 命中 26
   未命中 0。新增 5 项, 全套 475/475; 未 live 复连。
   下一步: 覆盖层随实体状态重建喂 live 数据, 或成就面板 1:1。
+- MainBottom 覆盖层 live 重建 (2026-12-26 22:19, 1:1 界面
+  重写第十二步): 核旧 main.min.js -- CharStatus.read2
+  endTime2 经 formatMiniDateTime 转毫秒, 大于 serverTime
+  才写 buffCDInfo[id]=end-serverTime+getTimer; 4/6 写
+  buffCDInfo[id]=1000*cdSec+getTimer; attackList 由
+  post_g_5_6 (5/6 recog=攻击者) 进 ackArr (转生"X转Y"/
+  否则"LvY"), 0/5 消失/0/35 死亡走 updateAllAckList
+  移除, 10s 定时清 20s 过期, counterAtk 设置关清空。
+  引擎新增 MainBottomLiveState/buffCDInfoFromBuffs/
+  attackerFromEntity (src/main_bottom_data.mjs); 切片
+  覆盖层抽 renderOverlay 可重建 (图集按需补拉、重建
+  并发合并), replay/live 事件折叠进状态, 主循环
+  500ms 比签名 (buff id/CD 整秒/ack/配置就绪/自己
+  recog) 变了才重建; ?skinbuff/?skinattack 样本模式
+  不接 live。验证: 新增 3 项全套 478/478; 真实资源
+  check_skin_view buffs=sample 节点 644、列表赋值
+  source 命中 26/26 不变; 未 live 复连, 浏览器真渲染
+  截图仍待 (本机无 chromium)。下一步: 零区 live 打开
+  ?skin=mainbottom 截图核 buff/ack 重建, 或成就面板
+  1:1 先行。

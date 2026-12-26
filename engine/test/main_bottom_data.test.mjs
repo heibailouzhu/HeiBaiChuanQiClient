@@ -8,8 +8,11 @@ import { buildDrawList } from "../src/skin_view.mjs";
 import { ConfigTables } from "../src/config_tables.mjs";
 import {
   mainBottomBuffData, AckList, mainBottomListItemsFor,
-  applyMainBottomListData,
+  applyMainBottomListData, buffCDInfoFromBuffs,
+  attackerFromEntity, MainBottomLiveState,
 } from "../src/main_bottom_data.mjs";
+import { PROP } from "../src/entity.mjs";
+import { formatMiniDateTime } from "../src/global.mjs";
 
 const CONF = {
   10: { id: 10, icon: 3, iconshow: 5, name: "五" },
@@ -166,4 +169,68 @@ test("无攻击者 attackGroup 隐藏; ConfigTables BuffConf 查表", () => {
   const tables = new ConfigTables({ BuffConf: CONF });
   assert.equal(tables.buff(244).icon, 61);
   assert.equal(tables.buff(999), null);
+});
+
+test("buffCDInfoFromBuffs: endTime2 mini 转本地到期, 过期/未知不写", () => {
+  const serverTimeMs = formatMiniDateTime(1000000);
+  const buffs = [
+    { id: 11, endTime2: 1000005 },
+    { id: 12, endTime2: 999999 },
+    { id: 13, endTime2: 0 },
+    { id: 14 },
+  ];
+  assert.deepEqual(
+    buffCDInfoFromBuffs(buffs, { now: 2000, serverTimeMs }),
+    { 11: 7000 });
+  assert.deepEqual(
+    buffCDInfoFromBuffs(buffs, { now: 2000 }), {});
+});
+
+test("attackerFromEntity: 转生/等级/行会/职业, 自己与缺失为 null", () => {
+  const e = { recog: 7, name: "甲", guildName: "会",
+    props: new Map([[PROP.AP_ACTOR_CIRCLE, 5],
+      [PROP.AP_LEVEL, 84], [PROP.AP_JOB, 1]]) };
+  assert.deepEqual(attackerFromEntity(e, 9),
+    { recog: 7, name: "甲", lv: "5转84", guild: "会", job: 1 });
+  assert.equal(attackerFromEntity(e, 7), null);
+  assert.equal(attackerFromEntity(null, 9), null);
+  const e2 = { recog: 8, name: "乙", guildName: "",
+    props: new Map([[PROP.AP_LEVEL, 80], [PROP.AP_JOB, 2]]) };
+  assert.equal(attackerFromEntity(e2, 9).lv, "Lv80");
+});
+
+test("MainBottomLiveState: 5/6 进 ack, 消失/死亡移除, 4/6 写 CD, 签名随秒变", () => {
+  const atk = { recog: 7, name: "甲", guildName: "会",
+    props: new Map([[PROP.AP_LEVEL, 84], [PROP.AP_JOB, 1]]) };
+  const store = {
+    selfRecog: 9,
+    self: { buffs: [{ id: 11, endTime2: 1000005 }] },
+    get: (r) => (String(r) === "7" ? atk : null),
+  };
+  const st = new MainBottomLiveState();
+  st.noteEvent({ type: "skill-notice", msg: 6, recog: 7 },
+    { store, now: 1000 });
+  st.noteEvent({ type: "skill-notice", msg: 18, recog: 7 },
+    { store, now: 1000 });
+  assert.equal(st.ack.items().length, 1);
+  st.noteEvent({ type: "buff-cd", buffId: 11, cdSec: 3 },
+    { store, now: 1000 });
+  const conf = (id) => CONF[id] ?? null;
+  const serverTimeMs = formatMiniDateTime(1000000);
+  const d1 = st.listData({ store, buffConf: conf, now: 1000,
+    serverTimeMs });
+  // 4/6 覆盖 endTime2: 到期 1000+3000, 剩余 3s
+  assert.equal(d1.buffData.buffList[0].cd.lab, "3");
+  assert.equal(d1.ackItems[0].name, "甲");
+  const d2 = st.listData({ store, buffConf: conf, now: 2000,
+    serverTimeMs });
+  assert.notEqual(d1.signature, d2.signature);
+  const d3 = st.listData({ store, buffConf: conf, now: 1000,
+    serverTimeMs });
+  assert.equal(d1.signature, d3.signature);
+  st.noteEvent({ type: "remove", recog: 7 }, { store, now: 2000 });
+  assert.equal(st.ack.items().length, 0);
+  st.noteEvent({ type: "skill-notice", msg: 6, recog: 7 },
+    { store, now: 2000, counterAtk: false });
+  assert.equal(st.ack.items().length, 0);
 });
