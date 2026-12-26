@@ -3,8 +3,9 @@
 // 读作 intrinsic, 与切片渲染同一口径。
 // 用法: node engine/tools/check_skin_view.mjs <web资源根> [皮肤相对路径] [items=N]
 //   items=N 给每个 List/TabBar 喂 N 个空运行时项展开核对 (缺省无数据)
-//   buffs=sample / achieve=sample: 真实 config.xml 配置 +
-//     合成条目喂 MainBottom / AchievementViewSkin 列表核对赋值
+//   buffs=sample / achieve=sample / detail=sample: 真实
+//     config.xml 配置 + 合成条目喂 MainBottom /
+//     AchievementViewSkin / AchievementDetailedViewSkin 核对赋值
 //   例: node engine/tools/check_skin_view.mjs ../HeiBaiChuanQi/deploy/web/www/web
 //       默认皮肤 resource/eui_skins/web/main/MainBottomSkin.exml
 // 皮肤与资源本体不入仓, 本工具只读本地真实文件出统计, 不连服务器。
@@ -22,7 +23,9 @@ import { parseConfigPackage } from "../src/config_package.mjs";
 import { AchievementStore } from "../src/achievement.mjs";
 import { Writer, Reader } from "../src/codec.mjs";
 import { achievementSkinData, achievementListItemsFor,
-  applyAchievementSkinData } from "../src/achievement_skin_data.mjs";
+  applyAchievementSkinData, achievementDetailSkinData,
+  achievementDetailListItemsFor, applyAchievementDetailSkinData }
+  from "../src/achievement_skin_data.mjs";
 
 const webRoot = process.argv[2];
 if (!webRoot) {
@@ -31,6 +34,8 @@ if (!webRoot) {
 }
 const skinRel = process.argv[3] === "achieve=sample"
   ? "resource/eui_skins/web/achievement/AchievementViewSkin.exml"
+  : process.argv[3] === "detail=sample"
+  ? "resource/eui_skins/web/achievement/AchievementDetailedViewSkin.exml"
   : (process.argv[3]?.startsWith("items=")
     || process.argv[3] === "buffs=sample")
     ? "resource/eui_skins/web/main/MainBottomSkin.exml"
@@ -48,9 +53,14 @@ const buffSample = process.argv.includes("buffs=sample");
 // 玩家值/属性串 (属性文案规则未核, 合成串只验展开
 // 与赋值路径), 与 items=/buffs= 互斥优先
 const achieveSample = process.argv.includes("achieve=sample");
+// detail=sample: 真实 AchieveConfig 全表 award 拼名核对 +
+// award 项数最多的一行喂 AchievementDetailedViewSkin
+const detailSample = process.argv.includes("detail=sample");
 let sampleData = null;
 let achieveData = null;
-const listItemsFor = buffSample || achieveSample ? null
+let detailData = null;
+let detailAudit = null;
+const listItemsFor = buffSample || achieveSample || detailSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -88,7 +98,7 @@ const isMainBottom = skin.className === "MainBottomSkin";
 let playFunConfig = null;
 let configTables = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
-if ((isMainBottom || buffSample || achieveSample)
+if ((isMainBottom || buffSample || achieveSample || detailSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -150,6 +160,28 @@ if (achieveSample) {
   });
   effectiveListItemsFor = achievementListItemsFor(achieveData);
 }
+if (detailSample) {
+  if (!configTables) {
+    console.error("detail=sample 需 config.xml"); process.exit(2);
+  }
+  let rows = 0, awardRows = 0, missingNames = 0, best = null;
+  for (const [page, byId] of configTables.achieveByPage) {
+    for (const row of byId.values()) {
+      rows++;
+      const d = achievementDetailSkinData(
+        { tables: configTables, pageIndex: page, achieveId: row.id });
+      awardRows += d.awardItems.length;
+      missingNames += d.missingAwardNames;
+      if (!best || d.awardItems.length > best.data.awardItems.length) {
+        best = { page, id: row.id, data: d };
+      }
+    }
+  }
+  detailAudit = { rows, awardRows, missingNames,
+    page: best.page, id: best.id };
+  detailData = best.data;
+  effectiveListItemsFor = achievementDetailListItemsFor(detailData);
+}
 const probe = buildDrawList(skin,
   { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
@@ -158,6 +190,7 @@ if (isMainBottom) {
 if (achieveData) {
   applyAchievementSkinData(probe, achieveData, { resIndex });
 }
+if (detailData) applyAchievementDetailSkinData(probe, detailData);
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
 const sheetsNeeded = new Map(); // sheet名 -> url
@@ -212,8 +245,10 @@ const listDataStats = sampleData
 const achieveStats = achieveData
   ? applyAchievementSkinData(list, achieveData, { resIndex })
   : null;
+const detailStats = detailData
+  ? applyAchievementDetailSkinData(list, detailData) : null;
 // 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
-const labelRemeasure = (sampleData || achieveData)
+const labelRemeasure = (sampleData || achieveData || detailData)
   ? remeasureAssignedLabels(list, {}) : null;
 const s = summarizeDrawList(list);
 if (labelRemeasure) {
@@ -342,6 +377,22 @@ if (achieveStats) {
     + ` 未命中 ${achieveStats.sourceMissing}`
     + ` gp可见 ${achieveStats.gpVisible}`
     + ` 宿主缺失 ${achieveStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (detailStats) {
+  console.log(`奖励弹窗样本: 全表 ${detailAudit.rows} 行 award`
+    + ` ${detailAudit.awardRows} 项 拼名缺失 ${detailAudit.missingNames};`
+    + ` 喂页${detailAudit.page} id${detailAudit.id}`
+    + ` lbDetail="${detailData.lbDetail}"`
+    + ` award [${detailData.awardItems.map((a) => a.lbGift).join(" ")}]`);
+  console.log(`奖励弹窗赋值: gift项 ${detailStats.giftItems}`
+    + ` 缺名 ${detailStats.missingNames}`
+    + ` 宿主缺失 ${detailStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

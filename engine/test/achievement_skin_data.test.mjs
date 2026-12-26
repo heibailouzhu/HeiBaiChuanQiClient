@@ -11,6 +11,8 @@ import { buildDrawList } from "../src/skin_view.mjs";
 import {
   achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementSkinSignature,
+  achievementDetailSkinData, achievementDetailListItemsFor,
+  applyAchievementDetailSkinData, achievementDetailSkinSignature,
   ACHIEVE_COLOR,
 } from "../src/achievement_skin_data.mjs";
 
@@ -29,7 +31,10 @@ const makeTables = () => new ConfigTables({
   },
   AchieveConfig: {
     1: {
-      1: { id: 1, page: 1, name: "甲成就", achievement: "达到10级" },
+      1: { id: 1, page: 1, name: "甲成就", achievement: "达到10级",
+           award: [{ type: 2, id: 0, count: 1000 },
+             { type: 0, id: 217, count: 1 },
+             { type: 99, id: 0, count: 3 }] },
       2: { id: 2, page: 1, name: "乙成就", achievement: "达到20级" },
       3: { id: 3, page: 1, name: "丙成就", achievement: "达到30级" },
     },
@@ -417,4 +422,102 @@ test("覆盖层重建签名: 同数据同签名, 状态/红点/勋章变化必�
   assert.notEqual(achievementSkinSignature(base),
     achievementSkinSignature(medal));
   assert.equal(achievementSkinSignature(null), "none");
+});
+
+// 合成皮肤镜像真实 AchievementDetailedViewSkin 结构与 id
+const DETAIL_SKIN = `<?xml version="1.0" encoding="utf-8"?>
+<e:Skin class="AchievementDetailedViewSkin" width="426" height="301" xmlns:e="http://ns.egret.com/eui" xmlns:app="app.*">
+ <e:Group x="0" y="0" width="426" height="301">
+  <app:UIViewFrame id="dragDropUI" x="0" y="0" skinName="ViewBgWin6Skin"/>
+  <e:Button id="btnConfim" label="确 定" x="159" y="239" width="109" height="44">
+   <e:skinName><e:Skin states="up,down,disabled">
+    <e:Image horizontalCenter="0" verticalCenter="0" source="tips_btn"/>
+    <e:Label id="labelDisplay" horizontalCenter="0" verticalCenter="0" size="20" textColor="0xf0c896"/>
+   </e:Skin></e:skinName>
+  </e:Button>
+  <e:Label id="lbDetail" text="" x="24" y="57" size="18" wordWrap="true" height="50" width="374" lineSpacing="6"/>
+  <e:Label id="txtGift" text="" x="23" y="110" size="18"/>
+  <e:Scroller width="371" height="88" x="23" y="137">
+   <e:List id="listGift" height="88" itemRendererSkinName="AchieveDetailItemViewSkin" y="20" x="1">
+    <e:layout><e:VerticalLayout/></e:layout>
+   </e:List>
+  </e:Scroller>
+ </e:Group>
+</e:Skin>`;
+const DETAIL_ITEM_SKINS = {
+  AchieveDetailItemViewSkin:
+    `<e:Skin class="AchieveDetailItemViewSkin" width="371" height="18" xmlns:e="http://ns.egret.com/eui">
+      <e:Label id="lbGift" text="" x="0" y="0" size="18"/></e:Skin>`,
+  ViewBgWin6Skin:
+    `<e:Skin class="ViewBgWin6Skin" width="426" height="301" xmlns:e="http://ns.egret.com/eui">
+      <e:Image source="win_bg" width="426" height="301"/>
+      <e:Label id="txt_name" size="24" top="17" horizontalCenter="0"/></e:Skin>`,
+};
+const detailSkinFor = (name) => DETAIL_ITEM_SKINS[name]
+  ? parseExmlSkin(DETAIL_ITEM_SKINS[name]) : null;
+
+test("奖励弹窗数据: 当前页查行/award 拼名/缺名计数/不跨页", () => {
+  const tables = makeTables();
+  const data = achievementDetailSkinData(
+    { tables, pageIndex: 1, achieveId: 1 });
+  assert.equal(data.title, "成就奖励");
+  assert.equal(data.txtGift, "可获得奖励：");
+  assert.equal(data.lbDetail, "达到10级");
+  assert.equal(data.missingConf, false);
+  // type=2 查 NumericalIcon, type=0 查 StdItems, type=99 无行
+  assert.deepEqual(data.awardItems.map((a) => a.lbGift),
+    ["金币*1000", "勋章甲*1", null]);
+  assert.equal(data.missingAwardNames, 1);
+  // id 210 在页2, 当前页1 查不到不跨页冒充
+  const cross = achievementDetailSkinData(
+    { tables, pageIndex: 1, achieveId: 210 });
+  assert.equal(cross.missingConf, true);
+  assert.equal(cross.lbDetail, null);
+  assert.equal(cross.awardItems, null); // listGift 不喂
+  // 页/id 未给 (Store 未加载) 同样缺行显形
+  const unloaded = achievementDetailSkinData({ tables });
+  assert.equal(unloaded.missingConf, true);
+  assert.equal(unloaded.awardItems, null);
+  // 签名: 同数据同签名, 换 id 必变
+  assert.equal(achievementDetailSkinSignature(data),
+    achievementDetailSkinSignature(achievementDetailSkinData(
+      { tables, pageIndex: 1, achieveId: 1 })));
+  assert.notEqual(achievementDetailSkinSignature(data),
+    achievementDetailSkinSignature(cross));
+  assert.equal(achievementDetailSkinSignature(null), "none");
+});
+
+test("奖励弹窗清单赋值: lbDetail/txtGift/listGift/btnConfim label", () => {
+  const tables = makeTables();
+  const data = achievementDetailSkinData(
+    { tables, pageIndex: 1, achieveId: 1 });
+  const list = buildDrawList(parseExmlSkin(DETAIL_SKIN), {
+    resIndex: RES, skinFor: detailSkinFor,
+    listItemsFor: achievementDetailListItemsFor(data),
+  });
+  const stats = applyAchievementDetailSkinData(list, data);
+  assert.equal(stats.giftItems, 3);
+  assert.equal(stats.missingNames, 1);
+  assert.deepEqual(stats.hostMissing, []);
+  assert.equal(find(list, "lbDetail").label.text, "达到10级");
+  assert.equal(find(list, "txtGift").label.text, "可获得奖励：");
+  assert.deepEqual(list.items.filter((i) => i.id === "lbGift")
+    .map((i) => i.label.text), ["金币*1000", "勋章甲*1", ""]);
+  // setTitle -> dragDropUI 展开皮肤内 txt_name
+  assert.equal(find(list, "dragDropUI").runtimeData.title, "成就奖励");
+  assert.equal(find(list, "txt_name").label.text, "成就奖励");
+  // btnConfim 皮肤 label 经 Button 传播到内联 labelDisplay
+  const label = list.items.find((i) => i.id === "labelDisplay");
+  assert.equal(label.label.text, "确 定");
+  // 缺配置行: listGift 不展开, lbDetail 不赋值
+  const missing = achievementDetailSkinData(
+    { tables, pageIndex: 1, achieveId: 210 });
+  const list2 = buildDrawList(parseExmlSkin(DETAIL_SKIN), {
+    resIndex: RES, skinFor: detailSkinFor,
+    listItemsFor: achievementDetailListItemsFor(missing),
+  });
+  const stats2 = applyAchievementDetailSkinData(list2, missing);
+  assert.equal(find(list2, "listGift").list.itemCount, null);
+  assert.equal(find(list2, "lbDetail").label.text, "");
+  assert.equal(stats2.giftItems, 0);
 });

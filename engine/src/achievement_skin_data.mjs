@@ -79,6 +79,23 @@
 //   对清单内带 label 的 Button 同步 labelDisplay
 //   (btnGet 运行时 label、btnShow/btnUp/shopBtn 皮肤
 //   label), 否则 labelDisplay 停在 Btn 皮肤默认文案。
+// - 奖励弹窗 AchievementDetailedView (btnShow 点击开,
+//   已开则先关再开, open(成就id)): initUI txtGift=
+//   language_Achievement_TxtGift「可获得奖励：」、
+//   dragDropUI.setTitle(language_Achievement_Title
+//   「成就奖励」; UIViewFrame.setTitle 核旧代码为
+//   txt_name && (txt_name.text=title), 标题字段已核);
+//   open 取 AchieveConfig[pageIndex][id]
+//   (pageIndex 是 AchievementMgr 当前页, 只查当前页
+//   不跨页; 查不到旧代码 deref s.achievement 会崩,
+//   本层 missingConf 显形不赋值、listGift 不喂),
+//   lbDetail=s.achievement, listGift 数据=s.award,
+//   项 AchieveDetailItemView 与勋章 needitem 同规则:
+//   lbGift=findItemIcon(data).name+"*"+count
+//   (type=0 查 StdItems[id], 否则 NumericalIcon[type],
+//   查不到 lbGift 为假值记 null 不赋值)。btnConfim
+//   皮肤 label「确 定」经 Button label 传播到
+//   labelDisplay, 点击关弹窗属交互层。
 // 未核/不赋值: dragDropUI 标题与关闭钮、RedDotControl
 // 的 img 子节点 (皮肤树无此节点, 只标 runtimeData)、
 // ItemBase itemEff 特效、btnUp enabled 条件 (旧代码
@@ -100,6 +117,8 @@ export const ACHIEVE_TEXT = {
   openDay: "开服天数达到%s天",
   costCircle: "转生等级达到%s级",
   costFinishAch: "完成成就：",
+  detailTitle: "成就奖励", // language_Achievement_Title
+  gift: "可获得奖励：", // language_Achievement_TxtGift
 };
 export const ACHIEVE_COLOR = {
   progressReached: 0x28ee01, progressPending: 0xcbad7b,
@@ -514,5 +533,92 @@ export function achievementSkinSignature(data) {
       : null,
     medalLoaded: data.medalLoaded,
     medalConfMissing: data.medalConfMissing,
+  });
+}
+
+// 奖励弹窗数据 (旧 AchievementDetailedView.open(id)):
+// pageIndex 是当前页 (AchievementMgr.pageIndex), 只查
+// AchieveConfig[pageIndex][achieveId] 不跨页。
+export function achievementDetailSkinData({
+  tables = null, pageIndex = null, achieveId = null,
+} = {}) {
+  const conf = pageIndex != null && achieveId != null
+    ? tables?.achieveRow(pageIndex, achieveId) ?? null : null;
+  let missingAwardNames = 0;
+  const awardItems = conf
+    ? (Array.isArray(conf.award) ? conf.award : []).map((row) => {
+      const hit = row.type === 0
+        ? tables.itemView(row.id)
+        : tables.numericalIcon(row.type);
+      if (!hit) missingAwardNames++;
+      return { type: row.type, id: row.id, count: row.count,
+        lbGift: hit ? `${hit.name}*${row.count}` : null,
+        missing: !hit };
+    })
+    : null; // 缺配置行 listGift 不喂 (null 与空数组区分)
+  return {
+    pageIndex, achieveId,
+    title: ACHIEVE_TEXT.detailTitle,
+    txtGift: ACHIEVE_TEXT.gift,
+    lbDetail: conf ? conf.achievement ?? null : null,
+    awardItems, missingConf: !conf, missingAwardNames,
+  };
+}
+
+// 给 buildDrawList 的 listItemsFor: 只喂 listGift。
+export function achievementDetailListItemsFor(data) {
+  return (info) => info.id === "listGift"
+    && data?.awardItems !== null && data?.awardItems !== undefined
+    ? data.awardItems.map((d) => ({ data: d })) : null;
+}
+
+// 把奖励弹窗数据赋值到绘制清单 (原地改 label 并加
+// runtimeData 标注)。返回统计。
+export function applyAchievementDetailSkinData(list, data) {
+  const stats = { giftItems: 0, missingNames: 0, hostMissing: [] };
+  const byId = (id) => list.items.find((i) => i.id === id) ?? null;
+  // 子节点: skinName 展开为 host@类名/..., 内联皮肤
+  // (btnConfim) 为 host/skinName[0]/Skin[0]/..., 两形都收
+  const childOf = (host, id) => list.items.find(
+    (i) => i.id === id && (i.path.startsWith(`${host.path}@`)
+      || i.path.startsWith(`${host.path}/`))) ?? null;
+  const setLabel = (item, text) => {
+    if (!item || text == null) return;
+    if (item.label) item.label = { ...item.label, text };
+    item.runtimeData = { ...(item.runtimeData ?? {}), text };
+  };
+  for (const id of ["lbDetail", "txtGift", "dragDropUI", "btnConfim"]) {
+    if (!byId(id)) stats.hostMissing.push(id);
+  }
+  setLabel(byId("txtGift"), data.txtGift);
+  setLabel(byId("lbDetail"), data.lbDetail);
+  // dragDropUI.setTitle: txt_name 存在才赋值 (旧守卫)
+  const frame = byId("dragDropUI");
+  if (frame) {
+    frame.runtimeData = { ...(frame.runtimeData ?? {}),
+      title: data.title };
+    setLabel(childOf(frame, "txt_name"), data.title);
+  }
+  for (const r of list.items.filter((i) => i.tag === "ItemRenderer")) {
+    if (!/List#listGift\/item\[\d+\]$/.test(r.path) || !r.data) continue;
+    stats.giftItems++;
+    if (r.data.missing) stats.missingNames++;
+    setLabel(childOf(r, "lbGift"), r.data.lbGift);
+  }
+  // Button label -> labelDisplay (eui Button label setter)
+  const btn = byId("btnConfim");
+  if (btn?.button?.label != null) {
+    setLabel(childOf(btn, "labelDisplay"), btn.button.label);
+  }
+  return stats;
+}
+
+// 奖励弹窗覆盖层重建签名 (切片 500ms 比对)。
+export function achievementDetailSkinSignature(data) {
+  if (!data) return "none";
+  return JSON.stringify({
+    page: data.pageIndex, id: data.achieveId,
+    missingConf: data.missingConf, lbDetail: data.lbDetail,
+    award: data.awardItems?.map((a) => a.lbGift) ?? null,
   });
 }

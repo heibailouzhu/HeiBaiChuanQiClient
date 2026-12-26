@@ -1761,3 +1761,32 @@
   浏览器真渲染截图仍待 (本机无 chromium)。下一步:
   AchievementDetailedView 奖励弹窗赋值层, 或零区 live
   打开 ?skin=achievement 截图核像素。
+- 成就奖励弹窗赋值层+切片接线 (2026-12-27 01:19,
+  1:1 界面重写第十五步): 核旧 main.min.js
+  AchievementDetailedView (btnShow 点击开、已开先关
+  再开) -- initUI txtGift「可获得奖励：」+
+  dragDropUI.setTitle「成就奖励」(UIViewFrame
+  .setTitle 核为 txt_name 存在才赋值, 标题字段
+  就此核清, 成就主面板标题同理待接); open(id) 只查
+  AchieveConfig[pageIndex][id] 当前页不跨页 (查不到
+  旧代码会崩, 本层 missingConf 显形、listGift 不喂),
+  lbDetail=achievement, listGift=s.award 项
+  AchieveDetailItemView lbGift=findItemIcon 名+"*"+
+  count (type0 查 StdItems/否则 NumericalIcon, 缺名
+  记 null 不赋值); btnConfim 内联皮肤 labelDisplay
+  经 Button label 传播 (子节点查找兼容 @展开与内联
+  子路径两形)。achievement_skin_data 新增
+  achievementDetailSkinData/ListItemsFor/apply/
+  Signature; 切片 ?skin=achievedetail
+  (?skinachieve=<id>、页默认 Store 当前页、
+  ?skinachievepage 覆盖供样本) 共用覆盖层渲染器+
+  500ms 签名重建; check_skin_view 加 detail=sample。
+  真实核对: AchieveConfig 全表 268 行 award 共 268 项
+  (每行恰 1 项) 拼名缺失 0; 喂页1 id1 节点 23、
+  Image 命中 3/缺失 0、txt_name「成就奖励」rect
+  165,17 96x24、lbDetail「角色等级达到10级」、
+  lbGift「绑定金币*1000」、Label 重测 5/改尺寸 4。
+  新增 2 项全套 489/489; 未 live 复连, 浏览器真渲染
+  截图仍待 (本机无 chromium)。下一步: 成就主面板
+  标题 txt_name 接入, 或下一个系统面板 1:1, 或零区
+  live 打开 ?skin=achievedetail 截图核像素。
