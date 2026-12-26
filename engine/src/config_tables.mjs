@@ -393,6 +393,25 @@ export class ConfigTables {
     }
     this.suitRows = Object.values(raw.SuitConfig ?? {})
       .filter((r) => r && typeof r === "object");
+    // 行会配置: GuildBuildConfig[type][level]
+    // {guillvlimit,type,level,cost} (真实 3 类各
+    // 1-5 级); GuildLogConfig[logType]{id,
+    // logContent 模板 {{key}} + 富文本标记};
+    // GuildConfig 扁平对象 (buildMaxNum=5 等)。
+    // 缺表存 null 与空表区分 (行会面板赋值层
+    // 缺行计数显形, 见 guild_skin_data.mjs)。
+    this.guildBuildConf =
+      (raw.GuildBuildConfig
+       && typeof raw.GuildBuildConfig === "object")
+        ? raw.GuildBuildConfig : null;
+    this.guildLogConf =
+      (raw.GuildLogConfig
+       && typeof raw.GuildLogConfig === "object")
+        ? raw.GuildLogConfig : null;
+    this.guildConf =
+      (raw.GuildConfig
+       && typeof raw.GuildConfig === "object")
+        ? raw.GuildConfig : null;
     // 转生/经脉配置: ExchangCircleConfig[type]
     // {type,value,useLimit,cost 标量}; MeridiansConfig
     // [level]{level,circle,attrs,cost?[{type,id,
@@ -833,6 +852,21 @@ export class ConfigTables {
   // 数值/货币行 (旧 VlaoF.NumericalIcon[type]): 无返回 null。
   numericalIcon(type) {
     return this.numericalIcons.get(type) ?? null;
+  }
+  // 行会建筑行 (旧 VlaoF.GuildBuildConfig[type][level]):
+  // 无返回 null。
+  guildBuildRow(type, level) {
+    return this.guildBuildConf?.[type]?.[level] ?? null;
+  }
+  // 行会日志模板行 (旧 VlaoF.GuildLogConfig[logType]):
+  // 无返回 null。
+  guildLogRow(logType) {
+    return this.guildLogConf?.[logType] ?? null;
+  }
+  // 建筑等级上限 (旧 VlaoF.GuildConfig.buildMaxNum):
+  // 缺表/缺字段返回 null 不猜。
+  guildBuildMaxNum() {
+    return this.guildConf?.buildMaxNum ?? null;
   }
   // 套装名 (旧 ShopItemView 打宝页签: 遍历 SuitConfig
   // equip 查物品 id, 首个命中 name 把「套装」换

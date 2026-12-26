@@ -1986,3 +1986,60 @@
   浏览器真渲染截图仍待 (本机无 chromium), 未
   声称像素对照完成。下一步: 下一个系统面板
   1:1, 或零区 live 打开 ?skin=team 截图核像素。
+- 行会面板 1:1 数据赋值层+切片接线 (2026-12-27 07:19,
+  1:1 界面重写第二十一步, 系统面板第五个): 核旧
+  main.min.js 原文件 GuildInfoView/
+  GuildMemberItemView/GuildApplyItemView/
+  GuildItemView/GuildLogItemView/
+  GuildOptTarBtnItemView/bfhrJ.getConverContent --
+  标题「行会」, tabBar (皮肤隐)「行会」+optTab
+  六页签 行会信息/行会管理/成员列表/入会审批/
+  行会列表/行会商店 (选中 down 态未切换显形,
+  红点 findPageIndex 值 runtimeData 显形渲染未核),
+  setCrrentGp 只显当前 gp (皮肤默认 gp_0/gp_5
+  同显被纠), setBuildTxt txtBuild0..12/
+  txtInfo0..2 与八按钮 label; 信息页
+  showGuildInfo 字段 (guildMermerNumLb/noiceLb
+  旧拼写照旧, 职位富文本剥标记取纯文本+首色),
+  按钮门槛 edit/建筑升级显=职位>=3、审批三钮
+  显=职位>=2 (info 空旧不跑不赋值占位保留);
+  建筑按 builds 下标位置取 (不按 type), 下一级
+  cost 查 GuildBuildConfig (满级取本级),
+  ProgressBar value/maximum 只 runtimeData 显形
+  (thumb/label 渲染未核); 成员/申请性别+职业、
+  等级恒带级、职位色、在线绿/离线 format_4
+  公式, 成员选中 setSelected 反转 (bg 隐露
+  selectedBg); 行会列表 "<名>"/排名<4 图标
+  guild_pm_N (旧赋值不带图集前缀)/宣战中与宣战
+  钮互斥、自己行会与职位成员全隐; 日志模板
+  GuildLogConfig {{key}} 替换 (offcial/offical
+  双拼写照旧) + 时间前缀, 斑马按读包原始 index
+  不按显示序; 三处贡献走 propSet.getGuildDevote
+  来源未核不喂不拿 memberDevote 冒充; gp_5
+  行会商店商品项 (ShopMgr type=2 +
+  GuildShopItemView) 未核清明确不赋值只透出
+  ShopStore type/条数。新增 src/guild_skin_data.mjs
+  (guildSkinData/guildListItemsFor/
+  applyGuildSkinData/guildSkinSignature) +
+  ConfigTables 行会三表接入, check_skin_view 加
+  guild=sample[0-5|-empty], 切片 ?skin=guild
+  (?skinguildtab=0..5) 共用覆盖层+500ms 签名
+  重建, 数据走真实 GuildStore+配置表。旧 open/
+  切页签拉数据、审批/捐献/升级/宣战/购买点击
+  属交互层不复刻; QQ GuildQQ*ItemSkin 不复刻。
+  真实核对 (合成成员4/申请2/行会5/日志4 + 真实
+  GuildBuild/GuildLog/GuildConfig/皮肤):
+  guild=sample 节点 400、Image 命中 81/缺失 0、
+  页签项 6/成员 4/申请 2/行会 5/日志 4、赋值
+  source 命中 7/未命中 0、Label 重测 153/改
+  108、Image 重测 7/改 2, 缺日志配置 1 (合成
+  未知类型); sample1/2/5 节点均 400 命中 81,
+  sample-empty 节点 194 命中 48/48、信息未赋值
+  占位保留; team=sample (119 节点命中 46)、
+  friend=sample (308 节点命中 124)、mail=sample
+  (161 节点命中 63)、achieve=sample (241 节点
+  命中 82) 数字不变。新增 7 项全套 521/521; 未
+  live 复连, 浏览器真渲染截图仍待 (本机无
+  chromium), 未声称像素对照完成。下一步: 下一个
+  系统面板 1:1 (或补 gp_5 商店商品项), 或零区
+  live 打开 ?skin=guild 截图核像素。

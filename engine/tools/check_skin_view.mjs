@@ -5,11 +5,13 @@
 //   items=N 给每个 List/TabBar 喂 N 个空运行时项展开核对 (缺省无数据)
 //   buffs=sample / achieve=sample / detail=sample /
 //     mail=sample / friend=sample[0-5|-empty] /
-//     team=sample[0-3|-empty]: 真实 config.xml 配置
+//     team=sample[0-3|-empty] / guild=sample[0-5|-empty]:
+//     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
-//     FriendViewSkin / TeamViewSkin 核对赋值 (friend/
-//     team 后缀选页签, -empty 为空列表)
+//     FriendViewSkin / TeamViewSkin / GuildInfoViewSkin
+//     核对赋值 (friend/team/guild 后缀选页签,
+//     -empty 为空列表)
 //   例: node engine/tools/check_skin_view.mjs ../HeiBaiChuanQi/deploy/web/www/web
 //       默认皮肤 resource/eui_skins/web/main/MainBottomSkin.exml
 // 皮肤与资源本体不入仓, 本工具只读本地真实文件出统计, 不连服务器。
@@ -37,6 +39,9 @@ import { friendSkinData, friendListItemsFor,
 import { TeamStore } from "../src/team.mjs";
 import { teamSkinData, teamListItemsFor,
   applyTeamSkinData } from "../src/team_skin_data.mjs";
+import { GuildStore } from "../src/guild.mjs";
+import { guildSkinData, guildListItemsFor,
+  applyGuildSkinData } from "../src/guild_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -51,7 +56,11 @@ const friendArg = process.argv.find(
   (a) => a.startsWith("friend=sample"));
 const teamArg = process.argv.find(
   (a) => a.startsWith("team=sample"));
-const skinRel = teamArg
+const guildArg = process.argv.find(
+  (a) => a.startsWith("guild=sample"));
+const skinRel = guildArg
+  ? "resource/eui_skins/web/guild/GuildInfoViewSkin.exml"
+  : teamArg
   ? "resource/eui_skins/web/team/TeamViewSkin.exml"
   : friendArg
   ? "resource/eui_skins/web/friend/FriendViewSkin.exml"
@@ -100,6 +109,15 @@ const friendTab = friendArg === "friend=sample-empty" ? 0
 const teamSample = !!teamArg;
 const teamTab = teamArg === "team=sample-empty" ? 0
   : Number(teamArg?.slice("team=sample".length)) || 0;
+// guild=sample[0-5|-empty]: 合成行会信息/成员/申请/
+// 行会列表/建筑/日志 (含宣战/自己行会/排名图标/
+// 未知日志类型) + 真实 GuildBuildConfig/
+// GuildLogConfig/GuildConfig 喂 GuildInfoViewSkin,
+// 后缀选页签 (缺省 0 行会信息), -empty 空 Store
+// 验占位保留; 商店商品项未核不赋值; 与其余样本互斥优先
+const guildSample = !!guildArg;
+const guildTab = guildArg === "guild=sample-empty" ? 0
+  : Number(guildArg?.slice("guild=sample".length)) || 0;
 let sampleData = null;
 let achieveData = null;
 let detailData = null;
@@ -107,8 +125,10 @@ let detailAudit = null;
 let mailData = null;
 let friendData = null;
 let teamData = null;
+let guildData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
-  || mailSample || friendSample || teamSample ? null
+  || mailSample || friendSample || teamSample
+  || guildSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -147,7 +167,8 @@ let playFunConfig = null;
 let configTables = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
-    || mailSample || friendSample || teamSample)
+    || mailSample || friendSample || teamSample
+    || guildSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -388,6 +409,78 @@ if (teamSample) {
     ? `${scene.sceneid}/${scene.scencename}` : null;
   effectiveListItemsFor = teamListItemsFor(teamData);
 }
+if (guildSample) {
+  if (!configTables) {
+    console.error("guild=sample 需 config.xml"); process.exit(2);
+  }
+  const store = new GuildStore();
+  if (guildArg !== "guild=sample-empty") {
+    store.infoLoaded = true;
+    store.inGuild = true;
+    store.info = {
+      guildId: 900, guildName: "样本行会",
+      guildLeader: "样本会长", guildNotice: "样本公告",
+      guildLevel: 3, memberNum: 42, memberMaxNum: 100,
+      guildMoney: 25000, memberDevote: 777, guildJob: 4,
+      guildSetIsApprove: 0, guildSetLv: 60 };
+    store.members = [
+      { roleId: 101, nickName: "样本会长", level: 84, turn: 5,
+        job: 1, sex: 0, post: 4, devote: 18000, online: 1,
+        loginTime: 0, superLv: 0 },
+      { roleId: 102, nickName: "样本成员乙", level: 75, turn: 0,
+        job: 2, sex: 1, post: 0, devote: 300, online: 0,
+        loginTime: 7200, superLv: 0 },
+      { roleId: 103, nickName: "样本长老丙", level: 80, turn: 2,
+        job: 3, sex: 0, post: 2, devote: 9000, online: 1,
+        loginTime: 0, superLv: 0 },
+      { roleId: 104, nickName: "样本精英丁", level: 70, turn: 1,
+        job: 1, sex: 1, post: 1, devote: 5000, online: 0,
+        loginTime: 172800, superLv: 0 },
+    ];
+    store.applications = [
+      { roleId: 201, roleName: "样本申请甲", level: 72, turn: 1,
+        job: 2, sex: 1, superLv: 0 },
+      { roleId: 202, roleName: "样本申请乙", level: 68, turn: 0,
+        job: 3, sex: 0, superLv: 0 },
+    ];
+    const guildRow = (guildId, guildName, extra = {}) => ({
+      guildName, guildId, guildRankId: guildId - 900,
+      guildLeader: "样本会长", guildLevel: 3, guildNumber: 42,
+      guildMaxNum: 100, guildDemand: 0, addGuildLevel: 60,
+      xuanzhanState: 0, isApply: false, ...extra });
+    store.guildList = [
+      guildRow(901, "第一行会", { guildLevel: 5,
+        guildNumber: 90 }),
+      guildRow(900, "样本行会", { xuanzhanState: 1 }),
+      guildRow(902, "第三行会", { xuanzhanState: 1,
+        guildNumber: 30, guildMaxNum: 80 }),
+      guildRow(903, "第四行会", { guildLevel: 2,
+        guildNumber: 20, guildMaxNum: 60 }),
+      guildRow(904, "第五行会", { guildLevel: 1,
+        guildNumber: 10, guildMaxNum: 50 }),
+    ];
+    store.builds = [{ type: 1, level: 3 }, { type: 2, level: 5 },
+      { type: 3, level: 2 }];
+    const base = Math.floor(new Date(2026, 11, 26, 12).getTime()
+      / 1000);
+    store.logs = [
+      { logTime: base, logType: 2, name1: "样本成员乙",
+        name2: "", par1: 0, par2: 0, index: 1 },
+      { logTime: base - 3600, logType: 6, name1: "样本长老丙",
+        name2: "", par1: 2, par2: 0, index: 0 },
+      { logTime: base - 7200, logType: 12, name1: "样本会长",
+        name2: "", par1: 100000, par2: 0, index: 2 },
+      { logTime: base - 10800, logType: 99, name1: "未知",
+        name2: "", par1: 0, par2: 0, index: 3 },
+    ];
+    store.redPos = { redType: 1, redIndex: 4, redState: 1 };
+  }
+  guildData = guildSkinData({ store, tables: configTables,
+    tabIndex: guildTab,
+    myDevote: guildArg === "guild=sample-empty" ? null : 12345,
+    selectedRoleId: guildTab === 2 ? 103 : null });
+  effectiveListItemsFor = guildListItemsFor(guildData);
+}
 const probe = buildDrawList(skin,
   { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
@@ -400,6 +493,7 @@ if (detailData) applyAchievementDetailSkinData(probe, detailData);
 if (mailData) applyMailSkinData(probe, mailData, { resIndex });
 if (friendData) applyFriendSkinData(probe, friendData, { resIndex });
 if (teamData) applyTeamSkinData(probe, teamData, { resIndex });
+if (guildData) applyGuildSkinData(probe, guildData, { resIndex });
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
 const sheetsNeeded = new Map(); // sheet名 -> url
@@ -480,13 +574,15 @@ const friendStats = friendData
   ? applyFriendSkinData(list, friendData, { resIndex }) : null;
 const teamStats = teamData
   ? applyTeamSkinData(list, teamData, { resIndex }) : null;
+const guildStats = guildData
+  ? applyGuildSkinData(list, guildData, { resIndex }) : null;
 // 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
 const labelRemeasure = (sampleData || achieveData || detailData
-  || mailData || friendData || teamData)
+  || mailData || friendData || teamData || guildData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
-  || mailData || friendData || teamData)
+  || mailData || friendData || teamData || guildData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -732,6 +828,37 @@ if (teamStats) {
     + ` confirmTeamCB${teamStats.confirmTeamHostMissing
       ? "皮肤无节点" : "有节点"}`
     + ` 宿主缺失 ${teamStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (guildStats) {
+  const gd = guildData;
+  console.log(`行会样本: 页签 ${gd.tabIndex}`
+    + ` 计数 成员${gd.counts.members}/申请${gd.counts.applications}`
+    + `/行会${gd.counts.guilds}/日志${gd.counts.logs}`
+    + ` 建筑[${gd.builds.map((b) =>
+      `${b.level}级/cost${b.cost}`).join(" ")}]`
+    + ` 红点[${gd.optTabs.map((t) => t.red).join("/")}]`
+    + ` 贡献${gd.devoteAssigned ? gd.myDevote : "未赋值"}`
+    + ` 商店${gd.shopAssigned ? "已赋值" : "未赋值(未核)"}`
+    + ` 缺建筑${gd.missingBuilds} 缺建筑配置${gd.missingBuildConf}`
+    + ` 缺日志配置${gd.missingLogConf}`
+    + ` (条目为合成, GuildBuild/GuildLog/GuildConfig 为真实表)`);
+  console.log(`行会赋值: 页签项 ${guildStats.optTabItems}`
+    + ` 成员项 ${guildStats.memberItems}`
+    + ` 申请项 ${guildStats.applyItems}`
+    + ` 行会项 ${guildStats.guildItems}`
+    + ` 日志项 ${guildStats.logItems}`
+    + ` 赋值source命中 ${guildStats.sourceHit}`
+    + ` 未命中 ${guildStats.sourceMissing}`
+    + ` 标题${guildStats.titleAssigned
+      ? `「${gd.title}」已赋值` : "未赋值"}`
+    + ` 信息${guildStats.infoAssigned ? "已赋值" : "未赋值"}`
+    + ` 宿主缺失 ${guildStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

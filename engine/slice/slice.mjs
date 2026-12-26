@@ -274,6 +274,9 @@ import { friendSkinData, friendListItemsFor,
 import { teamSkinData, teamListItemsFor,
   applyTeamSkinData, teamSkinSignature }
   from "../src/team_skin_data.mjs";
+import { guildSkinData, guildListItemsFor,
+  applyGuildSkinData, guildSkinSignature }
+  from "../src/guild_skin_data.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -405,7 +408,7 @@ const bgStyle = (bg) => bg
   : "";
 
 // ---- 皮肤 1:1 覆盖层 (?skin=mainbottom|achievement|
-// achievedetail|mail|friend|team, 默认关,
+// achievedetail|mail|friend|team|guild, 默认关,
 // 不动现有 HUD/面板): 加载对应 EXML + default.res.json, 按绘制清单把
 // Image/Label/Button 内联底图渲染到设计尺寸等比缩放的覆盖层。
 // skinName 引用皮肤经 skin-index.json (tools/make_skin_index.mjs
@@ -419,7 +422,7 @@ const bgStyle = (bg) => bg
 // 并计数显形; 加载失败不崩页。
 let skinNotice = "";
 const skinKind = ["mainbottom", "achievement", "achievedetail",
-  "mail", "friend", "team"]
+  "mail", "friend", "team", "guild"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -533,24 +536,46 @@ const buildTeamSkinData = () => {
     tabIndex: tabParam >= 0 && tabParam < 4 ? tabParam : 0,
   });
 };
+// 行会覆盖层数据: 真实 GuildStore (回放/live) + 配置表
+// (建筑/日志模板) + ShopStore 只透出显形 (gp_5 商品项
+// 未核不赋值); ?skinguildtab=0..5 选页签 (旧 open 缺省
+// 0 行会信息), 无数据时空列表如实呈现; 自己贡献
+// propSet.getGuildDevote 来源未核, myDevote 不喂
+// (赋值层显形不冒充); 旧 open/切页签拉数据与审批/
+// 捐献/升级/宣战/购买点击属交互层, 覆盖层只读赋值。
+// currentGuild/currentShop 定义在后, TDZ 同组队。
+const buildGuildSkinData = () => {
+  let store = null, shopStore = null;
+  try {
+    store = currentGuild();
+    shopStore = currentShop();
+  } catch { /* 初始化未完 */ }
+  const tabParam = Number(params.get("skinguildtab"));
+  return guildSkinData({
+    store, tables: configTables, shopStore,
+    tabIndex: tabParam >= 0 && tabParam < 6 ? tabParam : 0,
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
   skinLive.lastCheck = now;
   if (skinKind === "achievement" || skinKind === "achievedetail"
       || skinKind === "mail" || skinKind === "friend"
-      || skinKind === "team") {
+      || skinKind === "team" || skinKind === "guild") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
       : skinKind === "friend" ? buildFriendSkinData()
       : skinKind === "team" ? buildTeamSkinData()
+      : skinKind === "guild" ? buildGuildSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
       : skinKind === "mail" ? mailSkinSignature(data)
       : skinKind === "friend" ? friendSkinSignature(data)
       : skinKind === "team" ? teamSkinSignature(data)
+      : skinKind === "guild" ? guildSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -592,6 +617,8 @@ if (skinInfo.enabled) {
               ? "resource/eui_skins/web/friend/FriendViewSkin.exml"
               : skinKind === "team"
                 ? "resource/eui_skins/web/team/TeamViewSkin.exml"
+                : skinKind === "guild"
+                  ? "resource/eui_skins/web/guild/GuildInfoViewSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -625,19 +652,21 @@ if (skinInfo.enabled) {
     let listData = null;
     if (skinKind === "achievement" || skinKind === "achievedetail"
         || skinKind === "mail" || skinKind === "friend"
-        || skinKind === "team") {
+        || skinKind === "team" || skinKind === "guild") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
         : skinKind === "mail" ? buildMailSkinData()
         : skinKind === "friend" ? buildFriendSkinData()
         : skinKind === "team" ? buildTeamSkinData()
+        : skinKind === "guild" ? buildGuildSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
         : skinKind === "mail" ? mailSkinSignature(listData)
         : skinKind === "friend" ? friendSkinSignature(listData)
         : skinKind === "team" ? teamSkinSignature(listData)
+        : skinKind === "guild" ? guildSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -681,6 +710,8 @@ if (skinInfo.enabled) {
               ? friendListItemsFor(data)
               : skinKind === "team"
                 ? teamListItemsFor(data)
+                : skinKind === "guild"
+                  ? guildListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -693,6 +724,8 @@ if (skinInfo.enabled) {
               ? applyFriendSkinData(list, data, { resIndex })
               : skinKind === "team"
                 ? applyTeamSkinData(list, data, { resIndex })
+                : skinKind === "guild"
+                  ? applyGuildSkinData(list, data, { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
       const probe = buildDrawList(skin,
