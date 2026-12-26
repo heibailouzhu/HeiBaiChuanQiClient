@@ -3,9 +3,10 @@
 // 读作 intrinsic, 与切片渲染同一口径。
 // 用法: node engine/tools/check_skin_view.mjs <web资源根> [皮肤相对路径] [items=N]
 //   items=N 给每个 List/TabBar 喂 N 个空运行时项展开核对 (缺省无数据)
-//   buffs=sample / achieve=sample / detail=sample: 真实
-//     config.xml 配置 + 合成条目喂 MainBottom /
-//     AchievementViewSkin / AchievementDetailedViewSkin 核对赋值
+//   buffs=sample / achieve=sample / detail=sample /
+//     mail=sample: 真实 config.xml 配置 + 合成条目喂
+//     MainBottom / AchievementViewSkin /
+//     AchievementDetailedViewSkin / MailSkin 核对赋值
 //   例: node engine/tools/check_skin_view.mjs ../HeiBaiChuanQi/deploy/web/www/web
 //       默认皮肤 resource/eui_skins/web/main/MainBottomSkin.exml
 // 皮肤与资源本体不入仓, 本工具只读本地真实文件出统计, 不连服务器。
@@ -22,6 +23,9 @@ import { mainBottomBuffData, AckList, mainBottomListItemsFor,
 import { parseConfigPackage } from "../src/config_package.mjs";
 import { AchievementStore } from "../src/achievement.mjs";
 import { Writer, Reader } from "../src/codec.mjs";
+import { MailStore } from "../src/mail.mjs";
+import { mailSkinData, mailListItemsFor, applyMailSkinData }
+  from "../src/mail_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -32,7 +36,9 @@ if (!webRoot) {
   console.error("用法: node engine/tools/check_skin_view.mjs <web资源根> [皮肤相对路径]");
   process.exit(2);
 }
-const skinRel = process.argv[3] === "achieve=sample"
+const skinRel = process.argv[3] === "mail=sample"
+  ? "resource/eui_skins/web/mail/MailSkin.exml"
+  : process.argv[3] === "achieve=sample"
   ? "resource/eui_skins/web/achievement/AchievementViewSkin.exml"
   : process.argv[3] === "detail=sample"
   ? "resource/eui_skins/web/achievement/AchievementDetailedViewSkin.exml"
@@ -56,11 +62,18 @@ const achieveSample = process.argv.includes("achieve=sample");
 // detail=sample: 真实 AchieveConfig 全表 award 拼名核对 +
 // award 项数最多的一行喂 AchievementDetailedViewSkin
 const detailSample = process.argv.includes("detail=sample");
+// mail=sample: 真实 StdItems/NumericalIcon 行 + 合成邮件
+// 条目 (未读带附件/已读无附件/已领带附件/未读无附件/
+// 已读带附件/已领无附件轮换, 选中最新一封), 与
+// items=/buffs=/achieve=/detail= 互斥优先
+const mailSample = process.argv.includes("mail=sample");
 let sampleData = null;
 let achieveData = null;
 let detailData = null;
 let detailAudit = null;
-const listItemsFor = buffSample || achieveSample || detailSample ? null
+let mailData = null;
+const listItemsFor = buffSample || achieveSample || detailSample
+  || mailSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -98,7 +111,8 @@ const isMainBottom = skin.className === "MainBottomSkin";
 let playFunConfig = null;
 let configTables = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
-if ((isMainBottom || buffSample || achieveSample || detailSample)
+if ((isMainBottom || buffSample || achieveSample || detailSample
+    || mailSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -182,6 +196,45 @@ if (detailSample) {
   detailData = best.data;
   effectiveListItemsFor = achievementDetailListItemsFor(detailData);
 }
+if (mailSample) {
+  if (!configTables) {
+    console.error("mail=sample 需 config.xml"); process.exit(2);
+  }
+  const itemRows = [...configTables.items.values()]
+    .filter((r) => r.icon);
+  const itemA = itemRows.find((r) => (r.showQuality ?? 0) > 0)
+    ?? itemRows[0];
+  const itemB = itemRows.find((r) => r.id !== itemA.id)
+    ?? itemRows[0];
+  const numKeys = [...configTables.numericalIcons.entries()]
+    .filter(([, r]) => r.icon).map(([k]) => k);
+  const att = (type, wItemId, btCount, extra = {}) => ({
+    type, item: { wItemId, btCount, wStar: 0, topLine: "",
+                  ...extra } });
+  const base = Math.floor(new Date(2026, 11, 26, 12).getTime()
+    / 1000);
+  const store = new MailStore();
+  const mails = [
+    { id: 1, status: 0, title: "样本未读带附件",
+      items: [att(0, itemA.id, 3),
+        att(1, numKeys[0], 150000, { wStar: 2, topLine: "极品" })] },
+    { id: 2, status: 1, title: "样本已读无附件", items: [] },
+    { id: 3, status: 2, title: "样本已领带附件",
+      items: [att(0, itemB.id, 1)] },
+    { id: 4, status: 0, title: "样本未读无附件", items: [] },
+    { id: 5, status: 1, title: "样本已读带附件",
+      items: [att(1, numKeys[1] ?? numKeys[0], 7)] },
+    { id: 6, status: 2, title: "样本已领无附件", items: [] },
+  ];
+  mails.forEach((m, i) => store.addDic({
+    resource: 0, content: `样本正文${m.id}`,
+    time: base - i * 86400, ...m }));
+  store.loaded = true;
+  mailData = mailSkinData({ store, tables: configTables });
+  mailData.sampleConf = { itemA: itemA.id, itemB: itemB.id,
+    numKeys: [numKeys[0], numKeys[1] ?? numKeys[0]] };
+  effectiveListItemsFor = mailListItemsFor(mailData);
+}
 const probe = buildDrawList(skin,
   { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
@@ -191,6 +244,7 @@ if (achieveData) {
   applyAchievementSkinData(probe, achieveData, { resIndex });
 }
 if (detailData) applyAchievementDetailSkinData(probe, detailData);
+if (mailData) applyMailSkinData(probe, mailData, { resIndex });
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
 const sheetsNeeded = new Map(); // sheet名 -> url
@@ -247,8 +301,11 @@ const achieveStats = achieveData
   : null;
 const detailStats = detailData
   ? applyAchievementDetailSkinData(list, detailData) : null;
+const mailStats = mailData
+  ? applyMailSkinData(list, mailData, { resIndex }) : null;
 // 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
-const labelRemeasure = (sampleData || achieveData || detailData)
+const labelRemeasure = (sampleData || achieveData || detailData
+  || mailData)
   ? remeasureAssignedLabels(list, {}) : null;
 const s = summarizeDrawList(list);
 if (labelRemeasure) {
@@ -394,6 +451,36 @@ if (detailStats) {
   console.log(`奖励弹窗赋值: gift项 ${detailStats.giftItems}`
     + ` 缺名 ${detailStats.missingNames}`
     + ` 宿主缺失 ${detailStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (mailStats) {
+  const md = mailData;
+  console.log(`邮件样本: 邮件 ${md.items.length} 封`
+    + ` [${md.items.map((i) =>
+      `${i.id}/status${i.status}/${i.stateText}`
+      + `/附件${i.attachCount}`).join(" ")}]`
+    + ` 选中 ${md.selectedId} 底部 ${md.bottom.countText}`
+    + ` 未读${md.bottom.noReadText} 未领${md.bottom.noGetText}`
+    + ` 无附件${md.bottom.noComText}`
+    + ` 附件配置 StdItems ${md.sampleConf.itemA}/${md.sampleConf.itemB}`
+    + ` NumericalIcon键 ${md.sampleConf.numKeys.join("/")}`
+    + ` (邮件条目为合成, 配置为真实表)`);
+  console.log(`邮件赋值: 列表项 ${mailStats.mailItems}`
+    + ` 红点 ${mailStats.redDots}`
+    + ` 附件格 ${mailStats.attachSlots}`
+    + ` 缺配置行 ${mailStats.slotMissingConf}`
+    + ` 溢出附件 ${mailStats.overflowAttach}`
+    + ` 赋值source命中 ${mailStats.sourceHit}`
+    + ` 未命中 ${mailStats.sourceMissing}`
+    + ` 标题${mailStats.titleAssigned ? `「${md.title}」已赋值` : "未赋值"}`
+    + ` 详情${mailStats.detailVisible ? "显" : "隐"}`
+    + ` 领取钮${mailStats.btnGetAttachVisible ? "显" : "隐"}`
+    + ` 宿主缺失 ${mailStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

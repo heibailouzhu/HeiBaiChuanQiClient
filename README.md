@@ -1819,3 +1819,49 @@
   浏览器真渲染截图仍待 (本机无 chromium)。
   下一步: 下一个系统面板 1:1, 或零区 live 打开
   ?skin=achievement 截图核像素。
+- 邮件面板 1:1 数据赋值层+切片接线 (2026-12-27 03:19,
+  1:1 界面重写第十七步, 系统面板第二个): 核旧
+  main.min.js MailView/MailListView/MailItemView/
+  MailContent/ItemSlot.setItem -- 标题 setTitle
+  (language_System37「邮件」经 dragDropUI 子树
+  txt_name), 列表 time 降序默认选中最新封, 项
+  bg mail_tab_2/1 选中态、img_icon 有附件显、
+  redImage 未读显、mailState 未/已+读/领与色
+  0xe0ae75/0xe5ddcf、txt_name「系统邮件」+Y-M-D
+  (无分隔符)、txt_desc=title, img_com 旧从不碰;
+  详情主题：/时间：Y年M月D日HH:MM:SS/正文/
+  txt_sendName 只切 visible 不赋值, 空列表四字段
+  隐 item_group 仍显; 附件 6 格 ItemSlot.setItem
+  两分支 (type0 查 StdItems 定 quality/icon, 数值
+  查 NumericalIcon[wItemId] 且 userItem 再查
+  StdItems 定 bg、type11-14 不覆盖, topLine/
+  wStar 极品星级, count overLength 折万亿), 缺行
+  格全清、超 6 格溢出计数显形 (旧配置命中会崩);
+  底部 txt_count 封数/150、未读/未领/无附件计数
+  (txt_no_com 赋值但皮肤不可见旧从不打开),
+  btn_get_attach 选中可领才显、btn_delete 皮肤隐
+  旧从不打开、四钮 label 传播 labelDisplay。新增
+  src/mail_skin_data.mjs (mailSkinData/
+  mailListItemsFor/applyMailSkinData/
+  mailSkinSignature), check_skin_view 加
+  mail=sample, 切片 ?skin=mail (?skinmail=<id>
+  指定选中封) 共用覆盖层渲染器+500ms 签名重建,
+  数据走真实 MailStore+配置表。旧 open/选中标已读
+  发包、>120 清理、四钮点击属交互层不复刻, 覆盖
+  层只读赋值; txt_time/txt_desc 富文本 textFlow
+  本层纯文本赋值未解析标记。真实核对 (真实
+  StdItems/NumericalIcon+皮肤, 邮件条目合成状态
+  轮换): mail=sample 节点 161、Image 命中 63/
+  缺失 0/空串占位 4、列表项 6、红点 2、附件格 2、
+  赋值 source 命中 14/未命中 0、Label 重测 36/
+  改尺寸 13; achieve=sample (241 节点命中 82)、
+  detail=sample (23 节点)、buffs=sample (644
+  节点命中 209) 数字不变。已知矩形缺口 (赋值层外):
+  标题 txt_name rect -24,17 (ViewBgWin7Skin 根
+  Group 无尺寸, horizontalCenter 按父宽 0 算)、
+  附件 icon rect 0x0 (ItemSlotSkin icon 无尺寸,
+  运行时赋值后 intrinsic 未重测), 截图核像素前
+  需处理。新增 8 项全套 499/499; 未 live 复连,
+  浏览器真渲染截图仍待 (本机无 chromium)。
+  下一步: 下一个系统面板 1:1, 或零区 live 打开
+  ?skin=mail 截图核像素 (先修标题/icon 矩形)。
