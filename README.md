@@ -1582,3 +1582,24 @@
   新增 3 项测试, 全套 452/452; 未 live 复连。下一步:
   HorizontalLayout/VerticalLayout 容器排布、Label 文本测量、
   scale9Grid 九宫格。
+- 容器排布 (2026-12-26 16:19, 1:1 界面重写第六步):
+  `src/skin_view.mjs` 接 `<e:layout>` 排布, 语义核旧
+  eui.min.js (LinearLayoutBase/Horizontal/Vertical/Tile 的
+  measureReal/updateDisplayListReal): gap 默认 6、padding、
+  主轴 left/center/right(bottom/middle) 与 justify 按比例
+  拉伸压缩、交叉轴 top/middle/bottom 与 justify/
+  contentJustify 拉满、百分比尺寸 flex 分剩余、Tile 按
+  requestedColumn/RowCount/columnWidth/rowHeight/orientation
+  分格 (默认 align=justify 填格, center/right/middle/bottom
+  格内对齐, columnAlign/rowAlign justifyUsingGap/Width/Height);
+  被排子节点 x/y/锚定被布局覆盖并标 layoutPlaced,
+  includeInLayout=false 不占位、visible=false 仍占位;
+  容器自动测量改走布局测量 (主轴求和+gap、交叉轴取最大)。
+  List 运行时项不在 EXML, 无子节点排布为空不猜。真实核对
+  MainBottom: 布局容器 17、排布子节点 92, 底部好友/邮件/
+  组队/飞鞋/交易/寄售/排行 7 按钮由叠在一处改为按
+  MainBtn5Skin 49x22+gap6 横排 (x 644 起步距 55, 设置按钮
+  独立定位 1194), sizeKnown=false 212->204, 节点 573/
+  source 命中 183/缺失 0 不变。新增 6 项测试, 全套
+  458/458; 未 live 复连。下一步: Label 文本测量、
+  scale9Grid 九宫格、List/Scroller 运行时项排布。

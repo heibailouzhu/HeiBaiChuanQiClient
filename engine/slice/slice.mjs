@@ -560,6 +560,7 @@ if (skinInfo.enabled) {
     skinNotice = `皮肤覆盖层 MainBottom ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
       + ` 主按钮icon ${buttonIcons.applied}/${buttonIcons.buttons}`
+      + ` 布局排布 ${s.layoutPlaced}`
       + ` sizeKnown=false ${s.sizeUnknown}`
       + (skinIndexInfo.loaded
         ? ` 引用展开 ${s.skinExpanded}/${s.skinRefs}`

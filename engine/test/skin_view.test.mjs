@@ -277,3 +277,126 @@ test("IconAtlas.cssLayerRect 矩形分轴折算, cssLayer 等价方格", () => {
   assert.equal(atlas.cssLayerRect("nope", 10, 10), null);
   assert.equal(atlas.cssLayerRect("btn_up", 0, 10), null);
 });
+
+// ---- 容器排布 (镜像 MainBottom 底部按钮组等真实形状) ----
+const layoutSkin = (inner, w = 800, h = 600) => parseExmlSkin(
+  `<e:Skin width="${w}" height="${h}" xmlns:e="http://ns.egret.com/eui"
+     xmlns:app="app.*">${inner}</e:Skin>`);
+
+test("HorizontalLayout: 按钮组按 gap 排布, 容器自动测量, x 属性被覆盖", () => {
+  const list = buildDrawList(layoutSkin(`
+    <e:Group id="btnGrp" x="25" y="84">
+      <app:MainButton3 id="b1" skinName="MainBtn3Skin" x="999"/>
+      <app:MainButton3 id="b2" skinName="MainBtn3Skin"/>
+      <app:MainButton3 id="b3" skinName="MainBtn3Skin"/>
+      <e:layout><e:HorizontalLayout gap="6"/></e:layout>
+    </e:Group>`), { resIndex: RES, skinFor });
+  const grp = byId(list, "btnGrp");
+  assert.equal(grp.layout.type, "HorizontalLayout");
+  assert.equal(grp.layout.placed, 3);
+  assert.deepEqual([grp.rect.width, grp.rect.height], [47 * 3 + 12, 47]);
+  assert.deepEqual(grp.measured, { width: true, height: true });
+  assert.deepEqual(["b1", "b2", "b3"].map((id) => byId(list, id).rect.x),
+    [25, 25 + 53, 25 + 106]);
+  assert.ok(["b1", "b2", "b3"].every((id) => byId(list, id).layoutPlaced));
+  const s = summarizeDrawList(list);
+  assert.equal(s.layoutContainers, 1);
+  assert.equal(s.layoutPlaced, 3);
+});
+
+test("VerticalLayout: padding+gap+horizontalAlign center/middle 交叉轴", () => {
+  const list = buildDrawList(layoutSkin(`
+    <e:Group id="col" x="0" y="0" width="200" height="300">
+      <e:Image id="a" source="m_bg" width="50" height="40"/>
+      <e:Image id="b" source="m_bg" width="100" height="60"/>
+      <e:layout><e:VerticalLayout gap="10" paddingTop="5"
+        paddingLeft="10" paddingRight="10" horizontalAlign="center"/></e:layout>
+    </e:Group>
+    <e:Group id="row" x="300" y="0" width="300" height="100">
+      <e:Image id="c" source="m_bg" width="40" height="40"/>
+      <e:Image id="d" source="m_bg" width="40" height="20"/>
+      <e:layout><e:HorizontalLayout gap="0" verticalAlign="middle"/></e:layout>
+    </e:Group>`), { resIndex: RES });
+  assert.deepEqual([byId(list, "a").rect.x, byId(list, "a").rect.y],
+    [10 + (180 - 50) / 2, 5]);
+  assert.deepEqual([byId(list, "b").rect.x, byId(list, "b").rect.y],
+    [10 + (180 - 100) / 2, 55]);
+  assert.deepEqual([byId(list, "c").rect.y, byId(list, "d").rect.y], [30, 40]);
+});
+
+test("justify 主轴按比例拉伸, contentJustify 交叉轴拉满最大子高", () => {
+  const list = buildDrawList(layoutSkin(`
+    <e:Group id="j" x="0" y="0" width="220" height="50">
+      <e:Image id="a" source="m_bg" width="50" height="30"/>
+      <e:Image id="b" source="m_bg" width="50" height="50"/>
+      <e:layout><e:HorizontalLayout gap="20" horizontalAlign="justify"
+        verticalAlign="contentJustify"/></e:layout>
+    </e:Group>`), { resIndex: RES });
+  // 内容宽 220-gap20=200, 两子等比各 100; 高拉满 max(50,50)=50
+  assert.deepEqual([byId(list, "a").rect.width, byId(list, "a").rect.height],
+    [100, 50]);
+  assert.deepEqual([byId(list, "b").rect.x, byId(list, "b").rect.width],
+    [120, 100]);
+});
+
+test("百分比宽度 flex 分剩余, 固定宽先扣", () => {
+  const list = buildDrawList(layoutSkin(`
+    <e:Group id="f" x="0" y="0" width="400" height="50">
+      <e:Image id="fixed" source="m_bg" width="100" height="50"/>
+      <e:Image id="p1" source="m_bg" width="25%" height="50"/>
+      <e:Image id="p2" source="m_bg" width="75%" height="50"/>
+      <e:layout><e:HorizontalLayout gap="0"/></e:layout>
+    </e:Group>`), { resIndex: RES });
+  assert.deepEqual(["fixed", "p1", "p2"].map((id) => byId(list, id).rect.width),
+    [100, 75, 225]);
+  assert.deepEqual(["fixed", "p1", "p2"].map((id) => byId(list, id).rect.x),
+    [0, 100, 175]);
+});
+
+test("TileLayout: requestedColumnCount 分行, 默认 justify 填格; columns 向", () => {
+  const cells = Array.from({ length: 6 }, (_, i) =>
+    `<e:Image id="c${i}" source="m_bg" width="20" height="20"/>`).join("");
+  const list = buildDrawList(layoutSkin(`
+    <e:Group id="tile" x="0" y="0" width="200" height="200">
+      ${cells}
+      <e:layout><e:TileLayout requestedColumnCount="4"
+        columnWidth="24" rowHeight="24" horizontalGap="4" verticalGap="5"
+        paddingLeft="1" paddingTop="10"/></e:layout>
+    </e:Group>
+    <e:Group id="tileCol" x="300" y="0" width="200" height="200">
+      ${cells.replaceAll('id="c', 'id="d')}
+      <e:layout><e:TileLayout requestedRowCount="2" orientation="columns"
+        columnWidth="24" rowHeight="24" horizontalGap="4" verticalGap="5"/></e:layout>
+    </e:Group>`), { resIndex: RES });
+  assert.deepEqual([byId(list, "c0").rect.x, byId(list, "c0").rect.y], [1, 10]);
+  assert.deepEqual([byId(list, "c3").rect.x, byId(list, "c3").rect.y],
+    [1 + 3 * 28, 10]);
+  assert.deepEqual([byId(list, "c4").rect.x, byId(list, "c4").rect.y],
+    [1, 10 + 29]);
+  assert.deepEqual([byId(list, "c0").rect.width, byId(list, "c0").rect.height],
+    [24, 24]); // justify 填格, 不是 preferred 20
+  // columns: 先填满一列 2 行再下一列
+  assert.deepEqual([byId(list, "d1").rect.x, byId(list, "d1").rect.y],
+    [300, 29]);
+  assert.deepEqual([byId(list, "d2").rect.x, byId(list, "d2").rect.y],
+    [328, 0]);
+});
+
+test("includeInLayout=false 不占位, visible=false 仍占位; gap 默认 6", () => {
+  const list = buildDrawList(layoutSkin(`
+    <e:Group id="g" x="0" y="0" width="300" height="50">
+      <e:Image id="a" source="m_bg" width="40" height="40"/>
+      <e:Image id="skip" source="m_bg" width="40" height="40"
+               includeInLayout="false" x="200"/>
+      <e:Image id="hidden" source="m_bg" width="40" height="40"
+               visible="false"/>
+      <e:Image id="b" source="m_bg" width="40" height="40"/>
+      <e:layout><e:HorizontalLayout/></e:layout>
+    </e:Group>`), { resIndex: RES });
+  assert.equal(byId(list, "g").layout.gap, 6);
+  assert.equal(byId(list, "g").layout.placed, 3);
+  assert.equal(byId(list, "skip").layoutPlaced, false);
+  assert.equal(byId(list, "skip").rect.x, 200);
+  assert.deepEqual(["a", "hidden", "b"].map((id) => byId(list, id).rect.x),
+    [0, 46, 92]);
+});

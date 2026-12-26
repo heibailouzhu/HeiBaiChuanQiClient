@@ -114,6 +114,17 @@ console.log(`节点 ${s.nodes}, 标签:`, Object.entries(s.byTag)
   .sort((a, b) => b[1] - a[1]).map(([t, c]) => `${t}:${c}`).join(" "));
 console.log(`Image ${s.images}: source 命中 ${s.sourceHit}, 缺失 ${s.sourceMissing}, 空串占位 ${s.sourceEmpty}`);
 console.log(`sizeKnown=false ${s.sizeUnknown}, 容器自动测量 ${s.measured}, 不可见(含祖先) ${s.invisible}, 矩形越界 ${s.outOfBounds}, 绑定表达式 ${s.bindings}`);
+console.log(`布局容器 ${s.layoutContainers}, 布局排布子节点 ${s.layoutPlaced}`);
+for (const i of list.items.filter((x) => x.layout)) {
+  console.log(`  LAYOUT ${i.path} ${i.layout.type} placed=${i.layout.placed}`
+    + ` rect ${i.rect.x},${i.rect.y} ${i.rect.width}x${i.rect.height}`);
+}
+for (const id of ["friendsButton", "mailButton", "teamButton", "flyButton",
+  "privateDealsButton", "tradeLineWinButton", "rankBtn", "settingBtn"]) {
+  const i = list.items.find((x) => x.id === id);
+  if (i) console.log(`  BTN ${id} rect ${i.rect.x},${i.rect.y}`
+    + ` ${i.rect.width}x${i.rect.height} layoutPlaced=${i.layoutPlaced}`);
+}
 console.log(`Button ${s.buttons} (内联皮肤 ${s.inlineButtons}), skinName 引用 ${s.skinRefs}: 展开 ${s.skinExpanded}, 缺失 ${s.skinMissing}, 成环/超深 ${s.skinCycle} (类名索引 ${skinFiles.size} 个)`);
 if (iconStats) {
   console.log(`主按钮运行时换图: 应用 ${iconStats.applied}/${iconStats.buttons}`
