@@ -487,6 +487,126 @@ export function remeasureAssignedLabels(list, {
   return stats;
 }
 
+// 独立图片文件 (resIndex kind=image, 非图集帧) 的自然尺寸:
+// 从文件头字节解析 PNG/JPEG/GIF, 不解码整图。旧 Egret Image
+// 无显式宽高时按纹理自然尺寸定矩形 (如 ViewBgWin7Skin 背景
+// com_bg_kuang_5_png 912x646 撑起根 Group, 标题才居中);
+// 此前 intrinsic 只认图集帧, 独立图矩形 0x0 连带父容器测量
+// 归零。bytes 为 Uint8Array/Buffer (只需头部); 解析不出
+// 返回 null 不冒充。
+export function imageSizeFromHeader(bytes) {
+  if (!bytes || bytes.length < 10) return null;
+  const u8 = bytes instanceof Uint8Array ? bytes
+    : new Uint8Array(bytes);
+  const be16 = (o) => (u8[o] << 8) | u8[o + 1];
+  const be32 = (o) => ((u8[o] << 24) | (u8[o + 1] << 16)
+    | (u8[o + 2] << 8) | u8[o + 3]) >>> 0;
+  // PNG: 签名 + IHDR 宽高 (偏移 16/20 大端)
+  if (u8[0] === 0x89 && u8[1] === 0x50 && u8[2] === 0x4e
+      && u8[3] === 0x47 && u8.length >= 24) {
+    const width = be32(16), height = be32(20);
+    return width > 0 && height > 0 ? { width, height } : null;
+  }
+  // GIF: "GIF8" + 逻辑屏宽高小端 (偏移 6/8)
+  if (u8[0] === 0x47 && u8[1] === 0x49 && u8[2] === 0x46
+      && u8[3] === 0x38) {
+    const width = u8[6] | (u8[7] << 8);
+    const height = u8[8] | (u8[9] << 8);
+    return width > 0 && height > 0 ? { width, height } : null;
+  }
+  // JPEG: 扫 SOF0-SOF15 (除 DHT/JPG/DAC) 段取高宽
+  if (u8[0] === 0xff && u8[1] === 0xd8) {
+    let o = 2;
+    while (o + 9 < u8.length) {
+      if (u8[o] !== 0xff) { o++; continue; }
+      const marker = u8[o + 1];
+      if (marker >= 0xc0 && marker <= 0xcf
+          && marker !== 0xc4 && marker !== 0xc8
+          && marker !== 0xcc) {
+        const height = be16(o + 5), width = be16(o + 7);
+        return width > 0 && height > 0 ? { width, height } : null;
+      }
+      if (marker === 0xd8 || marker === 0x01
+          || (marker >= 0xd0 && marker <= 0xd7)) { o += 2; continue; }
+      const len = be16(o + 2);
+      if (len < 2) return null;
+      o += 2 + len;
+    }
+    return null;
+  }
+  return null;
+}
+
+// 数据赋值后 Image 重测 (2026-12-27, 1:1 界面重写第十八步):
+// 与 Label 重测同因 -- buildDrawList 按皮肤静态 source 定矩形,
+// apply*SkinData 运行时换图 (runtimeData.source, 如邮件附件
+// ItemSlot icon 皮肤 source="" 矩形 0x0) 后, 无显式宽/高
+// (且非 left+right/top+bottom 拉满) 的 Image 应按新图自然
+// 尺寸改矩形并按 right/horizontalCenter (bottom/
+// verticalCenter) 锚定反向平移 (同 layoutNode 公式, 旧 Egret
+// Image.source 赋值即按纹理重测)。intrinsicFor(source,
+// resolved)->{width,height}|null 同主按钮换图口径; 赋值
+// 空串尺寸归 0 (旧客户端清图即 0); intrinsic 查不到计数
+// unknown 不改矩形不冒充; 显式尺寸不动; 布局排布项只计数
+// 不改矩形 (须整容器重排, 本层不冒充)。
+export function remeasureAssignedImages(list, {
+  intrinsicFor = null,
+} = {}) {
+  const stats = { assigned: 0, resized: 0, layoutSkipped: 0,
+    explicitKept: 0, unknown: 0 };
+  for (const item of list.items) {
+    const source = item.runtimeData?.source;
+    if (item.tag !== "Image" || typeof source !== "string"
+        || item.image?.source !== source) continue;
+    stats.assigned++;
+    const a = item.attrs ?? {};
+    const autoW = a.width === undefined
+      && !(a.left !== undefined && a.right !== undefined);
+    const autoH = a.height === undefined
+      && !(a.top !== undefined && a.bottom !== undefined);
+    if (!autoW && !autoH) { stats.explicitKept++; continue; }
+    if (item.layoutPlaced) { stats.layoutSkipped++; continue; }
+    const intr = source === "" ? { width: 0, height: 0 }
+      : intrinsicFor
+        ? intrinsicFor(source, item.image.resolved ?? null) : null;
+    if (!intr || intr.width === null || intr.width === undefined
+        || intr.height === null || intr.height === undefined) {
+      stats.unknown++;
+      continue;
+    }
+    let changed = false;
+    if (autoW && item.rect.width !== intr.width) {
+      const dw = intr.width - item.rect.width;
+      if (a.left === undefined && a.right !== undefined) {
+        item.rect.x -= dw;
+      } else if (a.left === undefined && a.right === undefined
+          && a.horizontalCenter !== undefined) {
+        item.rect.x -= dw / 2;
+      }
+      item.rect.width = intr.width;
+      changed = true;
+    }
+    if (autoH && item.rect.height !== intr.height) {
+      const dh = intr.height - item.rect.height;
+      if (a.top === undefined && a.bottom !== undefined) {
+        item.rect.y -= dh;
+      } else if (a.top === undefined && a.bottom === undefined
+          && a.verticalCenter !== undefined) {
+        item.rect.y -= dh / 2;
+      }
+      item.rect.height = intr.height;
+      changed = true;
+    }
+    if (changed) {
+      stats.resized++;
+      if (item.rect.width > 0 && item.rect.height > 0) {
+        item.sizeKnown = true;
+      }
+    }
+  }
+  return stats;
+}
+
 const resolveOrMark = (resIndex, source) => {
   if (!source) return { source: source ?? "", resolved: null, missing: false, sourceEmpty: true };
   if (!resIndex) return { source, resolved: null, missing: null, sourceEmpty: false };

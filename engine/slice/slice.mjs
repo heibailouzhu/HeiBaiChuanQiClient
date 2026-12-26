@@ -238,7 +238,8 @@ import { rolePanelStateFor, otherRolePanelStateFor, roleSlotDetailText } from ".
 import { loadIconAtlases, IconAtlas } from "../src/icon_atlas.mjs";
 import { parseExmlSkin, parseResIndex } from "../src/exml.mjs";
 import { buildDrawList, fitScale, summarizeDrawList, clipCssFor,
-  remeasureAssignedLabels } from "../src/skin_view.mjs";
+  remeasureAssignedLabels, remeasureAssignedImages }
+  from "../src/skin_view.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementSkinSignature,
   achievementDetailSkinData, achievementDetailListItemsFor,
@@ -598,6 +599,15 @@ if (skinInfo.enabled) {
       listData = { buffData, ackItems: ack.items() };
     }
     const atlases = new Map();
+    const imageSizes = new Map(); // 独立图 url -> 自然尺寸
+    const intrinsicOf = (resolved) => {
+      if (resolved?.kind === "sheet") {
+        const f = atlases.get(resolved.sheet)?.frame(resolved.frame);
+        return f ? { width: f.sourceW, height: f.sourceH } : null;
+      }
+      return resolved?.kind === "image"
+        ? imageSizes.get(resolved.url) ?? null : null;
+    };
     // 按当前列表数据探一遍用到的图集, 缺的才拉 (重建时
     // 新 buff 图标可能带新图集); 主按钮换图先应用一遍,
     // 换图后用到的图集才收得全 (条件 4 项按非特殊服含入)
@@ -632,6 +642,25 @@ if (skinInfo.enabled) {
           sheetsNeeded.set(r.sheet, r.url);
         }
       }
+      // 独立图片 (kind=image) 预载自然尺寸作 intrinsic
+      // (如 ViewBgWin7 背景撑根 Group 定标题居中)
+      const imagesNeeded = new Map();
+      for (const item of probe.items) {
+        const r = item.image?.resolved;
+        if (r?.kind === "image" && !imageSizes.has(r.url)) {
+          imagesNeeded.set(r.url, r.url);
+        }
+      }
+      await Promise.all([...imagesNeeded.keys()].map(async (url) => {
+        const size = await new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(
+            { width: img.naturalWidth, height: img.naturalHeight });
+          img.onerror = () => resolve(null);
+          img.src = assetUrl(`resource_Publish/${url}`);
+        });
+        imageSizes.set(url, size);
+      }));
       await Promise.all([...sheetsNeeded].map(async ([sheet, url]) => {
         const jsonUrl = assetUrl(`resource_Publish/${url}`);
         const res = await fetch(jsonUrl);
@@ -660,24 +689,22 @@ if (skinInfo.enabled) {
         skinFor,
         measureText,
         listItemsFor: listItemsForData(data),
-      intrinsicFor: (node, resolved) => {
-        const f = resolved?.kind === "sheet"
-          ? atlases.get(resolved.sheet)?.frame(resolved.frame) : null;
-        return f ? { width: f.sourceW, height: f.sourceH } : null;
-      },
+      intrinsicFor: (node, resolved) => intrinsicOf(resolved),
       });
       const listDataStats = applyData(list, data);
       // 赋值改文本后重测 Label (自动宽高改矩形, 同旧 Egret)
       const labelRemeasure = data
         ? remeasureAssignedLabels(list, { measureText }) : null;
+      // 赋值换图后 Image 重测 (附件 icon 等自动尺寸)
+      const imageRemeasure = data
+        ? remeasureAssignedImages(list, {
+            intrinsicFor: (source, resolved) =>
+              intrinsicOf(resolved),
+          }) : null;
       const buttonIcons = skinKind === "mainbottom"
         ? applyMainBottomButtonIcons(list, {
       resIndex,
-      intrinsicFor: (source, resolved) => {
-        const f = resolved?.kind === "sheet"
-          ? atlases.get(resolved.sheet)?.frame(resolved.frame) : null;
-        return f ? { width: f.sourceW, height: f.sourceH } : null;
-      },
+      intrinsicFor: (source, resolved) => intrinsicOf(resolved),
         }) : null;
       stage.style.width = `${list.design.width}px`;
       stage.style.height = `${list.design.height}px`;
@@ -835,7 +862,7 @@ if (skinInfo.enabled) {
       }
       const s = summarizeDrawList(list);
       skinInfo = { enabled: true, kind: skinKind, loaded: true, rendered,
-      labelRemeasure,
+      labelRemeasure, imageRemeasure,
       clip: { rendered: clipRendered, skipped: clipSkipped },
       scale9: { rendered: scale9Rendered, fallback: scale9Fallback,
         stretched: scale9Stretched },
@@ -882,6 +909,8 @@ if (skinInfo.enabled) {
       + (labelRemeasure
         ? ` Label重测 ${labelRemeasure.remeasured}`
           + ` 改尺寸 ${labelRemeasure.resized}` : "")
+      + (imageRemeasure
+        ? ` Image重测改尺寸 ${imageRemeasure.resized}` : "")
       + ` 布局排布 ${s.layoutPlaced}`
       + ` Label测宽 ${s.labelMeasured}/${s.labels}`
       + ` 九宫格 ${scale9Rendered}/${s.scale9}`

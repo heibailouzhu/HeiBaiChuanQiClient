@@ -7,7 +7,8 @@ import { parseExmlSkin, parseResIndex } from "../src/exml.mjs";
 import {
   buildDrawList, fitScale, scaleRect, summarizeDrawList,
   estimateTextWidth, measureLabelText, clipCssFor,
-  remeasureAssignedLabels,
+  remeasureAssignedLabels, remeasureAssignedImages,
+  imageSizeFromHeader,
 } from "../src/skin_view.mjs";
 import { IconAtlas } from "../src/icon_atlas.mjs";
 
@@ -881,4 +882,77 @@ test("赋值后 Label 重测: 布局排布项只更新 measured 不改矩形", (
   assert.equal(stats.resized, 0);
   assert.deepEqual(a.rect, before);
   assert.equal(a.label.measured.width, 80);
+});
+
+test("独立图片头解析: PNG/GIF/JPEG 自然尺寸, 坏头 null", () => {
+  const png = new Uint8Array(24);
+  png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const dv = new DataView(png.buffer);
+  dv.setUint32(16, 912); dv.setUint32(20, 646);
+  assert.deepEqual(imageSizeFromHeader(png),
+    { width: 912, height: 646 });
+  const gif = new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61,
+    60, 0, 40, 0]);
+  assert.deepEqual(imageSizeFromHeader(gif), { width: 60, height: 40 });
+  // JPEG: SOI + APP0 段 + SOF0 (高 200 宽 300)
+  const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 4, 1, 2,
+    0xff, 0xc0, 0, 17, 8, 0, 200, 1, 44, 3]);
+  assert.deepEqual(imageSizeFromHeader(jpg),
+    { width: 300, height: 200 });
+  assert.equal(imageSizeFromHeader(new Uint8Array([1, 2, 3])), null);
+  assert.equal(imageSizeFromHeader(null), null);
+  const zeroPng = new Uint8Array(png); zeroPng.fill(0, 16);
+  assert.equal(imageSizeFromHeader(zeroPng), null);
+});
+
+test("赋值后 Image 重测: 空 source 占位按新图定尺寸居中", () => {
+  const skin = parseExmlSkin(`<e:Skin class="S" width="400" height="300"
+      xmlns:e="http://ns.egret.com/eui">
+    <e:Group id="slot" x="100" y="50" width="60" height="60">
+      <e:Image id="icon" horizontalCenter="0" verticalCenter="0"
+               source=""/>
+      <e:Image id="boxed" x="0" y="0" width="60" height="60"
+               source=""/>
+      <e:Image id="rightAnchored" right="0" y="0" source=""/>
+      <e:Image id="unknown" x="0" y="0" source=""/>
+      <e:Image id="plain" x="0" y="0" source="static"/>
+    </e:Group>
+  </e:Skin>`);
+  const list = buildDrawList(skin, {});
+  const assign = (id, source) => {
+    const it = byId(list, id);
+    it.image = { source, resolved: { kind: "sheet" },
+      missing: false, sourceEmpty: source === "" };
+    it.runtimeData = { source };
+    return it;
+  };
+  const icon = assign("icon", "10039");
+  assert.deepEqual([icon.rect.width, icon.rect.height], [0, 0]);
+  const boxed = assign("boxed", "10039");
+  const right = assign("rightAnchored", "10039");
+  assign("unknown", "missing_frame");
+  const stats = remeasureAssignedImages(list, {
+    intrinsicFor: (source) => source === "10039"
+      ? { width: 60, height: 60 } : null,
+  });
+  assert.deepEqual(stats, { assigned: 4, resized: 2,
+    layoutSkipped: 0, explicitKept: 1, unknown: 1 });
+  // 居中: 中心保持 slot 中心 (130,80)
+  assert.deepEqual([icon.rect.x, icon.rect.y,
+    icon.rect.width, icon.rect.height], [100, 50, 60, 60]);
+  assert.equal(icon.sizeKnown, true);
+  // right 锚定: 右缘保持 160
+  assert.equal(right.rect.x + right.rect.width, 160);
+  // 显式尺寸不动; 未赋值不碰; intrinsic 未知不改
+  assert.deepEqual([boxed.rect.width, boxed.rect.height], [60, 60]);
+  assert.equal(byId(list, "plain").runtimeData, undefined);
+  assert.deepEqual([byId(list, "unknown").rect.width], [0]);
+  // 赋值清图: 尺寸归 0 且中心保持
+  icon.image = { source: "", resolved: null, missing: false,
+    sourceEmpty: true };
+  icon.runtimeData = { source: "" };
+  const cleared = remeasureAssignedImages(list, {});
+  assert.equal(cleared.resized, 1);
+  assert.deepEqual([icon.rect.x + icon.rect.width / 2,
+    icon.rect.width], [130, 0]);
 });

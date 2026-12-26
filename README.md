@@ -1865,3 +1865,26 @@
   浏览器真渲染截图仍待 (本机无 chromium)。
   下一步: 下一个系统面板 1:1, 或零区 live 打开
   ?skin=mail 截图核像素 (先修标题/icon 矩形)。
+- 独立图片 intrinsic + 赋值换图重测 (2026-12-27 04:19,
+  1:1 界面重写第十八步, 修邮件面板两矩形缺口): 根因 --
+  intrinsic 此前只认图集帧, ViewBgWin7Skin 背景
+  com_bg_kuang_5_png 是独立图片 (kind=image) 矩形 0x0,
+  根 Group 测量归零致标题 txt_name rect -24,17; 附件
+  ItemSlot icon 皮肤 source="" 赋值换图后不重测矩形 0x0。
+  skin_view 新增 imageSizeFromHeader (PNG/JPEG/GIF 文件头
+  解析自然尺寸, 坏头/零尺寸 null 不冒充) 与
+  remeasureAssignedImages (同 Label 重测口径: 自动宽高按
+  新图 intrinsic 改矩形+right/horizontalCenter 锚定平移,
+  赋值空串归 0, intrinsic 未知计数不改, 显式尺寸不动,
+  布局排布只计数)。check_skin_view 读独立图文件头、
+  切片覆盖层预载独立图 natural 尺寸, 两处 intrinsicOf
+  统一图集帧+独立图, 赋值后接 Image 重测, 状态栏/统计
+  显形。真实核对: mail=sample 标题 rect 432,17 48x24
+  (912 居中), 附件 icon 60x60 与 bg 同矩形居中,
+  Image 重测赋值 18/改尺寸 2/未知 0, 独立图 2/2,
+  sizeKnown=false 24->20; achieve=sample 赋值 6/改 2/
+  显式保留 2, detail/buffs 数字不变 (buffs 赋值 26
+  改 0)。新增 2 项全套 501/501; 未 live 复连, 浏览器
+  真渲染截图仍待 (本机无 chromium)。下一步: 下一个
+  系统面板 1:1, 或零区 live 打开 ?skin=mail 截图核像素
+  (矩形缺口已修)。

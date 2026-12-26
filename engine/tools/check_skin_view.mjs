@@ -10,11 +10,13 @@
 //   例: node engine/tools/check_skin_view.mjs ../HeiBaiChuanQi/deploy/web/www/web
 //       默认皮肤 resource/eui_skins/web/main/MainBottomSkin.exml
 // 皮肤与资源本体不入仓, 本工具只读本地真实文件出统计, 不连服务器。
-import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, openSync,
+  readSync, closeSync } from "node:fs";
 import { join } from "node:path";
 import { parseExmlSkin, parseResIndex } from "../src/exml.mjs";
 import { buildDrawList, summarizeDrawList, scale9Slices,
-  remeasureAssignedLabels } from "../src/skin_view.mjs";
+  remeasureAssignedLabels, remeasureAssignedImages,
+  imageSizeFromHeader } from "../src/skin_view.mjs";
 import { parseEgretSheet } from "../src/icon_atlas.mjs";
 import { applyMainBottomButtonIcons }
   from "../src/main_button_icons.mjs";
@@ -276,21 +278,39 @@ for (const [sheet, url] of sheetsNeeded) {
   }
 }
 
+// 独立图片 (kind=image) 自然尺寸读文件头 (PNG/JPEG/GIF),
+// 同旧 Egret 无显式宽高按纹理定矩形; 读不到记 null 不冒充
+const imageSizes = new Map(); // url -> {width,height}|null
+for (const item of probe.items) {
+  const r = item.image?.resolved;
+  if (r?.kind !== "image" || imageSizes.has(r.url)) continue;
+  const file = join(webRoot, "resource_Publish", r.url.split("?")[0]);
+  let size = null;
+  if (existsSync(file)) {
+    const fd = openSync(file, "r");
+    try {
+      const buf = Buffer.alloc(65536);
+      const n = readSync(fd, buf, 0, buf.length, 0);
+      size = imageSizeFromHeader(buf.subarray(0, n));
+    } finally { closeSync(fd); }
+  }
+  imageSizes.set(r.url, size);
+}
+const intrinsicOf = (resolved) => resolved?.kind === "sheet"
+  ? frameSizes.get(`${resolved.sheet}:${resolved.frame}`) ?? null
+  : resolved?.kind === "image"
+    ? imageSizes.get(resolved.url) ?? null : null;
 const list = buildDrawList(skin, {
   resIndex,
   skinFor,
   listItemsFor: effectiveListItemsFor,
-  intrinsicFor: (node, resolved) => resolved?.kind === "sheet"
-    ? frameSizes.get(`${resolved.sheet}:${resolved.frame}`) ?? null
-    : null,
+  intrinsicFor: (node, resolved) => intrinsicOf(resolved),
 });
 const iconStats = isMainBottom
   ? applyMainBottomButtonIcons(list, {
     resIndex,
     playFunConfig,
-    intrinsicFor: (source, resolved) => resolved?.kind === "sheet"
-      ? frameSizes.get(`${resolved.sheet}:${resolved.frame}`) ?? null
-      : null,
+    intrinsicFor: (source, resolved) => intrinsicOf(resolved),
   })
   : null;
 const listDataStats = sampleData
@@ -307,6 +327,20 @@ const mailStats = mailData
 const labelRemeasure = (sampleData || achieveData || detailData
   || mailData)
   ? remeasureAssignedLabels(list, {}) : null;
+// 赋值换图后 Image 重测 (与切片覆盖层同口径)
+const imageRemeasure = (sampleData || achieveData || detailData
+  || mailData)
+  ? remeasureAssignedImages(list, {
+      intrinsicFor: (source, resolved) => intrinsicOf(resolved),
+    }) : null;
+if (imageRemeasure) {
+  console.log(`Image赋值重测: 已赋值 ${imageRemeasure.assigned}`
+    + ` 改尺寸 ${imageRemeasure.resized}`
+    + ` 布局排布跳过 ${imageRemeasure.layoutSkipped}`
+    + ` 显式尺寸保留 ${imageRemeasure.explicitKept}`
+    + ` intrinsic未知 ${imageRemeasure.unknown}`
+    + ` 独立图尺寸 ${[...imageSizes.values()].filter(Boolean).length}`
+    + `/${imageSizes.size}`);}
 const s = summarizeDrawList(list);
 if (labelRemeasure) {
   console.log(`Label赋值重测: 已赋值 ${labelRemeasure.assigned}`
