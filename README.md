@@ -1936,3 +1936,53 @@
   (本机无 chromium), 未声称像素对照完成。
   下一步: 下一个系统面板 1:1, 或零区 live 打开
   ?skin=friend 截图核像素。
+- 组队面板 1:1 数据赋值层+切片接线 (2026-12-27 06:19,
+  1:1 界面重写第二十步, 系统面板第四个): 核旧
+  main.min.js 原文件 TeamView/TeamViewPage/
+  TeamHeaderView/TeamCommonItemView/Qskf -- 标题
+  setTitle(language_System18「组队」经 dragDropUI
+  子树 txt_name), 四页签 我的队伍/附近玩家/
+  附近队伍/在线好友 图标 t_zd_wddw/fjwj/fjdw/
+  zxhy +1/2 赋值 (选中 down 态 draw list 未切换,
+  runtimeData.selected 显形), setOptShowHide
+  按钮组 (tab0 组常显 addBtn 常显、kick/exit 按
+  队伍条数显隐, exitBtn 皮肤 label「退出退伍」
+  错别字照旧; 其余页签组按条数显隐), 表头
+  Language_Team_Text<tab==3?1:tab> (在线好友页
+  表头同附近玩家, 旧怪癖), 空列表四页签各自
+  提示文案; 列表项 type 成员0/在线好友1/附近
+  队伍2/附近玩家4, 成员排序队长/在线/等级,
+  首项队长 captainImg+全字段红 0xe50000 (只认
+  下标不认 leaderId), 在线色 0xe5ddcf/离线
+  0x807b73 仅成员页、选中 0xeee104+选中底,
+  所在地图 Scenes.scencename (缺行空串计数),
+  附近队伍成员人数/队长行会, 附近/在线好友读
+  guildName 但条目只有 guild 致行会列恒空
+  (旧怪癖, 空串+计数不冒充), 斑马底奇偶;
+  允许组队 txt0 (与表头 txt0 同 id 按子树区分)
+  + autoTeamCB 按 16/9 勾选 com_gou_2/1,
+  confirmTeamCB 旧代码有引用但皮肤无节点只
+  显形不造节点, RuleTipsButton 无 id 默认可见
+  ruleId=18。新增 src/team_skin_data.mjs
+  (teamSkinData/teamListItemsFor/applyTeamSkinData/
+  teamSkinSignature), check_skin_view 加
+  team=sample[0-3|-empty], 切片 ?skin=team
+  (?skinteamtab=0..3) 共用覆盖层+500ms 签名
+  重建, 数据走真实 TeamStore+附近玩家+在线好友
+  派生+配置表, 无数据空列表如实呈现。旧 open/
+  切页签拉列表、添加/踢人/退队/申请/邀请/操作
+  菜单/开关点击属交互层不复刻, 覆盖层只读赋值;
+  QQ TeamQQItemSkin 与主界面 TeamMainView 小队
+  条不复刻。真实核对 (合成四列表 4/2/2/2 + 真实
+  Scenes/皮肤): team=sample 节点 119、Image
+  命中 46/缺失 0、页签项 4/列表项 4、赋值
+  source 命中 9/未命中 0、Label 重测 28/改尺寸
+  27、Image 重测 9/改 1; sample1..3 节点均 99、
+  Image 命中 38/38 缺失 0, sample-empty 节点
+  79、空提示显、命中 30/30; mail=sample (161
+  节点命中 63)、friend=sample (308 节点命中
+  124)、achieve=sample (241 节点命中 82) 数字
+  不变。新增 6 项全套 514/514; 未 live 复连,
+  浏览器真渲染截图仍待 (本机无 chromium), 未
+  声称像素对照完成。下一步: 下一个系统面板
+  1:1, 或零区 live 打开 ?skin=team 截图核像素。
