@@ -1,0 +1,205 @@
+// 皮肤渲染层测试: 合成 EXML 镜像 MainBottomSkin 真实形状
+// (嵌套 Group/内联按钮皮肤/状态后缀/空 source/skinName 引用),
+// 真实皮肤核对走 tools/check_skin_view.mjs 本地跑 (本体不入仓)。
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parseExmlSkin, parseResIndex } from "../src/exml.mjs";
+import {
+  buildDrawList, fitScale, scaleRect, summarizeDrawList,
+} from "../src/skin_view.mjs";
+import { IconAtlas } from "../src/icon_atlas.mjs";
+
+const SKIN = `<?xml version="1.0" encoding="utf-8"?>
+<e:Skin class="DemoBottomSkin" width="1920" height="1076"
+        states="nStand,nWalk" xmlns:e="http://ns.egret.com/eui"
+        xmlns:w="http://ns.egret.com/wing" xmlns:app="app.*">
+  <w:Config id="cfg1"/>
+  <e:Group id="outer" x="100" y="50" width="400" height="300">
+    <e:Group id="inner" x="10" y="20" width="200" height="100">
+      <e:Image id="bg" source="m_bg" x="5" y="6"/>
+      <e:Image id="gone" source="no_such_frame" x="0" y="0" width="10" height="10"/>
+      <e:Image id="runtime" source="" x="0" y="30" width="60" height="60"/>
+      <e:Label id="name" text="{data.playerName}" x="40" y="15"
+               size="20" textColor="0xe5ddcf" stroke="2"/>
+    </e:Group>
+    <e:Image id="stateImg" x="0" y="200" width="30" height="30"
+             source="m_stand" source.nWalk="m_walk"
+             visible.nStand="false"/>
+  </e:Group>
+  <e:Button id="recharge" label="" x="301" y="3" width="78" height="37">
+    <e:skinName>
+      <e:Skin states="up,down,disabled">
+        <e:Image horizontalCenter="0" verticalCenter="0"
+                 scaleX.down="0.95" source="btn_up"
+                 source.down="btn_down"/>
+        <e:Label id="labelDisplay" size="16" textColor="0xcdb988"/>
+      </e:Skin>
+    </e:skinName>
+  </e:Button>
+  <app:MainButton3 id="bagButton" configid="2" skinName="MainBtn3Skin"
+                   x="1073" y="20"/>
+  <e:ProgressBar id="hpBar" skinName="bloodBarSkin2" x="75" y="43" value="50"/>
+  <e:List id="buffList" x="89" y="117" itemRendererSkinName="ImageBaseSkin">
+    <e:layout><e:HorizontalLayout gap="1"/></e:layout>
+  </e:List>
+</e:Skin>`;
+
+const RES = parseResIndex({ resources: [
+  { name: "main_json", type: "sheet", url: "assets/main/main.json?v=1",
+    subkeys: "m_bg,m_stand,m_walk,btn_up,btn_down" },
+] });
+const byId = (list, id) => list.items.find((i) => i.id === id);
+
+test("嵌套 Group 偏移累加与路径/深度", () => {
+  const list = buildDrawList(parseExmlSkin(SKIN), { resIndex: RES });
+  assert.deepEqual(list.design, { width: 1920, height: 1076 });
+  const bg = byId(list, "bg");
+  assert.deepEqual([bg.rect.x, bg.rect.y], [115, 76]);
+  assert.equal(bg.path, "Group#outer/Group#inner/Image#bg");
+  assert.equal(bg.depth, 2);
+  assert.equal(byId(list, "cfg1").renderable, false);
+});
+
+test("visible/source 状态后缀: 默认首状态, 显式状态覆盖", () => {
+  const skin = parseExmlSkin(SKIN);
+  const stand = buildDrawList(skin, { resIndex: RES });
+  assert.equal(stand.state, "nStand");
+  assert.equal(byId(stand, "stateImg").visible, false);
+  assert.equal(byId(stand, "stateImg").effectiveVisible, false);
+  assert.equal(byId(stand, "stateImg").image.source, "m_stand");
+  const walk = buildDrawList(skin, { resIndex: RES, state: "nWalk" });
+  assert.equal(byId(walk, "stateImg").visible, true);
+  assert.equal(byId(walk, "stateImg").image.source, "m_walk");
+});
+
+test("source 解析: 命中图集/缺失标 missing/空串占位/无索引未核对", () => {
+  const list = buildDrawList(parseExmlSkin(SKIN), { resIndex: RES });
+  assert.deepEqual(byId(list, "bg").image.resolved,
+    { kind: "sheet", sheet: "main_json", url: "assets/main/main.json?v=1", frame: "m_bg" });
+  assert.equal(byId(list, "bg").image.missing, false);
+  assert.equal(byId(list, "gone").image.missing, true);
+  assert.equal(byId(list, "gone").image.resolved, null);
+  assert.equal(byId(list, "runtime").image.sourceEmpty, true);
+  assert.equal(byId(list, "runtime").image.missing, false);
+  const unchecked = buildDrawList(parseExmlSkin(SKIN));
+  assert.equal(byId(unchecked, "bg").image.missing, null);
+});
+
+test("未知尺寸标 sizeKnown=false, intrinsic 补帧尺寸", () => {
+  const skin = parseExmlSkin(SKIN);
+  const list = buildDrawList(skin, { resIndex: RES });
+  assert.equal(byId(list, "bg").sizeKnown, false);
+  assert.deepEqual([byId(list, "bg").rect.width, byId(list, "bg").rect.height], [0, 0]);
+  const withFrames = buildDrawList(skin, {
+    resIndex: RES,
+    intrinsicFor: (node, resolved) =>
+      resolved?.frame === "m_bg" ? { width: 313, height: 66 } : null,
+  });
+  assert.equal(byId(withFrames, "bg").sizeKnown, true);
+  assert.deepEqual(
+    [byId(withFrames, "bg").rect.width, byId(withFrames, "bg").rect.height],
+    [313, 66]);
+});
+
+test("Label 透出与绑定表达式原样标记不求值", () => {
+  const list = buildDrawList(parseExmlSkin(SKIN), { resIndex: RES });
+  const name = byId(list, "name");
+  assert.equal(name.label.text, "{data.playerName}");
+  assert.equal(name.label.size, 20);
+  assert.equal(name.label.textColor, "0xe5ddcf");
+  assert.equal(name.label.stroke, 2);
+  assert.deepEqual(name.bindings, [{ attr: "text", expr: "{data.playerName}" }]);
+});
+
+test("Button 内联皮肤: up/down/disabled 状态 source 与子节点展开", () => {
+  const list = buildDrawList(parseExmlSkin(SKIN), { resIndex: RES });
+  const btn = byId(list, "recharge");
+  assert.equal(btn.button.skinName, null);
+  assert.deepEqual(btn.button.inline.states, ["up", "down", "disabled"]);
+  assert.equal(btn.button.inline.byState.up.source, "btn_up");
+  assert.equal(btn.button.inline.byState.down.source, "btn_down");
+  assert.equal(btn.button.inline.byState.disabled.source, "btn_up");
+  assert.equal(btn.button.inline.byState.down.resolved.frame, "btn_down");
+  // 内联 Image 展开进清单, 以按钮矩形为父居中 (尺寸未知时居中点即按钮中心)
+  const inner = list.items.find((i) => i.path.includes("skinName") && i.tag === "Image");
+  assert.equal(inner.image.source, "btn_up");
+  assert.deepEqual([inner.rect.x, inner.rect.y], [301 + 39, 3 + 18.5]);
+  assert.equal(inner.transform.scaleX, null); // up 状态不吃 scaleX.down
+});
+
+test("skinName 引用与容器透出不猜数据绑定", () => {
+  const list = buildDrawList(parseExmlSkin(SKIN), { resIndex: RES });
+  assert.equal(byId(list, "bagButton").button.skinName, "MainBtn3Skin");
+  assert.equal(byId(list, "bagButton").button.inline, null);
+  assert.equal(byId(list, "hpBar").button.skinName, "bloodBarSkin2");
+  assert.equal(byId(list, "hpBar").attrs.value, "50");
+  const buff = byId(list, "buffList");
+  assert.equal(buff.attrs.itemRendererSkinName, "ImageBaseSkin");
+  const layout = list.items.find((i) => i.tag === "HorizontalLayout");
+  assert.equal(layout.renderable, false);
+  assert.equal(layout.attrs.gap, "1");
+});
+
+test("Group 自动测量: 无宽靠子内容测宽并 horizontalCenter 居中", () => {
+  const skin = parseExmlSkin(`<e:Skin width="1920" height="1076"
+      xmlns:e="http://ns.egret.com/eui">
+    <e:Group id="bottom" horizontalCenter="0" bottom="0" height="252">
+      <e:Image source="m_bg" x="0" y="0"/>
+      <e:Image source="m_bg" x="1000" y="10" width="200" height="50"/>
+      <e:Label id="tip" text="hi" x="500" y="0"/>
+    </e:Group>
+    <e:Group id="empty" x="0" y="0"/>
+  </e:Skin>`);
+  const list = buildDrawList(skin, {
+    resIndex: RES,
+    intrinsicFor: (node, resolved) =>
+      resolved?.frame === "m_bg" ? { width: 800, height: 252 } : null,
+  });
+  const bottom = byId(list, "bottom");
+  assert.equal(bottom.rect.width, 1200); // max(0+800, 1000+200), Label 不估
+  assert.deepEqual(bottom.measured, { width: true, height: false });
+  assert.equal(bottom.rect.x, (1920 - 1200) / 2);
+  assert.equal(bottom.rect.y, 1076 - 252);
+  assert.equal(bottom.sizeKnown, true);
+  assert.equal(byId(list, "empty").sizeKnown, false);
+  assert.equal(byId(list, "tip").sizeKnown, false);
+});
+
+test("fitScale/scaleRect 等比缩放居中换算", () => {
+  const fit = fitScale({ width: 1920, height: 1076 },
+    { width: 960, height: 1076 });
+  assert.equal(fit.scale, 0.5);
+  assert.deepEqual([fit.width, fit.height, fit.offsetX, fit.offsetY],
+    [960, 538, 0, 269]);
+  assert.deepEqual(scaleRect({ x: 100, y: 50, width: 200, height: 100 }, fit),
+    { x: 50, y: 294, width: 100, height: 50 });
+  assert.equal(fitScale({ width: 0, height: 0 }, { width: 10, height: 10 }).scale, 0);
+});
+
+test("summarizeDrawList 统计口径", () => {
+  const list = buildDrawList(parseExmlSkin(SKIN), { resIndex: RES });
+  const s = summarizeDrawList(list);
+  assert.equal(s.nodes, list.items.length);
+  assert.equal(s.images, 5); // bg/gone/runtime/stateImg + 内联按钮图
+  assert.equal(s.sourceHit, 3);
+  assert.equal(s.sourceMissing, 1);
+  assert.equal(s.sourceEmpty, 1);
+  assert.equal(s.bindings, 1);
+  assert.equal(s.buttons, 1);
+  assert.equal(s.inlineButtons, 1);
+  assert.equal(s.skinRefs, 2); // MainBtn3Skin + bloodBarSkin2
+  assert.ok(s.sizeUnknown > 0);
+  assert.ok(s.invisible >= 1);
+});
+
+test("IconAtlas.cssLayerRect 矩形分轴折算, cssLayer 等价方格", () => {
+  const atlas = new IconAtlas(
+    { file: "main.png", frames: { btn_up: { x: 10, y: 20, w: 70, h: 30, offX: 4, offY: 3, sourceW: 78, sourceH: 37 } } },
+    { imageUrl: "http://x/main.png", imageSize: { w: 1024, h: 512 } });
+  const rect = atlas.cssLayerRect("btn_up", 156, 74); // 2 倍
+  assert.equal(rect.size, "2048px 1024px");
+  assert.equal(rect.position, "-12px -34px");
+  assert.deepEqual(atlas.cssLayer("btn_up", 78), atlas.cssLayerRect("btn_up", 78, 78));
+  assert.equal(atlas.cssLayerRect("nope", 10, 10), null);
+  assert.equal(atlas.cssLayerRect("btn_up", 0, 10), null);
+});

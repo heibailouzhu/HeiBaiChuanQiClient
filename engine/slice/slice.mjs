@@ -11,6 +11,9 @@
 // 账号/token 只在内存, 不进 URL/不落盘。0/13 下发 mapFile 后按图自动
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
+// 皮肤覆盖层:?skin=mainbottom 加载 MainBottomSkin.exml 按绘制清单
+// 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
+// skinName 引用皮肤未展开, scale9Grid 暂整图拉伸)。
 // 配置包:默认 assetBase 下 resource_Publish/cfg/config.xml(zip 内
 // config.json)异步加载(?config=<url> 覆盖,?config=off 关闭),成功后
 // HUD 技能格补真实技能名/图标名,失败不崩页只在状态栏警告。
@@ -230,7 +233,10 @@ import { BagStore } from "../src/bag.mjs";
 import { bagPanelStateFor, bagCellDetailText } from "../src/bag_panel.mjs";
 import { EquipStore } from "../src/equip.mjs";
 import { rolePanelStateFor, otherRolePanelStateFor, roleSlotDetailText } from "../src/role_panel.mjs";
-import { loadIconAtlases } from "../src/icon_atlas.mjs";
+import { loadIconAtlases, IconAtlas } from "../src/icon_atlas.mjs";
+import { parseExmlSkin, parseResIndex } from "../src/exml.mjs";
+import { buildDrawList, fitScale, summarizeDrawList }
+  from "../src/skin_view.mjs";
 import { ChatStore } from "../src/chat.mjs";
 import { chatPanelStateFor } from "../src/chat_panel.mjs";
 import { TaskStore, CONVEY } from "../src/task.mjs";
@@ -372,6 +378,148 @@ const bgStyle = (bg) => bg
   ? ` style="background-image:${bg.backgroundImage};background-size:${bg.backgroundSize};`
     + `background-position:${bg.backgroundPosition};background-repeat:no-repeat"`
   : "";
+
+// ---- 皮肤 1:1 覆盖层 (?skin=mainbottom, 默认关, 不动现有 HUD/面板):
+// 加载 MainBottomSkin.exml + default.res.json, 按绘制清单把
+// Image/Label/Button 内联底图渲染到设计尺寸等比缩放的覆盖层。
+// skinName 引用的外部皮肤本步不展开 (只透出引用, 矩形已知时画
+// 虚线框标注); scale9Grid 九宫格暂整图拉伸近似; 加载失败不崩页。
+let skinNotice = "";
+let skinInfo = { enabled: params.get("skin") === "mainbottom", loaded: false };
+if (skinInfo.enabled) {
+  skinNotice = "皮肤覆盖层加载中…";
+  (async () => {
+    const fetchText = async (rel) => {
+      const res = await fetch(assetUrl(rel));
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${rel}`);
+      return res.text();
+    };
+    const skin = parseExmlSkin(await fetchText(
+      "resource/eui_skins/web/main/MainBottomSkin.exml"));
+    const resIndex = parseResIndex(JSON.parse(await fetchText(
+      "resource_Publish/default.res.json")));
+    const sheetsNeeded = new Map();
+    for (const item of buildDrawList(skin, { resIndex }).items) {
+      const r = item.image?.resolved;
+      if (r?.kind === "sheet") sheetsNeeded.set(r.sheet, r.url);
+    }
+    const atlases = new Map();
+    await Promise.all([...sheetsNeeded].map(async ([sheet, url]) => {
+      const jsonUrl = assetUrl(`resource_Publish/${url}`);
+      const res = await fetch(jsonUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
+      const sheetJson = await res.json();
+      const imageUrl = new URL(sheetJson.file, jsonUrl).href;
+      const imageSize = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(
+          { w: img.naturalWidth, h: img.naturalHeight });
+        img.onerror = () => reject(new Error(`图集图片加载失败 ${sheet}`));
+        img.src = imageUrl;
+      });
+      atlases.set(sheet, new IconAtlas(sheetJson, { imageUrl, imageSize }));
+    }));
+    const list = buildDrawList(skin, {
+      resIndex,
+      intrinsicFor: (node, resolved) => {
+        const f = resolved?.kind === "sheet"
+          ? atlases.get(resolved.sheet)?.frame(resolved.frame) : null;
+        return f ? { width: f.sourceW, height: f.sourceH } : null;
+      },
+    });
+    const overlay = document.createElement("div");
+    overlay.id = "skinoverlay";
+    const stage = document.createElement("div");
+    stage.className = "skinstage";
+    stage.style.width = `${list.design.width}px`;
+    stage.style.height = `${list.design.height}px`;
+    overlay.appendChild(stage);
+    document.body.appendChild(overlay);
+    const place = (el, rect) => {
+      el.style.left = `${rect.x}px`;
+      el.style.top = `${rect.y}px`;
+      el.style.width = `${rect.width}px`;
+      el.style.height = `${rect.height}px`;
+    };
+    let rendered = 0;
+    for (const item of list.items) {
+      if (!item.renderable || !item.effectiveVisible) continue;
+      const { rect } = item;
+      if (item.tag === "Image" && item.image?.resolved
+          && rect.width > 0 && rect.height > 0) {
+        const r = item.image.resolved;
+        const el = document.createElement("div");
+        el.className = "skinimg";
+        el.title = item.path;
+        place(el, rect);
+        if (r.kind === "sheet") {
+          const layer = atlases.get(r.sheet)
+            ?.cssLayerRect(r.frame, rect.width, rect.height);
+          if (!layer) continue;
+          el.style.backgroundImage = layer.image;
+          el.style.backgroundSize = layer.size;
+          el.style.backgroundPosition = layer.position;
+        } else {
+          el.style.backgroundImage =
+            `url('${assetUrl(`resource_Publish/${r.url}`).replace(/'/g, "%27")}')`;
+          el.style.backgroundSize = "100% 100%";
+        }
+        if (item.transform.alpha !== null) el.style.opacity = item.transform.alpha;
+        stage.appendChild(el);
+        rendered++;
+      } else if (item.tag === "Label" && item.label.text
+          && !item.bindings.length) {
+        const el = document.createElement("div");
+        el.className = "skinlabel";
+        el.title = item.path;
+        el.textContent = item.label.text;
+        el.style.left = `${rect.x}px`;
+        el.style.top = `${rect.y}px`;
+        if (rect.width > 0) el.style.width = `${rect.width}px`;
+        el.style.fontSize = `${item.label.size ?? 14}px`;
+        if (item.label.textColor) {
+          el.style.color = item.label.textColor.replace(/^0x/i, "#");
+        }
+        if (item.label.bold) el.style.fontWeight = "bold";
+        if (item.label.textAlign) el.style.textAlign = item.label.textAlign;
+        stage.appendChild(el);
+        rendered++;
+      } else if (item.button?.label && rect.width > 0 && rect.height > 0) {
+        const el = document.createElement("div");
+        el.className = "skinlabel skinbtnlabel";
+        el.title = item.path;
+        el.textContent = item.button.label;
+        place(el, rect);
+        stage.appendChild(el);
+        rendered++;
+      } else if (item.button?.skinName && item.sizeKnown
+          && rect.width > 0 && rect.height > 0) {
+        const el = document.createElement("div");
+        el.className = "skinref";
+        el.title = `${item.path} skinName=${item.button.skinName} (未展开)`;
+        place(el, rect);
+        stage.appendChild(el);
+      }
+    }
+    const fit = () => {
+      const f = fitScale(list.design,
+        { width: innerWidth, height: innerHeight });
+      stage.style.transform =
+        `translate(${f.offsetX}px, ${f.offsetY}px) scale(${f.scale})`;
+    };
+    fit();
+    addEventListener("resize", fit);
+    const s = summarizeDrawList(list);
+    skinInfo = { enabled: true, loaded: true, rendered,
+      design: list.design, summary: s };
+    skinNotice = `皮肤覆盖层 MainBottom ${list.design.width}x${list.design.height}`
+      + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
+      + ` sizeKnown=false ${s.sizeUnknown}`;
+  })().catch((e) => {
+    skinInfo = { enabled: true, loaded: false, error: e.message };
+    skinNotice = `⚠ 皮肤覆盖层加载失败 (${e.message}), 现有 HUD 不受影响`;
+  });
+}
 
 let grid = parseMapTiles(manifest.map.files);
 const mcJson = await (await fetch(assetUrl(manifest.body.json))).json();
@@ -4887,13 +5035,14 @@ app.ticker.add((ticker) => {
     hud.textContent = entityScene
       ? `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${entityScene.views.size}\n`
         + (replay
-          ? `回放 ${replay.name} ${replay.index}/${replay.frames.length}${replay.done ? " 完成" : ""}  地图 ${manifest.map.name} ${mapNotice}\n${configNotice}\n${iconNotice}\n`
+          ? `回放 ${replay.name} ${replay.index}/${replay.frames.length}${replay.done ? " 完成" : ""}  地图 ${manifest.map.name} ${mapNotice}\n${configNotice}\n${iconNotice}\n${skinNotice ? `${skinNotice}\n` : ""}`
           : `live ${live.transport?.state ?? "未连接"}  ${live.status}  清单地图 ${manifest.map.name}\n`
             + `WASD 移动(Shift 走)  F/点击 锁怪  1-6 技能  B 背包  C 角色  T 任务  G 队伍  H/Enter 聊天\n`)
         + [...entityScene.views.values()].slice(0, 8)
             .map((vs) => `${vs.view.name} (${vs.view.gx},${vs.view.gy}) dir${vs.view.dir} ${vs.action || ""}`).join("\n")
       : `FPS ${fpsAvg.toFixed(1)}  瓦片 ${loadedTiles.size}(加载中 ${tilesLoading})  实体 ${1 + clones.length}\n`
         + `地图 ${manifest.map.name} ${grid.cols}x${grid.rows}  位置 ${hero.x.toFixed(0)},${hero.y.toFixed(0)}  ${configNotice}\n`
+        + (skinNotice ? `${skinNotice}\n` : "")
         + `方向 ${hero.dir}  动作 ${hero.action}  帧 ${hero.frame}\n`
         + `WASD 移动(Shift 走)  1-6 动作 a/c/h/d/s/s1  空格 300 分身`;
   }
@@ -4903,7 +5052,7 @@ app.ticker.add((ticker) => {
     dir: hero.dir, x: hero.x, y: hero.y,
     map: manifest.map.name, mapNotice, cols: grid.cols, rows: grid.rows,
     actions: actionNames.size, backend: app.renderer.name,
-    config: configInfo, icons: iconInfo,
+    config: configInfo, icons: iconInfo, skin: skinInfo,
     ...(entityScene ? {
       ...(replay ? { replay: replay.name, replayIndex: replay.index,
         replayTotal: replay.frames.length, replayDone: replay.done } : {}),

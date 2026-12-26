@@ -70,11 +70,18 @@ export class IconAtlas {
   // 填满格子, 裁剪偏移 offX/offY 一并折算。缺帧/缺自然尺寸
   // 返回 null, 调用方回退文本占位。
   cssLayer(name, displaySize) {
+    return this.cssLayerRect(name, displaySize, displaySize);
+  }
+
+  // 矩形版 (皮肤 Image 矩形宽高不等时用, 2026-12-26 皮肤渲染层):
+  // 分轴缩放把帧原图 (sourceW x sourceH) 填满目标矩形。
+  // scale9Grid 九宫格本层不处理, 调用方标注为整图拉伸近似。
+  cssLayerRect(name, displayW, displayH) {
     const f = this.frame(name);
     if (!f || !this.imageUrl || !this.imageSize?.w || !this.imageSize?.h
-        || !(displaySize > 0) || !f.sourceW || !f.sourceH) return null;
-    const sx = displaySize / f.sourceW;
-    const sy = displaySize / f.sourceH;
+        || !(displayW > 0) || !(displayH > 0) || !f.sourceW || !f.sourceH) return null;
+    const sx = displayW / f.sourceW;
+    const sy = displayH / f.sourceH;
     return {
       name: f.name,
       // 单引号: 调用方把整串嵌进 style="..." 属性,

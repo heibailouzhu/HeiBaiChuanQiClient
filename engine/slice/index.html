@@ -7,6 +7,15 @@
   html,body{margin:0;height:100%;background:#111;overflow:hidden}
   #hud{position:fixed;left:8px;top:8px;color:#eee;background:rgba(0,0,0,.55);
        font:13px/1.6 monospace;padding:8px 10px;border-radius:6px;white-space:pre;z-index:2}
+  /* 皮肤 1:1 覆盖层 (?skin=mainbottom): 设计尺寸舞台等比缩放 */
+  #skinoverlay{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+  #skinoverlay .skinstage{position:absolute;left:0;top:0;transform-origin:0 0}
+  #skinoverlay .skinimg{position:absolute;background-repeat:no-repeat}
+  #skinoverlay .skinlabel{position:absolute;color:#fff;white-space:nowrap;
+       line-height:1.2;text-shadow:0 0 3px #000,1px 1px 0 #000}
+  #skinoverlay .skinbtnlabel{display:flex;align-items:center;justify-content:center}
+  #skinoverlay .skinref{position:absolute;border:1px dashed rgba(255,235,59,.4);
+       box-sizing:border-box}
   #live{position:fixed;right:8px;top:8px;z-index:3;color:#eee;
         background:rgba(0,0,0,.65);padding:10px;border-radius:6px;
         font:13px/1.8 sans-serif;width:240px}
