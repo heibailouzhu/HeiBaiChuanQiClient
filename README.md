@@ -1618,3 +1618,22 @@
   面板直接受益。新增 4 项测试, 全套 462/462; 未 live 复连,
   浏览器真渲染截图待下轮 (上轮本地服务浏览器打不开)。
   下一步: Label 文本测量、List/Scroller 运行时项排布。
+- Label 文本测量 (2026-12-26 18:19, 1:1 界面重写第八步):
+  `src/skin_view.mjs` 新增 measureLabelText/estimateTextWidth/
+  labelMeasureOf, 语义核旧 eui.min.js Label.measure (宽度约束=
+  显式 width, 无则 maxWidth<100000) 与 egret.min.js
+  TextField.$getLinesArr2/$getTextHeight (分段/逐字或 wordWrap
+  逐词贪心断行/余段去前导空格/首字超宽占行; 高=行数*size+
+  (行数-1)*lineSpacing; 默认 size=30/lineSpacing=0/wordWrap=
+  false, 字体默认 main.min.js 启动改微软雅黑)。字宽可注入
+  measureText 真测 (切片传 canvas, font 串同 egret.web 拼法),
+  未注入用确定性估算 (全角=size/半角按类折算) 并标
+  measured.estimated; 空文本只知高、绑定文本宽高未知不冒充。
+  Label/EditableText 进 preferredSize 与容器/布局测量, 切片
+  渲染补 fontFamily/lineHeight=size+lineSpacing/wordWrap/
+  verticalAlign。真实核对 MainBottom: Label 52 (含
+  EditableText 1), 测宽 32/宽未知 20 (空文本/绑定),
+  sizeKnown=false 204->167, 越界 17->15; 全 615 皮肤展开
+  无崩 (节点 12927, Label 2447 测宽 1161)。新增 3 项测试,
+  全套 465/465; 未 live 复连, 浏览器真渲染截图待下轮。
+  下一步: List/Scroller 运行时项排布。

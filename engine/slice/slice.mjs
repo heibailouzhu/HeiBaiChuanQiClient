@@ -392,7 +392,9 @@ const bgStyle = (bg) => bg
 // 在 assetBase 侧本地生成, 不入仓) 拉传递闭包后展开; 索引缺失
 // 退回未展开 (矩形已知时画虚线框标注) 并在状态栏显形;
 // scale9Grid 九宫格按旧 Egret 公式九切片渲染 (图集帧), 非图集
-// 单图与无效 grid 仍整图拉伸并在状态栏计数显形; 加载失败不崩页。
+// 单图与无效 grid 仍整图拉伸并在状态栏计数显形; Label 按旧
+// TextField 公式测量, 字宽用 canvas measureText 真测 (同
+// egret.web 的 font 串拼法); 加载失败不崩页。
 let skinNotice = "";
 let skinInfo = { enabled: params.get("skin") === "mainbottom", loaded: false };
 if (skinInfo.enabled) {
@@ -423,8 +425,15 @@ if (skinInfo.enabled) {
     } catch (e) {
       skinIndexInfo = { loaded: false, error: e.message };
     }
+    // canvas 字宽真测 (同旧 egret.web measureText)
+    const measureCtx = document.createElement("canvas").getContext("2d");
+    const measureText = (text, style) => {
+      measureCtx.font = `${style.italic ? "italic " : ""}`
+        + `${style.bold ? "bold " : ""}${style.size}px ${style.fontFamily}`;
+      return measureCtx.measureText(text).width;
+    };
     const sheetsNeeded = new Map();
-    const probe = buildDrawList(skin, { resIndex, skinFor });
+    const probe = buildDrawList(skin, { resIndex, skinFor, measureText });
     // 主按钮运行时换图先应用一遍, 换图后用到的图集才收得全
     // (条件 4 项按非特殊服含入, 同旧 specialId!=srvid)
     applyMainBottomButtonIcons(probe, { resIndex });
@@ -451,6 +460,7 @@ if (skinInfo.enabled) {
     const list = buildDrawList(skin, {
       resIndex,
       skinFor,
+      measureText,
       intrinsicFor: (node, resolved) => {
         const f = resolved?.kind === "sheet"
           ? atlases.get(resolved.sheet)?.frame(resolved.frame) : null;
@@ -540,12 +550,25 @@ if (skinInfo.enabled) {
         el.style.left = `${rect.x}px`;
         el.style.top = `${rect.y}px`;
         if (rect.width > 0) el.style.width = `${rect.width}px`;
-        el.style.fontSize = `${item.label.size ?? 14}px`;
+        if (rect.height > 0) el.style.height = `${rect.height}px`;
+        el.style.fontSize = `${item.label.size}px`;
+        el.style.fontFamily = item.label.fontFamily;
+        // 行高=size+lineSpacing (旧 TextField 行距口径)
+        el.style.lineHeight = `${item.label.size + item.label.lineSpacing}px`;
+        el.style.whiteSpace = item.label.wordWrap ? "pre-wrap" : "pre";
         if (item.label.textColor) {
           el.style.color = item.label.textColor.replace(/^0x/i, "#");
         }
         if (item.label.bold) el.style.fontWeight = "bold";
+        if (item.label.italic) el.style.fontStyle = "italic";
         if (item.label.textAlign) el.style.textAlign = item.label.textAlign;
+        if (item.label.verticalAlign === "middle"
+            || item.label.verticalAlign === "bottom") {
+          el.style.display = "flex";
+          el.style.flexDirection = "column";
+          el.style.justifyContent = item.label.verticalAlign === "middle"
+            ? "center" : "flex-end";
+        }
         stage.appendChild(el);
         rendered++;
       } else if (item.button?.label && rect.width > 0 && rect.height > 0) {
@@ -590,6 +613,7 @@ if (skinInfo.enabled) {
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
       + ` 主按钮icon ${buttonIcons.applied}/${buttonIcons.buttons}`
       + ` 布局排布 ${s.layoutPlaced}`
+      + ` Label测宽 ${s.labelMeasured}/${s.labels}`
       + ` 九宫格 ${scale9Rendered}/${s.scale9}`
       + (scale9Fallback ? ` 回退${scale9Fallback}` : "")
       + (scale9Stretched ? ` 整图拉伸${scale9Stretched}` : "")

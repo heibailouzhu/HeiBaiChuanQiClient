@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { parseExmlSkin, parseResIndex } from "../src/exml.mjs";
 import {
   buildDrawList, fitScale, scaleRect, summarizeDrawList,
+  estimateTextWidth, measureLabelText,
 } from "../src/skin_view.mjs";
 import { IconAtlas } from "../src/icon_atlas.mjs";
 
@@ -156,13 +157,13 @@ test("Group 自动测量: 无宽靠子内容测宽并 horizontalCenter 居中", 
       resolved?.frame === "m_bg" ? { width: 800, height: 252 } : null,
   });
   const bottom = byId(list, "bottom");
-  assert.equal(bottom.rect.width, 1200); // max(0+800, 1000+200), Label 不估
+  assert.equal(bottom.rect.width, 1200); // max(0+800, 1000+200, Label 500+33)
   assert.deepEqual(bottom.measured, { width: true, height: false });
   assert.equal(bottom.rect.x, (1920 - 1200) / 2);
   assert.equal(bottom.rect.y, 1076 - 252);
   assert.equal(bottom.sizeKnown, true);
   assert.equal(byId(list, "empty").sizeKnown, false);
-  assert.equal(byId(list, "tip").sizeKnown, false);
+  assert.equal(byId(list, "tip").sizeKnown, true); // Label 文本测量定尺寸
 });
 
 // 引用皮肤合成件: 镜像 MainBtn3Skin (47x47, iconDisplay 居中,
@@ -504,4 +505,104 @@ test("IconAtlas.cssScale9Layers: 九片 CSS 背景对准源区", () => {
     parseScale9Grid("5,5,32,32")), null);
   assert.equal(atlas.cssScale9Layers("bg", 10, 10,
     parseScale9Grid("bad")), null);
+});
+
+test("Label 测量: 全角=size/半角折算/默认 size30 雅黑/行高公式", () => {
+  assert.equal(estimateTextWidth("黑白传奇", { size: 20 }), 80);
+  assert.equal(estimateTextWidth("Lv.84", { size: 20 }),
+    20 * (0.55 * 4 + 0.3));
+  const one = measureLabelText("黑白", { size: 20 });
+  assert.deepEqual([one.width, one.height, one.lineCount, one.estimated],
+    [40, 20, 1, true]);
+  // 显式换行 + lineSpacing: 高=2*20+5
+  const two = measureLabelText("黑白\n传奇", { size: 20, lineSpacing: 5 });
+  assert.deepEqual([two.width, two.height, two.lineCount], [40, 45, 2]);
+  // 尾随换行多一行空行 (旧 split 语义)
+  assert.equal(measureLabelText("黑\n", { size: 20 }).lineCount, 2);
+  // 注入真 measureText 不标 estimated
+  const real = measureLabelText("abc", { size: 10,
+    measureText: (t) => t.length * 7 });
+  assert.deepEqual([real.width, real.estimated], [21, false]);
+});
+
+test("Label 测量: 宽度约束逐字断行/wordWrap 逐词/首字超宽占行", () => {
+  // 约束 45, 每字 20 -> 每行 2 字
+  const wrap = measureLabelText("黑白传奇好", { size: 20,
+    widthConstraint: 45 });
+  assert.deepEqual(wrap.lines.map((l) => l.text), ["黑白", "传奇", "好"]);
+  assert.equal(wrap.height, 60);
+  // wordWrap: 英文按词断, 余段去前导空格
+  const words = measureLabelText("aa bb cc", { size: 10, wordWrap: true,
+    widthConstraint: 29, measureText: (t) => t.length * 6 });
+  // 行尾空格留在本行 (旧 element 同), 余段前导空格被去掉
+  assert.deepEqual(words.lines.map((l) => l.text), ["aa ", "bb ", "cc"]);
+  // 首词超宽退回逐字
+  const long = measureLabelText("abcdef", { size: 10, wordWrap: true,
+    widthConstraint: 18, measureText: (t) => t.length * 6 });
+  assert.deepEqual(long.lines.map((l) => l.text), ["abc", "def"]);
+  // 首字超宽也占一行不死循环
+  const over = measureLabelText("黑白", { size: 20, widthConstraint: 10 });
+  assert.deepEqual(over.lines.map((l) => l.text), ["黑", "白"]);
+  assert.equal(over.width, 20);
+  // 约束 0: 旧逻辑一行 0x0
+  assert.deepEqual(measureLabelText("黑", { size: 20, widthConstraint: 0 }),
+    { width: 0, height: 0, lines: [{ text: "", width: 0 }],
+      lineCount: 0, estimated: true });
+});
+
+test("Label 进绘制清单: 无尺寸按文本定矩形, 绑定/空文本不冒充", () => {
+  const skin = parseExmlSkin(`<e:Skin class="L" width="400" height="200"
+      xmlns:e="http://ns.egret.com/eui">
+    <e:Label id="title" text="黑白传奇" size="20" x="10" y="10"/>
+    <e:Label id="def" text="黑" x="10" y="40"/>
+    <e:Label id="bind" text="{data.name}" size="20" x="10" y="80"/>
+    <e:Label id="empty" size="16" x="10" y="110"/>
+    <e:Label id="boxed" text="黑白传奇黑白" size="20" width="50"
+             lineSpacing="4" x="100" y="10"/>
+    <e:Label id="centered" text="黑白" size="20"
+             horizontalCenter="0" y="150"/>
+    <e:Group id="row" x="0" y="170">
+      <e:layout><e:HorizontalLayout gap="6"/></e:layout>
+      <e:Label id="r1" text="黑白" size="20"/>
+      <e:Label id="r2" text="传奇好" size="20"/>
+    </e:Group>
+  </e:Skin>`);
+  const list = buildDrawList(skin);
+  const title = byId(list, "title");
+  assert.deepEqual([title.rect.width, title.rect.height], [80, 20]);
+  assert.equal(title.sizeKnown, true);
+  assert.equal(title.label.measured.estimated, true);
+  // 无 size: 默认 30
+  assert.deepEqual([byId(list, "def").rect.width,
+    byId(list, "def").rect.height, byId(list, "def").label.size],
+    [30, 30, 30]);
+  assert.equal(byId(list, "def").label.fontFamily, "微软雅黑");
+  // 绑定文本: 宽高未知不冒充
+  assert.equal(byId(list, "bind").label.measured, null);
+  assert.equal(byId(list, "bind").sizeKnown, false);
+  // 空文本: 高=size 已知, 宽未知
+  const empty = byId(list, "empty");
+  assert.equal(empty.label.measured.width, null);
+  assert.equal(empty.rect.height, 16);
+  assert.equal(empty.sizeKnown, false);
+  // 显式 width 作约束断行: 50 宽每行 2 字, 3 行高 3*20+2*4
+  const boxed = byId(list, "boxed");
+  assert.deepEqual([boxed.rect.width, boxed.rect.height], [50, 68]);
+  assert.equal(boxed.label.measured.lineCount, 3);
+  // horizontalCenter 按测宽居中: (400-40)/2
+  assert.equal(byId(list, "centered").rect.x, 180);
+  // 布局容器里 Label 按测宽横排: r2 x=40+6
+  assert.equal(byId(list, "r2").rect.x, 46);
+  assert.deepEqual([byId(list, "row").rect.width,
+    byId(list, "row").rect.height], [106, 20]);
+  const s = summarizeDrawList(list);
+  assert.deepEqual([s.labels, s.labelMeasured, s.labelEstimated,
+    s.labelUnknown], [8, 6, 6, 2]);
+  // measureText=null 禁测退回未知
+  const off = buildDrawList(skin, { measureText: null });
+  assert.equal(byId(off, "title").sizeKnown, false);
+  // 注入真测: 宽按注入值
+  const real = buildDrawList(skin, {
+    measureText: (t, style) => [...t].length * style.size });
+  assert.equal(byId(real, "title").label.measured.estimated, false);
 });

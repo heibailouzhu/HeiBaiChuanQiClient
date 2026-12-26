@@ -118,6 +118,17 @@ console.log(`节点 ${s.nodes}, 标签:`, Object.entries(s.byTag)
 console.log(`Image ${s.images}: source 命中 ${s.sourceHit}, 缺失 ${s.sourceMissing}, 空串占位 ${s.sourceEmpty}`);
 console.log(`sizeKnown=false ${s.sizeUnknown}, 容器自动测量 ${s.measured}, 不可见(含祖先) ${s.invisible}, 矩形越界 ${s.outOfBounds}, 绑定表达式 ${s.bindings}`);
 console.log(`布局容器 ${s.layoutContainers}, 布局排布子节点 ${s.layoutPlaced}`);
+console.log(`Label ${s.labels}: 文本测宽 ${s.labelMeasured}`
+  + ` (估算 ${s.labelEstimated}, Node 无 canvas), 宽未知 ${s.labelUnknown}`
+  + ` (空文本/绑定)`);
+for (const i of list.items.filter((x) => x.label?.measured?.width)) {
+  console.log(`  LABEL ${i.path} "${i.label.text}" size=${i.label.size}`
+    + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+    + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`
+    + ` 行=${i.label.measured.lineCount}`
+    + `${i.label.measured.widthConstraint !== null
+      ? ` 约束=${i.label.measured.widthConstraint}` : ""}`);
+}
 // 九宫格核对: 与切片覆盖层同口径 (可见+图集帧+矩形>0 才切)
 let s9Cut = 0, s9Fallback = 0, s9Stretched = 0, s9Slices = 0;
 for (const i of list.items) {

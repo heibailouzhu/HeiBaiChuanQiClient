@@ -28,8 +28,8 @@
 //   结果同样不可信, 靠 sizeKnown 链显形。例外是 EUI 容器自动
 //   测量: Group 等无显式尺寸时按子内容范围测宽高 (MainBottom
 //   底部栏 Group 只有 height+horizontalCenter, 靠测量居中),
-//   item.measured 标明哪一维是测出来的; Label 文本尺寸与
-//   skinName 引用皮肤的尺寸本步不估, 仍 sizeKnown=false。
+//   item.measured 标明哪一维是测出来的; Label 文本尺寸见
+//   下面 Label 测量条。
 // - w:Config / e:layout / *Layout 等非视觉节点保留在清单里
 //   (与源文件一一对应), renderable=false。
 // - 容器排布 (2026-12-26 第三步): <e:layout> 内的
@@ -52,6 +52,21 @@
 //   (四角不缩放/边单轴拉伸/中心双轴, 裁剪帧 offX/offY 折算,
 //   grid 宽高为 0 时补 1px, 目标比左右/上下边距还小时整图
 //   拉伸回退), 切片覆盖层据此渲染, 不再整图拉伸近似。
+// - Label 文本测量 (2026-12-26 第五步): 语义核旧 eui.min.js
+//   Label.measure (宽度约束 = 显式 width, 无则 maxWidth<100000
+//   时取 maxWidth, 测 textWidth/textHeight) 与 egret.min.js
+//   TextField.$getLinesArr2/$getTextHeight (按 \r\n|\r|\n 分段,
+//   约束内逐字/wordWrap 逐词贪心断行、余段去前导空格、首字
+//   超宽也占一行; 行高=size, 总高=行数*size+(行数-1)*
+//   lineSpacing; 默认 size=30/lineSpacing=0/wordWrap=false,
+//   字体默认被 main.min.js 启动时改成微软雅黑, client=2 时
+//   SimHei)。字宽旧客户端走 canvas measureText (egret.web:
+//   font="[italic ][bold ]{size}px {family}"), 本层可注入
+//   measureText(text,style) 真测 (切片传 canvas); 未注入时
+//   用 estimateTextWidth 确定性估算 (全角=size、半角按类折算)
+//   并在 measured.estimated 标明, 不冒充真测。空文本 (运行时
+//   赋值占位如 labelDisplay) 只知高=size、宽未知; text 含
+//   数据绑定表达式时宽高都未知, 不拿绑定字面量冒充。
 import { attrFor, layoutNode, resolveSource } from "./exml.mjs";
 
 const NON_VISUAL = new Set(["Config", "layout", "skinName", "Skin"]);
@@ -187,6 +202,137 @@ export function scale9Slices(grid, frame, dest) {
   return { fallback: false, slices };
 }
 
+// ---- Label 文本测量 ----
+export const DEFAULT_LABEL_SIZE = 30; // egret.TextField.default_size
+export const DEFAULT_FONT_FAMILY = "微软雅黑"; // main.min.js 启动改写
+const TEXT_TAGS = new Set(["Label", "EditableText"]);
+
+// 无 canvas 时的字宽估算: 全角字符 advance=size (雅黑/黑体同),
+// 半角按字符类折算 (粗体半角略宽)。只作布局近似, 调用方有
+// canvas 时应注入真 measureText。
+const FULLWIDTH = /[\u1100-\u115F\u2E80-\u303E\u3040-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE6F\uFF00-\uFF60\uFFE0-\uFFE6]/u;
+export function estimateTextWidth(text, { size = DEFAULT_LABEL_SIZE,
+  bold = false } = {}) {
+  let w = 0;
+  for (const ch of String(text ?? "")) {
+    const cp = ch.codePointAt(0);
+    if (FULLWIDTH.test(ch) || cp >= 0x1F300) { w += size; continue; }
+    let f;
+    if (ch === " ") f = 0.28;
+    else if (/[0-9A-Za-z]/.test(ch)) f = 0.55;
+    else if (".,:;!|'`".includes(ch)) f = 0.3;
+    else if ("()[]{}<>".includes(ch)) f = 0.38;
+    else if ("-_/\\+*#=~^".includes(ch)) f = 0.5;
+    else if (ch === "%") f = 0.85;
+    else if (ch === "@") f = 0.92;
+    else if (ch === "&") f = 0.7;
+    else f = 0.5;
+    w += size * f * (bold ? 1.03 : 1);
+  }
+  return w;
+}
+
+// 旧 TextField 分行 (单样式): 约束 null 时每段一行; 有约束时
+// wordWrap 按旧分词正则、否则逐字 (代理对不拆) 贪心断行,
+// 余段去前导空格, 行首首字/首词超宽也占一行 (旧 M>0 守卫)。
+const WORD_SPLIT = /(?=[\u00BF-\u1FFF\u2C00-\uD7FF]|\b|\s)(?![。，！、》…）)}”】\.\,\!\?\]\:])/;
+export function measureLabelText(text, {
+  size = DEFAULT_LABEL_SIZE, fontFamily = DEFAULT_FONT_FAMILY,
+  bold = false, italic = false, lineSpacing = 0, wordWrap = false,
+  widthConstraint = null, measureText = null,
+} = {}) {
+  const style = { size, fontFamily, bold, italic };
+  const measure = measureText
+    ?? ((t) => estimateTextWidth(t, style));
+  const estimated = !measureText;
+  const lines = [];
+  const pushLine = (t) => lines.push({ text: t, width: measure(t, style) });
+  for (const segment of String(text ?? "").split(/(?:\r\n|\r|\n)/)) {
+    if (widthConstraint === null || widthConstraint === undefined) {
+      pushLine(segment);
+      continue;
+    }
+    if (widthConstraint === 0) { // 旧: width=0 直接一行 0x0
+      return { width: 0, height: 0, lines: [{ text: "", width: 0 }],
+        lineCount: 0, estimated };
+    }
+    let rest = segment;
+    for (;;) {
+      if (measure(rest, style) <= widthConstraint || rest === "") {
+        pushLine(rest);
+        break;
+      }
+      const tokens = wordWrap
+        ? rest.split(WORD_SPLIT).filter((t) => t !== "")
+        : [...rest];
+      let taken = "";
+      let takenW = 0;
+      for (const tok of tokens) {
+        const tw = measure(tok, style);
+        if (taken !== "" && takenW + tw > widthConstraint) break;
+        if (taken === "" && tw > widthConstraint && tok.length > 1) {
+          // 首词超宽: 旧逻辑退回逐字断 (wordWrap 分支内层循环)
+          for (const ch of tok) {
+            const cw = measure(ch, style);
+            if (taken !== "" && takenW + cw > widthConstraint) break;
+            taken += ch; takenW += cw;
+          }
+          break;
+        }
+        taken += tok; takenW += tw;
+      }
+      if (taken === "") taken = [...rest][0] ?? "";
+      pushLine(taken);
+      rest = rest.slice(taken.length).replace(/^ +/, "");
+      if (rest === "") break;
+    }
+  }
+  const width = lines.reduce((m, l) => Math.max(m, l.width), 0);
+  const height = lines.length * size
+    + Math.max(0, lines.length - 1) * lineSpacing;
+  return { width, height, lines, lineCount: lines.length, estimated };
+}
+
+// Label/EditableText 节点样式 + 测量: 返回 {style, measured}
+// measured 为 null 表示文本运行时才定 (绑定表达式/禁测);
+// 空文本 measured.width=null (宽未知) 而 height=size。
+export function labelMeasureOf(node, stateCtx, measureText) {
+  const get = (name) => attrFor(node, name, stateCtx);
+  const style = {
+    text: get("text") ?? node.text ?? "",
+    size: numOrNull(get("size")) ?? DEFAULT_LABEL_SIZE,
+    fontFamily: get("fontFamily") ?? DEFAULT_FONT_FAMILY,
+    bold: get("bold") === "true",
+    italic: get("italic") === "true",
+    lineSpacing: numOrNull(get("lineSpacing")) ?? 0,
+    wordWrap: get("wordWrap") === "true",
+  };
+  if (measureText === null) return { style, measured: null };
+  if (/\{[^{}]*\}/.test(style.text)) return { style, measured: null };
+  const explicitW = get("width");
+  const maxW = numOrNull(get("maxWidth"));
+  const constraint = explicitW !== undefined
+      && !String(explicitW).endsWith("%")
+    ? numOrNull(explicitW)
+    : (maxW !== null && maxW < 100000 ? maxW : null);
+  const m = measureLabelText(style.text, {
+    ...style, widthConstraint: constraint,
+    measureText: measureText ?? undefined,
+  });
+  // min/max 宽高钳制 (UIComponent getPreferredBounds 口径)
+  const clamp = (v, lo, hi) => Math.min(hi ?? Infinity,
+    Math.max(lo ?? 0, v));
+  const measured = {
+    width: style.text === "" ? null
+      : clamp(m.width, numOrNull(get("minWidth")), maxW),
+    height: clamp(m.height, numOrNull(get("minHeight")),
+      numOrNull(get("maxHeight"))),
+    lines: m.lines, lineCount: m.lineCount,
+    estimated: m.estimated, widthConstraint: constraint,
+  };
+  return { style, measured };
+}
+
 const resolveOrMark = (resIndex, source) => {
   if (!source) return { source: source ?? "", resolved: null, missing: false, sourceEmpty: true };
   if (!resIndex) return { source, resolved: null, missing: null, sourceEmpty: false };
@@ -227,10 +373,12 @@ function inlineButtonStates(node, resIndex) {
 // resIndex parseResIndex 结果 (可空), intrinsicFor(node, resolved)
 // -> {width,height}|null 图片自然尺寸 (图集帧 sourceW/H),
 // skinFor(className) -> parseExmlSkin 结果|null 按类名查引用皮肤,
-// maxSkinDepth 引用展开深度上限 (防成环/异常嵌套)。
+// maxSkinDepth 引用展开深度上限 (防成环/异常嵌套),
+// measureText(text,style)->字宽 (canvas 真测; 缺省估算并标记,
+// 显式传 null 禁用 Label 测量退回未知尺寸)。
 export function buildDrawList(skin, {
   state, resIndex = null, intrinsicFor = null,
-  skinFor = null, maxSkinDepth = 8,
+  skinFor = null, maxSkinDepth = 8, measureText = undefined,
 } = {}) {
   const design = { width: skin.width ?? 0, height: skin.height ?? 0 };
   const currentState = state ?? skin.currentState ?? skin.states[0] ?? null;
@@ -238,8 +386,8 @@ export function buildDrawList(skin, {
 
   // 子节点 preferred 尺寸 (Egret getPreferredBounds 口径的近似):
   // 显式 width/height > 图片 intrinsic > skinName 引用皮肤设计
-  // 尺寸 > 子内容测量。百分比尺寸返回 null 并在 percent 透出
-  // (布局 flex 用); Label 文本不估。任一维未知为 null。
+  // 尺寸 > Label 文本测量 > 子内容测量。百分比尺寸返回 null
+  // 并在 percent 透出 (布局 flex 用)。任一维未知为 null。
   const preferredSize = (child, childState) => {
     const get = (name) => attrFor(child, name, childState);
     const pct = (name) => {
@@ -265,7 +413,13 @@ export function buildDrawList(skin, {
       if (cw === null) cw = ref?.width ?? null;
       if (ch === null) ch = ref?.height ?? null;
     }
-    if ((cw === null || ch === null) && child.tag !== "Label"
+    if ((cw === null || ch === null) && TEXT_TAGS.has(child.tag)) {
+      const { measured: lm } = labelMeasureOf(child, childState,
+        measureText);
+      if (cw === null) cw = lm?.width ?? null;
+      if (ch === null) ch = lm?.height ?? null;
+    }
+    if ((cw === null || ch === null) && !TEXT_TAGS.has(child.tag)
         && child.children.length) {
       const sub = measureContent(child, childState);
       if (cw === null) cw = sub.width;
@@ -559,8 +713,8 @@ export function buildDrawList(skin, {
 
   // EUI 容器自动测量: 有布局走布局测量; 否则子内容范围
   // (x/y 定位子节点的最大右/下缘)。right/bottom/horizontalCenter
-  // 锚定的子节点位置依赖父尺寸, 测量时跳过该维; Label/引用
-  // 皮肤尺寸未知同样跳过 (可能低估, 靠 measured 标记显形)。
+  // 锚定的子节点位置依赖父尺寸, 测量时跳过该维; 尺寸未知
+  // (绑定文本 Label 等) 同样跳过 (可能低估, 靠 measured 显形)。
   const measureContent = (node, stateCtx) => {
     const layout = layoutOf(node);
     if (layout && !layout.unsupported) {
@@ -624,8 +778,16 @@ export function buildDrawList(skin, {
       : null;
     let intrinsic = intrinsicFor
       ? intrinsicFor(node, sourceInfo?.resolved ?? null) : null;
+    const labelInfo = TEXT_TAGS.has(node.tag)
+      ? labelMeasureOf(node, stateCtx, measureText) : null;
+    if (labelInfo?.measured) {
+      intrinsic = {
+        width: intrinsic?.width ?? labelInfo.measured.width,
+        height: intrinsic?.height ?? labelInfo.measured.height,
+      };
+    }
     let measured = null;
-    if (node.tag !== "Image" && node.tag !== "Label"
+    if (node.tag !== "Image" && !TEXT_TAGS.has(node.tag)
         && (get("width") === undefined || get("height") === undefined)
         && node.children.length) {
       measured = measureContent(node, stateCtx);
@@ -687,17 +849,21 @@ export function buildDrawList(skin, {
       const grid = parseScale9Grid(get("scale9Grid"));
       if (grid) item.image.scale9Grid = grid;
     }
-    if (node.tag === "Label") {
+    if (labelInfo) {
       item.label = {
-        text: get("text") ?? node.text ?? "",
-        size: numOrNull(get("size")),
+        text: labelInfo.style.text,
+        size: labelInfo.style.size,
         textColor: get("textColor") ?? null,
         stroke: numOrNull(get("stroke")),
         strokeColor: get("strokeColor") ?? null,
-        fontFamily: get("fontFamily") ?? null,
+        fontFamily: labelInfo.style.fontFamily,
         textAlign: get("textAlign") ?? null,
         verticalAlign: get("verticalAlign") ?? null,
-        bold: get("bold") === "true",
+        bold: labelInfo.style.bold,
+        italic: labelInfo.style.italic,
+        lineSpacing: labelInfo.style.lineSpacing,
+        wordWrap: labelInfo.style.wordWrap,
+        measured: labelInfo.measured,
       };
     }
     // Button 与一切带 skinName/label/icon 的控件: 引用与状态底图透出
@@ -833,6 +999,8 @@ export function summarizeDrawList(list) {
   let measured = 0;
   let layoutContainers = 0, layoutPlaced = 0;
   let scale9 = 0, scale9Invalid = 0;
+  let labels = 0, labelMeasured = 0, labelEstimated = 0;
+  let labelUnknown = 0;
   let buttons = 0, inlineButtons = 0, skinRefs = 0;
   let skinExpanded = 0, skinMissing = 0, skinCycle = 0, skinUnresolved = 0;
   const { width: dw, height: dh } = list.design;
@@ -858,6 +1026,14 @@ export function summarizeDrawList(list) {
       else if (item.image.missing) sourceMissing++;
       else if (item.image.resolved) sourceHit++;
     }
+    if (item.label) {
+      labels++;
+      if (item.label.measured?.width !== null
+          && item.label.measured?.width !== undefined) {
+        labelMeasured++;
+        if (item.label.measured.estimated) labelEstimated++;
+      } else labelUnknown++;
+    }
     if (item.button) {
       if (item.tag === "Button") buttons++;
       if (item.button.inline) inlineButtons++;
@@ -875,6 +1051,7 @@ export function summarizeDrawList(list) {
     sourceHit, sourceMissing, sourceEmpty,
     sizeUnknown, measured, layoutContainers, layoutPlaced,
     scale9, scale9Invalid,
+    labels, labelMeasured, labelEstimated, labelUnknown,
     invisible, outOfBounds, bindings,
     buttons, inlineButtons, skinRefs,
     skinExpanded, skinMissing, skinCycle, skinUnresolved,
