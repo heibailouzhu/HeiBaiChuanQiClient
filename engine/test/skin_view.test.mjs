@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { parseExmlSkin, parseResIndex } from "../src/exml.mjs";
 import {
   buildDrawList, fitScale, scaleRect, summarizeDrawList,
-  estimateTextWidth, measureLabelText,
+  estimateTextWidth, measureLabelText, clipCssFor,
 } from "../src/skin_view.mjs";
 import { IconAtlas } from "../src/icon_atlas.mjs";
 
@@ -726,4 +726,51 @@ test("Scroller: viewport 裁剪+滚动偏移+策略默认 auto", () => {
   const s = summarizeDrawList(list);
   assert.equal(s.scrollers, 1);
   assert.ok(s.clipped >= 6); // List+5 项 (项子节点另计)
+});
+
+test("clipCssFor: Scroller clip 换 CSS inset, 完全裁掉跳过", () => {
+  const item = (rect, clip) => ({ rect, clip });
+  // 无 clip / clip 完整覆盖: 不裁剪
+  assert.equal(clipCssFor(item({x:0,y:0,width:10,height:10}, null)), null);
+  assert.equal(clipCssFor(item({x:10,y:10,width:10,height:10},
+    {x:0,y:0,width:100,height:100})), null);
+  // 部分交集: 四边 inset (上 右 下 左)
+  const c = clipCssFor(item({x:40,y:30,width:100,height:80},
+    {x:50,y:40,width:60,height:50}));
+  assert.equal(c.fullyClipped, false);
+  assert.deepEqual(c.inset, { top: 10, right: 30, bottom: 20, left: 10 });
+  assert.equal(c.css, "inset(10px 30px 20px 10px)");
+  // 完全在 viewport 外 (含贴边零交集): fullyClipped
+  assert.equal(clipCssFor(item({x:0,y:0,width:50,height:50},
+    {x:50,y:0,width:100,height:100})).fullyClipped, true);
+  assert.equal(clipCssFor(item({x:0,y:200,width:50,height:50},
+    {x:0,y:0,width:100,height:100})).fullyClipped, true);
+  // 尺寸未知不裁剪不崩
+  assert.equal(clipCssFor(item({x:0,y:0,width:0,height:10},
+    {x:50,y:0,width:10,height:10})), null);
+  assert.equal(clipCssFor(null), null);
+});
+
+test("clip 统计: summarize 分部分裁剪与完全裁掉", () => {
+  const skin = parseExmlSkin(`<e:Skin class="S" width="400" height="300"
+      xmlns:e="http://ns.egret.com/eui">
+    <e:Scroller id="sc" x="50" y="40" width="200" height="100">
+      <e:Group id="vp" width="200" height="300">
+        <e:Image id="in" x="0" y="0" width="50" height="50"/>
+        <e:Image id="half" x="0" y="80" width="50" height="50"/>
+        <e:Image id="out" x="0" y="200" width="50" height="50"/>
+      </e:Group>
+    </e:Scroller>
+  </e:Skin>`);
+  const list = buildDrawList(skin, {});
+  const s = summarizeDrawList(list);
+  assert.ok(s.clipped >= 4); // viewport+3 图
+  assert.ok(s.clippedPartial >= 1); // half (及 viewport 本身)
+  assert.ok(s.clippedFully >= 1); // out
+  const half = list.items.find((i) => i.id === "half");
+  assert.equal(clipCssFor(half).css, "inset(0px 0px 30px 0px)");
+  const out = list.items.find((i) => i.id === "out");
+  assert.equal(clipCssFor(out).fullyClipped, true);
+  const inside = list.items.find((i) => i.id === "in");
+  assert.equal(clipCssFor(inside), null);
 });

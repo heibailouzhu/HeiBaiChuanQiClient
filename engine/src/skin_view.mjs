@@ -1216,6 +1216,34 @@ export function scaleRect(rect, fit) {
   };
 }
 
+// item.clip (设计坐标绝对矩形, Scroller viewport) 换算成元素
+// 自身的 CSS clip-path inset: 旧 Egret Scroller 靠 viewport
+// scrollRect 裁剪后代, DOM 侧逐元素 inset 等价 (元素矩形即
+// item.rect)。无 clip 返回 null; clip 完整覆盖元素也返回 null
+// (无需裁剪); 交集为空返回 {fullyClipped:true} 调用方应跳过
+// 渲染 (旧客户端该元素在 viewport 外不可见); 部分交集返回
+// {fullyClipped:false, inset:{top,right,bottom,left}, css}。
+// rect 宽高 <=0 时不裁剪 (尺寸未知元素本就不渲染图)。
+export function clipCssFor(item) {
+  const clip = item?.clip;
+  const rect = item?.rect;
+  if (!clip || !rect || !(rect.width > 0) || !(rect.height > 0)) {
+    return null;
+  }
+  const left = Math.max(0, clip.x - rect.x);
+  const top = Math.max(0, clip.y - rect.y);
+  const right = Math.max(0, rect.x + rect.width - (clip.x + clip.width));
+  const bottom = Math.max(0,
+    rect.y + rect.height - (clip.y + clip.height));
+  if (left + right >= rect.width || top + bottom >= rect.height) {
+    return { fullyClipped: true, inset: { top, right, bottom, left },
+      css: null };
+  }
+  if (left === 0 && top === 0 && right === 0 && bottom === 0) return null;
+  return { fullyClipped: false, inset: { top, right, bottom, left },
+    css: `inset(${top}px ${right}px ${bottom}px ${left}px)` };
+}
+
 // 绘制清单统计 (本地核对工具与状态栏共用)。
 export function summarizeDrawList(list) {
   const byTag = {};
@@ -1227,7 +1255,7 @@ export function summarizeDrawList(list) {
   let labels = 0, labelMeasured = 0, labelEstimated = 0;
   let labelUnknown = 0;
   let lists = 0, listItems = 0, listsNoData = 0;
-  let scrollers = 0, clipped = 0;
+  let scrollers = 0, clipped = 0, clippedPartial = 0, clippedFully = 0;
   let buttons = 0, inlineButtons = 0, skinRefs = 0;
   let skinExpanded = 0, skinMissing = 0, skinCycle = 0, skinUnresolved = 0;
   const { width: dw, height: dh } = list.design;
@@ -1243,7 +1271,12 @@ export function summarizeDrawList(list) {
       else listItems += item.list.itemCount;
     }
     if (item.scroller) scrollers++;
-    if (item.clip) clipped++;
+    if (item.clip) {
+      clipped++;
+      const c = clipCssFor(item);
+      if (c?.fullyClipped) clippedFully++;
+      else if (c) clippedPartial++;
+    }
     if (!item.effectiveVisible) invisible++;
     bindings += item.bindings.length;
     const r = item.rect;
@@ -1285,6 +1318,7 @@ export function summarizeDrawList(list) {
     sourceHit, sourceMissing, sourceEmpty,
     sizeUnknown, measured, layoutContainers, layoutPlaced,
     lists, listItems, listsNoData, scrollers, clipped,
+    clippedPartial, clippedFully,
     scale9, scale9Invalid,
     labels, labelMeasured, labelEstimated, labelUnknown,
     invisible, outOfBounds, bindings,

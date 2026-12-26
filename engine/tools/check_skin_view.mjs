@@ -125,7 +125,7 @@ console.log(`节点 ${s.nodes}, 标签:`, Object.entries(s.byTag)
 console.log(`Image ${s.images}: source 命中 ${s.sourceHit}, 缺失 ${s.sourceMissing}, 空串占位 ${s.sourceEmpty}`);
 console.log(`sizeKnown=false ${s.sizeUnknown}, 容器自动测量 ${s.measured}, 不可见(含祖先) ${s.invisible}, 矩形越界 ${s.outOfBounds}, 绑定表达式 ${s.bindings}`);
 console.log(`布局容器 ${s.layoutContainers}, 布局排布子节点 ${s.layoutPlaced}`);
-console.log(`List/TabBar ${s.lists} (无数据 ${s.listsNoData}, 展开项 ${s.listItems}), Scroller ${s.scrollers}, 带 clip 节点 ${s.clipped}`);
+console.log(`List/TabBar ${s.lists} (无数据 ${s.listsNoData}, 展开项 ${s.listItems}), Scroller ${s.scrollers}, 带 clip 节点 ${s.clipped} (部分裁剪 ${s.clippedPartial}, 完全裁掉 ${s.clippedFully})`);
 for (const i of list.items.filter((x) => x.list || x.scroller)) {
   console.log(i.list
     ? `  LIST ${i.path} renderer=${i.list.itemRendererSkinName} items=${i.list.itemCount} content=${i.list.contentWidth}x${i.list.contentHeight} rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)} ${Math.round(i.rect.width)}x${Math.round(i.rect.height)} sizeKnown=${i.sizeKnown}`

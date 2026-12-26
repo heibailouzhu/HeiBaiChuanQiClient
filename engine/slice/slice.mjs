@@ -237,7 +237,7 @@ import { EquipStore } from "../src/equip.mjs";
 import { rolePanelStateFor, otherRolePanelStateFor, roleSlotDetailText } from "../src/role_panel.mjs";
 import { loadIconAtlases, IconAtlas } from "../src/icon_atlas.mjs";
 import { parseExmlSkin, parseResIndex } from "../src/exml.mjs";
-import { buildDrawList, fitScale, summarizeDrawList }
+import { buildDrawList, fitScale, summarizeDrawList, clipCssFor }
   from "../src/skin_view.mjs";
 import { parseSkinIndex, loadSkinClosure }
   from "../src/skin_loader.mjs";
@@ -394,7 +394,9 @@ const bgStyle = (bg) => bg
 // scale9Grid 九宫格按旧 Egret 公式九切片渲染 (图集帧), 非图集
 // 单图与无效 grid 仍整图拉伸并在状态栏计数显形; Label 按旧
 // TextField 公式测量, 字宽用 canvas measureText 真测 (同
-// egret.web 的 font 串拼法); 加载失败不崩页。
+// egret.web 的 font 串拼法); Scroller clip 逐元素 clip-path
+// inset 裁剪 (同旧 viewport scrollRect), 完全裁掉跳过渲染
+// 并计数显形; 加载失败不崩页。
 let skinNotice = "";
 let skinInfo = { enabled: params.get("skin") === "mainbottom", loaded: false };
 if (skinInfo.enabled) {
@@ -491,6 +493,16 @@ if (skinInfo.enabled) {
     };
     let rendered = 0;
     let scale9Rendered = 0, scale9Fallback = 0, scale9Stretched = 0;
+    let clipRendered = 0, clipSkipped = 0;
+    // Scroller clip: 返回 false=完全在 viewport 外跳过渲染
+    const applyClip = (el, item) => {
+      const c = clipCssFor(item);
+      if (!c) return true;
+      if (c.fullyClipped) { clipSkipped++; return false; }
+      el.style.clipPath = c.css;
+      clipRendered++;
+      return true;
+    };
     for (const item of list.items) {
       if (!item.renderable || !item.effectiveVisible) continue;
       const { rect } = item;
@@ -539,6 +551,7 @@ if (skinInfo.enabled) {
           el.style.backgroundSize = "100% 100%";
         }
         if (item.transform.alpha !== null) el.style.opacity = item.transform.alpha;
+        if (!applyClip(el, item)) continue;
         stage.appendChild(el);
         rendered++;
       } else if (item.tag === "Label" && item.label.text
@@ -569,6 +582,7 @@ if (skinInfo.enabled) {
           el.style.justifyContent = item.label.verticalAlign === "middle"
             ? "center" : "flex-end";
         }
+        if (!applyClip(el, item)) continue;
         stage.appendChild(el);
         rendered++;
       } else if (item.button?.label && rect.width > 0 && rect.height > 0) {
@@ -577,6 +591,7 @@ if (skinInfo.enabled) {
         el.title = item.path;
         el.textContent = item.button.label;
         place(el, rect);
+        if (!applyClip(el, item)) continue;
         stage.appendChild(el);
         rendered++;
       } else if (item.button?.skinName
@@ -587,6 +602,7 @@ if (skinInfo.enabled) {
         el.title = `${item.path} skinName=${item.button.skinName}`
           + ` (${item.skinRef?.status ?? "未展开"})`;
         place(el, rect);
+        if (!applyClip(el, item)) continue;
         stage.appendChild(el);
       }
     }
@@ -600,6 +616,7 @@ if (skinInfo.enabled) {
     addEventListener("resize", fit);
     const s = summarizeDrawList(list);
     skinInfo = { enabled: true, loaded: true, rendered,
+      clip: { rendered: clipRendered, skipped: clipSkipped },
       scale9: { rendered: scale9Rendered, fallback: scale9Fallback,
         stretched: scale9Stretched },
       design: list.design, summary: s, skinIndex: skinIndexInfo,
@@ -619,6 +636,7 @@ if (skinInfo.enabled) {
       + (scale9Stretched ? ` 整图拉伸${scale9Stretched}` : "")
       + (s.scale9Invalid ? ` grid无效${s.scale9Invalid}` : "")
       + ` sizeKnown=false ${s.sizeUnknown}`
+      + (s.clipped ? ` clip裁剪 ${clipRendered} 跳过${clipSkipped}` : "")
       + (skinIndexInfo.loaded
         ? ` 引用展开 ${s.skinExpanded}/${s.skinRefs}`
           + ` (闭包 ${skinIndexInfo.closureSize} 皮肤)`

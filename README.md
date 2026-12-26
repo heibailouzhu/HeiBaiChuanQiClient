@@ -1663,3 +1663,19 @@
   浏览器真渲染截图仍待下轮 (切片尚未接真实数据喂 List)。
   下一步: 切片覆盖层接 clip 渲染+真实数据喂 buffList/
   attackList, 或逐个系统面板 1:1 (成就面板先行)。
+- 切片覆盖层 clip 渲染 (2026-12-26 20:19, 1:1 界面重写第十步):
+  `src/skin_view.mjs` 新增 clipCssFor -- item.clip (Scroller
+  viewport 设计坐标) 换元素自身 CSS clip-path inset (同旧
+  Egret viewport scrollRect 裁剪后代); 无 clip/完整覆盖返回
+  null 不裁剪, 交集为空 fullyClipped, 尺寸未知不裁剪。
+  summarize 新增 clippedPartial/clippedFully。切片
+  ?skin=mainbottom 的 Image/Label/按钮字/未展开引用框统一
+  applyClip: 部分裁剪加 clip-path, 完全在 viewport 外跳过
+  渲染, 状态栏与 skinInfo.clip 计数显形 (clip裁剪 N 跳过 M)。
+  check_skin_view 同步出部分/完全数。真实核对: MainBottom
+  items=5 带 clip 99 节点 (部分裁剪 6/完全裁掉 0, 聊天
+  Scroller 内容溢出边), AchievementViewSkin items=5 带 clip
+  104 (部分 0/完全 0)。新增 2 项测试, 全套 470/470;
+  未 live 复连, 浏览器真渲染截图仍待下轮 (本地服务浏览器
+  打不开问题未解)。下一步: 真实数据喂 buffList/attackList
+  (buff 图标/技能格), 或成就面板 1:1 先行。
