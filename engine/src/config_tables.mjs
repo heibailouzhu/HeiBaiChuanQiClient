@@ -184,6 +184,12 @@ export class ConfigTables {
     for (const row of Object.values(raw.SkillConf ?? {})) {
       if (row?.id != null) this.skills.set(row.id, row);
     }
+    // BuffConf: id -> 行 (icon/iconshow/name/type/group),
+    // MainBottom buff 列表分流与图标用 (见 main_bottom_data)
+    this.buffs = new Map();
+    for (const row of Object.values(raw.BuffConf ?? {})) {
+      if (row?.id != null) this.buffs.set(row.id, row);
+    }
     this.skillLevels = new Map(); // skillId -> Map(level -> row)
     for (const [id, byLevel] of Object.entries(raw.SkillsLevelConf ?? {})) {
       const levels = new Map();
@@ -656,6 +662,8 @@ export class ConfigTables {
       this.fubenTypeConf.set(type, rows);
     }
   }
+
+  buff(id) { return this.buffs.get(id) ?? null; }
 
   // 兵魂配置行 (旧 VlaoF.soulWptableConfig[type]): 无返回
   // null。wpname 是图片名不是文字名, 面板不拿它当名字。

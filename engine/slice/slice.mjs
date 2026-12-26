@@ -243,6 +243,8 @@ import { parseSkinIndex, loadSkinClosure }
   from "../src/skin_loader.mjs";
 import { applyMainBottomButtonIcons }
   from "../src/main_button_icons.mjs";
+import { mainBottomBuffData, AckList, mainBottomListItemsFor,
+  applyMainBottomListData } from "../src/main_bottom_data.mjs";
 import { ChatStore } from "../src/chat.mjs";
 import { chatPanelStateFor } from "../src/chat_panel.mjs";
 import { TaskStore, CONVEY } from "../src/task.mjs";
@@ -329,6 +331,7 @@ const assetUrl = (rel) => new URL(manifest.assetBase + rel, manifestUrl).href;
 
 // ---- 配置包: 异步加载不阻塞首帧, 到达后 HUD 技能格补名 ----
 let configTables = null;
+let configPromise = null;
 let configNotice = "配置包加载中…";
 let configInfo = { loaded: false };
 if (params.get("config") === "off") {
@@ -337,7 +340,8 @@ if (params.get("config") === "off") {
   const configUrl = params.get("config")
     ? new URL(params.get("config"), location.href).href
     : assetUrl("resource_Publish/cfg/config.xml");
-  loadConfigPackage(configUrl).then((pkg) => {
+  configPromise = loadConfigPackage(configUrl);
+  configPromise.then((pkg) => {
     configTables = pkg.tables;
     configInfo = { loaded: true, format: pkg.format,
       tableCount: pkg.tableCount, counts: pkg.counts };
@@ -434,8 +438,36 @@ if (skinInfo.enabled) {
         + `${style.bold ? "bold " : ""}${style.size}px ${style.fontFamily}`;
       return measureCtx.measureText(text).width;
     };
+    // 列表真实数据 (?skinbuff=<buffId,...> 按 BuffConf 分流喂
+    // buffList/buffList1/saviorBuff; ?skinattack=1 合成两名
+    // 攻击者验 attackList 赋值; 无参数则三列表无数据不展开,
+    // 同旧网页版进图前状态。live 实体 buff 接入待覆盖层重建)
+    let listData = null;
+    if (params.get("skinbuff") || params.get("skinattack")) {
+      if (configPromise) await configPromise.catch(() => null);
+      const ids = (params.get("skinbuff") ?? "")
+        .split(",").map(Number).filter((n) => n > 0);
+      const buffData = mainBottomBuffData(ids.map((id) => ({ id })),
+        (id) => configTables?.buff(id) ?? null,
+        { now: 0, buffCDInfo: ids.length ? { [ids[0]]: 5000 } : {} });
+      const ack = new AckList();
+      if (params.get("skinattack")) {
+        ack.update({ recog: 1, name: "样本甲", lv: "5转84",
+          guild: "样本行会", job: 1 }, { now: 0 });
+        ack.update({ recog: 2, name: "样本乙", lv: "Lv80",
+          guild: "", job: 2 }, { now: 0 });
+        ack.select(1);
+      }
+      listData = { buffData, ackItems: ack.items() };
+    }
+    const listItemsFor = listData
+      ? mainBottomListItemsFor(listData) : null;
     const sheetsNeeded = new Map();
-    const probe = buildDrawList(skin, { resIndex, skinFor, measureText });
+    const probe = buildDrawList(skin,
+      { resIndex, skinFor, measureText, listItemsFor });
+    if (listData) {
+      applyMainBottomListData(probe, { ...listData, resIndex });
+    }
     // 主按钮运行时换图先应用一遍, 换图后用到的图集才收得全
     // (条件 4 项按非特殊服含入, 同旧 specialId!=srvid)
     applyMainBottomButtonIcons(probe, { resIndex });
@@ -463,12 +495,16 @@ if (skinInfo.enabled) {
       resIndex,
       skinFor,
       measureText,
+      listItemsFor,
       intrinsicFor: (node, resolved) => {
         const f = resolved?.kind === "sheet"
           ? atlases.get(resolved.sheet)?.frame(resolved.frame) : null;
         return f ? { width: f.sourceW, height: f.sourceH } : null;
       },
     });
+    const listDataStats = listData
+      ? applyMainBottomListData(list, { ...listData, resIndex })
+      : null;
     const buttonIcons = applyMainBottomButtonIcons(list, {
       resIndex,
       intrinsicFor: (source, resolved) => {
@@ -551,6 +587,20 @@ if (skinInfo.enabled) {
           el.style.backgroundSize = "100% 100%";
         }
         if (item.transform.alpha !== null) el.style.opacity = item.transform.alpha;
+        if (item.runtimeData?.gray) el.style.filter = "grayscale(1)";
+        if (!applyClip(el, item)) continue;
+        stage.appendChild(el);
+        rendered++;
+      } else if (item.tag === "Rect"
+          && rect.width > 0 && rect.height > 0) {
+        const el = document.createElement("div");
+        el.className = "skinimg";
+        el.title = item.path;
+        place(el, rect);
+        const fill = (item.attrs.fillColor ?? "0x000000")
+          .replace(/^0x/i, "#");
+        el.style.background = fill;
+        el.style.opacity = item.attrs.fillAlpha ?? 1;
         if (!applyClip(el, item)) continue;
         stage.appendChild(el);
         rendered++;
@@ -620,6 +670,7 @@ if (skinInfo.enabled) {
       scale9: { rendered: scale9Rendered, fallback: scale9Fallback,
         stretched: scale9Stretched },
       design: list.design, summary: s, skinIndex: skinIndexInfo,
+      listData: listDataStats,
       buttonIcons: { applied: buttonIcons.applied,
         buttons: buttonIcons.buttons, labApplied: buttonIcons.labApplied,
         sourceHit: buttonIcons.sourceHit,
@@ -629,6 +680,11 @@ if (skinInfo.enabled) {
     skinNotice = `皮肤覆盖层 MainBottom ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
       + ` 主按钮icon ${buttonIcons.applied}/${buttonIcons.buttons}`
+      + (listDataStats
+        ? ` 列表buff ${listDataStats.buffItems}`
+          + ` attack ${listDataStats.attackItems}`
+          + ` savior ${listDataStats.saviorVisible ? "显" : "隐"}`
+        : "")
       + ` 布局排布 ${s.layoutPlaced}`
       + ` Label测宽 ${s.labelMeasured}/${s.labels}`
       + ` 九宫格 ${scale9Rendered}/${s.scale9}`

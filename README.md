@@ -1679,3 +1679,18 @@
   未 live 复连, 浏览器真渲染截图仍待下轮 (本地服务浏览器
   打不开问题未解)。下一步: 真实数据喂 buffList/attackList
   (buff 图标/技能格), 或成就面板 1:1 先行。
+- MainBottom 列表真实数据 (2026-12-26 21:19, 1:1 界面重写
+  第十一步): `src/main_bottom_data.mjs` 核旧 main.min.js --
+  buff 按 BuffConf.iconshow 分流 (244 savior/1,2,3,5 进
+  buffList 排序/4 进 buffList1/无 iconshow 不显示, 真实表
+  355 行 209 行无 iconshow), 网页版只喂 buffList/buffList1
+  (buffList2/3/4 从不喂), savior 非空 buffList 平移 41;
+  ImageBase 项赋值 image=buff_<icon>/typeImg zz1/zz2/CD
+  rect+cdLab+灰滤镜; AttackCharItem 名字/等级/行会/
+  m_task_zy<job>/bg=isSelect, AckList 维护 ackArr
+  (counterAtk 关清空/去重刷新/20s 过期)。ConfigTables 加
+  BuffConf; 切片 ?skinbuff=<id,...>&skinattack=1 喂数据+
+  Rect 渲染, check_skin_view buffs=sample 真实核对:
+  buffList 6/buffList1 5/savior 244/赋值 source 命中 26
+  未命中 0。新增 5 项, 全套 475/475; 未 live 复连。
+  下一步: 覆盖层随实体状态重建喂 live 数据, 或成就面板 1:1。

@@ -14,6 +14,8 @@ import { buildDrawList, summarizeDrawList, scale9Slices }
 import { parseEgretSheet } from "../src/icon_atlas.mjs";
 import { applyMainBottomButtonIcons }
   from "../src/main_button_icons.mjs";
+import { mainBottomBuffData, AckList, mainBottomListItemsFor,
+  applyMainBottomListData } from "../src/main_bottom_data.mjs";
 import { parseConfigPackage } from "../src/config_package.mjs";
 
 const webRoot = process.argv[2];
@@ -21,12 +23,19 @@ if (!webRoot) {
   console.error("用法: node engine/tools/check_skin_view.mjs <web资源根> [皮肤相对路径]");
   process.exit(2);
 }
-const skinRel = process.argv[3]?.startsWith("items=")
+const skinRel = (process.argv[3]?.startsWith("items=")
+  || process.argv[3] === "buffs=sample")
   ? "resource/eui_skins/web/main/MainBottomSkin.exml" : process.argv[3]
   ?? "resource/eui_skins/web/main/MainBottomSkin.exml";
 const itemsArg = process.argv.find((a) => a.startsWith("items="));
 const itemsPerList = itemsArg ? Number(itemsArg.slice(6)) : null;
-const listItemsFor = itemsPerList === null ? null
+// buffs=sample: 真实 BuffConf 样本喂 buffList/buffList1/
+// attackList (每 iconshow 取样 + 244 savior; attack 两项为
+// 合成攻击者, 只验赋值路径), 与 items= 互斥优先
+const buffSample = process.argv.includes("buffs=sample");
+let sampleData = null;
+const listItemsFor = buffSample ? null
+  : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
 const resIndex = parseResIndex(JSON.parse(readFileSync(
@@ -61,12 +70,39 @@ const skinFor = (className) => {
 // PlayFunConfig 只核对 configid 行存在, 不影响换图
 const isMainBottom = skin.className === "MainBottomSkin";
 let playFunConfig = null;
+let configTables = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
-if (isMainBottom && existsSync(cfgFile)) {
+if ((isMainBottom || buffSample) && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
+  configTables = pkg.tables;
 }
-const probe = buildDrawList(skin, { resIndex, skinFor, listItemsFor });
+let effectiveListItemsFor = listItemsFor;
+if (buffSample) {
+  if (!configTables) {
+    console.error("buffs=sample 需 config.xml"); process.exit(2);
+  }
+  const rows = [...configTables.buffs.values()];
+  const pick = (show, n) =>
+    rows.filter((r) => r.iconshow === show).slice(0, n);
+  const sampleBuffs = [...pick(1, 3), ...pick(2, 1), ...pick(3, 1),
+    ...pick(5, 1), ...pick(4, 5), configTables.buff(244),
+    rows.find((r) => r.iconshow == null)].filter(Boolean)
+    .map((r) => ({ id: r.id }));
+  const buffData = mainBottomBuffData(sampleBuffs,
+    (id) => configTables.buff(id),
+    { now: 0, buffCDInfo: { [sampleBuffs[0].id]: 5000 } });
+  const ack = new AckList();
+  ack.update({ recog: 1, name: "样本甲", lv: "5转84",
+    guild: "样本行会", job: 1 }, { now: 0 });
+  ack.update({ recog: 2, name: "样本乙", lv: "Lv80",
+    guild: "", job: 2 }, { now: 0 });
+  ack.select(1);
+  sampleData = { buffData, ackItems: ack.items(), sampleBuffs };
+  effectiveListItemsFor = mainBottomListItemsFor(sampleData);
+}
+const probe = buildDrawList(skin,
+  { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
   applyMainBottomButtonIcons(probe, { resIndex, playFunConfig });
 }
@@ -104,7 +140,7 @@ for (const [sheet, url] of sheetsNeeded) {
 const list = buildDrawList(skin, {
   resIndex,
   skinFor,
-  listItemsFor,
+  listItemsFor: effectiveListItemsFor,
   intrinsicFor: (node, resolved) => resolved?.kind === "sheet"
     ? frameSizes.get(`${resolved.sheet}:${resolved.frame}`) ?? null
     : null,
@@ -117,6 +153,9 @@ const iconStats = isMainBottom
       ? frameSizes.get(`${resolved.sheet}:${resolved.frame}`) ?? null
       : null,
   })
+  : null;
+const listDataStats = sampleData
+  ? applyMainBottomListData(list, { ...sampleData, resIndex })
   : null;
 const s = summarizeDrawList(list);
 console.log(`皮肤 ${skinRel} class=${list.className} 设计 ${list.design.width}x${list.design.height} 状态 ${list.state ?? "(无)"}`);
@@ -190,6 +229,27 @@ if (iconStats) {
 }
 for (const i of list.items.filter((x) => x.skinRef?.status === "missing")) {
   console.log(`  SKIN MISSING ${i.path} skinName=${i.skinRef.className}`);
+}
+if (listDataStats) {
+  const bd = sampleData.buffData;
+  console.log(`列表数据样本: buffList ${bd.buffList.length} 项`
+    + ` [${bd.buffList.map((b) =>
+      `${b.id}/show${b.iconshow}/${b.imageSource}`).join(" ")}]`
+    + ` buffList1 ${bd.buffList1.length} 项 savior ${bd.savior?.id}`
+    + ` 不显示 ${bd.notShown} 缺行 ${bd.missingConf.length}`);
+  console.log(`列表赋值: buff项 ${listDataStats.buffItems}`
+    + ` attack项 ${listDataStats.attackItems}`
+    + ` source命中 ${listDataStats.sourceHit}`
+    + ` 未命中 ${listDataStats.sourceMissing}`
+    + ` savior可见 ${listDataStats.saviorVisible}`
+    + ` attackGroup可见 ${listDataStats.attackGroupVisible}`
+    + ` 宿主缺失 ${listDataStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
 }
 console.log(`图集 ${sheetsNeeded.size} 张: ${[...sheetsNeeded.keys()].join(" ")}`);
 for (const e of sheetErrors) console.log("  SHEET FAIL", e);
