@@ -6,12 +6,14 @@
 //   buffs=sample / achieve=sample / detail=sample /
 //     mail=sample / friend=sample[0-5|-empty] /
 //     team=sample[0-3|-empty] / guild=sample[0-5|-empty] /
-//     bag=sample[0-2|-empty]:
+//     bag=sample[0-2|-empty] /
+//     warehouse=sample[0-4|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
 //     FriendViewSkin / TeamViewSkin / GuildInfoViewSkin /
-//     BagViewSkin 核对赋值 (friend/team/guild/bag 后缀选页签,
+//     BagViewSkin / WarehouseWinSkin 核对赋值
+//     (friend/team/guild/bag/warehouse 后缀选页签,
 //     -empty 为空列表)
 //   例: node engine/tools/check_skin_view.mjs ../HeiBaiChuanQi/deploy/web/www/web
 //       默认皮肤 resource/eui_skins/web/main/MainBottomSkin.exml
@@ -46,6 +48,10 @@ import { guildSkinData, guildListItemsFor,
 import { BagStore } from "../src/bag.mjs";
 import { bagSkinData, bagListItemsFor, applyBagSkinData }
   from "../src/bag_skin_data.mjs";
+import { WarehouseStore } from "../src/warehouse.mjs";
+import { warehouseSkinData, warehouseListItemsFor,
+  applyWarehouseSkinData }
+  from "../src/warehouse_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -64,7 +70,11 @@ const guildArg = process.argv.find(
   (a) => a.startsWith("guild=sample"));
 const bagArg = process.argv.find(
   (a) => a.startsWith("bag=sample"));
-const skinRel = bagArg
+const warehouseArg = process.argv.find(
+  (a) => a.startsWith("warehouse=sample"));
+const skinRel = warehouseArg
+  ? "resource/eui_skins/web/Warehouse/WarehouseWinSkin.exml"
+  : bagArg
   ? "resource/eui_skins/web/bag/BagViewSkin.exml"
   : guildArg
   ? "resource/eui_skins/web/guild/GuildInfoViewSkin.exml"
@@ -136,6 +146,16 @@ const bagSample = !!bagArg;
 const bagTab = bagArg === "bag=sample-empty" ? 1
   : bagArg === "bag=sample" ? 1
   : Number(bagArg?.slice("bag=sample".length)) || 0;
+// warehouse=sample[0-4|-empty]: 合成仓库条目 (极品星/
+// 堆叠/缺配置行) + 真实 StdItems/WarehouseConfig 行
+// 喂 WarehouseWinSkin, 后缀选页签 (缺省 0, 旧 open
+// 复位), -empty 已加载空仓验 42 空格锁格; 样本
+// vipLv=1 (真实表可用格 4) 验 filled 恒不显锁与
+// 空格锁, itemRed 恒 0 不合成; 与其余样本互斥优先
+const warehouseSample = !!warehouseArg;
+const warehouseTab = warehouseArg === "warehouse=sample-empty"
+  ? 0
+  : Number(warehouseArg?.slice("warehouse=sample".length)) || 0;
 let sampleData = null;
 let achieveData = null;
 let detailData = null;
@@ -145,9 +165,10 @@ let friendData = null;
 let teamData = null;
 let guildData = null;
 let bagData = null;
+let warehouseData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
-  || guildSample || bagSample ? null
+  || guildSample || bagSample || warehouseSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -187,7 +208,7 @@ let configTables = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
-    || guildSample || bagSample)
+    || guildSample || bagSample || warehouseSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -552,6 +573,45 @@ if (bagSample) {
   bagData.sampleConf = picked;
   effectiveListItemsFor = bagListItemsFor(bagData);
 }
+if (warehouseSample) {
+  if (!configTables) {
+    console.error("warehouse=sample 需 config.xml");
+    process.exit(2);
+  }
+  const store = new WarehouseStore();
+  const rows = [...configTables.items.values()];
+  const pick = (pred, fallback) =>
+    rows.find((r) => r.icon && pred(r)) ?? fallback;
+  let picked = null;
+  store.loaded = true;
+  if (warehouseArg !== "warehouse=sample-empty") {
+    const equip = pick((r) => r.packageType === 1
+      && (r.showQuality ?? 0) > 0 && r.iseffect
+      && r.itemEff && (!r.suggVocation
+        || r.suggVocation === 1),
+      pick((r) => r.packageType === 1, rows[2]));
+    const stack = pick((r) => r.packageType !== 1
+      && !r.itemEff && r.id !== equip.id, rows[0]);
+    picked = { equip: equip.id, stack: stack.id };
+    const item = (wItemId, extra = {}) => ({
+      series: wItemId * 10, wItemId, bagType: 1,
+      btCount: 1, wStar: 0, topLine: "", ...extra });
+    store.pages = [
+      [item(equip.id, { wStar: 3, topLine: "极品" }),
+       item(stack.id, { btCount: 1500 }),
+       item(999999),
+       item(stack.id, { series: stack.id * 10 + 1 }),
+       item(stack.id, { series: stack.id * 10 + 2 })],
+      [], [item(stack.id, { series: stack.id * 10 + 3 })],
+    ];
+  }
+  store.createGezi();
+  warehouseData = warehouseSkinData({ store,
+    tables: configTables, tabIndex: warehouseTab,
+    vipLv: 1, job: 1 });
+  warehouseData.sampleConf = picked;
+  effectiveListItemsFor = warehouseListItemsFor(warehouseData);
+}
 const probe = buildDrawList(skin,
   { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
@@ -566,6 +626,9 @@ if (friendData) applyFriendSkinData(probe, friendData, { resIndex });
 if (teamData) applyTeamSkinData(probe, teamData, { resIndex });
 if (guildData) applyGuildSkinData(probe, guildData, { resIndex });
 if (bagData) applyBagSkinData(probe, bagData, { resIndex });
+if (warehouseData) {
+  applyWarehouseSkinData(probe, warehouseData, { resIndex });
+}
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
 const sheetsNeeded = new Map(); // sheet名 -> url
@@ -650,15 +713,18 @@ const guildStats = guildData
   ? applyGuildSkinData(list, guildData, { resIndex }) : null;
 const bagStats = bagData
   ? applyBagSkinData(list, bagData, { resIndex }) : null;
+const warehouseStats = warehouseData
+  ? applyWarehouseSkinData(list, warehouseData, { resIndex })
+  : null;
 // 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
 const labelRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
-  || bagData)
+  || bagData || warehouseData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
-  || bagData)
+  || bagData || warehouseData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -967,6 +1033,35 @@ if (bagStats) {
     + ` 锁未知 ${bagStats.lockUnknown}`
     + ` 升箭头未知 ${bagStats.ascensionUnknown}`
     + ` 宿主缺失 ${bagStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (warehouseStats) {
+  const wd = warehouseData;
+  console.log(`仓库样本: 页签 ${wd.tabIndex}`
+    + ` 五页签计数 [${wd.tabCounts.join("/")}]`
+    + ` 格子 ${wd.cells.length} filled ${wd.filledCells}`
+    + ` 锁格 ${wd.lockedCells} 可用格 ${wd.haveGezi}`
+    + ` (vipLv ${wd.vipLv})`
+    + ` 缺配置行 ${wd.missingConf} 特效格 ${wd.effCells}`
+    + ` 样本行 ${wd.sampleConf
+      ? JSON.stringify(wd.sampleConf) : "空"}`
+    + ` (条目/vipLv 为合成, StdItems/WarehouseConfig`
+    + ` 为真实表)`);
+  console.log(`仓库赋值: 页签项 ${warehouseStats.tabItems}`
+    + ` 格子 ${warehouseStats.warehouseCells}`
+    + ` 格图 ${warehouseStats.cellImages}`
+    + ` 赋值source命中 ${warehouseStats.sourceHit}`
+    + ` 未命中 ${warehouseStats.sourceMissing}`
+    + ` 标题${warehouseStats.titleAssigned
+      ? "已赋值" : "无赋值(旧无setTitle)"}`
+    + ` 锁未知 ${warehouseStats.lockUnknown}`
+    + ` 升箭头未知 ${warehouseStats.ascensionUnknown}`
+    + ` 宿主缺失 ${warehouseStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

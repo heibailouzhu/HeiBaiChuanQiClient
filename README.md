@@ -2106,3 +2106,70 @@
   浏览器真渲染截图仍待 (本机无 chromium), 未
   声称像素对照完成。下一步: 下一个系统面板
   1:1, 或零区 live 打开 ?skin=bag 截图核像素。
+- 仓库面板 1:1 数据赋值层+切片接线 (2026-12-27 10:19,
+  1:1 界面重写第二十三步, 系统面板第七个): 核旧
+  main.min.js 原文件 WarehouseWin/
+  WarehouseItemGrid/CommonTabBarWin/
+  WarehouseMgr.getBagTwoArr/getLineXY/
+  createGezi -- 无标题赋值 (dragDropUI 为皮肤
+  Image cangku_bg_png 背景图自带题字, 无
+  txt_name), 五页签 cangku_tabt1_-5_ 字符串
+  dataProvider, CommonTabBarWin.dataChanged
+  txtIcon1=data+"1"/txtIcon2=data+"2"
+  (CommonTarBtnWinSkin3 36x81, 选中 down 态
+  未切换显形), open 复位 saveCheck 未选+
+  页签 0 (CheckBox2 com_gou_1/2 换图,
+  一键存取/整 理皮肤文案); 格子旧为代码创建
+  WarehouseItemGrid (皮肤只有四个空 Group),
+  apply 按旧子节点序合成插入四宿主子树:
+  6 列步距 64.5、行步距 65.8、7 行 42 格
+  全建 (无可视裁剪), itemInfo 未建无格
+  loaded 显形, 空格 quality_0+升箭头显但
+  空 source (setVis 怪癖), 有行 quality_
+  <品质>/icon/数量 btCount>1 不折万/星 +N
+  恒赋 (含 +0 隐)/topLine 极品/yan_<iseffect>/
+  itemEff 特效只显形, 缺配置行保持
+  cleanImg 态计数; 锁格 isLockVis=
+  geziIdx>可用格 (getHaveGezi 默认 6、
+  warehouses 首个 vip 匹配 count, VIP0 得 6
+  >vip1 的 4 怪癖), 但 dataChange 有配置行
+  恒 isLock.visible=false -- 锁只显在超
+  可用格的空格/缺配置格, geziIdx 未设
+  (23/2 追加) 判锁, vipLv/配置未喂锁未知
+  计数不冒充, viptips 只透出显形; 格红点
+  itemRed>0 显、source 恒赋值 (仓库物品
+  itemRed 恒 0 旧怪癖); 升箭头另有
+  getItemUseState==1 门+itemScore 比较
+  均未核, 条件可能成立不赋值计数 (与背包
+  层不同); 无容量/货币节点。新增
+  src/warehouse_skin_data.mjs
+  (warehouseSkinData/warehouseListItemsFor/
+  applyWarehouseSkinData/
+  warehouseSkinSignature), check_skin_view
+  加 warehouse=sample[0-4|-empty], 切片
+  ?skin=warehouse (?skinwarehousetab=0..4)
+  共用覆盖层+500ms 签名重建, 数据走真实
+  WarehouseStore+配置表+职业, VIP 未接线
+  不喂。旧 open 拉 23/1+同开背包/切页签/
+  整理/存取勾选/单击双击拖拽取出/点锁
+  viptips 属交互层不复刻, 覆盖层只读赋值。
+  真实核对 (合成五页签条目 vipLv=1 + 真实
+  StdItems/WarehouseConfig/皮肤, 样本行
+  214/236): warehouse=sample 节点 429、
+  Image 命中 156/缺失 0/空串 162、页签项
+  5/格子 42/格图 294、赋值 source 命中
+  143/未命中 0、Label 重测 86/改 1、Image
+  重测 305/改 204, 可用格 4、锁格 37、
+  缺配置行 1、特效格 1、升箭头未知 1;
+  sample2 节点 428 命中 151 锁格 41,
+  sample-empty 节点 428 命中 150 锁格 38;
+  bag=sample (686 节点命中 201)、mail=
+  sample (161 节点命中 63)、friend=sample
+  (308 节点命中 124)、team=sample (119
+  节点命中 46)、guild=sample (400 节点
+  命中 81)、achieve=sample (241 节点命中
+  82) 数字不变。新增 7 项全套 536/536; 未
+  live 复连, 浏览器真渲染截图仍待 (本机无
+  chromium), 未声称像素对照完成。下一步:
+  下一个系统面板 1:1, 或零区 live 打开
+  ?skin=warehouse 截图核像素。

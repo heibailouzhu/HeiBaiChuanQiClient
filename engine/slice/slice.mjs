@@ -11,7 +11,8 @@
 // 账号/token 只在内存, 不进 URL/不落盘。0/13 下发 mapFile 后按图自动
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
-// 皮肤覆盖层:?skin=mainbottom 加载 MainBottomSkin.exml 按绘制清单
+// 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
+// friend|team|guild|bag|warehouse 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -280,6 +281,9 @@ import { guildSkinData, guildListItemsFor,
 import { bagSkinData, bagListItemsFor,
   applyBagSkinData, bagSkinSignature }
   from "../src/bag_skin_data.mjs";
+import { warehouseSkinData, warehouseListItemsFor,
+  applyWarehouseSkinData, warehouseSkinSignature }
+  from "../src/warehouse_skin_data.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -411,7 +415,7 @@ const bgStyle = (bg) => bg
   : "";
 
 // ---- 皮肤 1:1 覆盖层 (?skin=mainbottom|achievement|
-// achievedetail|mail|friend|team|guild|bag, 默认关,
+// achievedetail|mail|friend|team|guild|bag|warehouse, 默认关,
 // 不动现有 HUD/面板): 加载对应 EXML + default.res.json, 按绘制清单把
 // Image/Label/Button 内联底图渲染到设计尺寸等比缩放的覆盖层。
 // skinName 引用皮肤经 skin-index.json (tools/make_skin_index.mjs
@@ -425,7 +429,7 @@ const bgStyle = (bg) => bg
 // 并计数显形; 加载失败不崩页。
 let skinNotice = "";
 const skinKind = ["mainbottom", "achievement", "achievedetail",
-  "mail", "friend", "team", "guild", "bag"]
+  "mail", "friend", "team", "guild", "bag", "warehouse"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -591,6 +595,30 @@ const buildBagSkinData = () => {
       ? (pos) => equip.byPos(pos) : null,
   });
 };
+// 仓库覆盖层数据: 真实 WarehouseStore (回放/live) +
+// 配置表 + 自己职业; ?skinwarehousetab=0..4 选页签
+// (旧 open 复位 0), 无数据无格如实呈现; VIP 等级
+// (VipData.getMyVipLv) 未接线不喂 (锁格未知计数
+// 显形), 存取勾选取仓库面板 UI 态; 旧 open 拉
+// 23/1+同开背包/切页签/整理/存取点击属交互层,
+// 覆盖层只读赋值。currentWarehouse/warehouseUi
+// 定义在后, TDZ 同背包。
+const buildWarehouseSkinData = () => {
+  let store = null, self = null, saveSelect = false;
+  try {
+    store = currentWarehouse();
+    self = entityScene?.store?.self ?? null;
+    saveSelect = !!warehouseUi.saveSelect;
+  } catch { /* 初始化未完 */ }
+  const tabParam = params.has("skinwarehousetab")
+    ? Number(params.get("skinwarehousetab")) : 0;
+  return warehouseSkinData({
+    store, tables: configTables,
+    tabIndex: tabParam >= 0 && tabParam < 5 ? tabParam : 0,
+    job: self?.props?.get(PROP.AP_JOB) ?? null,
+    saveSelect,
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -598,7 +626,7 @@ const checkSkinRebuild = (now) => {
   if (skinKind === "achievement" || skinKind === "achievedetail"
       || skinKind === "mail" || skinKind === "friend"
       || skinKind === "team" || skinKind === "guild"
-      || skinKind === "bag") {
+      || skinKind === "bag" || skinKind === "warehouse") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -606,6 +634,7 @@ const checkSkinRebuild = (now) => {
       : skinKind === "team" ? buildTeamSkinData()
       : skinKind === "guild" ? buildGuildSkinData()
       : skinKind === "bag" ? buildBagSkinData()
+      : skinKind === "warehouse" ? buildWarehouseSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -614,6 +643,8 @@ const checkSkinRebuild = (now) => {
       : skinKind === "team" ? teamSkinSignature(data)
       : skinKind === "guild" ? guildSkinSignature(data)
       : skinKind === "bag" ? bagSkinSignature(data)
+      : skinKind === "warehouse"
+        ? warehouseSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -659,6 +690,8 @@ if (skinInfo.enabled) {
                   ? "resource/eui_skins/web/guild/GuildInfoViewSkin.exml"
                   : skinKind === "bag"
                     ? "resource/eui_skins/web/bag/BagViewSkin.exml"
+                  : skinKind === "warehouse"
+                    ? "resource/eui_skins/web/Warehouse/WarehouseWinSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -693,7 +726,7 @@ if (skinInfo.enabled) {
     if (skinKind === "achievement" || skinKind === "achievedetail"
         || skinKind === "mail" || skinKind === "friend"
         || skinKind === "team" || skinKind === "guild"
-        || skinKind === "bag") {
+        || skinKind === "bag" || skinKind === "warehouse") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -702,6 +735,7 @@ if (skinInfo.enabled) {
         : skinKind === "team" ? buildTeamSkinData()
         : skinKind === "guild" ? buildGuildSkinData()
         : skinKind === "bag" ? buildBagSkinData()
+        : skinKind === "warehouse" ? buildWarehouseSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -710,6 +744,8 @@ if (skinInfo.enabled) {
         : skinKind === "team" ? teamSkinSignature(listData)
         : skinKind === "guild" ? guildSkinSignature(listData)
         : skinKind === "bag" ? bagSkinSignature(listData)
+        : skinKind === "warehouse"
+          ? warehouseSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -757,6 +793,8 @@ if (skinInfo.enabled) {
                   ? guildListItemsFor(data)
                   : skinKind === "bag"
                     ? bagListItemsFor(data)
+                  : skinKind === "warehouse"
+                    ? warehouseListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -773,6 +811,9 @@ if (skinInfo.enabled) {
                   ? applyGuildSkinData(list, data, { resIndex })
                   : skinKind === "bag"
                     ? applyBagSkinData(list, data, { resIndex })
+                  : skinKind === "warehouse"
+                    ? applyWarehouseSkinData(list, data,
+                        { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
       const probe = buildDrawList(skin,
@@ -1028,7 +1069,8 @@ if (skinInfo.enabled) {
               ? "Friend" : skinKind === "team"
                 ? "Team" : skinKind === "guild"
                   ? "Guild" : skinKind === "bag"
-                    ? "Bag" : "MainBottom"}`
+                    ? "Bag" : skinKind === "warehouse"
+                      ? "Warehouse" : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
       + (buttonIcons
@@ -1058,6 +1100,10 @@ if (skinInfo.enabled) {
         ? ` 背包页签${data.tabIndex} ${data.cells.length}格`
           + ` 容量${data.capacityText}`
           + ` 页签红点[${data.tabReds.map((r) => r.value).join("/")}]`
+        : skinKind === "warehouse" && data
+        ? ` 仓库页签${data.tabIndex} ${data.cells.length}格`
+          + ` filled${data.filledCells} 锁${data.lockedCells}`
+          + ` 可用格${data.haveGezi ?? "未知"}`
         : skinKind === "guild" && data
         ? ` 行会页签${data.tabIndex}`
           + ` 成员${data.counts.members}/申请${data.counts.applications}`
