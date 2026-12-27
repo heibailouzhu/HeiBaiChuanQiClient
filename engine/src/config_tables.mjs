@@ -615,6 +615,11 @@ export class ConfigTables {
       rowsById(raw.SystemOpen, "id");
     this.systemOpenMainConfRows =
       rowsById(raw.SystemOpenMain, "id");
+    // 角色属性面板 (AttrView.refreshData):
+    // HumanAttrConfig[id]{id,attrName,attrID,
+    // tips?,lv?} 31 行, 迭代序 id 升序。
+    this.humanAttrConfRows =
+      rowsById(raw.HumanAttrConfig, "id");
     this.levelUpExpRows = new Map();
     for (const row of rowsById(raw.LevelUpExp,
                                "level"))
@@ -1319,6 +1324,9 @@ export class ConfigTables {
   systemOpenMainRows() {
     return [...this.systemOpenMainConfRows];
   }
+  humanAttrRows() {
+    return [...this.humanAttrConfRows];
+  }
   levelUpExpRow(level) {
     return this.levelUpExpRows.get(level) ?? null;
   }
@@ -1831,6 +1839,7 @@ export class ConfigTables {
       itemlevel: row.itemlevel ?? null, // 锻造 sortEquip 排序 (仅装备行有)
       iseffect: row.iseffect ?? null,
       itemEff: row.itemEff ?? null,
+      imgeff: row.imgeff ?? null, // 角色模型武器/衣服特效 (RoleInnerModel)
       // 背包格红点/锁 (BbgItemGrid.dataChange +
       // BagView.updateBagRed): forcetips 1红2橙,
       // Redpointlimit 条件表, UseLimit 剩余次数红点,

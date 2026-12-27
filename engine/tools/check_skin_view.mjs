@@ -8,12 +8,13 @@
 //     team=sample[0-3|-empty] / guild=sample[0-5|-empty] /
 //     bag=sample[0-2|-empty] /
 //     warehouse=sample[0-4|-empty] /
-//     shop=sample[0-6|-empty]:
+//     shop=sample[0-6|-empty] / role=sample[-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
 //     FriendViewSkin / TeamViewSkin / GuildInfoViewSkin /
 //     BagViewSkin / WarehouseWinSkin / ShopViewSkin
+//     / RoleViewSkin
 //     核对赋值 (friend/team/guild/bag/warehouse/shop
 //     后缀选页签,
 //     -empty 为空列表)
@@ -57,6 +58,10 @@ import { warehouseSkinData, warehouseListItemsFor,
 import { ShopStore } from "../src/shop.mjs";
 import { shopSkinData, shopListItemsFor,
   applyShopSkinData } from "../src/shop_skin_data.mjs";
+import { EquipStore } from "../src/equip.mjs";
+import { PROP } from "../src/entity.mjs";
+import { roleSkinData, roleListItemsFor,
+  applyRoleSkinData } from "../src/role_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -79,7 +84,11 @@ const warehouseArg = process.argv.find(
   (a) => a.startsWith("warehouse=sample"));
 const shopArg = process.argv.find(
   (a) => a.startsWith("shop=sample"));
-const skinRel = shopArg
+const roleArg = process.argv.find(
+  (a) => a.startsWith("role=sample"));
+const skinRel = roleArg
+  ? "resource/eui_skins/web/role/RoleViewSkin.exml"
+  : shopArg
   ? "resource/eui_skins/web/shop/ShopViewSkin.exml"
   : warehouseArg
   ? "resource/eui_skins/web/Warehouse/WarehouseWinSkin.exml"
@@ -174,6 +183,15 @@ const warehouseTab = warehouseArg === "warehouse=sample-empty"
 const shopSample = !!shopArg;
 const shopTab = shopArg === "shop=sample-empty" ? 0
   : Number(shopArg?.slice("shop=sample".length)) || 0;
+// role=sample[-empty]: 合成自己属性 (80 级 2 转
+// 战士/官阶 1/货币/经验) + 合成已穿装备 (真实
+// StdItems 行按 type 取武器/衣服/头盔/项链/盾牌
+// + 缺行 999999 + 跳过位 10 宝玉) + 真实
+// SystemOpen/SystemOpenMain/HumanAttrConfig 喂
+// RoleViewSkin (容器+EquipView+AttrView 合成),
+// -empty 无 self/无装备验身份缺失态; 与其余
+// 样本互斥优先
+const roleSample = !!roleArg;
 let sampleData = null;
 let achieveData = null;
 let detailData = null;
@@ -185,10 +203,11 @@ let guildData = null;
 let bagData = null;
 let warehouseData = null;
 let shopData = null;
+let roleData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
-  || shopSample ? null
+  || shopSample || roleSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -229,7 +248,7 @@ const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
     || guildSample || bagSample || warehouseSample
-  || shopSample)
+  || shopSample || roleSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -677,6 +696,68 @@ if (shopSample) {
   shopData.sampleConf = picked;
   effectiveListItemsFor = shopListItemsFor(shopData);
 }
+if (roleSample) {
+  if (!configTables) {
+    console.error("role=sample 需 config.xml");
+    process.exit(2);
+  }
+  const equip = new EquipStore();
+  equip.loaded = true;
+  let self = null;
+  let picked = null;
+  if (roleArg !== "role=sample-empty") {
+    const props = new Map(Object.entries({
+      AP_LEVEL: 80, AP_ACTOR_CIRCLE: 2, AP_JOB: 1,
+      AP_SEX: 0, AP_BODY_ID: 1, AP_FACE_ID: 1,
+      AP_HP: 12345, AP_MAX_HP: 20000,
+      AP_MP: 3000, AP_MAX_MP: 5000,
+      AP_PHYSICAL_ATTACK_MIN: 100,
+      AP_PHYSICAL_ATTACK_MAX: 200,
+      AP_MAGIC_ATTACK_MIN: 10,
+      AP_MAGIC_ATTACK_MAX: 20,
+      AP_WIZARD_ATTACK_MIN: 5,
+      AP_WIZARD_ATTACK_MAX: 15,
+      AP_PHYSICAL_DEFENCE_MIN: 50,
+      AP_PHYSICAL_DEFENCE_MAX: 80,
+      AP_MAGIC_DEFENCE_MIN: 40,
+      AP_MAGIC_DEFENCE_MAX: 70,
+      AP_LUCK: 5, AP_MAGIC_DOGERATE: 1234,
+      AP_CURSE: 7, HP_bonus: 2500,
+      AP_EXP_L: 123456, AP_EXP_H: 0,
+      AP_NOT_BIND_COIN: 100000, AP_BIND_COIN: 2000,
+      AP_NOT_BIND_YUANBAO: 300, AP_BIND_YUANBAO: 4000,
+      WAR_CURRENCY: 66, PROP_ACTOR_FLYSHOES: 12,
+      AP_PK_VALUE: 3, RESURRECTION_VIP: -1,
+      AP_DIMENSION_KEY: 9, OFFICIAL_POSITION: 1,
+    }).map(([k, v]) => [PROP[k], v]));
+    self = { name: "样本角色", guildName: "样本行会",
+      props };
+    const byType = (t) => [...configTables.items
+      .values()].find((r) => r.type === t);
+    const rows = [1, 2, 3, 4, 14].map(byType)
+      .filter(Boolean);
+    picked = rows.map((r) => r.id);
+    equip.equips = rows.map((r, i) => ({
+      series: 1000 + i, wItemId: r.id,
+      nPos: [1, 2, 3, 4, 14][i],
+      btCount: 1, wStar: i === 0 ? 3 : 0,
+      topLine: i === 0 ? "极品" : "",
+    }));
+    equip.equips.push(
+      { series: 2000, wItemId: 999999, nPos: 5,
+        btCount: 2, wStar: 0, topLine: "" },
+      { series: 2001, wItemId: rows[0].id, nPos: 10,
+        btCount: 1, wStar: 0, topLine: "" });
+  }
+  roleData = roleSkinData({ self, equip,
+    tables: configTables,
+    sectionOpenDay: roleArg === "role=sample-empty"
+      ? null : 30,
+    serverAlias: roleArg === "role=sample-empty"
+      ? null : "样本服" });
+  roleData.sampleConf = picked;
+  effectiveListItemsFor = roleListItemsFor(roleData);
+}
 const probe = buildDrawList(skin,
   { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
@@ -695,6 +776,7 @@ if (warehouseData) {
   applyWarehouseSkinData(probe, warehouseData, { resIndex });
 }
 if (shopData) applyShopSkinData(probe, shopData, { resIndex });
+if (roleData) applyRoleSkinData(probe, roleData, { resIndex });
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
 const sheetsNeeded = new Map(); // sheet名 -> url
@@ -784,15 +866,19 @@ const warehouseStats = warehouseData
   : null;
 const shopStats = shopData
   ? applyShopSkinData(list, shopData, { resIndex }) : null;
+const roleStats = roleData
+  ? applyRoleSkinData(list, roleData, { resIndex }) : null;
 // 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
 const labelRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
-  || bagData || warehouseData || shopData)
+  || bagData || warehouseData || shopData
+  || roleData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
-  || bagData || warehouseData || shopData)
+  || bagData || warehouseData || shopData
+  || roleData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -1164,6 +1250,54 @@ if (shopStats) {
       ? `「${sd.title}」已赋值` : "未赋值"}`
     + ` banner${shopStats.bannerVisible ? "显" : "隐"}`
     + ` 宿主缺失 ${shopStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (roleStats) {
+  const rd = roleData;
+  const ep = rd.equipPanel, ap = rd.attrPanel;
+  console.log(`角色样本: main ${rd.main} panelId ${rd.panelId}`
+    + ` 标题「${rd.title}」 页签 ${rd.tabs.length}`
+    + ` [${rd.tabs.map((t) =>
+      `${t.id}${t.selected ? "*" : ""}`).join("/")}]`
+    + ` 子按钮 ${rd.subBtns.length}`
+    + ` [${rd.subBtns.map((b) =>
+      `${b.btnId}:${b.state}`).join("/")}]`
+    + ` job「${ep?.jobText}」 guild「${ep?.guildText}」`
+    + ` gz ${ep?.gzSource} 内功${ep?.neiGongVisible
+      ? "显" : "隐"} ng页签 ${ep?.ngTabs.length}`
+    + ` 装备格穿 ${ep?.slots.filter((x) =>
+      !x.empty).length}/12 跳过 ${ep?.skippedEquips}`
+    + ` 缺行 ${ep?.missingConf} 特效格 ${ep?.effSlots}`
+    + ` 模型 cloth ${ep?.model.clothSource}`
+    + ` arm ${ep?.model.armSource}`
+    + ` helmet ${ep?.model.helmetSource}`
+    + ` 属性行 ${ap?.attrRows.length}`
+    + ` [${ap?.attrRows.slice(0, 3).map((r) =>
+      `${r.name}=${r.valueText}`).join(" ")}]`
+    + ` 状态行 ${ap?.stateRows.length}`
+    + ` 未赋值 ${ap?.stateUnassigned}`
+    + ` 样本行 ${rd.sampleConf
+      ? JSON.stringify(rd.sampleConf) : "空"}`
+    + ` (属性/装备为合成, SystemOpen/HumanAttr/`
+    + `StdItems 为真实表)`);
+  console.log(`角色赋值: 页签项 ${roleStats.tabItems}`
+    + ` 子按钮项 ${roleStats.subBtnItems}`
+    + ` 装备格 ${roleStats.slotItems}`
+    + ` 属性项 ${roleStats.attrItems}`
+    + ` 状态项 ${roleStats.stateItems}`
+    + ` 合成图 ${roleStats.synthImages}`
+    + ` 合成标签 ${roleStats.synthLabels}`
+    + ` 合成组 ${roleStats.synthGroups}`
+    + ` 赋值source命中 ${roleStats.sourceHit}`
+    + ` 未命中 ${roleStats.sourceMissing}`
+    + ` 标题${roleStats.titleAssigned
+      ? `「${rd.title}」已赋值` : "未赋值"}`
+    + ` 宿主缺失 ${roleStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

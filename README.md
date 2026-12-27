@@ -2233,3 +2233,69 @@
   仍待 (本机无 chromium), 未声称像素对照完成。
   下一步: 下一个系统面板 1:1, 或零区 live 打开
   ?skin=shop 截图核像素。
+- 角色面板 1:1 数据赋值层+切片接线 (2026-12-27 12:19,
+  1:1 界面重写第二十五步, 系统面板第九个): 核旧
+  main.min.js 原文件 RoleView/Tab_Bar/
+  RolePriBtnView/ButtonStateElement/RoleSubBtn/
+  EquipView/AttrView/RoleAttrItemView/
+  RoleStateItemView/ItemSlot/RoleInnerModel/
+  RoleData/edHC -- RoleViewSkin 只有 dragDropUI/
+  空 Group/helpBtn/lineImg, 页签/子按钮/子面板/
+  属性面板全代码创建合成; 本轮范围默认打开视图
+  (容器+EquipView 装备子面板+AttrView 属性
+  面板), 其余子面板 (神装/时装/技能/经脉/转生/
+  祝福/四象/戒指/称号/神魔/兵魂/宠物/字诀)
+  未做 panelSupported=false 显形不冒充。标题
+  =玩家名, helpBtn ruleId4 x23/y96 (皮肤 x24
+  旧覆盖); 主页签 tabName 六图+SystemOpen
+  hierarchy1 过滤 (level/circle/day 显示、
+  open* 定 isOpen), 选中 goto2/其余 goto1,
+  _nameTf2 两态不碰恒显; 子按钮 SystemOpenMain
+  sub+subImages 图, 当前 up/其余 down (bg0
+  叠显), main3/4 旧不过滤全显; EquipView
+  txt_job「职业  [转]等级级」/txt_guild/
+  gz_zw_<官阶>/gzRed 门槛可判 consume 未核隐
+  计数/内功钮 isCheckOpen(openDay) 未喂隐计数/
+  ng 页签两项+内容未核只合成组; 装备格 12
+  setEquipBg equipd_i, nPos 10-13 与 >15 跳过、
+  14/15 落格 10/11, setItem quality/icon/星/
+  极品, count 文本赋但恒隐, 缺行计数, 特效
+  MovieClip 计数; 模型 cloth/helmet 缺省+
+  type1/2/3 首件 weapon/body/helmet 图与
+  imgeff 底; AttrView 属性行 HumanAttrConfig
+  31 行 getPropValueByIndex 格式 (cur/range/
+  GetPercent/单值, 生命回复读 AP_CURSE 错位
+  照录, lv 超级/未知 attrID 整行跳过), 状态行
+  stateName 18 项 (13/15 跳过、转生<50 跳过、
+  18 永不达, 复活加速 -1 永久/0 0时/>0 未核
+  不赋值, serverAlias/sectionOpenDay 未喂
+  不赋值计数)。新增 src/role_skin_data.mjs
+  (roleSkinData/roleListItemsFor/
+  applyRoleSkinData/roleSkinSignature,
+  ConfigTables 补 HumanAttrConfig 行表+
+  itemView imgeff), check_skin_view 加
+  role=sample[-empty], 切片 ?skin=role
+  (?skinrolemain=0..5/?skinrolesub=) 共用
+  覆盖层+500ms 签名重建, 数据走真实自己实体+
+  EquipStore+配置表。旧 open 发 51/1/切页签/
+  双击脱下/hover tips/官职内功点击属交互层
+  不复刻, 覆盖层只读赋值。真实核对 (合成
+  80 级 2 转属性+已穿装备含缺行/跳过位 +
+  真实 SystemOpen/HumanAttr/StdItems/皮肤):
+  role=sample 节点 411、Image 命中 142/缺失
+  0/空串 8、页签项 4/子按钮 6/装备格 12/
+  属性项 31/状态项 16、合成图 147/标签 144/
+  组 97、赋值 source 命中 139/未命中 0、
+  Label 重测 145/改 145、Image 重测 147/改
+  53; sample-empty 节点 413 命中 133 页签 6
+  (过滤未知全显); shop=sample (210 节点命中
+  98)、warehouse=sample (429 命中 156)、bag=
+  sample (686 命中 201)、mail=sample (161
+  命中 63)、friend=sample (308 命中 124)、
+  team=sample (119 命中 46)、guild=sample
+  (400 命中 81)、achieve=sample (241 命中
+  82) 数字不变。新增 5 项全套 549/549; 未
+  live 复连, 浏览器真渲染截图仍待 (本机无
+  chromium), 未声称像素对照完成。下一步:
+  角色其余子面板 1:1, 或下一个系统面板, 或
+  零区 live 打开 ?skin=role 截图核像素。
