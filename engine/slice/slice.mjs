@@ -277,6 +277,9 @@ import { teamSkinData, teamListItemsFor,
 import { guildSkinData, guildListItemsFor,
   applyGuildSkinData, guildSkinSignature }
   from "../src/guild_skin_data.mjs";
+import { bagSkinData, bagListItemsFor,
+  applyBagSkinData, bagSkinSignature }
+  from "../src/bag_skin_data.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -408,7 +411,7 @@ const bgStyle = (bg) => bg
   : "";
 
 // ---- 皮肤 1:1 覆盖层 (?skin=mainbottom|achievement|
-// achievedetail|mail|friend|team|guild, 默认关,
+// achievedetail|mail|friend|team|guild|bag, 默认关,
 // 不动现有 HUD/面板): 加载对应 EXML + default.res.json, 按绘制清单把
 // Image/Label/Button 内联底图渲染到设计尺寸等比缩放的覆盖层。
 // skinName 引用皮肤经 skin-index.json (tools/make_skin_index.mjs
@@ -422,7 +425,7 @@ const bgStyle = (bg) => bg
 // 并计数显形; 加载失败不崩页。
 let skinNotice = "";
 const skinKind = ["mainbottom", "achievement", "achievedetail",
-  "mail", "friend", "team", "guild"]
+  "mail", "friend", "team", "guild", "bag"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -556,19 +559,53 @@ const buildGuildSkinData = () => {
     tabIndex: tabParam >= 0 && tabParam < 6 ? tabParam : 0,
   });
 };
+// 背包覆盖层数据: 真实 BagStore (回放/live) + 配置表
+// + 自己实体货币/职业 + 已穿戴 (升箭头无穿戴判定);
+// ?skinbagtab=0..2 选页签 (旧 open 缺省 1 装备), 无
+// 数据空格如实呈现; 开服天数/withdraw ratio/isRedDot
+// 条件未核不喂 (赋值层计数显形); 旧 open/切页签/
+// 整理/双击使用/拖拽/仓库回收转换点击属交互层,
+// 覆盖层只读赋值。currentBag/currentEquip 定义在
+// 后, TDZ 同行会。
+const buildBagSkinData = () => {
+  let store = null, equip = null, self = null;
+  try {
+    store = currentBag();
+    equip = currentEquip();
+    self = entityScene?.store?.self ?? null;
+  } catch { /* 初始化未完 */ }
+  const tabParam = params.has("skinbagtab")
+    ? Number(params.get("skinbagtab")) : 1;
+  const props = self?.props;
+  return bagSkinData({
+    store, tables: configTables,
+    tabIndex: tabParam >= 0 && tabParam < 3 ? tabParam : 1,
+    money: props ? {
+      notBindCoin: props.get(PROP.AP_NOT_BIND_COIN) ?? 0,
+      bindCoin: props.get(PROP.AP_BIND_COIN) ?? 0,
+      notBindYuanBao: props.get(PROP.AP_NOT_BIND_YUANBAO) ?? 0,
+      bindYuanBao: props.get(PROP.AP_BIND_YUANBAO) ?? 0,
+    } : null,
+    job: props?.get(PROP.AP_JOB) ?? null,
+    equippedByPos: equip
+      ? (pos) => equip.byPos(pos) : null,
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
   skinLive.lastCheck = now;
   if (skinKind === "achievement" || skinKind === "achievedetail"
       || skinKind === "mail" || skinKind === "friend"
-      || skinKind === "team" || skinKind === "guild") {
+      || skinKind === "team" || skinKind === "guild"
+      || skinKind === "bag") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
       : skinKind === "friend" ? buildFriendSkinData()
       : skinKind === "team" ? buildTeamSkinData()
       : skinKind === "guild" ? buildGuildSkinData()
+      : skinKind === "bag" ? buildBagSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -576,6 +613,7 @@ const checkSkinRebuild = (now) => {
       : skinKind === "friend" ? friendSkinSignature(data)
       : skinKind === "team" ? teamSkinSignature(data)
       : skinKind === "guild" ? guildSkinSignature(data)
+      : skinKind === "bag" ? bagSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -619,6 +657,8 @@ if (skinInfo.enabled) {
                 ? "resource/eui_skins/web/team/TeamViewSkin.exml"
                 : skinKind === "guild"
                   ? "resource/eui_skins/web/guild/GuildInfoViewSkin.exml"
+                  : skinKind === "bag"
+                    ? "resource/eui_skins/web/bag/BagViewSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -652,7 +692,8 @@ if (skinInfo.enabled) {
     let listData = null;
     if (skinKind === "achievement" || skinKind === "achievedetail"
         || skinKind === "mail" || skinKind === "friend"
-        || skinKind === "team" || skinKind === "guild") {
+        || skinKind === "team" || skinKind === "guild"
+        || skinKind === "bag") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -660,6 +701,7 @@ if (skinInfo.enabled) {
         : skinKind === "friend" ? buildFriendSkinData()
         : skinKind === "team" ? buildTeamSkinData()
         : skinKind === "guild" ? buildGuildSkinData()
+        : skinKind === "bag" ? buildBagSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -667,6 +709,7 @@ if (skinInfo.enabled) {
         : skinKind === "friend" ? friendSkinSignature(listData)
         : skinKind === "team" ? teamSkinSignature(listData)
         : skinKind === "guild" ? guildSkinSignature(listData)
+        : skinKind === "bag" ? bagSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -712,6 +755,8 @@ if (skinInfo.enabled) {
                 ? teamListItemsFor(data)
                 : skinKind === "guild"
                   ? guildListItemsFor(data)
+                  : skinKind === "bag"
+                    ? bagListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -726,6 +771,8 @@ if (skinInfo.enabled) {
                 ? applyTeamSkinData(list, data, { resIndex })
                 : skinKind === "guild"
                   ? applyGuildSkinData(list, data, { resIndex })
+                  : skinKind === "bag"
+                    ? applyBagSkinData(list, data, { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
       const probe = buildDrawList(skin,
@@ -979,7 +1026,9 @@ if (skinInfo.enabled) {
           ? "AchievementDetail" : skinKind === "mail"
             ? "Mail" : skinKind === "friend"
               ? "Friend" : skinKind === "team"
-                ? "Team" : "MainBottom"}`
+                ? "Team" : skinKind === "guild"
+                  ? "Guild" : skinKind === "bag"
+                    ? "Bag" : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
       + (buttonIcons
@@ -1005,6 +1054,13 @@ if (skinInfo.enabled) {
           + ` 四列表[${data.counts.join("/")}]`
           + (data.emptyTipsVisible ? " 空列表" : "")
           + ` 允许组队${data.autoTeamSelected ? "勾选" : "未勾选"}`
+        : skinKind === "bag" && data
+        ? ` 背包页签${data.tabIndex} ${data.cells.length}格`
+          + ` 容量${data.capacityText}`
+          + ` 页签红点[${data.tabReds.map((r) => r.value).join("/")}]`
+        : skinKind === "guild" && data
+        ? ` 行会页签${data.tabIndex}`
+          + ` 成员${data.counts.members}/申请${data.counts.applications}`
         : skinKind === "achievement" && data
         ? ` 成就 ${data.loaded
             ? (data.stalePage ? "页未拉取" : `${data.achieveItems.length}项`)

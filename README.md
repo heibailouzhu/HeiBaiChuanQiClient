@@ -2043,3 +2043,66 @@
   chromium), 未声称像素对照完成。下一步: 下一个
   系统面板 1:1 (或补 gp_5 商店商品项), 或零区
   live 打开 ?skin=guild 截图核像素。
+- 背包面板 1:1 数据赋值层+切片接线 (2026-12-27 09:19,
+  1:1 界面重写第二十二步, 系统面板第六个): 核旧
+  main.min.js 原文件 BagView/BbgItemGrid/ThgMu
+  getBagTwoArr/getLineXY/createBagData/
+  getBagTypeItemNum/RedDotControl.setRedImg/
+  CommonUtils.zhuanhuan/ClwSVR.getMoneyColor/
+  UIViewFrame.setTitle -- 标题 setTitle「背包」
+  只赋值 txt_name 不切 visible (ViewBgWin2Skin
+  皮肤隐, 背景图自带题字照旧), 三页签 药品/
+  装备/材料 Btn3Skin {data} 绑定 (缺省页签 1
+  装备, 选中 down 态未切换显形; skin_view 项
+  皮肤无设计尺寸改按子内容 intrinsic 测量,
+  Btn3 项 85x36), 容量 curCapacity=used/
+  (药品 gridNum、装备材料 gridNum-10), sildGrp
+  显=页签!=0、滑杆 maximum/value 恒 1188 只
+  显形; 格子旧为代码创建 BbgItemGrid (皮肤只有
+  四个空 Group), apply 按旧子节点序合成绘制项
+  插入 equipList 子树: 8 列步距 62.5、只建可视
+  前 7 行 56 格 (scrollV=0), 超 gridNum 物品不
+  进格, 空格 quality_0+select/ascension 显但
+  空 source (setVis 怪癖), 有行 quality_<品质>/
+  icon/数量 btCount>1 不折万/星 +N/topLine 极品/
+  yan_<iseffect>/openDaylimit 锁/itemEff 特效
+  只显形, 缺配置行保持 cleanImg 态计数; 格红点
+  forcetips (limit 有则 isRedDot 定、无则显,
+  1 redPoint/2 orangePoint) 与页签红点
+  updateBagRed 规则不同 (forcetips 无 limit 不
+  点页签, UseLimit 剩余>0 点红, 红优先 break,
+  setRedImg common_hongdian/chengdian 显形),
+  isRedDot 条件求值未核 redDotFor 回调不喂计数;
+  升箭头 packageType=1 且职业合、无已穿戴才
+  quality_sheng, itemScore 比较/回收勾选未核
+  不赋值计数; 货币四处千分位 zhuanhuan, 金币/
+  绑金色 0xe5ddcf、元宝/银两 getMoneyColor
+  六档, 无 propSet 四处 "0", moneyGrp/function
+  皮肤隐旧从不打开, 装备剩余<=0 eff_xsyd1
+  特效只显形。新增 src/bag_skin_data.mjs
+  (bagSkinData/bagListItemsFor/applyBagSkinData/
+  bagSkinSignature) + ConfigTables itemView 补
+  forcetips/Redpointlimit/UseLimit/openDaylimit,
+  check_skin_view 加 bag=sample[0-2|-empty],
+  切片 ?skin=bag (?skinbagtab=0..2) 共用覆盖层
+  +500ms 签名重建, 数据走真实 BagStore+配置表
+  +自己货币/职业/已穿戴。旧 open/切页签/整理/
+  双击使用/拖拽/仓库回收转换提现/滑杆滚动属
+  交互层不复刻, 覆盖层只读赋值。真实核对
+  (合成三页签条目+货币 + 真实 StdItems/皮肤,
+  样本行 299/1263/214/1051/271): bag=sample
+  节点 686、Image 命中 201/缺失 0/空串 275、
+  页签项 3/格子 56/格图 448、赋值 source 命中
+  174/未命中 0、Label 重测 126/改 7、Image
+  重测 448/改 330, 容量 3/70、页签红点
+  [1/0/0]、缺配置行 1、特效格 2; sample0 节点
+  285 命中 77 滑杆隐, sample2 节点 364 命中
+  101, sample-empty 节点 124 命中 27 无格货币
+  0; mail=sample (161 节点命中 63)、friend=
+  sample (308 节点命中 124)、team=sample (119
+  节点命中 46)、guild=sample (400 节点命中
+  81)、achieve=sample (241 节点命中 82) 数字
+  不变。新增 8 项全套 529/529; 未 live 复连,
+  浏览器真渲染截图仍待 (本机无 chromium), 未
+  声称像素对照完成。下一步: 下一个系统面板
+  1:1, 或零区 live 打开 ?skin=bag 截图核像素。

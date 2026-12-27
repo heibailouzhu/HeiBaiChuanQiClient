@@ -680,16 +680,25 @@ export function buildDrawList(skin, {
   };
   const dataLayoutOf = (node) => layoutOf(node)
     ?? (node.tag === "TabBar" ? DEFAULT_TAB_LAYOUT : DEFAULT_DATA_LAYOUT);
-  // 项的 preferred 尺寸: 项显式 width/height > 项皮肤设计尺寸
+  // 项的 preferred 尺寸: 项显式 width/height > 项皮肤设计
+  // 尺寸 > 项皮肤子内容测量 (Btn3Skin 无设计尺寸, 靠底图
+  // intrinsic 定 85x36, 同旧 EUI 项 measure)
   const listKidsOf = (node, entries) => entries.map((entry, index) => {
     const skinName = entry.skinName
       ?? node.attrs.itemRendererSkinName ?? null;
     const refSkin = skinName && skinFor ? skinFor(skinName) ?? null : null;
+    const measured = refSkin
+      && (refSkin.width == null || refSkin.height == null)
+      ? measureContent(refSkin.root,
+          refSkin.currentState ?? refSkin.states[0] ?? null)
+      : null;
     return {
       node: { entry, index }, entry, index, skinName, refSkin,
       pref: {
-        width: numOrNull(entry.width) ?? refSkin?.width ?? null,
-        height: numOrNull(entry.height) ?? refSkin?.height ?? null,
+        width: numOrNull(entry.width) ?? refSkin?.width
+          ?? measured?.width ?? null,
+        height: numOrNull(entry.height) ?? refSkin?.height
+          ?? measured?.height ?? null,
         percentWidth: null, percentHeight: null,
       },
     };

@@ -956,3 +956,33 @@ test("赋值后 Image 重测: 空 source 占位按新图定尺寸居中", () => 
   assert.deepEqual([icon.rect.x + icon.rect.width / 2,
     icon.rect.width], [130, 0]);
 });
+
+test("List 项皮肤无设计尺寸: 按子内容 intrinsic 测量 (Btn3 形)", () => {
+  const skin = parseExmlSkin(`<e:Skin class="B" width="582"
+      height="570" xmlns:e="http://ns.egret.com/eui">
+    <e:TabBar id="tab" horizontalCenter="-137" y="403"
+        itemRendererSkinName="Btn3Skin">
+      <e:layout><e:HorizontalLayout gap="5"/></e:layout>
+    </e:TabBar>
+  </e:Skin>`);
+  const btn3 = parseExmlSkin(`<e:Skin class="Btn3Skin"
+      currentState="up" states="up,down,disabled"
+      xmlns:e="http://ns.egret.com/eui">
+    <e:Image source="bagbtn_1"/>
+    <e:Label id="labelDisplay" size="20" horizontalCenter="0"
+        verticalCenter="0" text="{data}"/>
+    <e:Image visible.up="false" source="bagbtn_2"/>
+  </e:Skin>`);
+  const list = buildDrawList(skin, {
+    skinFor: () => btn3,
+    listItemsFor: () => [{}, {}, {}],
+    intrinsicFor: (node, resolved) =>
+      node.attrs.source?.startsWith("bagbtn")
+        ? { width: 85, height: 36 } : null,
+  });
+  const tab = byId(list, "tab");
+  assert.deepEqual([tab.rect.width, tab.rect.height], [265, 36]);
+  const items = list.items.filter((i) => i.tag === "ItemRenderer");
+  assert.deepEqual(items.map((i) => [i.rect.x, i.rect.width]),
+    [[21.5, 85], [111.5, 85], [201.5, 85]]);
+});

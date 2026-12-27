@@ -1831,6 +1831,14 @@ export class ConfigTables {
       itemlevel: row.itemlevel ?? null, // 锻造 sortEquip 排序 (仅装备行有)
       iseffect: row.iseffect ?? null,
       itemEff: row.itemEff ?? null,
+      // 背包格红点/锁 (BbgItemGrid.dataChange +
+      // BagView.updateBagRed): forcetips 1红2橙,
+      // Redpointlimit 条件表, UseLimit 剩余次数红点,
+      // openDaylimit 开服天数锁
+      forcetips: row.forcetips ?? null,
+      redpointLimit: row.Redpointlimit ?? null,
+      useLimit: row.UseLimit ?? null,
+      openDayLimit: row.openDaylimit ?? null,
     };
   }
 

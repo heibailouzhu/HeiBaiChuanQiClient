@@ -5,12 +5,13 @@
 //   items=N 给每个 List/TabBar 喂 N 个空运行时项展开核对 (缺省无数据)
 //   buffs=sample / achieve=sample / detail=sample /
 //     mail=sample / friend=sample[0-5|-empty] /
-//     team=sample[0-3|-empty] / guild=sample[0-5|-empty]:
+//     team=sample[0-3|-empty] / guild=sample[0-5|-empty] /
+//     bag=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
-//     FriendViewSkin / TeamViewSkin / GuildInfoViewSkin
-//     核对赋值 (friend/team/guild 后缀选页签,
+//     FriendViewSkin / TeamViewSkin / GuildInfoViewSkin /
+//     BagViewSkin 核对赋值 (friend/team/guild/bag 后缀选页签,
 //     -empty 为空列表)
 //   例: node engine/tools/check_skin_view.mjs ../HeiBaiChuanQi/deploy/web/www/web
 //       默认皮肤 resource/eui_skins/web/main/MainBottomSkin.exml
@@ -42,6 +43,9 @@ import { teamSkinData, teamListItemsFor,
 import { GuildStore } from "../src/guild.mjs";
 import { guildSkinData, guildListItemsFor,
   applyGuildSkinData } from "../src/guild_skin_data.mjs";
+import { BagStore } from "../src/bag.mjs";
+import { bagSkinData, bagListItemsFor, applyBagSkinData }
+  from "../src/bag_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -58,7 +62,11 @@ const teamArg = process.argv.find(
   (a) => a.startsWith("team=sample"));
 const guildArg = process.argv.find(
   (a) => a.startsWith("guild=sample"));
-const skinRel = guildArg
+const bagArg = process.argv.find(
+  (a) => a.startsWith("bag=sample"));
+const skinRel = bagArg
+  ? "resource/eui_skins/web/bag/BagViewSkin.exml"
+  : guildArg
   ? "resource/eui_skins/web/guild/GuildInfoViewSkin.exml"
   : teamArg
   ? "resource/eui_skins/web/team/TeamViewSkin.exml"
@@ -118,6 +126,16 @@ const teamTab = teamArg === "team=sample-empty" ? 0
 const guildSample = !!guildArg;
 const guildTab = guildArg === "guild=sample-empty" ? 0
   : Number(guildArg?.slice("guild=sample".length)) || 0;
+// bag=sample[0-2|-empty]: 合成三页签条目 (forcetips/
+// UseLimit/极品星/开服锁/缺配置行) + 真实 StdItems 行
+// 喂 BagViewSkin, 后缀选页签 (缺省 1 装备, 旧 open
+// 缺省), -empty 空 Store 验无格/货币 0; 红点条件
+// isRedDot 未核, 样本以合成 redDotFor=命中验橙点
+// 路径并在输出注明; 与其余样本互斥优先
+const bagSample = !!bagArg;
+const bagTab = bagArg === "bag=sample-empty" ? 1
+  : bagArg === "bag=sample" ? 1
+  : Number(bagArg?.slice("bag=sample".length)) || 0;
 let sampleData = null;
 let achieveData = null;
 let detailData = null;
@@ -126,9 +144,10 @@ let mailData = null;
 let friendData = null;
 let teamData = null;
 let guildData = null;
+let bagData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
-  || guildSample ? null
+  || guildSample || bagSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -168,7 +187,7 @@ let configTables = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
-    || guildSample)
+    || guildSample || bagSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -481,6 +500,58 @@ if (guildSample) {
     selectedRoleId: guildTab === 2 ? 103 : null });
   effectiveListItemsFor = guildListItemsFor(guildData);
 }
+if (bagSample) {
+  if (!configTables) {
+    console.error("bag=sample 需 config.xml"); process.exit(2);
+  }
+  const store = new BagStore();
+  const rows = [...configTables.items.values()];
+  const pick = (pred, fallback) =>
+    rows.find((r) => r.icon && pred(r)) ?? fallback;
+  let picked = null;
+  if (bagArg !== "bag=sample-empty") {
+    const forceRed = pick((r) => r.forcetips === 1
+      && !r.Redpointlimit, rows[0]);
+    const useLimit = pick((r) => r.UseLimit, rows[1]);
+    const equip = pick((r) => r.packageType === 1
+      && (r.showQuality ?? 0) > 0 && r.iseffect
+      && r.itemEff && (!r.suggVocation
+        || r.suggVocation === 1),
+      pick((r) => r.packageType === 1, rows[2]));
+    const locked = pick((r) => r.openDaylimit
+      && r.id !== equip.id, rows[3]);
+    // 真实表无 forcetips=2+Redpointlimit 行 (limit 仅
+    // 2 行且 forcetips 非 2): 取 forcetips=2 无 limit,
+    // 格橙点显而页签红点不点 (旧两规则不同)
+    const forceOrange = pick((r) => r.forcetips === 2
+      && !r.Redpointlimit, rows[4]);
+    picked = { forceRed: forceRed.id, useLimit: useLimit.id,
+      equip: equip.id, locked: locked.id,
+      forceOrange: forceOrange.id };
+    const item = (wItemId, bagType, extra = {}) => ({
+      series: wItemId * 10 + bagType, wItemId, bagType,
+      btCount: 1, wStar: 0, topLine: "", ...extra });
+    store.loaded = true;
+    store.gridNums = [16, 80, 24];
+    store.tabs = [
+      [item(forceRed.id, 0, { btCount: 1500 }),
+       item(useLimit.id, 0)],
+      [item(equip.id, 1, { wStar: 3, topLine: "极品" }),
+       item(locked.id, 1), item(999999, 1)],
+      [item(forceOrange.id, 2)],
+    ];
+    store.surplusUse = new Map([[useLimit.id, 2]]);
+  }
+  bagData = bagSkinData({ store, tables: configTables,
+    tabIndex: bagTab,
+    money: bagArg === "bag=sample-empty" ? null
+      : { notBindCoin: 1234567, bindCoin: 500,
+          notBindYuanBao: 2500, bindYuanBao: 100000 },
+    job: 1, sectionOpenDay: 3, withdrawVisible: false,
+    redDotFor: () => true });
+  bagData.sampleConf = picked;
+  effectiveListItemsFor = bagListItemsFor(bagData);
+}
 const probe = buildDrawList(skin,
   { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
@@ -494,6 +565,7 @@ if (mailData) applyMailSkinData(probe, mailData, { resIndex });
 if (friendData) applyFriendSkinData(probe, friendData, { resIndex });
 if (teamData) applyTeamSkinData(probe, teamData, { resIndex });
 if (guildData) applyGuildSkinData(probe, guildData, { resIndex });
+if (bagData) applyBagSkinData(probe, bagData, { resIndex });
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
 const sheetsNeeded = new Map(); // sheet名 -> url
@@ -576,13 +648,17 @@ const teamStats = teamData
   ? applyTeamSkinData(list, teamData, { resIndex }) : null;
 const guildStats = guildData
   ? applyGuildSkinData(list, guildData, { resIndex }) : null;
+const bagStats = bagData
+  ? applyBagSkinData(list, bagData, { resIndex }) : null;
 // 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
 const labelRemeasure = (sampleData || achieveData || detailData
-  || mailData || friendData || teamData || guildData)
+  || mailData || friendData || teamData || guildData
+  || bagData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
-  || mailData || friendData || teamData || guildData)
+  || mailData || friendData || teamData || guildData
+  || bagData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -859,6 +935,38 @@ if (guildStats) {
       ? `「${gd.title}」已赋值` : "未赋值"}`
     + ` 信息${guildStats.infoAssigned ? "已赋值" : "未赋值"}`
     + ` 宿主缺失 ${guildStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (bagStats) {
+  const bd = bagData;
+  console.log(`背包样本: 页签 ${bd.tabIndex}`
+    + ` 三列表计数 [${bd.counts.join("/")}]`
+    + ` 格子 总${bd.totalCells}/可视${bd.visibleCells}`
+    + ` 容量 ${bd.capacityText}`
+    + ` 页签红点 [${bd.tabReds.map((r) => r.value).join("/")}]`
+    + ` 货币 [${bd.moneyLabels.map((m) => m.text).join("/")}]`
+    + ` 滑杆组${bd.sildVisible ? "显" : "隐"}`
+    + ` 缺配置行 ${bd.missingConf} 特效格 ${bd.effCells}`
+    + ` 样本行 ${bd.sampleConf
+      ? JSON.stringify(bd.sampleConf) : "空"}`
+    + ` (条目/货币/红点条件命中为合成, StdItems 为真实表)`);
+  console.log(`背包赋值: 页签项 ${bagStats.tabItems}`
+    + ` 格子 ${bagStats.bagCells}`
+    + ` 格图 ${bagStats.cellImages}`
+    + ` 赋值source命中 ${bagStats.sourceHit}`
+    + ` 未命中 ${bagStats.sourceMissing}`
+    + ` 标题${bagStats.titleAssigned
+      ? `「${bd.title}」已赋值` : "未赋值"}`
+    + ` 标题可见 ${bagStats.titleVisible}`
+    + ` 红点未知 ${bagStats.redUnknown}`
+    + ` 锁未知 ${bagStats.lockUnknown}`
+    + ` 升箭头未知 ${bagStats.ascensionUnknown}`
+    + ` 宿主缺失 ${bagStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`
