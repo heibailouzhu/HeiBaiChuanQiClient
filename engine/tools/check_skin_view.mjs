@@ -9,13 +9,15 @@
 //     bag=sample[0-2|-empty] /
 //     warehouse=sample[0-4|-empty] /
 //     shop=sample[0-6|-empty] / role=sample[-empty] /
-//     title=sample[-empty|2]:
+//     title=sample[-empty|2] /
+//     strengthen=sample[-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
 //     FriendViewSkin / TeamViewSkin / GuildInfoViewSkin /
 //     BagViewSkin / WarehouseWinSkin / ShopViewSkin
 //     / RoleViewSkin / TitleViewSkin(2)
+//     / StrengthenSkin
 //     核对赋值 (friend/team/guild/bag/warehouse/shop
 //     后缀选页签,
 //     -empty 为空列表)
@@ -66,6 +68,10 @@ import { roleSkinData, roleListItemsFor,
 import { TitleStore } from "../src/title.mjs";
 import { titleSkinData, titleListItemsFor,
   applyTitleSkinData } from "../src/title_skin_data.mjs";
+import { StrengthenStore } from "../src/strengthen.mjs";
+import { strengthenSkinData, strengthenListItemsFor,
+  applyStrengthenSkinData }
+  from "../src/strengthen_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -92,7 +98,11 @@ const roleArg = process.argv.find(
   (a) => a.startsWith("role=sample"));
 const titleArg = process.argv.find(
   (a) => a.startsWith("title=sample"));
-const skinRel = titleArg
+const strengthenArg = process.argv.find(
+  (a) => a.startsWith("strengthen=sample"));
+const skinRel = strengthenArg
+  ? "resource/eui_skins/web/role/strengthen/StrengthenSkin.exml"
+  : titleArg
   ? (titleArg === "title=sample2"
     ? "resource/eui_skins/web/role/title/TitleViewSkin2.exml"
     : "resource/eui_skins/web/role/title/TitleViewSkin.exml")
@@ -209,6 +219,13 @@ const roleSample = !!roleArg;
 // 前三行喂 TitleViewSkin2, -empty 已加载空
 // 列表验暂无称号; 与其余样本互斥优先
 const titleSample = !!titleArg;
+// strengthen=sample[-empty]: 合成八部位等级
+// (最低 pos3, 前槽 pos2 当前行/pos3 下一级
+// 行真实 EquipStrengthenConfig + 真实
+// AttrLookupConfig[1]) + 合成余额喂
+// StrengthenSkin, -empty 无 dic 验皮肤默认态;
+// 与其余样本互斥优先
+const strengthenSample = !!strengthenArg;
 let sampleData = null;
 let achieveData = null;
 let detailData = null;
@@ -222,10 +239,12 @@ let warehouseData = null;
 let shopData = null;
 let roleData = null;
 let titleData = null;
+let strengthenData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
-  || shopSample || roleSample || titleSample ? null
+  || shopSample || roleSample || titleSample
+  || strengthenSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -266,7 +285,8 @@ const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
     || guildSample || bagSample || warehouseSample
-  || shopSample || roleSample || titleSample)
+  || shopSample || roleSample || titleSample
+    || strengthenSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -828,6 +848,27 @@ if (titleSample) {
   titleData.sampleConf = picked;
   effectiveListItemsFor = titleListItemsFor(titleData);
 }
+if (strengthenSample) {
+  if (!configTables) {
+    console.error("strengthen=sample 需 config.xml");
+    process.exit(2);
+  }
+  const store = new StrengthenStore();
+  let picked = null;
+  if (strengthenArg !== "strengthen=sample-empty") {
+    const lvs = [12, 15, 9, 20, 11, 13, 14, 10];
+    store.dic[1] = lvs.map((lv, i) => (
+      { pos: i + 1, lv }));
+    picked = lvs;
+  }
+  strengthenData = strengthenSkinData({
+    store, tables: configTables,
+    balanceFor: (type, id) =>
+      type === 0 ? 3 : type === 2 ? 25000 : null });
+  strengthenData.sampleConf = picked;
+  effectiveListItemsFor =
+    strengthenListItemsFor(strengthenData);
+}
 const probe = buildDrawList(skin,
   { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
@@ -848,6 +889,9 @@ if (warehouseData) {
 if (shopData) applyShopSkinData(probe, shopData, { resIndex });
 if (roleData) applyRoleSkinData(probe, roleData, { resIndex });
 if (titleData) applyTitleSkinData(probe, titleData, { resIndex });
+if (strengthenData) {
+  applyStrengthenSkinData(probe, strengthenData, { resIndex });
+}
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
 const sheetsNeeded = new Map(); // sheet名 -> url
@@ -941,17 +985,20 @@ const roleStats = roleData
   ? applyRoleSkinData(list, roleData, { resIndex }) : null;
 const titleStats = titleData
   ? applyTitleSkinData(list, titleData, { resIndex }) : null;
+const strengthenStats = strengthenData
+  ? applyStrengthenSkinData(list, strengthenData,
+      { resIndex }) : null;
 // 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
 const labelRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
   || bagData || warehouseData || shopData
-  || roleData || titleData)
+  || roleData || titleData || strengthenData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
   || bagData || warehouseData || shopData
-  || roleData || titleData)
+  || roleData || titleData || strengthenData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -1402,6 +1449,47 @@ if (titleStats) {
     + ` 赋值source命中 ${titleStats.sourceHit}`
     + ` 未命中 ${titleStats.sourceMissing}`
     + ` 宿主缺失 ${titleStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (strengthenStats) {
+  const sd = strengthenData;
+  console.log(`强化样本: loaded ${sd.loaded}`
+    + ` 条目 ${sd.entryCount} 选中 pos${sd.selectPos}`
+    + ` lv${sd.selectPosLv} 当前行 pos${sd.curEntryPos}`
+    + ` lv${sd.curEntryLv} 在${sd.curRowExists}`
+    + ` 下一级在${sd.nextRowExists}`
+    + ` 描述「${sd.descText}」->「${sd.desc2Text}」`
+    + ` 属性行 ${sd.attrRows.length}`
+    + ` [${sd.attrRows.map((r) =>
+      `${r.desc1}->${r.desc2}`).join(" ")}]`
+    + ` 消耗 ${sd.costs.length}`
+    + ` [${sd.costs.map((c) =>
+      `${c.type}/${c.id}:${c.text}`).join(" ")}]`
+    + ` consume2 ${sd.consume2?.text}`
+    + ` 样本lv ${sd.sampleConf
+      ? JSON.stringify(sd.sampleConf) : "空"}`
+    + ` (等级/余额合成, EquipStrengthen/`
+    + `AttrLookup/StdItems/NumericalIcon 为真实表)`);
+  console.log(`强化赋值: 槽 ${strengthenStats.slotItems}`
+    + ` 移槽 ${strengthenStats.slotsMoved}`
+    + ` 属性项 ${strengthenStats.attrItems}`
+    + ` 消耗项 ${strengthenStats.costItems}`
+    + ` 赋值source命中 ${strengthenStats.sourceHit}`
+    + ` 未命中 ${strengthenStats.sourceMissing}`
+    + ` 缺行 ${strengthenStats.missingConf}`
+    + ` 截断 ${strengthenStats.truncated}`
+    + ` MC瞬态 ${strengthenStats.mcPlaying}`
+    + ` txt_max${strengthenStats.txtMaxVisible}`
+    + ` group2${strengthenStats.group2Visible}`
+    + ` 消耗陈旧 ${strengthenStats.consumeStale}`
+    + ` 余额未知 ${strengthenStats.balanceUnknown}`
+    + ` 红点未赋值 ${strengthenStats.redDotUnassigned}`
+    + ` 宿主缺失 ${strengthenStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

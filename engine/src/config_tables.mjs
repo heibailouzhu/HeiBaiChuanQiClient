@@ -12,10 +12,11 @@
 //   NumericalIcon) + SuitConfig (打宝页签套装名)
 // + 转生/经脉四表 (ExchangCircleConfig/MeridiansConfig/
 //   MeridiansSetConfig/CircleLevel) + 祝福两表
-//   (BlessConfig/BlesseConstConfig) + 强化六表
+//   (BlessConfig/BlesseConstConfig) + 强化七表
 //   (EquipStrengthenConfig/FourStarsConfig/
 //   SpecialRingConfig/RingBuyJobConfig/
-//   RingTabConfig/WordFormulaConfig) + Boss 五表
+//   RingTabConfig/WordFormulaConfig/
+//   AttrLookupConfig) + Boss 五表
 //   (BossConfig/ShenZhuangBossConfig/Monster/
 //   Scenes/Props) + 神魔四表
 //   (demonsbodyConfig/demonslevelConfig/
@@ -473,6 +474,18 @@ export class ConfigTables {
       }
       return byPos;
     };
+    // 属性查表 AttrLookupConfig[id] 扁平对象
+    // (旧 StrengthenView 活路径取 [1].name
+    // [{equipid,equippc{equippcid,equipname}}]
+    // 与 [1].attrnew [{des,att[type..]}];
+    // [2].attr/[3].name 供四象/特戒, 本层只存
+    // 原行不解释)。真实 config 核: 3 行。
+    this.attrLookupRows = new Map(); // id -> row
+    for (const [id, row] of
+         Object.entries(raw.AttrLookupConfig ?? {})) {
+      if (row && typeof row === "object")
+        this.attrLookupRows.set(Number(id), row);
+    }
     this.strengthenConfs = {
       equip: nestedLv(raw.EquipStrengthenConfig),
       four: nestedLv(raw.FourStarsConfig),
@@ -1103,6 +1116,11 @@ export class ConfigTables {
     };
   }
 
+  // 属性查表行 (旧 VlaoF.AttrLookupConfig[id]):
+  // 无返回 null。
+  attrLookup(id) {
+    return this.attrLookupRows.get(id) ?? null;
+  }
   // 强化配置行 (旧 VlaoF.<表>[pos][lv]): kind 为
   // equip/four/special/word; 无返回 null。
   strengthenRow(kind, pos, lv) {

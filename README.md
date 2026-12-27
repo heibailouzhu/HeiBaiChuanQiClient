@@ -2354,3 +2354,66 @@
   下一步: 角色其余子面板 1:1 (时装/技能/经脉/
   转生/祝福等), 或下一个系统面板, 或零区 live
   打开 ?skin=title 截图核像素。
+- 强化面板 1:1 数据赋值层+切片接线 (2026-12-27 14:19,
+  1:1 界面重写第二十七步, 角色子面板第二个): 核旧
+  main.min.js 原文件 StrengthenView (活路径 open/
+  updateData/updateConsume/onClick)/
+  StrengthenItemSlot/StrengthenAttrItemView/
+  FourImagesCostItem/FourImagesData.
+  convertItemIcon/CommonUtils.overLengthChange/
+  ZAJw.MPDpiB/BagMgr.getItemCountById/CrmPU
+  语言串 -- 八部位槽逐个 setData (txt43 icon/名
+  +「+lv」), 选中=最低 lv 部位 (严格<首个最低
+  胜, 全等选 pos1), 八槽轮转定位选中恒到顶部
+  qh_icon_xz 框下; 当前属性行取最低部位前一槽
+  (全等取尾槽 pos8) 的 EquipStrengthenConfig
+  行、下一级行取选中部位 lv+1, 两者不同部位
+  怪癖照录 (真实样本下一级全职业攻击 8-7
+  min>max 系真实配置); lv0 无行当前 desc1
+  「des:0」、满级 desc2 null+arrow 隐+
+  txt_max 显/group2 隐且 ListCost 不清空
+  (consumeStale 显形); txt_consume「消耗」/
+  txt_consume2 (只看 cost[0] 背包数)/img_money
+  皮肤隐且活路径从不打开照录, txt_get
+  「获取道具」链接显; 消耗项余额按 MPDpiB
+  分发 (0 背包/1 非绑金/2 绑金/3 绑元宝/
+  4 非绑元宝) + overLengthChange 万/亿分档
+  (恰 1e8 走万支), icon type0 走 StdItems
+  其余 NumericalIcon[type] 忽略 id; 选中变化
+  playMC 瞬态 (只赋槽其余保持旧值) 以
+  updatePos 参数模拟、eff_qh 帧未核显形;
+  条目<8/空数组旧抛错截断计数; 红点控件
+  isSatisStrengthened 机制未核不赋值计数。
+  旧死代码 setStrengthenData/showConsume/
+  setAttr 一代 (引用皮肤不存在节点) 不复刻。
+  新增 src/strengthen_skin_data.mjs
+  (strengthenSkinData/strengthenListItemsFor/
+  applyStrengthenSkinData/
+  strengthenSkinSignature/
+  strengthenOverLength), config_tables 补
+  AttrLookupConfig 解析+attrLookup(), check
+  加 strengthen=sample[-empty], 切片
+  ?skin=strengthen 共用覆盖层+500ms 签名
+  重建, 数据走真实 StrengthenStore+配置表+
+  背包/货币余额。旧点击强化发 29/2/获取途径/
+  hover tips 属交互层不复刻, 覆盖层只读赋值。
+  真实核对 (合成八部位 lv
+  [12,15,9,20,11,13,14,10] 最低 pos3 +
+  合成余额 + 真实 EquipStrengthen/
+  AttrLookup/StdItems/NumericalIcon/皮肤):
+  strengthen=sample 节点 93、Image 命中
+  30/缺失 0、槽 8 移槽 8/属性项 4/消耗项 2、
+  赋值 source 命中 12/未命中 0、Label 重测
+  31/改 13、Image 重测 12/改 9, 描述
+  「腰带部位:9级->10级」消耗 3/10 与
+  2.5万/2250; sample-empty 节点 69 皮肤
+  默认态 (txt_max 显); role=sample (411 节点
+  命中 142)、title=sample (55 命中 16)、
+  shop=sample (210 命中 98)、warehouse/bag/
+  mail/friend/team/guild/achieve 数字不变。
+  新增 5 项全套 559/559; 未 live 复连,
+  浏览器真渲染截图仍待 (本机无 chromium),
+  未声称像素对照完成。下一步: 角色其余子
+  面板 1:1 (时装/转生/经脉/祝福/技能等),
+  或下一个系统面板, 或零区 live 打开
+  ?skin=strengthen 截图核像素。
