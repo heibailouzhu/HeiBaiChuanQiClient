@@ -2822,3 +2822,105 @@
   chromium), 未声称像素对照完成。
   下一步: 下一个系统面板 1:1, 或零区
   live 打开 ?skin=ghost 截图核像素。
+- 兵魂面板 1:1 数据赋值层+切片接线 (2026-12-27,
+  1:1 界面重写第三十四步): 核旧 main.min.js
+  原文件 SoldierSoulWin (initUI/
+  setViewTabInfo/open/updateView/
+  updateWeaponTabRed/updateViewTabRed)/
+  SoldierSoulTabWin.dataChanged·refreshRed/
+  SoldierSoulTabBarWin.dataChanged/
+  SoldierSoulOrderView·LevelView (open/
+  updateView/updateCostList)/
+  SoldierSoulUpStarView (updateViewInfo/
+  replaceItem/updateCost/upStarAttrBind)/
+  SoldierSoulUpRefineView (updateInfo/
+  updateViewInfo/refiningBind/
+  refiningNewAttrBind/replaceItem/
+  updateCost)/SoldierSoulMoneyItem.
+  dataChanged/SoldierSoulMgr.
+  getWeaponTypeRed·getIsUpLv/
+  FourImagesAttrItemCur·NextView/
+  FourImagesCostItem/ForgeRefiningCurr·
+  NewAttrItem·CostGoodsItem/
+  ForgeUpStarNextAttrItem/ItemBase/
+  GetPropsView.getPropsTxt/AttributeData.
+  getItemAttStrByType·formatDoubleAttr·
+  getRiningItemAttStrByType/ZAJw.isRedDot/
+  mAYZL.isCheckOpen/MathUtils.GetPercent/
+  hETx.getCStr·qYVI/CrmPU 语言串
+  System99「兵魂」/SoldierSoul_Text1-4/
+  MaxText「已达满级」/FourImages_MaxText
+  「已达满阶」/Common_155/161/230/
+  Omission_txt59/60/142/143/144/
+  Refining_Text2/3/Chine_Number_0-99--
+  主入口 SoldierSoulWinSkin 左 weaponTab
+  四武器 (tabImg/wpname 图片名) + 右
+  tabBar 四视图页签 (soulWpViewConfig
+  经 isCheckOpen(showLimit) 过滤, 真实表
+  升星/洗炼 zsLevel4, txtIcon=icon+1/2),
+  子视图旧代码按 view 类动态创建塞
+  infoGrp 不在 Win EXML 引用闭包: 调用方
+  按 viewSkinClass 另建子清单 apply 合并
+  (偏移+curPanel 路径, 序在 tabBar 前);
+  红点 getWeaponTypeRed kind1 升阶/kind2
+  升级 (limit 阶门槛) isRedDot 余额判定,
+  weaponTab refreshRed(lastIndex+1) 下标
+  非 view type 照录, redPoint1/2 任一红;
+  升阶 curOrder 中文数字+「阶」/buffattr
+  双色富文本特殊列 (真实表仅 pos4 血饮,
+  pos1 只有 buffid 不出列)/
+  verticalCenter 65.5 覆盖皮肤 17、buff
+  时 18; 升级 weaponTips 仅 id4
+  sw_bh_Lv_4 其余空串, 满级 lbMax 武器名
+  +「已达满级」; 升星星图 <7 forge_xx1
+  否则 xx2/双值属性行无色平文/rateLabel
+  成功率+「失败会降星哟」/itemIcon 硬
+  编码数组; 洗炼 attrColor 十进制色/
+  未映射平文多空格/待替换 sort 无同
+  type 残留升箭头/top==refine 视空/
+  auto·fail 回包态注入; listGoods type>0
+  只显 count 不显持有、十进制够/不够色,
+  listMoney「80元宝/个替换救主灵刃」
+  十进制色+勾选掩码 seletePos; 富文本
+  十进制/十六进制色+段间单竖线+末段无
+  闭合本层 soulRichSegments 解析;
+  未赋值计数 9 (weaponMc 特效/
+  payResultMC/获取途径窗/洗炼详情窗/
+  替换确认窗/规则 tips 窗/ItemBase
+  itemEff/lbIsMoney/arrow)。新增
+  src/soldier_soul_skin_data.mjs
+  (soldierSoulSkinData/
+  soldierSoulListItemsFor/
+  applySoldierSoulSkinData/
+  soldierSoulSkinSignature), config_tables
+  soul* 访问器已齐无需补, check 加
+  soldiersoul=sample[0-3|-empty], 切片
+  ?skin=soldiersoul (?skintab=0-3 选视图/
+  ?skinweapon=1-4 选武器/?skinreplace=
+  替代勾选) 共用覆盖层+500ms 签名重建,
+  四子视图皮肤+闭包一并拉齐, 数据走真实
+  SoldierSoulStore 58/1+soul 七表+背包/
+  余额+转生/等级/开服开放条件。旧升阶/
+  升星/升级发 58/2、洗炼 58/3、替换确认
+  +58/4、获取途径/详情/规则窗、hover
+  tips、payResultMC/weaponMc 特效属交互
+  层不复刻, 覆盖层只读赋值。真实核对
+  (合成阶/星/级/洗炼串/余额/转生 + 真实
+  soul 七表/StdItems/皮肤): sample 节点
+  128、Image 命中 47/缺失 0, 武器/视图
+  页签各 4/属性项 2/buff 项 6/消耗项 1/
+  红点 2/子节点 58、赋值 source 命中
+  18/未命中 0、Label 重测 13/改 11、
+  Image 重测 18/改 2; sample1 节点 124
+  命中 49 属性项 6 红点 1、sample2 节点
+  158 命中 69 (空串占位 2) 属性项 7/
+  物品项 2/替代项 2/星图 12、sample3
+  节点 152 命中 67 (空串占位 2) 属性项
+  6/物品项 2/替代项 2、sample-empty 节点
+  26 命中 4 (配置未喂皮肤默认+标题);
+  ghost=sample 节点 250 命中 87 数字
+  不变。新增 5 项全套 594/594; 未 live
+  复连, 浏览器真渲染截图仍待 (本机无
+  chromium), 未声称像素对照完成。
+  下一步: 下一个系统面板 1:1, 或零区
+  live 打开 ?skin=soldiersoul 截图核像素。

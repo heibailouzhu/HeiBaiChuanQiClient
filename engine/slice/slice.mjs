@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -314,6 +314,12 @@ import { skillSkinData, skillListItemsFor,
 import { ghostSkinData, ghostListItemsFor,
   applyGhostSkinData, ghostSkinSignature }
   from "../src/ghost_skin_data.mjs";
+import { soldierSoulSkinData,
+  soldierSoulListItemsFor,
+  applySoldierSoulSkinData,
+  soldierSoulSkinSignature,
+  SOUL_VIEW_SKIN_RELS }
+  from "../src/soldier_soul_skin_data.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -462,7 +468,7 @@ let skinNotice = "";
 const skinKind = ["mainbottom", "achievement", "achievedetail",
   "mail", "friend", "team", "guild", "bag", "warehouse", "shop",
   "role", "title", "strengthen", "fashion", "bless", "circle",
-  "meridian", "skill", "ghost"]
+  "meridian", "skill", "ghost", "soldiersoul"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -1027,6 +1033,65 @@ const buildGhostSkinData = () => {
     sectionOpenDay, checkYes, autoPos,
   });
 };
+// 兵魂覆盖层数据: 真实 SoldierSoulStore
+// (58/1 阶/星/级/洗炼串) + soul 七表配置
+// + 余额 (同神魔 balanceFor 口径) + 转生/
+// 等级/开服天数开放条件; ?skintab=0-3 选
+// 视图页签 (缺省 0 升阶, 旧 open
+// lastIndex=0), ?skinweapon=1-4 选武器
+// (缺省 1), ?skinreplace=<idx,...> 替代
+// 材料勾选。升阶/升星/洗炼发包/获取途径
+// 窗属交互层, 覆盖层只读赋值。
+// currentSouls/ghostBag/wireSoulTables
+// 定义在后, TDZ 同神魔。
+const buildSoldierSoulSkinData = () => {
+  let store = null, bag = null, self = null;
+  let sectionOpenDay = null, globalData = null;
+  try {
+    store = currentSouls();
+    bag = ghostBag();
+    self = entityScene?.store?.self ?? null;
+    globalData = currentGlobal();
+    sectionOpenDay = globalData?.loaded[28]
+      ? globalData.sectionOpenDay : null;
+    wireSoulTables();
+  } catch { /* 初始化未完 */ }
+  const props = self?.props;
+  const prop = (id) => props?.get(id) ?? null;
+  const level = prop(PROP.AP_LEVEL);
+  const circle = prop(PROP.AP_ACTOR_CIRCLE);
+  const tabParam = Number(params.get("skintab"));
+  const weaponParam = Number(
+    params.get("skinweapon"));
+  return soldierSoulSkinData({
+    store, tables: configTables,
+    tabIndex: tabParam >= 0 && tabParam <= 3
+      ? tabParam : 0,
+    weaponIndex: weaponParam >= 1
+      && weaponParam <= 4 ? weaponParam - 1 : 0,
+    level, circle, sectionOpenDay,
+    checkOpen: globalData
+      ? (cond) => globalData.checkOpen(cond, {
+          level, zsLevel: circle,
+          sectionOpenDay })
+      : null,
+    balanceFor: (type, id) => {
+      if (!props && type !== 0) return null;
+      if (type === 0)
+        return bag ? bag.countByItemId.get(id) ?? 0
+          : null;
+      if (type === 1) return prop(PROP.AP_NOT_BIND_COIN);
+      if (type === 2) return prop(PROP.AP_BIND_COIN);
+      if (type === 3) return prop(PROP.AP_BIND_YUANBAO);
+      if (type === 4)
+        return prop(PROP.AP_NOT_BIND_YUANBAO);
+      return null;
+    },
+    checkedReplaceIdx: (params.get("skinreplace")
+      ?? "").split(",").map(Number)
+      .filter((n) => n > 0),
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -1043,7 +1108,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "circle"
       || skinKind === "meridian"
       || skinKind === "skill"
-      || skinKind === "ghost") {
+      || skinKind === "ghost"
+      || skinKind === "soldiersoul") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -1069,6 +1135,8 @@ const checkSkinRebuild = (now) => {
         ? buildSkillSkinData()
       : skinKind === "ghost"
         ? buildGhostSkinData()
+      : skinKind === "soldiersoul"
+        ? buildSoldierSoulSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -1096,6 +1164,8 @@ const checkSkinRebuild = (now) => {
         ? skillSkinSignature(data)
       : skinKind === "ghost"
         ? ghostSkinSignature(data)
+      : skinKind === "soldiersoul"
+        ? soldierSoulSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -1165,6 +1235,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/role/skill/SkillSkin.exml"
                   : skinKind === "ghost"
                     ? "resource/eui_skins/web/ghost/GhostSkin.exml"
+                  : skinKind === "soldiersoul"
+                    ? "resource/eui_skins/web/soldierSoul/SoldierSoulWinSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -1177,6 +1249,31 @@ if (skinInfo.enabled) {
       const closure = await loadSkinClosure(
         { rootSkin: skin, index, fetchText });
       skinFor = closure.skinFor;
+      if (skinKind === "soldiersoul") {
+        // 子视图皮肤不在 Win 引用闭包内
+        // (旧代码按配置 view 类动态创建):
+        // 四子视图皮肤+各自引用闭包一并拉齐
+        const merged = new Map(closure.skins);
+        for (const rel of Object.values(
+            SOUL_VIEW_SKIN_RELS)) {
+          const subSkin = parseExmlSkin(
+            await fetchText(rel));
+          merged.set(subSkin.className, subSkin);
+          const subClosure = await loadSkinClosure(
+            { rootSkin: subSkin, index,
+              fetchText });
+          for (const [name, sub]
+              of subClosure.skins)
+            merged.set(name, sub);
+          closure.missing.push(
+            ...subClosure.missing);
+          closure.failed.push(
+            ...subClosure.failed);
+        }
+        skinFor = (name) => merged.get(name)
+          ?? null;
+        closure.skins = merged;
+      }
       skinIndexInfo = { loaded: true, indexSize: index.size,
         closureSize: closure.skins.size,
         missing: closure.missing,
@@ -1208,7 +1305,8 @@ if (skinInfo.enabled) {
         || skinKind === "circle"
         || skinKind === "meridian"
         || skinKind === "skill"
-        || skinKind === "ghost") {
+        || skinKind === "ghost"
+        || skinKind === "soldiersoul") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -1235,6 +1333,8 @@ if (skinInfo.enabled) {
           ? buildSkillSkinData()
         : skinKind === "ghost"
           ? buildGhostSkinData()
+        : skinKind === "soldiersoul"
+          ? buildSoldierSoulSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -1265,6 +1365,8 @@ if (skinInfo.enabled) {
           ? skillSkinSignature(listData)
           : skinKind === "ghost"
           ? ghostSkinSignature(listData)
+          : skinKind === "soldiersoul"
+          ? soldierSoulSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -1334,6 +1436,8 @@ if (skinInfo.enabled) {
                     ? skillListItemsFor(data)
                   : skinKind === "ghost"
                     ? ghostListItemsFor(data)
+                  : skinKind === "soldiersoul"
+                    ? soldierSoulListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -1383,6 +1487,25 @@ if (skinInfo.enabled) {
                   : skinKind === "ghost"
                     ? applyGhostSkinData(list, data,
                         { resIndex })
+                  : skinKind === "soldiersoul"
+                    ? applySoldierSoulSkinData(list,
+                        data, { resIndex,
+                          subList: data.viewSkinClass
+                            && skinFor?.(
+                              data.viewSkinClass)
+                            ? buildDrawList(
+                                skinFor(
+                                  data.viewSkinClass),
+                                { resIndex, skinFor,
+                                  measureText,
+                                  listItemsFor:
+                                    listItemsForData(
+                                      data),
+                                  intrinsicFor:
+                                    (node, resolved) =>
+                                      intrinsicOf(
+                                        resolved) })
+                            : null })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
       const probe = buildDrawList(skin,
@@ -1649,7 +1772,9 @@ if (skinInfo.enabled) {
                       ? "Circle" : skinKind === "meridian"
                       ? "Meridian" : skinKind === "skill"
                       ? "Skill" : skinKind === "ghost"
-                      ? "Ghost" : "MainBottom"}`
+                      ? "Ghost"
+                      : skinKind === "soldiersoul"
+                      ? "SoldierSoul" : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
       + (buttonIcons
@@ -1740,6 +1865,12 @@ if (skinInfo.enabled) {
             ? `${data.items.length}项`
             : "未加载"}`
           + ` 红点${data.redCount}`
+        : skinKind === "soldiersoul" && data
+        ? ` 兵魂页签${data.tabIndex}`
+          + ` ${data.viewKind ?? "无视图"}`
+          + ` 武器${data.weaponId ?? "无"}`
+          + ` 红点${data.redPoint1 ? 1 : 0}`
+          + `/${data.redPoint2 ? 1 : 0}`
         : skinKind === "ghost" && data
         ? ` 神魔页签${data.tabIndex}`
           + ` ${data.rows.length}项`

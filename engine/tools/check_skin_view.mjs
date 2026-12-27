@@ -16,7 +16,8 @@
 //     circle=sample[0-2|-empty] /
 //     meridian=sample[0-2|-empty] /
 //     skill=sample[0-2|-empty] /
-//     ghost=sample[0-3|-empty]:
+//     ghost=sample[0-3|-empty] /
+//     soldiersoul=sample[0-3|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -99,6 +100,12 @@ import { GhostStore } from "../src/ghost.mjs";
 import { ghostSkinData, ghostListItemsFor,
   applyGhostSkinData }
   from "../src/ghost_skin_data.mjs";
+import { SoldierSoulStore }
+  from "../src/soldier_soul.mjs";
+import { soldierSoulSkinData,
+  soldierSoulListItemsFor,
+  applySoldierSoulSkinData }
+  from "../src/soldier_soul_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -139,7 +146,11 @@ const skillArg = process.argv.find(
   (a) => a.startsWith("skill=sample"));
 const ghostArg = process.argv.find(
   (a) => a.startsWith("ghost=sample"));
-const skinRel = ghostArg
+const soulArg = process.argv.find(
+  (a) => a.startsWith("soldiersoul=sample"));
+const skinRel = soulArg
+  ? "resource/eui_skins/web/soldierSoul/SoldierSoulWinSkin.exml"
+  : ghostArg
   ? "resource/eui_skins/web/ghost/GhostSkin.exml"
   : skillArg
   ? "resource/eui_skins/web/role/skill/SkillSkin.exml"
@@ -337,6 +348,18 @@ const ghostSample = !!ghostArg;
 const ghostCase = ghostArg === "ghost=sample-empty"
   ? -1
   : Number(ghostArg?.slice("ghost=sample".length)) || 0;
+// soldiersoul=sample[0-3|-empty]: 合成兵魂
+// 阶/星/级/洗炼串/余额/转生 + 真实 soul
+// 七表喂 SoldierSoulWinSkin+子视图皮肤
+// (后缀选页签 0升阶 pos4 buff列/1升级
+// pos4/2升星 pos1/3洗炼 pos1 待替换,
+// -empty 配置未喂验皮肤默认+标题);
+// 与其余样本互斥优先
+const soulSample = !!soulArg;
+const soulCase = soulArg === "soldiersoul=sample-empty"
+  ? -1
+  : Number(soulArg?.slice(
+      "soldiersoul=sample".length)) || 0;
 let sampleData = null;
 let achieveData = null;
 let detailData = null;
@@ -357,6 +380,7 @@ let circleData = null;
 let meridianData = null;
 let skillData = null;
 let ghostData = null;
+let soulData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -364,7 +388,7 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || strengthenSample || fashionSample
   || blessSample || circleSample
   || meridianSample || skillSample
-  || ghostSample ? null
+  || ghostSample || soulSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -409,7 +433,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || strengthenSample || fashionSample
     || blessSample || circleSample
     || meridianSample || skillSample
-    || ghostSample)
+    || ghostSample || soulSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -1173,6 +1197,54 @@ if (ghostSample) {
   effectiveListItemsFor =
     ghostListItemsFor(ghostData);
 }
+if (soulSample) {
+  if (!configTables) {
+    console.error("soldiersoul=sample 需 config.xml");
+    process.exit(2);
+  }
+  const conf = soulCase >= 0
+    ? { tabIndex: soulCase,
+        weaponIndex: soulCase <= 1 ? 3 : 0 }
+    : null;
+  let store = null;
+  if (conf) {
+    store = new SoldierSoulStore();
+    store.loaded = true;
+    const rows = [
+      [1, 2, 6, 10, "5,100|11,20|47,500",
+       "5,120|11,20|29,300"],
+      [2, 0, 0, 0, "", ""],
+      [3, 20, 12, 50, "5,999", "5,999"],
+      [4, 3, 2, 15, "79,50", ""],
+    ];
+    for (const [id, o, st, lv, top, refine]
+        of rows)
+      store.dic.set(id, { soulID: id,
+        soulOrder: o, soulStar: st, soulLv: lv,
+        soulTopLine: top, soulRefine: refine });
+  }
+  soulData = soldierSoulSkinData({
+    ...(conf ? { store, tables: configTables,
+      tabIndex: conf.tabIndex,
+      weaponIndex: conf.weaponIndex,
+      circle: 5, level: 80, sectionOpenDay: 10,
+      balanceFor: (type, id) => type === 0
+        ? (id === 1062 ? 0 : 5) : 50,
+      checkedReplaceIdx: [1] } : {}) });
+  soulData.sampleConf = conf;
+  effectiveListItemsFor =
+    soldierSoulListItemsFor(soulData);
+}
+// 兵魂子视图皮肤 (Win EXML 不引用, 按
+// viewSkinClass 从类名索引另建清单合并)
+const soulSubSkin = soulData?.viewSkinClass
+  ? skinFor(soulData.viewSkinClass) : null;
+const buildSoulSub = (intrinsicFor = null) =>
+  soulSubSkin ? buildDrawList(soulSubSkin, {
+    resIndex, skinFor,
+    listItemsFor: effectiveListItemsFor,
+    ...(intrinsicFor ? { intrinsicFor } : {}),
+  }) : null;
 const probe = buildDrawList(skin,
   { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
@@ -1213,6 +1285,10 @@ if (skillData) {
 }
 if (ghostData) {
   applyGhostSkinData(probe, ghostData, { resIndex });
+}
+if (soulData) {
+  applySoldierSoulSkinData(probe, soulData,
+    { resIndex, subList: buildSoulSub() });
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -1328,13 +1404,20 @@ const skillStats = skillData
 const ghostStats = ghostData
   ? applyGhostSkinData(list, ghostData,
       { resIndex }) : null;
+const soulStats = soulData
+  ? applySoldierSoulSkinData(list, soulData,
+      { resIndex,
+        subList: buildSoulSub(
+          (node, resolved) =>
+            intrinsicOf(resolved)) }) : null;
 // 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
 const labelRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
   || bagData || warehouseData || shopData
   || roleData || titleData || strengthenData
   || fashionData || blessData || circleData
-  || meridianData || skillData || ghostData)
+  || meridianData || skillData || ghostData
+  || soulData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -1342,7 +1425,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || bagData || warehouseData || shopData
   || roleData || titleData || strengthenData
   || fashionData || blessData || circleData
-  || meridianData || skillData || ghostData)
+  || meridianData || skillData || ghostData
+  || soulData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -2010,6 +2094,38 @@ if (ghostStats) {
     + ` 余额未知 ${ghostStats.balanceUnknown}`
     + ` 未赋值 ${ghostStats.unassigned}`
     + ` 宿主缺失 ${ghostStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (soulStats) {
+  const sd = soulData;
+  console.log(`兵魂样本: case ${soulCase}`
+    + ` tab ${sd.tabIndex} kind ${sd.viewKind}`
+    + ` weapon ${sd.weaponId}`
+    + ` loaded ${sd.loaded}`
+    + ` redPts ${sd.redPoint1}/${sd.redPoint2}`);
+  console.log(`兵魂赋值: 武器页签 ${soulStats.weaponTabs}`
+    + ` 视图页签 ${soulStats.viewTabs}`
+    + ` 属性项 ${soulStats.attrItems}`
+    + ` buff项 ${soulStats.buffItems}`
+    + ` 消耗项 ${soulStats.costItems}`
+    + ` 物品项 ${soulStats.goodsItems}`
+    + ` 替代项 ${soulStats.moneyItems}`
+    + ` 红点 ${soulStats.redDots}`
+    + ` 星图 ${soulStats.starImages}`
+    + ` 子节点 ${soulStats.subNodes}`
+    + ` 赋值source命中 ${soulStats.sourceHit}`
+    + ` 未命中 ${soulStats.sourceMissing}`
+    + ` 缺行 ${soulStats.missingConf}`
+    + ` 红点未知 ${soulStats.redUnknown}`
+    + ` 余额未知 ${soulStats.balanceUnknown}`
+    + ` 开放未知 ${soulStats.openUnknown}`
+    + ` 未赋值 ${soulStats.unassigned}`
+    + ` 宿主缺失 ${soulStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`
