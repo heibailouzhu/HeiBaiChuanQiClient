@@ -13,7 +13,8 @@
 //     strengthen=sample[-empty] /
 //     fashion=sample[0-2|-empty] /
 //     bless=sample[0-2|-empty] /
-//     circle=sample[0-2|-empty]:
+//     circle=sample[0-2|-empty] /
+//     meridian=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -86,6 +87,9 @@ import { blessSkinData, blessListItemsFor,
 import { circleSkinData, circleListItemsFor,
   applyCircleSkinData }
   from "../src/circle_skin_data.mjs";
+import { meridianSkinData, meridianListItemsFor,
+  applyMeridianSkinData }
+  from "../src/meridian_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -120,7 +124,11 @@ const blessArg = process.argv.find(
   (a) => a.startsWith("bless=sample"));
 const circleArg = process.argv.find(
   (a) => a.startsWith("circle=sample"));
-const skinRel = circleArg
+const meridianArg = process.argv.find(
+  (a) => a.startsWith("meridian=sample"));
+const skinRel = meridianArg
+  ? "resource/eui_skins/web/role/meridians/MeridiansViewSkin.exml"
+  : circleArg
   ? "resource/eui_skins/web/role/circle/CircleSkin.exml"
   : blessArg
   ? "resource/eui_skins/web/role/treasure/BlessSkin.exml"
@@ -281,6 +289,16 @@ const circleSample = !!circleArg;
 const circleCase = circleArg === "circle=sample-empty"
   ? -1
   : Number(circleArg?.slice("circle=sample".length)) || 0;
+// meridian=sample[0-2|-empty]: 合成经脉等级/
+// 转生/开服/余额 + 真实 MeridiansConfig/
+// MeridiansSetConfig 喂 MeridiansViewSkin
+// (0=9级突破条件全满足红点显/1=0级条件
+// 不满足内功未开/2=100级满级, -empty 经脉
+// 未喂验皮肤默认); 与其余样本互斥优先
+const meridianSample = !!meridianArg;
+const meridianCase = meridianArg === "meridian=sample-empty"
+  ? -1
+  : Number(meridianArg?.slice("meridian=sample".length)) || 0;
 let sampleData = null;
 let achieveData = null;
 let detailData = null;
@@ -298,12 +316,14 @@ let strengthenData = null;
 let fashionData = null;
 let blessData = null;
 let circleData = null;
+let meridianData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
   || shopSample || roleSample || titleSample
   || strengthenSample || fashionSample
-  || blessSample || circleSample ? null
+  || blessSample || circleSample
+  || meridianSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -346,7 +366,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || guildSample || bagSample || warehouseSample
   || shopSample || roleSample || titleSample
     || strengthenSample || fashionSample
-    || blessSample || circleSample)
+    || blessSample || circleSample
+    || meridianSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -1004,6 +1025,32 @@ if (circleSample) {
   effectiveListItemsFor =
     circleListItemsFor(circleData);
 }
+if (meridianSample) {
+  if (!configTables) {
+    console.error("meridian=sample 需 config.xml");
+    process.exit(2);
+  }
+  const cases = [
+    { level: 9, circle: 6, sectionOpenDay: 10,
+      balances: { "0:1015": 10 } },
+    { level: 0, circle: 3, sectionOpenDay: 3,
+      balances: { "0:1015": 1 } },
+    { level: 100, circle: 7, sectionOpenDay: 10,
+      balances: {} },
+  ];
+  const conf = meridianCase >= 0
+    ? cases[meridianCase] : null;
+  meridianData = meridianSkinData({
+    tables: configTables,
+    ...(conf ? { level: conf.level,
+      circle: conf.circle,
+      sectionOpenDay: conf.sectionOpenDay,
+      balanceFor: (type, id) =>
+        conf.balances[`${type}:${id}`] ?? null } : {}) });
+  meridianData.sampleConf = conf;
+  effectiveListItemsFor =
+    meridianListItemsFor(meridianData);
+}
 const probe = buildDrawList(skin,
   { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
@@ -1035,6 +1082,9 @@ if (blessData) {
 }
 if (circleData) {
   applyCircleSkinData(probe, circleData, { resIndex });
+}
+if (meridianData) {
+  applyMeridianSkinData(probe, meridianData, { resIndex });
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -1141,19 +1191,24 @@ const blessStats = blessData
 const circleStats = circleData
   ? applyCircleSkinData(list, circleData,
       { resIndex }) : null;
+const meridianStats = meridianData
+  ? applyMeridianSkinData(list, meridianData,
+      { resIndex }) : null;
 // 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
 const labelRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
   || bagData || warehouseData || shopData
   || roleData || titleData || strengthenData
-  || fashionData || blessData || circleData)
+  || fashionData || blessData || circleData
+  || meridianData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
   || bagData || warehouseData || shopData
   || roleData || titleData || strengthenData
-  || fashionData || blessData || circleData)
+  || fashionData || blessData || circleData
+  || meridianData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -1738,6 +1793,35 @@ if (circleStats) {
     + ` 余额未知 ${circleStats.balanceUnknown}`
     + ` 未赋值 ${circleStats.unassigned}`
     + ` 宿主缺失 ${circleStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (meridianStats) {
+  const md = meridianData;
+  console.log(`经脉样本: case ${meridianCase}`
+    + ` ${JSON.stringify(md.sampleConf)}`
+    + ` level ${md.level} isMax ${md.isMax}`
+    + ` cur ${md.curItems.length}`
+    + ` next ${md.nextItems.length}`
+    + ` red ${md.redVisible}`);
+  console.log(`经脉赋值: 当前属性项 ${meridianStats.attrCurItems}`
+    + ` 下一属性项 ${meridianStats.attrNextItems}`
+    + ` 数字项 ${meridianStats.digitItems}`
+    + ` 穴位 ${meridianStats.pointItems}`
+    + ` 连线 ${meridianStats.lineItems}`
+    + ` 页签 ${meridianStats.tabItems}`
+    + ` 赋值source命中 ${meridianStats.sourceHit}`
+    + ` 未命中 ${meridianStats.sourceMissing}`
+    + ` 缺行 ${meridianStats.missingConf}`
+    + ` 红点未知 ${meridianStats.redUnknown}`
+    + ` 余额未知 ${meridianStats.balanceUnknown}`
+    + ` 内功未知 ${meridianStats.ngUnknown}`
+    + ` 未赋值 ${meridianStats.unassigned}`
+    + ` 宿主缺失 ${meridianStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

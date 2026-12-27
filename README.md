@@ -2602,3 +2602,81 @@
   完成。下一步: 角色其余子面板 1:1
   (经脉/技能等), 或下一个系统面板, 或零区
   live 打开 ?skin=circle 截图核像素。
+- 经脉面板 1:1 数据赋值层+切片接线 (2026-12-27,
+  1:1 界面重写第三十一步, 角色子面板第六个):
+  核旧 main.min.js 原文件 MeridiansView
+  (initUI/updateData/initData/updateButton/
+  setAttribData/onTabTouch)/MeridiansData.
+  getMeridiansAttrib/MeridiansAttrItemCur·
+  NextView.dataChanged/MeridiansItemView/
+  MeridiansLevelView.setLevelValue 拆字/
+  MeridiansLevelItem.dataChanged/
+  NGEquipTab.dataChanged/AttributeData.
+  getItemAttStrByType·formatDoubleAttr/
+  isCheckOpen/CrmPU 语言串 -- r=等级%10,
+  btnUp「突破」(r=9)/「冲穴」, 连线九条
+  Meridians_xian_1/2 裸名 (r>o+1 点亮),
+  穴位十点 item 显=(满级且 r=0)||r>=o、
+  bg 反之, 火球特效只透出 eff 标记;
+  等级数字拆字 (10 不推十位 1、100 推
+  1+11、101 补 0) +尾「ji」逐字
+  Meridians_jie_*; 属性双列当前带名/
+  下一无名无 +, 双值型只有上限型出行
+  (76 下限过滤, 当前带 attrMinMax 标签、
+  下一只 min - max), 百分比两表差
+  64/86/88/140, 名查不到字面 null,
+  value2 富文本标记平文赋值怪癖照录,
+  arrow 从不赋值; 条件 txt_level
+  「需要转生：」+下一行 circle 够绿
+  0x28ee01 不够红, materImg 消耗图标+
+  costLabel 持有/count 不够持有段红+
+  txt_get_repair「获取道具」显, 红点=
+  转生够且消耗够, 消耗只取 cost[0];
+  满级 txt_level 空、消耗/按钮/下一列/
+  红点隐、maxTipsLabel「内功已达最大
+  等级」显 (覆盖皮肤「消耗：」)、
+  gCurList.x=110 当前列右移; 内功页签
+  equipOpenBS 存在才建, 开服>=openDay
+  推装备/宝石页签并显 neiGongBtn 选中
+  末项, grp 恒隐, NGEquipView 内容/
+  effGp·effGp0/tipsGP·roleGP 特效未
+  赋值计数 6。旧死语言串 NeedLevel/
+  OpenDay/CostExp 等不复刻。新增
+  src/meridian_skin_data.mjs
+  (meridianSkinData/meridianListItemsFor/
+  applyMeridianSkinData/
+  meridianSkinSignature/meridianAttrLine/
+  meridianLevelDigits, 属性名复用 title
+  层 TITLE_ATTR_NAMES, 名/图标复用
+  costNameIcon), MeridiansConfig/
+  MeridiansSetConfig config_tables 已
+  解析无需补, check 加
+  meridian=sample[0-2|-empty], 切片
+  ?skin=meridian 共用覆盖层+500ms 签名
+  重建, 数据走真实经脉属性 105+转生+
+  配置表+背包/货币余额+开服天数。旧
+  升级发 11/4、获取途径窗、tips、内功
+  组开关、突破动画 eff_jm_tpcg/renwu
+  属交互层不复刻, 覆盖层只读赋值。
+  真实核对 (合成经脉等级/转生/开服/
+  余额 + 真实 MeridiansConfig/
+  MeridiansSetConfig/StdItems/皮肤):
+  meridian=sample 节点 234、Image 命中
+  89/缺失 0 (空串占位 9), 当前/下一
+  属性项 4/4、数字 2/穴位 10/连线 9/
+  页签 2、赋值 source 命中 16/未命中 0、
+  Label 重测 13/改 5、Image 重测 16/
+  改 3, 9 级突破条件全满足红点显;
+  sample1 节点 224 命中 81 (0 级转生/
+  内功丹不足红点灭、开服 3 内功未开
+  无页签)、sample2 节点 224 命中 85
+  (100 级满级下一列隐当前列右移)、
+  sample-empty 节点 200 命中 74 (经脉
+  未喂皮肤默认); circle=sample 节点
+  37 命中 8 数字不变。新增 5 项全套
+  579/579; 未 live 复连, 浏览器真渲染
+  截图仍待 (本机无 chromium), 未声称
+  像素对照完成。下一步: 角色其余子
+  面板 1:1 (技能等), 或下一个系统
+  面板, 或零区 live 打开
+  ?skin=meridian 截图核像素。
