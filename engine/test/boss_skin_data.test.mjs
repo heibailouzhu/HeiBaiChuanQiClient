@@ -39,9 +39,22 @@ const CFG = {
     describe: "禁地", delivery: 1, dropId: [] },
   6: { Serial: 6, mold: 1, entityid: 106,
     endmap: 900, describe: "神装", delivery: 1,
-    dropId: [] },
+    levellimit: 30, dropId: [],
+    showascription: [{ type: 0, id: 1001, count: 1 }],
+    showbrave: [{ type: 4, id: 4, count: 5 }],
+    showpartake: [] },
   7: { Serial: 7, mold: 6, entityid: 107,
-    describe: "个人", delivery: 1, dropId: [] },
+    describe: "个人一", delivery: 1, openday: 1,
+    dropId: [{ type: 0, id: 1001, count: 3 }],
+    firstprize: [{ type: 4, id: 4, count: 9 }] },
+  8: { Serial: 8, mold: 1, entityid: 108,
+    endmap: 901, describe: "神装二", delivery: 1,
+    berebornlimit: 2, dropId: [] },
+  9: { Serial: 9, mold: 6, entityid: 109,
+    describe: "个人二", delivery: 0, openday: 11,
+    flytab: { tabid: 3, flyid: 4 },
+    flydesc: "飞鞋到个人二",
+    dropId: [], firstprize: [] },
 };
 const VIEW = {
   1: { name: "沃玛教主", icon: 30098, hp: 800000 },
@@ -49,8 +62,12 @@ const VIEW = {
   3: { name: "沃玛教主", icon: 30098, hp: 800000 },
   4: { name: "[领]陵中统领", icon: 30098, hp: 2000 },
   5: { name: "极品白野猪", icon: 30097, hp: 2000 },
-  6: { name: "森罗地狱一层", icon: 30159, hp: 10000 },
+  6: { name: "森罗地狱一层", icon: 30159, hp: 10000,
+       monsterName: "神装怪一" },
   7: { name: "个人Boss", icon: 30164, hp: 5000 },
+  8: { name: "神装地图二", icon: 30160, hp: 20000,
+       monsterName: "神装怪二" },
+  9: { name: "个人Boss二", icon: 30165, hp: 6000 },
 };
 const tables = {
   bossRow: (s) => CFG[s] ?? null,
@@ -81,8 +98,12 @@ const storeWith = () => {
   add(3, NOW + 7200000, 2); // 同 entityid 晚刷保留
   add(4, NOW, -1);
   add(5, NOW, 0);
-  add(6, NOW, 1);
+  add(6, NOW + 3600000, 2); // 未刷新
   add(7, NOW, 1);
+  add(8, 0, 4); // refreshTime0 已就绪
+  add(9, NOW, 0);
+  store.bossList[6].bossVo.hpMaxCount = 10000;
+  store.bossList[6].bossVo.hpCurrent = 2500;
   return store;
 };
 const base = { store: storeWith(), tables,
@@ -370,10 +391,64 @@ const slotSkin = parseExmlSkin(
    <e:BitmapLabel id="starLabel" text=""
      visible="false"/>
   </e:Skin>`);
+const magicItemSkin = parseExmlSkin(
+  `<e:Skin class="MagicBossItemSkin" width="512"
+     height="98" xmlns:e="http://ns.egret.com/eui">
+   <e:Image id="bg" source="boss_yeqian_bg4"/>
+   <e:Image id="select" source="liebiaoxuanzhong"
+     visible="false"/>
+   <e:Image id="icon" source="monster_json.monhead30001"/>
+   <e:Label id="txt_name" text="精英白野猪"/>
+   <e:Label id="txt_taget" text="1转开放"/>
+   <e:Label id="txtNeeds" text="1转"/>
+   <e:ProgressBar id="hpBar" width="352" value="0"
+     skinName="bloodBarSkin3"/>
+   <e:Label id="txt_dead" text="已死亡"/>
+   <e:Label id="txt_refresh" text="刷新时间：15：30"/>
+  </e:Skin>`);
+const magicSkin = parseExmlSkin(
+  `<e:Skin class="MagicBossSkin" width="873"
+     height="563" xmlns:e="http://ns.egret.com/eui">
+   <e:List id="list0" itemRendererSkinName="BossDropItemSkin"/>
+   <e:List id="list1"/>
+   <e:List id="list2"/>
+   <e:List id="list_item"
+     itemRendererSkinName="MagicBossItemSkin"/>
+   <e:Label id="txt_trans" text=""/>
+   <e:Button id="btn_go" label="立即前往"/>
+  </e:Skin>`);
+const personalSkin = parseExmlSkin(
+  `<e:Skin class="PersonalBossSkin" width="867"
+     height="563" xmlns:e="http://ns.egret.com/eui">
+   <e:Group id="item_list">
+     <e:List name="list"
+       itemRendererSkinName="BossItemSkin"/>
+   </e:Group>
+   <e:Label id="txt_skill_desc"
+     text="击杀1000只开启下一档BOSS"/>
+   <e:Group id="drop_list"><e:List name="list"/></e:Group>
+   <e:Group id="award_list"><e:List name="list"/></e:Group>
+   <e:Label id="txt_infos" text=""/>
+   <e:ProgressBar id="slider" width="298" value="50"
+     skinName="bar3Skin"/>
+   <e:Label id="txt_slider" text="50%"
+     visible="false"/>
+   <e:Label id="txt_trans2"
+     text="使用飞鞋传送可快速到达洞穴门口"
+     visible="false"/>
+   <e:Label id="txt_trans" text=""/>
+   <e:Button id="btn_go" label="立即挑战"/>
+   <e:Image id="red" source="common_chengdian"/>
+   <e:Button id="btn_go2" label="飞鞋传送"
+     visible="false"/>
+  </e:Skin>`);
 const skins = { CommonTarBtnWinSkin2: tabSkin,
   BossItemSkin: itemSkin,
   BossDropItemSkin: dropSkin,
-  ItemSlotSkin: slotSkin };
+  ItemSlotSkin: slotSkin,
+  MagicBossSkin: magicSkin,
+  MagicBossItemSkin: magicItemSkin,
+  PersonalBossSkin: personalSkin };
 
 test("Boss 赋值: 绘制清单页签/行/掉落/详情", () => {
   const data = bossSkinData({ ...base, tabIndex: 1,
@@ -440,4 +515,208 @@ test("Boss 赋值: 绘制清单页签/行/掉落/详情", () => {
   assert.equal(common.effectiveVisible, false);
   assert.equal(list3.items.find(
     (i) => i.id === "helpBtn").rect.x, 589);
+});
+
+test("Boss magic 行: sort2/门槛/血条/刷新标", () => {
+  // level80/reborn1: serial8 refreshTime0
+  // 但 bereborn2>1 未就绪 ready-1,
+  // serial6 levellimit30 已达但未刷新
+  // ready-1; bereborn*ready: 6 行 0 >
+  // 8 行 -2, 6 在前
+  const data = bossSkinData({ ...base, reborn: 1 });
+  assert.equal(data.group, "magic");
+  assert.deepEqual(data.magic.rows.map(
+    (r) => r.serial), [6, 8]);
+  const [a, b] = data.magic.rows;
+  assert.equal(a.isSelected, 1);
+  assert.equal(a.bgSource, "boss_yeqian_bg4");
+  assert.equal(b.bgSource, "boss_yeqian_bg5");
+  // txt_name 取 Monster 名非场景名
+  assert.equal(a.monsterName, "神装怪一");
+  assert.equal(a.iconSource, "monhead30159");
+  assert.equal(a.needsText, "30级");
+  assert.equal(b.needsText, "2转");
+  // 未刷新: dead/refresh 显, 文案无色码
+  assert.equal(a.deadVisible, true);
+  assert.equal(a.refreshText, "刷新时间:13:00");
+  // refreshTime0 已刷新: 两标隐不赋值
+  assert.equal(b.deadVisible, false);
+  assert.equal(b.refreshVisible, false);
+  assert.equal(b.refreshText, null);
+  // taget: 6 级已达隐, 8 转未达显
+  assert.equal(a.tagetVisible, false);
+  assert.equal(b.tagetVisible, true);
+  assert.equal(b.tagetText, "2转开放");
+  assert.equal(a.hpMaxCount, 10000);
+  assert.equal(a.hpCurrent, 2500);
+  // txt_trans 首行次数
+  assert.equal(data.magic.txtTrans,
+    "神装BOSS次数：2");
+  assert.equal(data.magic.selectedSerial, 6);
+  // reborn 达标+refreshTime0 就绪行靠前:
+  // 8 ready1 bereborn*1=2 > 6 行 0
+  const ready = bossSkinData({ ...base, reborn: 2 });
+  assert.deepEqual(ready.magic.rows.map(
+    (r) => r.serial), [8, 6]);
+  assert.equal(ready.magic.rows[0].tagetVisible,
+    false);
+  // 等级/转生未知计数, taget 不赋值
+  const unknown = bossSkinData({ ...base,
+    level: 80, reborn: null });
+  assert.equal(unknown.magic.sortUnknown, 1);
+  assert.equal(unknown.magic.rows.find(
+    (r) => r.serial === 8).tagetVisible, null);
+  assert.equal(unknown.magic.tagetUnknown, 1);
+});
+
+test("Boss magic 详情: 三组列表/点行怪癖/缺字段", () => {
+  const data = bossSkinData({ ...base, reborn: 1 });
+  assert.equal(data.magic.ascription.length, 1);
+  assert.equal(data.magic.ascription[0].bgSource,
+    "quality_5");
+  assert.equal(data.magic.brave.length, 1);
+  assert.equal(data.magic.brave[0].bgSource,
+    "quality_0");
+  assert.equal(data.magic.partake.length, 0);
+  assert.equal(data.magic.showMissing, 0);
+  // 点行 serial8: 选中/三组跟随 (配置无
+  // show* 三字段缺计数), txt_trans 仍首行
+  const tap = bossSkinData({ ...base, reborn: 1,
+    bossId: 8 });
+  assert.equal(tap.magic.selectedSerial, 8);
+  assert.equal(tap.magic.rows.find(
+    (r) => r.serial === 8).isSelected, 1);
+  assert.equal(tap.magic.txtTrans,
+    "神装BOSS次数：2");
+  assert.equal(tap.magic.showMissing, 3);
+  assert.equal(tap.magic.ascription.length, 0);
+  // 赋值: magic 行/格计数, 同名节点作用域
+  const list = buildDrawList(bossSkin, {
+    skinFor: (name) => skins[name] ?? null,
+    listItemsFor: bossListItemsFor(data),
+  });
+  const stats = applyBossSkinData(list, data);
+  assert.equal(stats.magicItems, 2);
+  assert.equal(stats.magicDropItems, 2);
+  assert.deepEqual(stats.hostMissing, []);
+  assert.equal(stats.unassigned, 2);
+  const magicTrans = list.items.find(
+    (i) => i.id === "txt_trans"
+      && i.path.includes("magicBossGp"));
+  assert.equal(magicTrans.label.text,
+    "神装BOSS次数：2");
+  const hpBars = list.items.filter(
+    (i) => i.id === "hpBar");
+  assert.equal(hpBars[0].runtimeData.value, 2500);
+  assert.equal(hpBars[0].runtimeData.maximum, 10000);
+  const names = list.items.filter(
+    (i) => i.id === "txt_name"
+      && i.path.includes("magicBossGp"))
+    .map((i) => i.label.text);
+  assert.deepEqual(names, ["神装怪一", "神装怪二"]);
+});
+
+test("Boss personal 行/详情: 降序/首奖/red/飞鞋", () => {
+  const data = bossSkinData({ ...base, level: null,
+    tabIndex: 4, sectionOpenDay: 6 });
+  assert.equal(data.group, "personal");
+  // openday 降序 9(11) 在 7(1) 前, 首行选中
+  assert.deepEqual(data.personal.rows.map(
+    (r) => r.serial), [9, 7]);
+  assert.equal(data.personal.rows[0].isSelected, 1);
+  assert.equal(data.personal.rows[0].refreshText,
+    "怪物血量:6000");
+  assert.equal(data.detailSerial, 9);
+  const pd = data.personal.detail;
+  // delivery0+flytab 飞鞋钮显, txt_trans 隐
+  assert.equal(pd.btnGoVisible, false);
+  assert.equal(pd.btnGo2Visible, true);
+  assert.equal(pd.txtTransVisible, false);
+  assert.equal(pd.txtTrans, "今日快捷挑战次数：0");
+  assert.equal(pd.redVisible, false);
+  assert.equal(pd.txtTrans2, "飞鞋到个人二");
+  assert.equal(pd.txtInfos, "个人二");
+  assert.equal(data.personal.drops.length, 0);
+  assert.equal(data.personal.awardDrops.length, 0);
+  // 点行 serial7: 掉落+首奖, red 显
+  const tap = bossSkinData({ ...base, level: null,
+    tabIndex: 4, bossId: 7, sectionOpenDay: 6 });
+  assert.equal(tap.personal.detail.btnGoVisible,
+    true);
+  assert.equal(tap.personal.detail.redVisible, true);
+  assert.equal(tap.personal.drops.length, 1);
+  assert.equal(tap.personal.awardDrops.length, 1);
+  assert.equal(tap.personal.awardDrops[0].countText,
+    "9");
+});
+
+test("Boss personal 进度: serial+1 公式/技能文案", () => {
+  // 选中 7 (openday1), +1 行 8 (mold1 无
+  // openday -> undefined 比较): 用选中 9,
+  // +1 行无配置 slider=100 txt_slider 不赋
+  const data = bossSkinData({ ...base, level: null,
+    tabIndex: 4, sectionOpenDay: 6 });
+  assert.equal(data.personal.sliderValue, 100);
+  assert.equal(data.personal.txtSlider, null);
+  assert.equal(data.personal.txtSliderVisible,
+    false);
+  assert.equal(data.personal.skillDescText,
+    "击杀10000只开启下一档BOSS");
+  assert.equal(data.personal.skillDescMissing, 0);
+  // 选中 7: next=8 openday 缺失 (undefined)
+  // 公式 NaN 照录不修正
+  const tap = bossSkinData({ ...base, level: null,
+    tabIndex: 4, bossId: 7, sectionOpenDay: 6 });
+  assert.equal(tap.personal.nextSerial, 8);
+  assert.ok(Number.isNaN(tap.personal.sliderValue));
+  // 开服天数未知不赋值计数
+  const unknown = bossSkinData({ ...base,
+    level: null, tabIndex: 4, bossId: 7,
+    sectionOpenDay: null });
+  assert.equal(unknown.personal.sliderValue, null);
+  assert.equal(unknown.personal.sliderUnknown, 1);
+  // 赋值: personal 行/格/宿主作用域
+  const list = buildDrawList(bossSkin, {
+    skinFor: (name) => skins[name] ?? null,
+    listItemsFor: bossListItemsFor(data),
+  });
+  const stats = applyBossSkinData(list, data);
+  assert.equal(stats.personalItems, 2);
+  assert.equal(stats.bossItems, 0);
+  assert.deepEqual(stats.hostMissing, []);
+  const slider = list.items.find(
+    (i) => i.id === "slider");
+  assert.equal(slider.runtimeData.value, 100);
+  assert.equal(slider.runtimeData.labelText, "100%");
+  const txtSlider = list.items.find(
+    (i) => i.id === "txt_slider");
+  assert.equal(txtSlider.visible, false);
+  assert.equal(txtSlider.label.text, "50%");
+  const red = list.items.find((i) => i.id === "red");
+  assert.equal(red.visible, false);
+});
+
+test("Boss 子窗空态/缺行: ghost serial 计数", () => {
+  // personal bossId 无配置行: 详情空态+
+  // 条目缺计数, slider 无下一行 100
+  const ghost = bossSkinData({ ...base, level: null,
+    tabIndex: 4, bossId: 999, sectionOpenDay: 6 });
+  assert.equal(ghost.detailSerial, 999);
+  assert.equal(ghost.personal.detail.btnGoVisible,
+    false);
+  assert.equal(ghost.personal.detail.txtTrans, "");
+  assert.equal(ghost.personal.detail.txtTrans2, "");
+  assert.equal(ghost.personal.detail.redVisible,
+    false);
+  assert.equal(ghost.personal.sliderValue, 100);
+  assert.ok(ghost.detailEntryMissing >= 1);
+  // magic bossId 不在行内回退首行选中
+  const magic = bossSkinData({ ...base, reborn: 1,
+    bossId: 999 });
+  assert.equal(magic.magic.selectedSerial, 6);
+  // 无 store 时子窗为 null, unassigned=2
+  const empty = bossSkinData({ tables });
+  assert.equal(empty.magic, null);
+  assert.equal(empty.personal, null);
+  assert.equal(empty.unassigned, 2);
 });

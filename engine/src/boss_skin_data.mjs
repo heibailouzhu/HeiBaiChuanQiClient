@@ -13,10 +13,8 @@
 // magicBossGp (mold1 神装, 内嵌 MagicBoss
 // View/MagicBossSkin) 与 personalGp
 // (mold6 个人, 内嵌 PersonalBossView/
-// PersonalBossSkin) 是两个子窗, 本轮只做
-// 主面板组显隐切换 + 页签/helpBtn, 子窗
-// 赋值留待后续 (unassigned 计数显形,
-// 皮肤展开节点只读不赋值)。
+// PersonalBossSkin) 两个子窗赋值同轮
+// (第三十九步) 一并落地, 见下子窗规则。
 // 规则核旧 main.min.js 原文件 BossView
 // (initUI/open/onTabTouch/onRefreshData/
 // setId/callfunc/onGoto/refreshContent) /
@@ -156,10 +154,104 @@
 // n.entityid)、btn_go2 开 FlyShoesView、
 // txt_get 开 GaimItemWin、helpBtn 规则
 // 弹窗。覆盖层只读赋值不发包。
-// 未赋值计数: magicBossGp 子窗赋值、
-// personalGp 子窗赋值、txt_get 文案、
-// vipName 文案 (未接线时)、滚动条
-// thumb 位置。缺数据另计数显形。
+// 子窗规则核 MagicBossView (initData/
+// creatItem/sort2/bindGoodsList/onItemTap) /
+// MagicBossItemView.dataChanged/transShow /
+// BossData.getMagicBossCfgList /
+// PersonalBossView (initUI/setData/
+// sortByOpenDay/callfunc/refreshContent,
+// 复用 BossListView/BossDropView):
+// - magic 行 creatItem: id/levellimit/
+//   berebornlimit (缺字段 0)/icon=Monster.
+//   modelid/monsterName=Monster.name (与
+//   common mold1 行取 Scenes 名+配置
+//   monsterName 不同照录)/hpMaxCount/
+//   hpCurrent/refreshTime/deliveryTime;
+//   Scenes[endmap] 只读入死变量不影响行。
+//   sort2: 先算 bereborn 比较又被覆盖
+//   (死赋值), 实际 ready=(refreshTime==0
+//   && berebornlimit<=自己转生 &&
+//   levellimit<=自己等级)?1:-1, 按
+//   berebornlimit*ready 降序、再
+//   levellimit*ready 降序 (未就绪行
+//   门槛越低越靠前照录); 自己等级/转生
+//   未知按 0 参与排序并计数。排序后首行
+//   isSelected=1, initData 选中首行,
+//   txt_trans=「神装BOSS次数：」+首行
+//   deliveryTime (language_FuBen_Text17),
+//   点行换选中/三组列表但 txt_trans 不
+//   更新 (怪癖照录: bossId 选行时文案
+//   仍首行)。btn_go 旧不设 visible
+//   (皮肤默认显)。
+// - magic 行赋值: bg 选中 boss_yeqian_
+//   bg4/未选 bg5, txt_name=monsterName,
+//   icon=monhead+modelid; refreshTime>
+//   serverTime 时 txt_dead/txt_refresh
+//   显, 文案 format_17 含「天」拼
+//   「|C:0xF0C896&T:{n}后刷新」否则
+//   「刷新时间:{n}」无色码前缀 (与
+//   common 行不同照录); 已刷新两标隐,
+//   txt_refresh 旧赋 textFlow(undefined)
+//   本层不赋值 (隐藏无呈现)。txtNeeds:
+//   levellimit 真值「{n}级」否则
+//   「{berebornlimit}转」(双 0 拼「0转」)。
+//   hpBar maximum=hpMaxCount/value=
+//   hpCurrent (thumb 按比例缩放)。
+//   txt_taget (transShow): levellimit>0
+//   时超自己等级显「{n}级开放」, 否则
+//   berebornlimit 超自己转生显「{n}转
+//   开放」, 其余隐且 text 旧赋 undefined
+//   本层不动文案; 自己等级/转生未知
+//   且门槛>0 时不赋值计数。
+// - magic 三组列表 list0/1/2 =
+//   getMagicBossCfgList(选中 serial,0/1/2)
+//   = 配置 showascription/showbrave/
+//   showpartake 原数组喂 BossDropItemView
+//   (同 common 掉落格规则); 真实 mold1
+//   六行三字段全缺, 旧返回 undefined
+//   喂 ArrayCollection.source, 本层空
+//   列表+缺字段计数显形不冒充有掉落。
+// - personal 行: setData 先按 openday
+//   降序 sortByOpenDay (比较器永不返 0
+//   照录, 配置缺行旧抛错本层计数),
+//   BossListView.setData(排序后数组,
+//   null) 行同 common (mold6 血量文案)
+//   +去重, 首行选中; bossId 选行同
+//   callfunc 详情。详情 refreshContent:
+//   btn_go=delivery>0, btn_go2=
+//   delivery==0&&flytab, txt_trans.
+//   visible=delivery>0 (与 common 按
+//   次数 -1 隐不同), text=「今日快捷
+//   挑战次数：」+deliveryTime, red.
+//   visible=deliveryTime>0, txt_trans2
+//   flydesc 真值显并赋值, txt_infos=
+//   describe||""; 空态按钮/red 全隐、
+//   三文案清空 (txt_trans2 也清, 与
+//   common 假时不动不同照录)。
+//   drop_list=dropId、award_list=
+//   firstprize 两组 BossDropItemView。
+// - personal 进度: txt_skill_desc=
+//   language_Omission_txt38 富文本
+//   「击杀{number}只开启下一档BOSS」
+//   (number=ShenZhuangBossConfig.
+//   number, 缺失计数不赋值); slider
+//   按选中 serial+1 的配置行 (不是列表
+//   下一行照录): 有行 d=floor(100/
+//   (next.openday-cur.openday)/24*
+//   (24*(sectionOpenDay-cur.openday)+
+//   serverTime 当地小时)), d>=100 截
+//   100 无下限, maximum=100/value=d/
+//   labelFunction「{d}%」, txt_slider.
+//   text=「{d}%」但 visible 旧从不置真
+//   (皮肤默认隐照录); 无下一行 value=
+//   100 且 txt_slider 不赋值。开服天数
+//   未知时 value 不赋值计数 (皮肤默认
+//   50)。真实首行 serial39 (openday91)
+//   的 +1 行 serial40 是 mold4 openday0,
+//   公式分母为负 d 为负照录不修正。
+// 未赋值计数: txt_get 文案、滚动条
+// thumb 位置 (+vipName 未接线时)。
+// 缺数据另计数显形。
 // 本层纯逻辑: 配置/资源不入仓。
 import { resolveSource } from "./exml.mjs";
 import { dedupeBossRows } from "./boss.mjs";
@@ -266,11 +358,14 @@ export function bossRefreshText(row, {
 // 页签首行); level 自己等级 (mold6 页签
 // 门槛); nowMs serverTime 近似;
 // sectionOpenDay 开服天数; vipNameFor
-// (vip)->name|null 未接线传 null
+// (vip)->name|null 未接线传 null; reborn
+// 自己转生 (AP_ACTOR_CIRCLE, magic sort2/
+// transShow 用, 未知传 null 计数)
 export function bossSkinData({
   store = null, tables = null, tabIndex = 0,
   bossId = null, level = null, nowMs = null,
   sectionOpenDay = null, vipNameFor = null,
+  reborn = null,
 } = {}) {
   const tabsRaw = store?.rankTabs(level) ?? [];
   const tab = tabIndex >= 0
@@ -283,8 +378,19 @@ export function bossSkinData({
   const curMold = tabs[tab]?.mold ?? null;
   const group = curMold === 1 ? "magic"
     : curMold === 6 ? "personal" : "common";
-  const entries = curMold != null && store
+  let entries = curMold != null && store
     ? Object.values(store.listByMold(curMold)) : [];
+  // personal setData 先 sortByOpenDay 降序
+  // (比较器永不返 0 照录; 配置缺行旧解
+  // 引用抛错, 本层 openday 按 null 比较
+  // 并在行 missingConf 计数)
+  if (group === "personal") {
+    const opendayOf = (entry) =>
+      tables?.bossRow(entry.bossVo.serial)?.openday
+      ?? null;
+    entries = [...entries].sort((a, b) =>
+      opendayOf(a) > opendayOf(b) ? -1 : 1);
+  }
   // setData 找 bossId 下标, 找不到 0
   let curIndex = 0;
   entries.forEach((entry, i) => {
@@ -352,7 +458,7 @@ export function bossSkinData({
   const detailEntry = detailSerial != null
     ? store?.bossList?.[detailSerial] ?? null : null;
   let dropMissingConf = 0;
-  const drops = (detailCfg?.dropId ?? []).map((c) => {
+  const mapDrops = (list) => (list ?? []).map((c) => {
     const base = {
       kind: "bossDrop", type: c.type, id: c.id,
       count: c.count,
@@ -380,6 +486,10 @@ export function bossSkinData({
     return { ...base, bgSource: "quality_0",
       iconSource: row.icon ? String(row.icon) : "" };
   });
+  const drops = mapDrops(detailCfg?.dropId);
+  // personal award_list = firstprize
+  const awardDrops = group === "personal"
+    ? mapDrops(detailCfg?.firstprize) : [];
   const help = HELP_BY_MOLD[curMold]
     ?? { ruleId: 19, x: 477, y: 573 };
   // refreshContent 详情文案
@@ -430,6 +540,202 @@ export function bossSkinData({
       txtTrans2Visible: !!detailCfg.flydesc,
     };
   }
+  // ---- magic 子窗 (mold1) ----
+  let magic = null;
+  if (group === "magic") {
+    let magicMissingConf = 0;
+    let tagetUnknown = 0;
+    const sortUnknown = (level == null
+      || reborn == null) ? 1 : 0;
+    const readyOf = (r) => (r.refreshTime === 0
+      && r.berebornlimit <= (reborn ?? 0)
+      && r.levellimit <= (level ?? 0)) ? 1 : -1;
+    const magicRows = entries.map((entry) => {
+      const vo = entry.bossVo;
+      const cfg = tables?.bossRow(vo.serial) ?? null;
+      const view = tables?.bossView(vo.serial) ?? null;
+      // monsterName/icon 取 Monster (bossView
+      // monsterName 回退怪名, name 是场景名
+      // 不采用); Monster 缺行 view.icon/
+      // monsterName 为 null 计数
+      const missing = !cfg || !view
+        || view.icon == null
+        || view.monsterName == null;
+      if (missing) magicMissingConf++;
+      const levellimit = cfg?.levellimit ?? 0;
+      const berebornlimit = cfg?.berebornlimit ?? 0;
+      let tagetVisible = false, tagetText = null;
+      if (levellimit > 0) {
+        if (level == null) {
+          tagetVisible = null; tagetUnknown++;
+        } else if (levellimit > level) {
+          tagetVisible = true;
+          tagetText = `${levellimit}级开放`;
+        }
+      } else if (berebornlimit > 0) {
+        if (reborn == null) {
+          tagetVisible = null; tagetUnknown++;
+        } else if (berebornlimit > reborn) {
+          tagetVisible = true;
+          tagetText = `${berebornlimit}转开放`;
+        }
+      }
+      const future = vo.refreshTime - (nowMs ?? 0) > 0;
+      let refreshRaw = null;
+      if (future) {
+        const n = bossFormat17(vo.refreshTime,
+          nowMs ?? 0);
+        refreshRaw = n.includes("天")
+          ? `|C:0xF0C896&T:${n}后刷新`
+          : `刷新时间:${n}`;
+      }
+      const rich = refreshRaw != null
+        ? taskRichSegments(refreshRaw) : null;
+      return {
+        kind: "magicBossItem",
+        serial: vo.serial, id: vo.serial,
+        levellimit, berebornlimit,
+        icon: view?.icon ?? null,
+        iconSource: view?.icon != null
+          ? `monhead${view.icon}` : null,
+        monsterName: view?.monsterName ?? null,
+        hpMaxCount: vo.hpMaxCount,
+        hpCurrent: vo.hpCurrent,
+        refreshTime: vo.refreshTime,
+        deliveryTime: vo.deliveryTime,
+        isSelected: 0, missingConf: missing,
+        needsText: levellimit
+          ? `${levellimit}级`
+          : `${berebornlimit}转`,
+        tagetVisible, tagetText,
+        deadVisible: future,
+        refreshVisible: future,
+        refreshRaw,
+        refreshText: rich?.text ?? null,
+        refreshSegments: rich?.segments ?? [],
+      };
+    }).sort((a, b) => {
+      const ra = readyOf(a), rb = readyOf(b);
+      const la = a.berebornlimit * ra;
+      const lb = b.berebornlimit * rb;
+      if (la !== lb) return la > lb ? -1 : 1;
+      const pa = a.levellimit * ra;
+      const pb = b.levellimit * rb;
+      return pa > pb ? -1 : pb > pa ? 1 : 0;
+    });
+    // 选中: bossId 在行内用之 (点行态),
+    // 否则排序首行 (initData 态)
+    const sel = magicRows.find(
+      (r) => r.serial === bossId)
+      ?? magicRows[0] ?? null;
+    if (sel) sel.isSelected = 1;
+    for (const r of magicRows) {
+      r.bgSource = r.isSelected === 1
+        ? "boss_yeqian_bg4" : "boss_yeqian_bg5";
+      r.selectVisible = r.isSelected === 1;
+    }
+    const selCfg = sel
+      ? tables?.bossRow(sel.serial) ?? null : null;
+    let showMissing = 0;
+    const showList = (field) => {
+      if (!selCfg || selCfg[field] == null) {
+        showMissing++;
+        return [];
+      }
+      return mapDrops(selCfg[field]);
+    };
+    magic = {
+      rows: magicRows,
+      selectedSerial: sel?.serial ?? null,
+      // txt_trans 只 initData 赋首行次数,
+      // 点行不更新 (怪癖照录)
+      txtTrans: magicRows[0]
+        ? `神装BOSS次数：${magicRows[0].deliveryTime}`
+        : null,
+      btnGoVisible: true, // 旧不设, 皮肤默认显
+      ascription: showList("showascription"),
+      brave: showList("showbrave"),
+      partake: showList("showpartake"),
+      missingConf: magicMissingConf,
+      showMissing, tagetUnknown, sortUnknown,
+    };
+  }
+  // ---- personal 子窗 (mold6) ----
+  let personal = null;
+  if (group === "personal") {
+    const number = tables?.shenZhuangConfig?.()
+      ?.number ?? store?.shenZhuang?.()?.number
+      ?? null;
+    const skillRaw = number != null
+      ? `|C:0xEDE6D3&T:击杀${number}只开启下一档BOSS|`
+      : null;
+    const skillRich = skillRaw != null
+      ? taskRichSegments(skillRaw) : null;
+    // slider 按选中 serial+1 配置行
+    const nextCfg = detailSerial != null
+      ? tables?.bossRow(detailSerial + 1) ?? null
+      : null;
+    let sliderValue = null, txtSlider = null;
+    let sliderUnknown = 0;
+    if (!nextCfg || !detailCfg) {
+      sliderValue = 100; // 无下一行旧置 100
+    } else if (sectionOpenDay == null) {
+      sliderUnknown++;
+    } else {
+      const hour = new Date(nowMs ?? 0).getHours();
+      let d = Math.floor(100
+        / (nextCfg.openday - detailCfg.openday) / 24
+        * (24 * (sectionOpenDay - detailCfg.openday)
+          + hour));
+      if (d >= 100) d = 100;
+      sliderValue = d;
+      txtSlider = `${d}%`;
+    }
+    let pDetail;
+    if (detailSerial == null || !detailCfg) {
+      pDetail = {
+        btnGoVisible: false, btnGo2Visible: false,
+        txtTrans: "", txtTransVisible: false,
+        txtTrans2: "", txtTrans2Visible: false,
+        txtInfos: "", redVisible: false,
+      };
+      if (detailSerial != null && !detailCfg)
+        detailEntryMissing++;
+    } else {
+      const s = detailEntry?.bossVo.deliveryTime
+        ?? null;
+      if (s == null) detailEntryMissing++;
+      pDetail = {
+        btnGoVisible: detailCfg.delivery > 0,
+        btnGo2Visible: detailCfg.delivery === 0
+          && !!detailCfg.flytab,
+        flytab: detailCfg.flytab ?? null,
+        txtTrans: s != null
+          ? `今日快捷挑战次数：${s}` : null,
+        txtTransVisible: detailCfg.delivery > 0,
+        txtTrans2: detailCfg.flydesc
+          ? detailCfg.flydesc : null,
+        txtTrans2Visible: !!detailCfg.flydesc,
+        txtInfos: detailCfg.describe || "",
+        redVisible: s > 0,
+      };
+    }
+    personal = {
+      rows, drops, awardDrops,
+      detailSerial, detail: pDetail,
+      skillDescRaw: skillRaw,
+      skillDescText: skillRich?.text ?? null,
+      skillDescSegments: skillRich?.segments ?? [],
+      skillDescMissing: number == null ? 1 : 0,
+      sliderValue, sliderMaximum: 100,
+      sliderLabel: sliderValue != null
+        ? `${sliderValue}%` : null,
+      txtSlider, txtSliderVisible: false,
+      sliderUnknown,
+      nextSerial: nextCfg ? detailSerial + 1 : null,
+    };
+  }
+
   return {
     loaded: !!store
       && Object.keys(store.bossList ?? {}).length > 0,
@@ -440,29 +746,32 @@ export function bossSkinData({
     personalVisible: group === "personal",
     helpBtn: help,
     txtGetVisible: curMold === 5,
-    rows: group === "common" ? rows : [],
-    drops: group === "common" ? drops : [],
+    rows: group === "magic" ? [] : rows,
+    drops: group === "magic" ? [] : drops,
+    awardDrops, magic, personal,
     detailSerial, detail,
     missingConf, dropMissingConf,
     vipNameMissing, detailEntryMissing,
     openDayUnknown: rows.filter(
       (r) => r.openDayUnknown).length,
-    // magic 子窗/personal 子窗/txt_get
-    // 文案/滚动条 thumb (+vipName 未接线)
-    unassigned: 4 + vipNameMissing,
+    // txt_get 文案/滚动条 thumb
+    // (+vipName 未接线)
+    unassigned: 2 + vipNameMissing,
   };
 }
 
 // 给 buildDrawList 的 listItemsFor: tabBar
-// 喂页签 (CommonTarBtnWinSkin2), item_list
-// 内 List 喂 BossItemSkin 行, drop_list 内
-// List 喂 BossDropItemSkin 掉落格。两个
-// List 的 id 都是 "list" (皮肤 name=list),
-// 按祖先组 id 区分: info.path 含 commonGp
-// + item_list/drop_list (personal 子窗
-// 有同名 item_list/drop_list, 须排除)。
-// magic/personal 子窗内 List 不喂
-// (子窗赋值后续)。
+// 喂页签 (CommonTarBtnWinSkin2), common
+// item_list/drop_list 喂 BossItemSkin 行/
+// BossDropItemSkin 掉落格, magic list_item
+// 喂 MagicBossItemSkin 行、list0/1/2 喂
+// 三组 BossDropItemSkin, personal
+// item_list/drop_list/award_list 喂行/
+// 掉落/首奖格。多个 List id 同为 "list"
+// 或同名组, 按 path 祖先组区分
+// (commonGp/magicBossGp/personalGp);
+// 非当前组子窗 List 喂空数组 (新开窗
+// 皮肤默认, 旧保留上一页签残留不复刻)。
 export function bossListItemsFor(data) {
   return (info) => {
     const id = info.attrs?.id ?? info.attrs?.name;
@@ -473,14 +782,43 @@ export function bossListItemsFor(data) {
         data: d,
         skinName: "CommonTarBtnWinSkin2" }));
     const path = info.path ?? "";
+    const feed = (list, skinName) =>
+      (list ?? []).map((d) => ({ data: d, skinName }));
+    if (path.includes("magicBossGp")) {
+      if (id === "list_item")
+        return feed(data?.magic?.rows,
+          "MagicBossItemSkin");
+      if (id === "list0")
+        return feed(data?.magic?.ascription,
+          "BossDropItemSkin");
+      if (id === "list1")
+        return feed(data?.magic?.brave,
+          "BossDropItemSkin");
+      if (id === "list2")
+        return feed(data?.magic?.partake,
+          "BossDropItemSkin");
+      return [];
+    }
+    if (path.includes("personalGp")) {
+      if (path.includes("item_list"))
+        return feed(data?.personal?.rows,
+          "BossItemSkin");
+      if (path.includes("award_list"))
+        return feed(data?.personal?.awardDrops,
+          "BossDropItemSkin");
+      if (path.includes("drop_list"))
+        return feed(data?.personal?.drops,
+          "BossDropItemSkin");
+      return [];
+    }
     if (path.includes("commonGp")
         && path.includes("item_list"))
-      return (data?.rows ?? []).map((d) => ({
-        data: d, skinName: "BossItemSkin" }));
+      return feed(data?.group === "common"
+        ? data.rows : [], "BossItemSkin");
     if (path.includes("commonGp")
         && path.includes("drop_list"))
-      return (data?.drops ?? []).map((d) => ({
-        data: d, skinName: "BossDropItemSkin" }));
+      return feed(data?.group === "common"
+        ? data.drops : [], "BossDropItemSkin");
     return null;
   };
 }
@@ -497,6 +835,16 @@ export function applyBossSkinData(list, data, {
 } = {}) {
   const stats = {
     tabItems: 0, bossItems: 0, dropItems: 0,
+    magicItems: 0, magicDropItems: 0,
+    personalItems: 0, awardItems: 0,
+    magicMissingConf: data.magic?.missingConf ?? 0,
+    magicShowMissing: data.magic?.showMissing ?? 0,
+    magicTagetUnknown:
+      data.magic?.tagetUnknown ?? 0,
+    magicSortUnknown: data.magic?.sortUnknown ?? 0,
+    skillDescMissing:
+      data.personal?.skillDescMissing ?? 0,
+    sliderUnknown: data.personal?.sliderUnknown ?? 0,
     sourceHit: 0, sourceMissing: 0,
     hostMissing: [],
     missingConf: data.missingConf ?? 0,
@@ -544,6 +892,27 @@ export function applyBossSkinData(list, data, {
       source };
   };
 
+  // 同名节点 (txt_trans/btn_go 等三组都有)
+  // 按祖先组 id 作用域查找
+  const scoped = (groupId, id) => list.items.find(
+    (i) => i.id === id
+      && i.path.includes(groupId)) ?? null;
+  const setBar = (bar, value, maximum, label) => {
+    if (!bar || value == null) return;
+    bar.runtimeData = { ...(bar.runtimeData ?? {}),
+      value, maximum, labelText: label };
+    const thumb = childOf(bar, "thumb");
+    if (thumb && maximum) {
+      const pct = Math.max(0, Math.min(1,
+        value / maximum));
+      thumb.rect = { ...thumb.rect,
+        width: bar.rect.width * pct };
+      thumb.runtimeData = {
+        ...(thumb.runtimeData ?? {}),
+        value, maximum, pct };
+    }
+  };
+
   for (const r of list.items.filter(
       (i) => i.tag === "ItemRenderer" && i.data)) {
     const d = r.data;
@@ -553,8 +922,41 @@ export function applyBossSkinData(list, data, {
         mold: d.mold, label: d.label });
       setImage(childOf(r, "txtIcon1"), d.icon1);
       setImage(childOf(r, "txtIcon2"), d.icon2);
+    } else if (d.kind === "magicBossItem") {
+      stats.magicItems++;
+      r.runtimeData = { ...(r.runtimeData ?? {}),
+        serial: d.serial, isSelected: d.isSelected,
+        missingConf: d.missingConf,
+        hpMaxCount: d.hpMaxCount,
+        hpCurrent: d.hpCurrent };
+      setVisible(r, true);
+      setImage(childOf(r, "bg"), d.bgSource);
+      setVisible(childOf(r, "select"),
+        d.selectVisible);
+      setImage(childOf(r, "icon"), d.iconSource);
+      setLabel(childOf(r, "txt_name"), d.monsterName);
+      setLabel(childOf(r, "txtNeeds"), d.needsText);
+      setVisible(childOf(r, "txt_dead"),
+        d.deadVisible);
+      const refresh = childOf(r, "txt_refresh");
+      setVisible(refresh, d.refreshVisible);
+      if (d.refreshText != null)
+        setLabel(refresh, d.refreshText,
+          { segments: d.refreshSegments,
+            raw: d.refreshRaw });
+      const taget = childOf(r, "txt_taget");
+      if (d.tagetVisible != null)
+        setVisible(taget, d.tagetVisible,
+          { tagetText: d.tagetText });
+      if (d.tagetText != null)
+        setLabel(taget, d.tagetText);
+      setBar(childOf(r, "hpBar"), d.hpCurrent,
+        d.hpMaxCount,
+        `${d.hpCurrent}/${d.hpMaxCount}`);
     } else if (d.kind === "bossItem") {
-      stats.bossItems++;
+      if (r.path.includes("personalGp"))
+        stats.personalItems++;
+      else stats.bossItems++;
       r.runtimeData = { ...(r.runtimeData ?? {}),
         serial: d.serial, mold: d.mold,
         isSelected: d.isSelected,
@@ -574,7 +976,11 @@ export function applyBossSkinData(list, data, {
       setVisible(vip, d.vipVisible);
       if (d.vipVisible) setImage(vip, d.vipSource);
     } else if (d.kind === "bossDrop") {
-      stats.dropItems++;
+      if (r.path.includes("magicBossGp"))
+        stats.magicDropItems++;
+      else if (r.path.includes("award_list"))
+        stats.awardItems++;
+      else stats.dropItems++;
       r.runtimeData = { ...(r.runtimeData ?? {}),
         type: d.type, id: d.id, count: d.count,
         missingConf: d.missingConf };
@@ -593,14 +999,27 @@ export function applyBossSkinData(list, data, {
       setVisible(childOf(slot, "starLabel"), false);
     }
   }
-  // 宿主赋值
+  // 宿主赋值 (同名节点按组作用域)
   const hosts = ["dragDropUI", "tabBar",
     "commonGp", "magicBossGp", "personalGp",
-    "helpBtn", "txt_infos", "txt_trans",
-    "txt_trans2", "txt_get", "btn_go",
-    "btn_go2"];
+    "helpBtn"];
   for (const id of hosts)
     if (!byId(id)) stats.hostMissing.push(id);
+  for (const id of ["txt_infos", "txt_trans",
+      "txt_trans2", "txt_get", "btn_go", "btn_go2"])
+    if (!scoped("commonGp", id))
+      stats.hostMissing.push(`commonGp/${id}`);
+  if (data.magic)
+    for (const id of ["txt_trans", "btn_go",
+        "list_item", "list0", "list1", "list2"])
+      if (!scoped("magicBossGp", id))
+        stats.hostMissing.push(`magicBossGp/${id}`);
+  if (data.personal)
+    for (const id of ["txt_skill_desc", "txt_infos",
+        "txt_trans", "txt_trans2", "btn_go",
+        "btn_go2", "red", "slider", "txt_slider"])
+      if (!scoped("personalGp", id))
+        stats.hostMissing.push(`personalGp/${id}`);
   const drag = byId("dragDropUI");
   if (drag) drag.runtimeData = {
     ...(drag.runtimeData ?? {}), title: data.title };
@@ -610,11 +1029,9 @@ export function applyBossSkinData(list, data, {
     selectedIndex: data.tabIndex,
     curMold: data.curMold };
   setVisible(byId("commonGp"), data.commonVisible);
-  setVisible(byId("magicBossGp"), data.magicVisible,
-    { unassignedSubView: data.magicVisible });
+  setVisible(byId("magicBossGp"), data.magicVisible);
   setVisible(byId("personalGp"),
-    data.personalVisible,
-    { unassignedSubView: data.personalVisible });
+    data.personalVisible);
   const help = byId("helpBtn");
   if (help) {
     help.rect = { ...help.rect,
@@ -624,18 +1041,68 @@ export function applyBossSkinData(list, data, {
       x: data.helpBtn.x, y: data.helpBtn.y };
   }
   const det = data.detail;
-  setLabel(byId("txt_infos"), det.txtInfos);
-  setLabel(byId("txt_trans"), det.txtTrans);
-  setVisible(byId("txt_trans"), det.txtTransVisible);
+  setLabel(scoped("commonGp", "txt_infos"),
+    det.txtInfos);
+  setLabel(scoped("commonGp", "txt_trans"),
+    det.txtTrans);
+  setVisible(scoped("commonGp", "txt_trans"),
+    det.txtTransVisible);
   if (det.txtTrans2 != null)
-    setLabel(byId("txt_trans2"), det.txtTrans2);
-  setVisible(byId("txt_trans2"),
+    setLabel(scoped("commonGp", "txt_trans2"),
+      det.txtTrans2);
+  setVisible(scoped("commonGp", "txt_trans2"),
     det.txtTrans2Visible);
-  setVisible(byId("txt_get"), data.txtGetVisible,
-    { unassignedText: true });
-  setVisible(byId("btn_go"), det.btnGoVisible);
-  setVisible(byId("btn_go2"), det.btnGo2Visible,
-    { flytab: det.flytab ?? null });
+  setVisible(scoped("commonGp", "txt_get"),
+    data.txtGetVisible, { unassignedText: true });
+  setVisible(scoped("commonGp", "btn_go"),
+    det.btnGoVisible);
+  setVisible(scoped("commonGp", "btn_go2"),
+    det.btnGo2Visible, { flytab: det.flytab ?? null });
+  // magic 子窗宿主
+  if (data.magic) {
+    setLabel(scoped("magicBossGp", "txt_trans"),
+      data.magic.txtTrans,
+      { selectedSerial: data.magic.selectedSerial });
+    setVisible(scoped("magicBossGp", "btn_go"),
+      data.magic.btnGoVisible,
+      { selectedSerial: data.magic.selectedSerial });
+  }
+  // personal 子窗宿主
+  if (data.personal) {
+    const pd = data.personal.detail;
+    setLabel(scoped("personalGp", "txt_skill_desc"),
+      data.personal.skillDescText,
+      { segments: data.personal.skillDescSegments,
+        raw: data.personal.skillDescRaw });
+    setLabel(scoped("personalGp", "txt_infos"),
+      pd.txtInfos);
+    setLabel(scoped("personalGp", "txt_trans"),
+      pd.txtTrans);
+    setVisible(scoped("personalGp", "txt_trans"),
+      pd.txtTransVisible);
+    if (pd.txtTrans2 != null)
+      setLabel(scoped("personalGp", "txt_trans2"),
+        pd.txtTrans2);
+    setVisible(scoped("personalGp", "txt_trans2"),
+      pd.txtTrans2Visible);
+    setVisible(scoped("personalGp", "btn_go"),
+      pd.btnGoVisible);
+    setVisible(scoped("personalGp", "btn_go2"),
+      pd.btnGo2Visible, { flytab: pd.flytab ?? null });
+    setVisible(scoped("personalGp", "red"),
+      pd.redVisible);
+    setBar(scoped("personalGp", "slider"),
+      data.personal.sliderValue,
+      data.personal.sliderMaximum,
+      data.personal.sliderLabel);
+    const txtSlider = scoped("personalGp",
+      "txt_slider");
+    if (data.personal.txtSlider != null)
+      setLabel(txtSlider, data.personal.txtSlider);
+    // visible 旧从不置真 (皮肤默认隐照录)
+    setVisible(txtSlider,
+      data.personal.txtSliderVisible);
+  }
   // effectiveVisible 按父链重算 (同 chat 层)
   const byPath = new Map(
     list.items.map((i) => [i.path, i]));

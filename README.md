@@ -3231,3 +3231,69 @@
   下一步: Boss magic/personal 子窗
   1:1, 或下一个系统面板, 或零区 live
   打开 ?skin=boss 截图核像素。
+- Boss magic/personal 子窗 1:1 赋值层+
+  切片接线完成(2026-12-28, 1:1 界面重写
+  第三十九步): 核旧 MagicBossView
+  (initData/creatItem/sort2/bindGoodsList/
+  onItemTap) / MagicBossItemView
+  (dataChanged/transShow) / BossData.
+  getMagicBossCfgList / PersonalBossView
+  (initUI/setData/sortByOpenDay/callfunc/
+  refreshContent, 复用 BossListView/
+  BossDropView)。magic 行名取 Monster.
+  name (与 common mold1 场景名不同)、
+  sort2 死赋值后实际按 ready
+  (refreshTime==0 且转生/等级达标)
+  符号乘门槛降序、txt_trans 只赋首行
+  「神装BOSS次数」点行不更新、刷新文案
+  非天无色码前缀、已刷新两标隐、
+  txtNeeds 双 0 拼「0转」、hpBar
+  maximum/value、txt_taget 超门槛显
+  「N级/转开放」; list0/1/2 =
+  showascription/showbrave/showpartake,
+  真实 mold1 六行三字段全缺旧返回
+  undefined, 空列表+show缺 3 计数显形。
+  personal 行 openday 降序 (比较器永不
+  返 0)、drop_list=dropId/award_list=
+  firstprize、red=deliveryTime>0、
+  txt_trans.visible=delivery>0、空态
+  txt_trans2 也清; txt_skill_desc=
+  「击杀10000只开启下一档BOSS」富文本,
+  slider 按选中 serial+1 配置行公式
+  (真实首行 39+1=40 为 mold4 openday0,
+  开服 10 天算得 88 照录), txt_slider
+  赋值但 visible 旧从不置真。同名节点
+  (txt_trans/btn_go 等) 按祖先组作用域
+  赋值, 子窗 List 按 path 区分
+  (personal 与 common 同名 item_list/
+  drop_list)。未赋值计数 4->2
+  (txt_get 文案/滚动条 thumb, vipName
+  未接线另计); 自己等级/转生未知、
+  开服天数未知、缺行/show 缺字段另计数。
+  切片 ?skin=boss 传自己转生
+  AP_ACTOR_CIRCLE, ?skintab/?skinserial
+  自动受益 (personal 页签真实
+  pidlevel999 恒不出); check
+  boss=sample[0-5|-empty], case5 合成
+  等级 999 过门槛覆盖 personal 路径。
+  真实核对 (真实 BossConfig 全 51 行
+  合成条目, 等级 80/转生 3/开服 10 天,
+  case5 等级 999): sample 神装节点 247、
+  Image 命中 86/缺失 4, 页签 5/magic 行
+  6 (选中 serial29)/magic 格 0
+  (show 缺 3), 赋值命中 18/4、Label
+  重测 19/改 7、Image 重测 22/改 0;
+  sample1-4 common 数字不变 (节点
+  454/409/592/369, 行 11/6/19/4);
+  sample5 个人节点 396 命中 162/缺失 6
+  (多个人 1/2 中文拼图), 页签 6/
+  personal 行 4/掉落 16/首奖 2,
+  slider 88, 赋值命中 50/6、Label 重测
+  30/改 6、Image 重测 56/改 22;
+  sample-empty 节点 132 命中 34/0;
+  chat=sample 节点 452 命中 152 不变。
+  新增 5 项全套 619/619; 未 live 复连,
+  浏览器真渲染截图仍待 (本机无
+  chromium), 未声称像素对照完成。
+  下一步: 下一个系统面板 1:1, 或零区
+  live 打开 ?skin=boss 截图核像素。

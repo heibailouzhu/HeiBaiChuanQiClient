@@ -21,7 +21,7 @@
 //     task=sample[0-2|-empty] /
 //     setting=sample[0-6|-empty] /
 //     chat=sample[0-7|-empty] /
-//     boss=sample[0-4|-empty]:
+//     boss=sample[0-5|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -459,13 +459,17 @@ const chatCase = chatArg === "chat=sample-empty"
   ? -1
   : Number(chatArg?.slice("chat=sample".length)) || 0;
 let chatData = null;
-// boss=sample[0-4|-empty]: 真实 BossConfig
+// boss=sample[0-5|-empty]: 真实 BossConfig
 // 全 51 行合成 bossList 条目 (refreshTime
 // 按 serial 错开小时/已刷新轮换,
-// deliveryTime 轮换 3/0/-1) 喂 BossSkin
-// (后缀选页签下标 0神装magic组/1经典/
-// 2重装/3领主/4禁地, 等级80 mold6 页签
-// 被 pidlevel999 门掉, 开服10天),
+// deliveryTime 轮换 3/0/-1, hpMaxCount
+// 10000/hpCurrent 按 serial 错开) 喂
+// BossSkin (后缀选页签下标 0神装magic
+// 子窗/1经典/2重装/3领主/4禁地/5个人
+// personal 子窗, 等级80 转生3 mold6
+// 页签被 pidlevel999 门掉; case5 合成
+// 等级999 过门槛覆盖 personal 赋值路径,
+// 真实配置该页签恒不出, 开服10天),
 // -empty 无 store 验皮肤默认+空态;
 // 与其余样本互斥优先
 const bossSample = !!bossArg;
@@ -1501,15 +1505,17 @@ if (bossSample) {
             ? nowMs - 3600000
             : nowMs + row.Serial * 3600000,
           deliveryTime: [3, 0, -1][row.Serial % 3],
-          hpMaxCount: 1, hpCurrent: 1,
+          hpMaxCount: 10000,
+          hpCurrent: (row.Serial % 10) * 1000,
         },
       };
     }
   }
   bossData = bossCase >= 0
     ? bossSkinData({ store, tables: configTables,
-        tabIndex: bossCase, level: 80, nowMs,
-        sectionOpenDay: 10 })
+        tabIndex: bossCase,
+        level: bossCase === 5 ? 999 : 80,
+        reborn: 3, nowMs, sectionOpenDay: 10 })
     : bossSkinData({ tables: configTables });
   effectiveListItemsFor = bossListItemsFor(bossData);
 }
@@ -2555,9 +2561,24 @@ if (bossStats) {
     + ` tabs ${bd.tabs.length}`
     + ` rows ${bd.rows.length}`
     + ` drops ${bd.drops.length}`
-    + ` detail ${bd.detailSerial}`);
+    + ` detail ${bd.detailSerial}`
+    + (bd.magic
+      ? ` magicRows ${bd.magic.rows.length}`
+        + ` magicSel ${bd.magic.selectedSerial}`
+        + ` show ${bd.magic.ascription.length}/`
+        + `${bd.magic.brave.length}/`
+        + `${bd.magic.partake.length}` : "")
+    + (bd.personal
+      ? ` personalRows ${bd.personal.rows.length}`
+        + ` award ${bd.personal.awardDrops.length}`
+        + ` slider ${bd.personal.sliderValue}`
+        + ` next ${bd.personal.nextSerial}` : ""));
   console.log(`Boss赋值: 页签 ${bossStats.tabItems}`
     + ` 行 ${bossStats.bossItems}`
+    + ` magic行 ${bossStats.magicItems}`
+    + ` magic格 ${bossStats.magicDropItems}`
+    + ` personal行 ${bossStats.personalItems}`
+    + ` 首奖格 ${bossStats.awardItems}`
     + ` 掉落格 ${bossStats.dropItems}`
     + ` 赋值source命中 ${bossStats.sourceHit}`
     + ` 未命中 ${bossStats.sourceMissing}`
@@ -2566,6 +2587,12 @@ if (bossStats) {
     + ` vip名缺 ${bossStats.vipNameMissing}`
     + ` 详情条目缺 ${bossStats.detailEntryMissing}`
     + ` 开服未知 ${bossStats.openDayUnknown}`
+    + ` magic缺行 ${bossStats.magicMissingConf}`
+    + ` show缺 ${bossStats.magicShowMissing}`
+    + ` taget未知 ${bossStats.magicTagetUnknown}`
+    + ` sort未知 ${bossStats.magicSortUnknown}`
+    + ` 技能文案缺 ${bossStats.skillDescMissing}`
+    + ` slider未知 ${bossStats.sliderUnknown}`
     + ` 未赋值 ${bossStats.unassigned}`
     + ` 宿主缺失 ${bossStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {

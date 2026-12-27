@@ -1258,8 +1258,13 @@ const buildChatSkinData = () => {
 // ?skintab=0-5 选页签下标 (缺省 0, 旧
 // open curIndex 初值; 页签集合随 bossList
 // 与等级门槛), ?skinserial=<serial>
-// 选中详情 (缺省页签首行)。magic/
-// personal 子窗赋值未做, 只切组显隐。
+// 选中详情 (缺省页签首行; magic 点行/
+// personal 详情同跟随, magic txt_trans
+// 仍首行次数怪癖)。magic/personal
+// 子窗赋值已接 (等级/转生取自己属性,
+// personal 页签真实 pidlevel999 恒不出,
+// 赋值路径靠 check boss=sample5 合成
+// 等级999 与单测覆盖)。
 // 点页签/点行/前往发包属交互层, 覆盖层
 // 只读赋值不发 49/1。currentBoss/
 // wireBossTables 定义在后, TDZ 同神魔。
@@ -1281,6 +1286,8 @@ const buildBossSkinData = () => {
       ? tabParam : 0,
     bossId: serialParam > 0 ? serialParam : null,
     level: self?.props?.get(PROP.AP_LEVEL) ?? null,
+    reborn: self?.props?.get(PROP.AP_ACTOR_CIRCLE)
+      ?? null,
     nowMs: Date.now(),
     sectionOpenDay: globalData?.loaded[28]
       ? globalData.sectionOpenDay : null,
