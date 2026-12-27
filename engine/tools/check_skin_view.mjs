@@ -10,14 +10,15 @@
 //     warehouse=sample[0-4|-empty] /
 //     shop=sample[0-6|-empty] / role=sample[-empty] /
 //     title=sample[-empty|2] /
-//     strengthen=sample[-empty]:
+//     strengthen=sample[-empty] /
+//     fashion=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
 //     FriendViewSkin / TeamViewSkin / GuildInfoViewSkin /
 //     BagViewSkin / WarehouseWinSkin / ShopViewSkin
 //     / RoleViewSkin / TitleViewSkin(2)
-//     / StrengthenSkin
+//     / StrengthenSkin / FashionSkin
 //     核对赋值 (friend/team/guild/bag/warehouse/shop
 //     后缀选页签,
 //     -empty 为空列表)
@@ -72,6 +73,10 @@ import { StrengthenStore } from "../src/strengthen.mjs";
 import { strengthenSkinData, strengthenListItemsFor,
   applyStrengthenSkinData }
   from "../src/strengthen_skin_data.mjs";
+import { FashionStore } from "../src/fashion.mjs";
+import { fashionSkinData, fashionListItemsFor,
+  applyFashionSkinData }
+  from "../src/fashion_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -100,7 +105,11 @@ const titleArg = process.argv.find(
   (a) => a.startsWith("title=sample"));
 const strengthenArg = process.argv.find(
   (a) => a.startsWith("strengthen=sample"));
-const skinRel = strengthenArg
+const fashionArg = process.argv.find(
+  (a) => a.startsWith("fashion=sample"));
+const skinRel = fashionArg
+  ? "resource/eui_skins/web/role/fashion/FashionSkin.exml"
+  : strengthenArg
   ? "resource/eui_skins/web/role/strengthen/StrengthenSkin.exml"
   : titleArg
   ? (titleArg === "title=sample2"
@@ -226,6 +235,17 @@ const titleSample = !!titleArg;
 // StrengthenSkin, -empty 无 dic 验皮肤默认态;
 // 与其余样本互斥优先
 const strengthenSample = !!strengthenArg;
+// fashion=sample[0-2|-empty]: 合成已拥有
+// (type1 首行 lv1 未佩戴/次行 lv2 佩戴选中,
+// 下一级消耗+当前/下一级属性真实
+// Fashionattribute/Fashionupgrade 表) +
+// 合成余额喂 FashionSkin, 后缀选页签
+// (1=衣服激活态/2=套装说明), -empty 空
+// Store 验激活态; 与其余样本互斥优先
+const fashionSample = !!fashionArg;
+const fashionTab = fashionArg === "fashion=sample-empty"
+  ? 0
+  : Number(fashionArg?.slice("fashion=sample".length)) || 0;
 let sampleData = null;
 let achieveData = null;
 let detailData = null;
@@ -240,11 +260,12 @@ let shopData = null;
 let roleData = null;
 let titleData = null;
 let strengthenData = null;
+let fashionData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
   || shopSample || roleSample || titleSample
-  || strengthenSample ? null
+  || strengthenSample || fashionSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -286,7 +307,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
     || guildSample || bagSample || warehouseSample
   || shopSample || roleSample || titleSample
-    || strengthenSample)
+    || strengthenSample || fashionSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -869,6 +890,32 @@ if (strengthenSample) {
   effectiveListItemsFor =
     strengthenListItemsFor(strengthenData);
 }
+if (fashionSample) {
+  if (!configTables) {
+    console.error("fashion=sample 需 config.xml");
+    process.exit(2);
+  }
+  const store = new FashionStore();
+  let picked = null;
+  const type1 = configTables.fashionRowsByType(1);
+  if (fashionArg !== "fashion=sample-empty") {
+    store.dic.set(type1[0].id,
+      { id: type1[0].id, state: 0, lv: 1 });
+    store.dic.set(type1[1].id,
+      { id: type1[1].id, state: 1, lv: 2 });
+    picked = [type1[0].id, type1[1].id];
+  }
+  store.loaded = true;
+  fashionData = fashionSkinData({
+    store, tables: configTables,
+    tabIndex: fashionTab,
+    balanceFor: (type, id) => type === 0
+      ? (id === type1[0].consume[0].id ? 1 : 0)
+      : null });
+  fashionData.sampleConf = picked;
+  effectiveListItemsFor =
+    fashionListItemsFor(fashionData);
+}
 const probe = buildDrawList(skin,
   { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
@@ -891,6 +938,9 @@ if (roleData) applyRoleSkinData(probe, roleData, { resIndex });
 if (titleData) applyTitleSkinData(probe, titleData, { resIndex });
 if (strengthenData) {
   applyStrengthenSkinData(probe, strengthenData, { resIndex });
+}
+if (fashionData) {
+  applyFashionSkinData(probe, fashionData, { resIndex });
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -988,17 +1038,22 @@ const titleStats = titleData
 const strengthenStats = strengthenData
   ? applyStrengthenSkinData(list, strengthenData,
       { resIndex }) : null;
+const fashionStats = fashionData
+  ? applyFashionSkinData(list, fashionData,
+      { resIndex }) : null;
 // 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
 const labelRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
   || bagData || warehouseData || shopData
-  || roleData || titleData || strengthenData)
+  || roleData || titleData || strengthenData
+  || fashionData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
   || bagData || warehouseData || shopData
-  || roleData || titleData || strengthenData)
+  || roleData || titleData || strengthenData
+  || fashionData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -1490,6 +1545,53 @@ if (strengthenStats) {
     + ` 余额未知 ${strengthenStats.balanceUnknown}`
     + ` 红点未赋值 ${strengthenStats.redDotUnassigned}`
     + ` 宿主缺失 ${strengthenStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (fashionStats) {
+  const fd = fashionData;
+  console.log(`时装样本: 页签 ${fd.tabIndex}`
+    + ` type ${fd.curType} 页签图`
+    + ` [${fd.tabs.map((t) =>
+      `${t.tabImg}${t.redVisible ? "*" : ""}`).join("/")}]`
+    + ` 列表 ${fd.items.length} 项`
+    + ` 选中 id${fd.selectedId}`
+    + ` 已拥有 ${fd.ownedCount}`
+    + ` 消耗 ${fd.costs.length}`
+    + ` [${fd.costs.map((c) =>
+      `${c.type}/${c.id}:${c.text}`).join(" ")}]`
+    + ` 属性当前 ${fd.attr.curLines.length} 行`
+    + ` 下一级 ${fd.attr.nextLines.length} 行`
+    + ` 标题「${fd.attr.curDescText}」`
+    + `->「${fd.attr.nextDescText}」`
+    + ` 说明${fd.attr.descVisible ? "显" : "隐"}`
+    + ` 样本行 ${fd.sampleConf
+      ? JSON.stringify(fd.sampleConf) : "空"}`
+    + ` (条目/余额合成, Fashionattribute/`
+    + `Fashionupgrade/StdItems 为真实表)`);
+  console.log(`时装赋值: 页签项 ${fashionStats.tabItems}`
+    + ` 时装项 ${fashionStats.fashionItems}`
+    + ` 消耗项 ${fashionStats.costItems}`
+    + ` 属性项 ${fashionStats.attrItems}`
+    + ` 合成图 ${fashionStats.synthImages}`
+    + ` 合成标签 ${fashionStats.synthLabels}`
+    + ` 合成组 ${fashionStats.synthGroups}`
+    + ` 赋值source命中 ${fashionStats.sourceHit}`
+    + ` 未命中 ${fashionStats.sourceMissing}`
+    + ` 缺行 ${fashionStats.missingConf}`
+    + ` 红点未知 ${fashionStats.redUnknown}`
+    + ` 余额未知 ${fashionStats.balanceUnknown}`
+    + ` 激活钮${fashionStats.btnActivatVisible}`
+    + ` 展示钮${fashionStats.btnWearVisible}`
+    + ` 升级组${fashionStats.lvGrpVisible}`
+    + ` 消耗列表${fashionStats.listCostVisible}`
+    + ` 未赋值 ${fashionStats.unassigned}`
+    + ` 模型未赋值 ${fashionStats.modelUnassigned}`
+    + ` 宿主缺失 ${fashionStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

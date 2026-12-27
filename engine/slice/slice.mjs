@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -296,6 +296,9 @@ import { titleSkinData, titleListItemsFor,
 import { strengthenSkinData, strengthenListItemsFor,
   applyStrengthenSkinData, strengthenSkinSignature }
   from "../src/strengthen_skin_data.mjs";
+import { fashionSkinData, fashionListItemsFor,
+  applyFashionSkinData, fashionSkinSignature }
+  from "../src/fashion_skin_data.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -443,7 +446,7 @@ const bgStyle = (bg) => bg
 let skinNotice = "";
 const skinKind = ["mainbottom", "achievement", "achievedetail",
   "mail", "friend", "team", "guild", "bag", "warehouse", "shop",
-  "role", "title", "strengthen"]
+  "role", "title", "strengthen", "fashion"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -755,6 +758,40 @@ const buildStrengthenSkinData = () => {
       : money?.[type] ?? null,
   });
 };
+// 时装覆盖层数据: 真实 FashionStore (回放/
+// live) + 配置表 + 余额 (背包物品数/四货币
+// 属性, 旧 MPDpiB 分发; 其余 type 未接线记
+// 未知显形); ?skintab=0|1|2 选页签 (缺省 0,
+// 旧 initView _curIndex), 选中旧 setOpenIndex
+// 现算 (佩戴行/openId), 点击选中/激活/佩戴/
+// 升级/动作预览属交互层, 覆盖层只读赋值。
+// currentFashions/currentBag 定义在后, TDZ
+// 同强化。
+const buildFashionSkinData = () => {
+  let store = null, bag = null, self = null;
+  try {
+    store = currentFashions();
+    bag = currentBag();
+    self = entityScene?.store?.self ?? null;
+    wireFashionTables();
+  } catch { /* 初始化未完 */ }
+  const props = self?.props;
+  const money = props ? {
+    1: props.get(PROP.AP_NOT_BIND_COIN) ?? 0,
+    2: props.get(PROP.AP_BIND_COIN) ?? 0,
+    3: props.get(PROP.AP_BIND_YUANBAO) ?? 0,
+    4: props.get(PROP.AP_NOT_BIND_YUANBAO) ?? 0,
+  } : null;
+  const tabParam = Number(params.get("skintab"));
+  return fashionSkinData({
+    store, tables: configTables,
+    tabIndex: tabParam >= 0 && tabParam < 3
+      ? tabParam : 0,
+    balanceFor: (type, id) => type === 0
+      ? (bag ? bag.countByItemId.get(id) ?? 0 : null)
+      : money?.[type] ?? null,
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -765,7 +802,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "bag" || skinKind === "warehouse"
       || skinKind === "shop" || skinKind === "role"
       || skinKind === "title"
-      || skinKind === "strengthen") {
+      || skinKind === "strengthen"
+      || skinKind === "fashion") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -779,6 +817,8 @@ const checkSkinRebuild = (now) => {
       : skinKind === "title" ? buildTitleSkinData()
       : skinKind === "strengthen"
         ? buildStrengthenSkinData()
+      : skinKind === "fashion"
+        ? buildFashionSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -794,6 +834,8 @@ const checkSkinRebuild = (now) => {
       : skinKind === "title" ? titleSkinSignature(data)
       : skinKind === "strengthen"
         ? strengthenSkinSignature(data)
+      : skinKind === "fashion"
+        ? fashionSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -851,6 +893,8 @@ if (skinInfo.enabled) {
                       : "resource/eui_skins/web/role/title/TitleViewSkin.exml")
                   : skinKind === "strengthen"
                     ? "resource/eui_skins/web/role/strengthen/StrengthenSkin.exml"
+                  : skinKind === "fashion"
+                    ? "resource/eui_skins/web/role/fashion/FashionSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -888,7 +932,8 @@ if (skinInfo.enabled) {
         || skinKind === "bag" || skinKind === "warehouse"
         || skinKind === "shop" || skinKind === "role"
         || skinKind === "title"
-        || skinKind === "strengthen") {
+        || skinKind === "strengthen"
+        || skinKind === "fashion") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -903,6 +948,8 @@ if (skinInfo.enabled) {
         : skinKind === "title" ? buildTitleSkinData()
         : skinKind === "strengthen"
           ? buildStrengthenSkinData()
+        : skinKind === "fashion"
+          ? buildFashionSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -921,6 +968,8 @@ if (skinInfo.enabled) {
           ? titleSkinSignature(listData)
           : skinKind === "strengthen"
           ? strengthenSkinSignature(listData)
+          : skinKind === "fashion"
+          ? fashionSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -978,6 +1027,8 @@ if (skinInfo.enabled) {
                     ? titleListItemsFor(data)
                   : skinKind === "strengthen"
                     ? strengthenListItemsFor(data)
+                  : skinKind === "fashion"
+                    ? fashionListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -1008,6 +1059,9 @@ if (skinInfo.enabled) {
                         { resIndex })
                   : skinKind === "strengthen"
                     ? applyStrengthenSkinData(list, data,
+                        { resIndex })
+                  : skinKind === "fashion"
+                    ? applyFashionSkinData(list, data,
                         { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
@@ -1269,7 +1323,8 @@ if (skinInfo.enabled) {
                       ? "Shop" : skinKind === "role"
                       ? "Role" : skinKind === "title"
                       ? "Title" : skinKind === "strengthen"
-                      ? "Strengthen" : "MainBottom"}`
+                      ? "Strengthen" : skinKind === "fashion"
+                      ? "Fashion" : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
       + (buttonIcons
@@ -1328,6 +1383,11 @@ if (skinInfo.enabled) {
               + ` 消耗${data.costs.length}项`
             : "未加载"}`
           + (data.truncated ? ` 截断${data.truncated}` : "")
+        : skinKind === "fashion" && data
+        ? ` 时装页签${data.tabIndex} ${data.items.length}项`
+          + ` 选中id${data.selectedId ?? "无"}`
+          + ` 已拥有${data.ownedCount}`
+          + ` 消耗${data.costs.length}项`
         : skinKind === "guild" && data
         ? ` 行会页签${data.tabIndex}`
           + ` 成员${data.counts.members}/申请${data.counts.applications}`

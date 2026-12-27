@@ -2417,3 +2417,67 @@
   面板 1:1 (时装/转生/经脉/祝福/技能等),
   或下一个系统面板, 或零区 live 打开
   ?skin=strengthen 截图核像素。
+- 时装面板 1:1 数据赋值层+切片接线 (2026-12-27,
+  1:1 界面重写第二十八步, 角色子面板第三个): 核旧
+  main.min.js 原文件 FashionNewView (活路径
+  initView/setTabArray/setOpenIndex/
+  setCurFashionCost, 角色页签 FASHION 挂此
+  view)/FashionNewItemRender/FashionAtrrView.
+  setAttr/FashionAttrItemRender/
+  NewTabBarItemRenderer2/rTRv.
+  getFashionRedPoint/ZAJw.isRedDot/
+  FourImagesCostItem/AttributeData.
+  getItemAttStrByType/CrmPU 语言串 -- 三页签
+  tabImg 取该 type 首个真值行 (真实表 type1=
+  sz_tab_t2/type2=sz_tab_t1 互换照录), 页签
+  红点按 tabType 逐行 isRedDot (已拥有满级
+  不重置沿用上一行怪癖照录); 选中 openId
+  定页签+下标, 无 openId 随佩戴行 (多行取
+  最后一行), effect 选中框/sign 佩戴角标/
+  Lv「N级」/icon=con; 已拥有 lvGrp+展示钮
+  (state==0「展 示」否则「不展示」, 非 0/1
+  亦然) +下一级消耗/满级 list_cost 隐,
+  未拥有激活钮+激活消耗; 属性子视图
+  FashionAtrrView 代码创建进 fashionAtrrGroup
+  合成 FashionAttrSkin 子树: lv>0 当前/下一级
+  属性加成双列表 (值色 0xcbc2b2, value2 被
+  旧拷贝丢弃), 满级「当前时装已达满级！」,
+  lv0「激活后属性加成」橙+说明文案 (套装
+  type3 另一版), 当前行空吞标题与说明、
+  下一级 attribute 空隐标题而文案全过滤
+  标题保持显等怪癖照录; txt_max/txt_get
+  活路径从不赋值、人物模型/动作按钮未赋值
+  计数显形。旧死代码 OtherPlayerNewFashionView
+  (他人时装) 与 FashionListItemSkin 一代皮肤
+  不复刻。新增 src/fashion_skin_data.mjs
+  (fashionSkinData/fashionListItemsFor/
+  applyFashionSkinData/fashionSkinSignature,
+  属性文案复用 title 层 titleAttrLine 换值色,
+  红点复用 strengthen 层 costAffordable),
+  时装三表 config_tables 已解析无需补, check
+  加 fashion=sample[0-2|-empty], 切片
+  ?skin=fashion 共用覆盖层+500ms 签名重建
+  (?skintab=0|1|2 选页签), 数据走真实
+  FashionStore+配置表+背包/货币余额。旧
+  激活/佩戴/升级发 51/3·2·4、页签/列表点击、
+  动作预览/转向属交互层不复刻, 覆盖层只读
+  赋值。真实核对 (合成已拥有 type1 首行 lv1
+  未佩戴/次行 lv2 佩戴选中 + 合成余额 + 真实
+  Fashionattribute/Fashionupgrade/StdItems/
+  皮肤): fashion=sample 节点 149、Image 命中
+  58/缺失 0、页签项 3/时装项 7/消耗项 1/
+  属性项 6、赋值 source 命中 12/未命中 0、
+  Label 重测 25/改 11、Image 重测 12/改 8,
+  选中 id2 消耗 0/2 属性当前/下一级各 3 行;
+  sample1 节点 100 (衣服页签激活态, 说明显)、
+  sample2 节点 148 (套装页签 8 项)、
+  sample-empty 节点 142 (空 Store 激活态
+  消耗 1/1); role=sample (411 节点命中 142)、
+  title=sample (55 命中 16)、strengthen=sample
+  (93 命中 30)、shop=sample (210 命中 98)
+  数字不变。新增 5 项全套 564/564; 未 live
+  复连, 浏览器真渲染截图仍待 (本机无
+  chromium), 未声称像素对照完成。下一步:
+  角色其余子面板 1:1 (转生/经脉/祝福/技能
+  等), 或下一个系统面板, 或零区 live 打开
+  ?skin=fashion 截图核像素。
