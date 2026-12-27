@@ -2749,3 +2749,76 @@
   对照完成。下一步: 角色其余子面板 1:1,
   或下一个系统面板, 或零区 live 打开
   ?skin=skill 截图核像素。
+- 神魔面板 1:1 数据赋值层+切片接线 (2026-12-27,
+  1:1 界面重写第三十三步): 核旧 main.min.js
+  原文件 GhostView (initUI/open/updateView/
+  updatelistCost/onBarItemTap/onGetProps/
+  getCostObj/clickFunction/upPost/upPost2/
+  autoUpPost/post_31_2)/ResonateItemRender.
+  dataChanged·isAuto/ResonateItem2Render.
+  dataChanged/TradeLineTabView.dataChanged/
+  FourImagesCostItem.dataChanged/ItemBase.
+  dataChanged/GetPropsView.getPropsTxt/
+  GhostMgr.getRed/AttributeData.
+  getItemAttStrByType/CrmPU 语言串
+  Ghost_TITLE「神魔」/TABl「神魔之体」
+  (拼写怪癖)/TAB2「神魔共鸣」/TAB3
+  「神魔说明」/TAB4「神魔保险」/DESC/
+  DESC2/DESC3「Lv.%s」/DESC4-11/DESC13/
+  Btn「修 炼」/Btn2「前往领取」/Btn4
+  「自动修炼」/Btn5「取消自动」--
+  主入口 GhostSkin 四页签 (RoleGhostView
+  是角色页神魔节非本面板): open
+  selectIdx=0、checkYes 复位假、
+  DemonsReplaceConfig 取末行拼 lbMoney
+  「使用元宝代替神魔结晶，50元宝/个」、
+  静态文案与 info2 共鸣行 (kind0 逐级拼
+  kind1)/info3 titleattr 行; updateView
+  四组显隐=页签, 逐 pos 已激活取当前行/
+  未激活取 lv0 行+getRed 红点 (dotImage
+  随之), attr 单条文案 type79「吸血」
+  替换「吸血效果」, 共鸣 l=min (任一未
+  激活 0, 初值 999 残留怪癖)/p=max 双项
+  加成三处 desc2 同赋; 行 nameImage=
+  sm_t+id/totallyImage=nBless>=10000/
+  lvLabel/修炼·自动修炼钮/红点; 保险页
+  img=t_shenmo_+pos/bar=nBless/10000
+  thumb 比例宽/lab 成功率公式; 消耗区
+  cfgCur 为末 pos 当前行泄漏怪癖、
+  info1_Item 组永隐照录 (槽赋值仍做)、
+  cfgCur 只在 type 真值 cost 时赋值、
+  txt_get 走 getPropsTxt 路由表、
+  listCost FourImagesCostItem 余额/需求
+  够绿不够红; 未赋值计数 5 (GhostAuto
+  窗/获取途径·VipView 窗/payResultMC
+  特效/ItemBase itemEff/ProgressBar
+  labelDisplay)。新增
+  src/ghost_skin_data.mjs (ghostSkinData/
+  ghostListItemsFor/applyGhostSkinData/
+  ghostSkinSignature), config_tables 补
+  ghostLevelRows 访问器 (四表原解析够用),
+  check 加 ghost=sample[0-3|-empty], 切片
+  ?skin=ghost (?skintab=0-3 选页签) 共用
+  覆盖层+500ms 签名重建, 数据走真实
+  GhostStore 31/1+demons 四表+转生/背包
+  结晶数/余额+开服天数+元宝代替勾选/
+  自动中 pos。旧修炼/自动发 31/2 与
+  150ms 定时、GhostAutoView、获取途径
+  窗、VipView、hover tips、payResultMC
+  属交互层不复刻, 覆盖层只读赋值。真实
+  核对 (合成等级/祝福/余额 + 真实 demons
+  四表/StdItems/皮肤): ghost=sample
+  节点 250、Image 命中 87/缺失 0 (空串
+  占位 2), 页签 4/神魔项 5/消耗项 2/
+  共鸣项 10/称号属性项 6/红点 2/保险条
+  5、赋值 source 命中 17/未命中 0、
+  Label 重测 66/改 42、Image 重测 19/改
+  3; sample1/2/3 节点同 250 (不可见
+  179/189/171 四组显隐), sample-empty
+  节点 134 命中 46 (配置未喂皮肤默认);
+  skill=sample 节点 169 命中 43 数字
+  不变。新增 5 项全套 589/589; 未 live
+  复连, 浏览器真渲染截图仍待 (本机无
+  chromium), 未声称像素对照完成。
+  下一步: 下一个系统面板 1:1, 或零区
+  live 打开 ?skin=ghost 截图核像素。

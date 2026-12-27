@@ -15,7 +15,8 @@
 //     bless=sample[0-2|-empty] /
 //     circle=sample[0-2|-empty] /
 //     meridian=sample[0-2|-empty] /
-//     skill=sample[0-2|-empty]:
+//     skill=sample[0-2|-empty] /
+//     ghost=sample[0-3|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -94,6 +95,10 @@ import { meridianSkinData, meridianListItemsFor,
 import { skillSkinData, skillListItemsFor,
   applySkillSkinData }
   from "../src/skill_skin_data.mjs";
+import { GhostStore } from "../src/ghost.mjs";
+import { ghostSkinData, ghostListItemsFor,
+  applyGhostSkinData }
+  from "../src/ghost_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -132,7 +137,11 @@ const meridianArg = process.argv.find(
   (a) => a.startsWith("meridian=sample"));
 const skillArg = process.argv.find(
   (a) => a.startsWith("skill=sample"));
-const skinRel = skillArg
+const ghostArg = process.argv.find(
+  (a) => a.startsWith("ghost=sample"));
+const skinRel = ghostArg
+  ? "resource/eui_skins/web/ghost/GhostSkin.exml"
+  : skillArg
   ? "resource/eui_skins/web/role/skill/SkillSkin.exml"
   : meridianArg
   ? "resource/eui_skins/web/role/meridians/MeridiansViewSkin.exml"
@@ -317,6 +326,17 @@ const skillSample = !!skillArg;
 const skillCase = skillArg === "skill=sample-empty"
   ? -1
   : Number(skillArg?.slice("skill=sample".length)) || 0;
+// ghost=sample[0-3|-empty]: 合成神魔等级/
+// 祝福/转生/余额 + 真实 demons 四表喂
+// GhostSkin (后缀选页签 0神魔之体/1共鸣/
+// 2说明/3保险, 合成 pos1 Lv3满保险/
+// pos2 Lv5祝福5000/pos5 Lv10, pos3/4
+// 未激活红点, -empty 配置未喂验皮肤
+// 默认+静态文案); 与其余样本互斥优先
+const ghostSample = !!ghostArg;
+const ghostCase = ghostArg === "ghost=sample-empty"
+  ? -1
+  : Number(ghostArg?.slice("ghost=sample".length)) || 0;
 let sampleData = null;
 let achieveData = null;
 let detailData = null;
@@ -336,13 +356,15 @@ let blessData = null;
 let circleData = null;
 let meridianData = null;
 let skillData = null;
+let ghostData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
   || shopSample || roleSample || titleSample
   || strengthenSample || fashionSample
   || blessSample || circleSample
-  || meridianSample || skillSample ? null
+  || meridianSample || skillSample
+  || ghostSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -386,7 +408,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   || shopSample || roleSample || titleSample
     || strengthenSample || fashionSample
     || blessSample || circleSample
-    || meridianSample || skillSample)
+    || meridianSample || skillSample
+    || ghostSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -1113,6 +1136,43 @@ if (skillSample) {
   effectiveListItemsFor =
     skillListItemsFor(skillData);
 }
+if (ghostSample) {
+  if (!configTables) {
+    console.error("ghost=sample 需 config.xml");
+    process.exit(2);
+  }
+  const conf = ghostCase >= 0
+    ? { tabIndex: ghostCase } : null;
+  let store = null;
+  if (conf) {
+    store = new GhostStore();
+    store.setConfProviders({
+      bodyRow: (pos, lv) =>
+        configTables.ghostBodyRow(pos, lv),
+      bodyPosList: () => configTables.ghostPosList(),
+      levelRow: (kind, lv) =>
+        configTables.ghostLevelRow(kind, lv),
+      constConfig: () =>
+        configTables.ghostConstConfig(),
+      replaceConfig: () =>
+        configTables.ghostReplaceConfig(),
+    });
+    store.ghostInfo = {
+      1: { nLv: 3, nBless: 12345 },
+      2: { nLv: 5, nBless: 5000 },
+      5: { nLv: 10, nBless: 0 } };
+    store.loaded = true;
+  }
+  ghostData = ghostSkinData({
+    ...(conf ? { store, tables: configTables,
+      tabIndex: conf.tabIndex, circle: 5,
+      itemCount: 3, sectionOpenDay: 10,
+      balanceFor: (type) => type === 0 ? 3 : 50 }
+      : {}) });
+  ghostData.sampleConf = conf;
+  effectiveListItemsFor =
+    ghostListItemsFor(ghostData);
+}
 const probe = buildDrawList(skin,
   { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
@@ -1150,6 +1210,9 @@ if (meridianData) {
 }
 if (skillData) {
   applySkillSkinData(probe, skillData, { resIndex });
+}
+if (ghostData) {
+  applyGhostSkinData(probe, ghostData, { resIndex });
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -1262,13 +1325,16 @@ const meridianStats = meridianData
 const skillStats = skillData
   ? applySkillSkinData(list, skillData,
       { resIndex }) : null;
+const ghostStats = ghostData
+  ? applyGhostSkinData(list, ghostData,
+      { resIndex }) : null;
 // 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
 const labelRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
   || bagData || warehouseData || shopData
   || roleData || titleData || strengthenData
   || fashionData || blessData || circleData
-  || meridianData || skillData)
+  || meridianData || skillData || ghostData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -1276,7 +1342,7 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || bagData || warehouseData || shopData
   || roleData || titleData || strengthenData
   || fashionData || blessData || circleData
-  || meridianData || skillData)
+  || meridianData || skillData || ghostData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -1913,6 +1979,37 @@ if (skillStats) {
     + ` 条件未知 ${skillStats.condUnknown}`
     + ` 未赋值 ${skillStats.unassigned}`
     + ` 宿主缺失 ${skillStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (ghostStats) {
+  const gd = ghostData;
+  console.log(`神魔样本: case ${ghostCase}`
+    + ` tab ${gd.tabIndex} loaded ${gd.loaded}`
+    + ` rows ${gd.rows.length}`
+    + ` resonance ${gd.resonance
+      ? `${gd.resonance.minLv}/`
+        + `${gd.resonance.maxLv}`
+        + `+${gd.resonance.bonus}` : "无"}`
+    + ` dot ${gd.dotVisible}`);
+  console.log(`神魔赋值: 页签 ${ghostStats.tabItems}`
+    + ` 神魔项 ${ghostStats.ghostItems}`
+    + ` 消耗项 ${ghostStats.costItems}`
+    + ` 共鸣项 ${ghostStats.resonateItems}`
+    + ` 称号属性项 ${ghostStats.titleAttrItems}`
+    + ` 红点 ${ghostStats.redDots}`
+    + ` 保险条 ${ghostStats.barItems}`
+    + ` 赋值source命中 ${ghostStats.sourceHit}`
+    + ` 未命中 ${ghostStats.sourceMissing}`
+    + ` 缺行 ${ghostStats.missingConf}`
+    + ` 红点未知 ${ghostStats.redUnknown}`
+    + ` 余额未知 ${ghostStats.balanceUnknown}`
+    + ` 未赋值 ${ghostStats.unassigned}`
+    + ` 宿主缺失 ${ghostStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

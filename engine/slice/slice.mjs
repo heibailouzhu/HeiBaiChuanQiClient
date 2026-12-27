@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -311,6 +311,9 @@ import { meridianSkinData, meridianListItemsFor,
 import { skillSkinData, skillListItemsFor,
   applySkillSkinData, skillSkinSignature }
   from "../src/skill_skin_data.mjs";
+import { ghostSkinData, ghostListItemsFor,
+  applyGhostSkinData, ghostSkinSignature }
+  from "../src/ghost_skin_data.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -459,7 +462,7 @@ let skinNotice = "";
 const skinKind = ["mainbottom", "achievement", "achievedetail",
   "mail", "friend", "team", "guild", "bag", "warehouse", "shop",
   "role", "title", "strengthen", "fashion", "bless", "circle",
-  "meridian", "skill"]
+  "meridian", "skill", "ghost"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -972,6 +975,58 @@ const buildSkillSkinData = () => {
     },
   });
 };
+// 神魔覆盖层数据: 真实 GhostStore (31/1
+// 等级/祝福) + demons 四表配置 + 转生/
+// 背包结晶数/余额 (同转生 balanceFor
+// 口径) + 开服天数 (sys26 未下发透出
+// null) + 元宝代替勾选/自动中 pos
+// (ghostUi); ?skintab=0-3 选页签 (缺省
+// 0 神魔之体, 旧 open selectIdx=0)。
+// 修炼/自动发包/获取途径窗属交互层,
+// 覆盖层只读赋值。currentGhost/ghostBag/
+// ghostUi/wireGhostTables 定义在后,
+// TDZ 同技能。
+const buildGhostSkinData = () => {
+  let store = null, bag = null, self = null;
+  let sectionOpenDay = null, checkYes = false;
+  let autoPos = null;
+  try {
+    store = currentGhost();
+    bag = ghostBag();
+    self = entityScene?.store?.self ?? null;
+    const g = currentGlobal();
+    sectionOpenDay = g?.loaded[28]
+      ? g.sectionOpenDay : null;
+    checkYes = ghostUi.useYuanbao;
+    autoPos = ghostUi.auto?.pos ?? null;
+    wireGhostTables();
+  } catch { /* 初始化未完 */ }
+  const props = self?.props;
+  const prop = (id) => props?.get(id) ?? null;
+  const tabParam = Number(params.get("skintab"));
+  return ghostSkinData({
+    store, tables: configTables,
+    tabIndex: tabParam >= 0 && tabParam <= 3
+      ? tabParam : 0,
+    circle: prop(PROP.AP_ACTOR_CIRCLE),
+    itemCount: bag
+      ? bag.countByItemId.get(GHOST_ITEM_ID) ?? 0
+      : null,
+    balanceFor: (type, id) => {
+      if (!props && type !== 0) return null;
+      if (type === 0)
+        return bag ? bag.countByItemId.get(id) ?? 0
+          : null;
+      if (type === 1) return prop(PROP.AP_NOT_BIND_COIN);
+      if (type === 2) return prop(PROP.AP_BIND_COIN);
+      if (type === 3) return prop(PROP.AP_BIND_YUANBAO);
+      if (type === 4)
+        return prop(PROP.AP_NOT_BIND_YUANBAO);
+      return null;
+    },
+    sectionOpenDay, checkYes, autoPos,
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -987,7 +1042,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "bless"
       || skinKind === "circle"
       || skinKind === "meridian"
-      || skinKind === "skill") {
+      || skinKind === "skill"
+      || skinKind === "ghost") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -1011,6 +1067,8 @@ const checkSkinRebuild = (now) => {
         ? buildMeridianSkinData()
       : skinKind === "skill"
         ? buildSkillSkinData()
+      : skinKind === "ghost"
+        ? buildGhostSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -1036,6 +1094,8 @@ const checkSkinRebuild = (now) => {
         ? meridianSkinSignature(data)
       : skinKind === "skill"
         ? skillSkinSignature(data)
+      : skinKind === "ghost"
+        ? ghostSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -1103,6 +1163,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/role/meridians/MeridiansViewSkin.exml"
                   : skinKind === "skill"
                     ? "resource/eui_skins/web/role/skill/SkillSkin.exml"
+                  : skinKind === "ghost"
+                    ? "resource/eui_skins/web/ghost/GhostSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -1145,7 +1207,8 @@ if (skinInfo.enabled) {
         || skinKind === "bless"
         || skinKind === "circle"
         || skinKind === "meridian"
-        || skinKind === "skill") {
+        || skinKind === "skill"
+        || skinKind === "ghost") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -1170,6 +1233,8 @@ if (skinInfo.enabled) {
           ? buildMeridianSkinData()
         : skinKind === "skill"
           ? buildSkillSkinData()
+        : skinKind === "ghost"
+          ? buildGhostSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -1198,6 +1263,8 @@ if (skinInfo.enabled) {
           ? meridianSkinSignature(listData)
           : skinKind === "skill"
           ? skillSkinSignature(listData)
+          : skinKind === "ghost"
+          ? ghostSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -1265,6 +1332,8 @@ if (skinInfo.enabled) {
                     ? meridianListItemsFor(data)
                   : skinKind === "skill"
                     ? skillListItemsFor(data)
+                  : skinKind === "ghost"
+                    ? ghostListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -1310,6 +1379,9 @@ if (skinInfo.enabled) {
                         { resIndex })
                   : skinKind === "skill"
                     ? applySkillSkinData(list, data,
+                        { resIndex })
+                  : skinKind === "ghost"
+                    ? applyGhostSkinData(list, data,
                         { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
@@ -1576,7 +1648,8 @@ if (skinInfo.enabled) {
                       ? "Bless" : skinKind === "circle"
                       ? "Circle" : skinKind === "meridian"
                       ? "Meridian" : skinKind === "skill"
-                      ? "Skill" : "MainBottom"}`
+                      ? "Skill" : skinKind === "ghost"
+                      ? "Ghost" : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
       + (buttonIcons
@@ -1667,6 +1740,14 @@ if (skinInfo.enabled) {
             ? `${data.items.length}项`
             : "未加载"}`
           + ` 红点${data.redCount}`
+        : skinKind === "ghost" && data
+        ? ` 神魔页签${data.tabIndex}`
+          + ` ${data.rows.length}项`
+          + ` 共鸣${data.resonance
+            ? `${data.resonance.minLv}/`
+              + `${data.resonance.maxLv}`
+              + `+${data.resonance.bonus}` : "未知"}`
+          + ` 红点${data.dotVisible ? 1 : 0}`
         : skinKind === "guild" && data
         ? ` 行会页签${data.tabIndex}`
           + ` 成员${data.counts.members}/申请${data.counts.applications}`

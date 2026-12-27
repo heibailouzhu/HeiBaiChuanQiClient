@@ -1275,6 +1275,13 @@ export class ConfigTables {
   ghostLevelRow(kind, lv) {
     return this.ghostLevels.get(kind)?.get(lv) ?? null;
   }
+  // 神魔共鸣行表 (旧 GhostView.open 遍历
+  // demonslevelConfig[0] 逐级拼 kind1):
+  // level 升序。
+  ghostLevelRows(kind) {
+    return [...(this.ghostLevels.get(kind)?.values()
+      ?? [])].sort((a, b) => a.level - b.level);
+  }
   ghostConstConfig() { return { ...this.ghostConst }; }
   // 元宝代替行 (旧 GhostView 遍历
   // DemonsReplaceConfig 取末行, price
