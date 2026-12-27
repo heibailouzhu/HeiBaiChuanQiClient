@@ -19,7 +19,8 @@
 //     ghost=sample[0-3|-empty] /
 //     soldiersoul=sample[0-3|-empty] /
 //     task=sample[0-2|-empty] /
-//     setting=sample[0-6|-empty]:
+//     setting=sample[0-6|-empty] /
+//     chat=sample[0-7|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -115,6 +116,9 @@ import { SettingStore } from "../src/setting.mjs";
 import { settingSkinData, settingListItemsFor,
   applySettingSkinData }
   from "../src/setting_skin_data.mjs";
+import { ChatStore } from "../src/chat.mjs";
+import { chatSkinData, chatListItemsFor,
+  applyChatSkinData } from "../src/chat_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -161,7 +165,13 @@ const taskArg = process.argv.find(
   (a) => a.startsWith("task=sample"));
 const settingArg = process.argv.find(
   (a) => a.startsWith("setting=sample"));
-const skinRel = settingArg
+const chatArg = process.argv.find(
+  (a) => a.startsWith("chat=sample"));
+const skinRel = chatArg === "chat=sample7"
+  ? "resource/eui_skins/web/chat/ChatSkin.exml"
+  : chatArg
+  ? "resource/eui_skins/web/chat/ChatWinSkin.exml"
+  : settingArg
   ? "resource/eui_skins/web/setup/SetUpSkin.exml"
   : taskArg === "task=sample2"
   ? "resource/eui_skins/web/task/TaskInfoWinSkin2.exml"
@@ -429,6 +439,18 @@ const settingCase = settingArg === "setting=sample-empty"
   ? -1
   : Number(settingArg?.slice("setting=sample".length)) || 0;
 let settingData = null;
+// chat=sample[0-7|-empty]: 合成十条消息
+// (世界/附近/行会/队伍/私聊来回/系统提示/
+// 个人/表情/系统6空白行) 喂 ChatWinSkin
+// (后缀 0-6 选页签全部/世界/行会/组队/
+// 私聊/个人/系统, 7=ChatSkin 主界面综合
+// 流), -empty 无 store 验皮肤默认+空列表;
+// 与其余样本互斥优先
+const chatSample = !!chatArg;
+const chatCase = chatArg === "chat=sample-empty"
+  ? -1
+  : Number(chatArg?.slice("chat=sample".length)) || 0;
+let chatData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -437,7 +459,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || blessSample || circleSample
   || meridianSample || skillSample
   || ghostSample || soulSample
-  || taskSample || settingSample ? null
+  || taskSample || settingSample
+  || chatSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1392,6 +1415,44 @@ if (settingSample) {
   effectiveListItemsFor =
     settingListItemsFor(settingData);
 }
+if (chatSample) {
+  let store = null;
+  if (chatCase >= 0) {
+    store = new ChatStore();
+    for (const e of [
+      { channel: 4, senderName: "甲", level: 80,
+        message: "世界喊话", playerId: 1n, isGoods: 0 },
+      { channel: 1, senderName: "乙", level: 70,
+        message: "附近说话", playerId: 2n, isGoods: 0 },
+      { channel: 2, senderName: "丙", level: 60,
+        message: "行会集合", playerId: 3n, isGoods: 0 },
+      { channel: 3, senderName: "丁", level: 50,
+        message: "队伍出发", playerId: 4n, isGoods: 0 },
+      { channel: 0, senderName: "戊", level: 90,
+        message: "私聊你好", playerId: 5n, isGoods: 0 },
+      { channel: 0, senderName: "/戊", level: 0,
+        message: "回你", playerId: 0n, isGoods: 0,
+        isMe: true },
+      { channel: 5, senderName: "", level: 0,
+        message: "系统提示", playerId: 0n, isGoods: 0 },
+      { channel: 8, senderName: "", level: 0,
+        message: "您获得了：金币", playerId: 0n,
+        isGoods: 0 },
+      { channel: 4, senderName: "甲", level: 80,
+        message: "E:}{;chat_bqb_7", playerId: 1n,
+        isGoods: 0 },
+      { channel: 6, senderName: "", level: 0,
+        message: "系统公告", playerId: 0n, isGoods: 0 },
+    ]) store.addMessage(e);
+  }
+  chatData = chatSkinData(chatCase === 7
+    ? { store, view: "main" }
+    : chatCase >= 0
+      ? { store, tabIndex: chatCase,
+          privateName: "戊" }
+      : {});
+  effectiveListItemsFor = chatListItemsFor(chatData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -1463,6 +1524,9 @@ if (taskData) {
 if (settingData) {
   applySettingSkinData(probe, settingData,
     { resIndex, subList: buildSettingSub() });
+}
+if (chatData) {
+  applyChatSkinData(probe, chatData, { resIndex });
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -1587,6 +1651,9 @@ const soulStats = soulData
 const taskStats = taskData
   ? applyTaskSkinData(list, taskData,
       { resIndex }) : null;
+const chatStats = chatData
+  ? applyChatSkinData(list, chatData,
+      { resIndex }) : null;
 const settingStats = settingData
   ? applySettingSkinData(list, settingData,
       { resIndex,
@@ -1600,7 +1667,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || roleData || titleData || strengthenData
   || fashionData || blessData || circleData
   || meridianData || skillData || ghostData
-  || soulData || taskData || settingData)
+  || soulData || taskData || settingData
+  || chatData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -1609,7 +1677,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || roleData || titleData || strengthenData
   || fashionData || blessData || circleData
   || meridianData || skillData || ghostData
-  || soulData || taskData || settingData)
+  || soulData || taskData || settingData
+  || chatData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -2377,6 +2446,34 @@ if (settingStats) {
     + ` 特权未知 ${settingStats.recoverUnknown}`
     + ` 未赋值 ${settingStats.unassigned}`
     + ` 宿主缺失 ${settingStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (chatStats) {
+  const cd = chatData;
+  console.log(`聊天样本: case ${chatCase}`
+    + ` view ${cd.view} tab ${cd.tabIndex}`
+    + ` loaded ${cd.loaded}`
+    + ` rows ${cd.rows.length}`
+    + ` channel ${cd.channelLabel}`);
+  console.log(`聊天赋值: 消息项 ${chatStats.chatItems}`
+    + ` 页签 ${chatStats.tabItems}`
+    + ` 菜单项 ${chatStats.menuItems}`
+    + ` 下拉项 ${chatStats.chanItems}`
+    + ` 表情图 ${chatStats.faceItems}`
+    + ` 系统行 ${chatStats.systemRows}`
+    + ` 表情行 ${chatStats.faceRows}`
+    + ` logo行 ${chatStats.logoRows}`
+    + ` 赋值source命中 ${chatStats.sourceHit}`
+    + ` 未命中 ${chatStats.sourceMissing}`
+    + ` 未知频道 ${chatStats.unknownChannel}`
+    + ` 关闭过滤未知 ${chatStats.closeFilterUnknown}`
+    + ` 未赋值 ${chatStats.unassigned}`
+    + ` 宿主缺失 ${chatStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

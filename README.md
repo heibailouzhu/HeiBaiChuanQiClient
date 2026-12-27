@@ -3099,3 +3099,60 @@
   完成。
   下一步: 下一个系统面板 1:1, 或零区
   live 打开 ?skin=setting 截图核像素。
+- 聊天面板 1:1 数据赋值层+切片接线
+  (2026-12-28, 1:1 界面重写第三十七步,
+  系统面板): 核旧 main.min.js 原文件
+  ChatWinView (ChatWinSkin 七页签全部/
+  世界/行会/组队/私聊/个人/系统无附近
+  页签, 切页 getChatMenuId 同步发送频道
+  0/5/6 页不动, 系统页 currentState 与
+  个人同 personal, open 复位发送世界与
+  皮肤默认「附 近」不一致, 三勾选
+  selected=!isClose 频道) / ChatView
+  (ChatSkin 主界面综合流, channelID 初值
+  附近, chanArr 五图下拉与菜单图两套,
+  输入宽 480/507 两处不一致) /
+  chatListItem.dataChanged (系统提示
+  systemGrp 显+txtGrp 右移+白字红底,
+  私聊 isMe 双空格/来信 [Lv]=>, 世界黄
+  bg197/队伍 bg15035136/私聊 bg6357187,
+  蓝黑棕三色实为白照录, 个人绿无发送
+  者, 系统6/活动7 无分支空白行, 表情
+  E:}{; 任意位置触发 ico=substr(5),
+  chaoWan logo/QQ 蓝钻位段) / ChatModel
+  各频道 200 系统无上限 / ChatMgr 关闭
+  态入流过滤 (ChatStore 未记只赋勾选
+  计数显形) / 表情 face_0..42 赋图
+  43..48 恒隐、phoneFaceGrpup 从不赋值。
+  未赋值计数 5 (手机表情组/菜单动画/
+  滚动条 thumb/nearBy 默认图/输入右移
+  矩形); 发送 9/1/双击私聊/物品链接
+  9/6/勾选开关/菜单表情开合属交互层
+  不复刻, 第三方上报永不复刻, 覆盖层
+  只读。新增 src/chat_skin_data.mjs
+  (chatSkinData/chatRowFor/
+  chatListItemsFor/applyChatSkinData/
+  chatSkinSignature), check 加
+  chat=sample[0-7|-empty], 切片
+  ?skin=chat (?skintab=0-6 页签/7 主
+  界面, ?skinchannel=0-4) 共用覆盖层
+  +500ms 签名重建, 数据走真实
+  ChatStore。真实核对 (合成十条消息):
+  sample 全部节点 452、Image 命中
+  152/缺失 0 (空串占位 65), 消息项
+  10/页签 7/菜单 5/表情图 43/系统行
+  1/表情行 1, 赋值 source 命中 44/0、
+  Label 重测 25/改 14、Image 重测
+  44/改 0; sample1 世界节点 300 命中
+  120 行 2; sample4 私聊节点 300 命中
+  119; sample6 系统节点 281 命中 115
+  行 1; sample7 主界面节点 351 命中
+  135/缺失 0, 消息 10/菜单 5/下拉 5,
+  赋值命中 55/0; sample-empty 节点
+  262 命中 111; setting=sample 节点
+  96 命中 28 数字不变。新增 5 项全套
+  609/609; 未 live 复连, 浏览器真渲染
+  截图仍待 (本机无 chromium), 未声称
+  像素对照完成。
+  下一步: 下一个系统面板 1:1, 或零区
+  live 打开 ?skin=chat 截图核像素。
