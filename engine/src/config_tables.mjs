@@ -138,6 +138,27 @@ export class ConfigTables {
             .sort((a, b) =>
               a.optionid - b.optionid)
         : null;
+    // 设置面板 1:1 另三表 (2026-12-27
+    // 第三十六步): BasicsSettingmConfig
+    // {1-8/showPet:{value,tips},
+    // previlege:{name,pos,tips},
+    // skills1/2/3:[{skillId,pos,tips}]}
+    // (真实 13 键, skills 战3/法1/道1);
+    // SystemSettingmConfig[1-12]
+    // {value,tips?}; ItemTypeConfig
+    // [0-6]{id,pagename} 物品下拉页。
+    // Recycling 原始分组另存 (回收页
+    // 按组首行 id/title/Titletips)。
+    const objOrNull = (v) => (v
+      && typeof v === "object") ? v : null;
+    this.basicsSettingConf =
+      objOrNull(raw.BasicsSettingmConfig);
+    this.systemSettingConf =
+      objOrNull(raw.SystemSettingmConfig);
+    this.itemTypeConf =
+      objOrNull(raw.ItemTypeConfig);
+    this.recyclingSettingConf =
+      objOrNull(raw.RecyclingSettingConfig);
     // 锻造配置 (sys19): 十一表 +
     // BagRemainConfig 原样存引用
     // (行字段透出在 forge* 方法),
@@ -1704,6 +1725,87 @@ export class ConfigTables {
         VipLV: r.VipLV ?? null,
         Titletips: r.Titletips ?? null,
       }));
+  }
+  // 设置基础页配置视图: 数字键行
+  // {value,tips} + showPet/previlege
+  // + skills1/2/3 数组; 缺表 null。
+  // 旧 dataObj 只用 tips (hover) 与
+  // previlege.name/pos、skills 的
+  // skillId/pos, value 不读。
+  basicsSettingView() {
+    const t = this.basicsSettingConf;
+    if (!t) return null;
+    const row = (r) => (r
+      && typeof r === "object")
+      ? { value: r.value ?? null,
+          tips: r.tips ?? null,
+          name: r.name ?? null,
+          pos: r.pos ?? null } : null;
+    const skills = (arr) => Array.isArray(arr)
+      ? arr.map((r) => ({
+          skillId: r.skillId ?? null,
+          pos: r.pos ?? null,
+          tips: r.tips ?? null,
+          value: r.value ?? null }))
+      : [];
+    const rows = {};
+    for (const k of Object.keys(t))
+      if (/^\d+$/.test(k)) rows[k] = row(t[k]);
+    return { rows, showPet: row(t.showPet),
+      previlege: row(t.previlege),
+      skills1: skills(t.skills1),
+      skills2: skills(t.skills2),
+      skills3: skills(t.skills3) };
+  }
+  // 设置系统页配置行 [1-12]
+  // {value,tips}; 缺表/缺行 null。
+  systemSettingRow(key) {
+    const r = this.systemSettingConf?.[key];
+    if (!r || typeof r !== "object")
+      return null;
+    return { value: r.value ?? null,
+      tips: r.tips ?? null };
+  }
+  // 物品设置下拉页 ItemTypeConfig
+  // id 升序 [{id,pagename}]; 缺表 null。
+  itemTypeRows() {
+    if (!this.itemTypeConf) return null;
+    return Object.values(this.itemTypeConf)
+      .filter((r) => r
+        && typeof r === "object" && r.id != null)
+      .sort((a, b) => a.id - b.id)
+      .map((r) => ({ id: r.id,
+        pagename: r.pagename ?? "" }));
+  }
+  // 回收分组 (旧 updatePrivilege 按
+  // RecyclingSettingConfig 组序取首行
+  // id/title/Titletips, RecycleItem 按
+  // ID 查组行): [{ID,title,tips,rows}];
+  // rows 字段同 recyclingSettingRows。
+  // 缺表 null。
+  recyclingSettingGroups() {
+    const t = this.recyclingSettingConf;
+    if (!t) return null;
+    const flat = new Map(
+      (this.recyclingSettingRows() ?? [])
+        .map((r) => [r.optionid, r]));
+    return Object.values(t).map((g) => {
+      const rows = (g && typeof g === "object"
+        ? Object.values(g) : [])
+        .filter((r) => r
+          && typeof r === "object"
+          && r.optionid != null)
+        .sort((a, b) => (a.idx ?? 0) - (b.idx ?? 0))
+        .map((r) => flat.get(r.optionid)
+          ?? { id: r.id ?? null,
+               optionid: r.optionid,
+               name: r.name ?? "" });
+      const first = rows[0] ?? {};
+      return { ID: first.id ?? null,
+        title: first.title ?? "",
+        tips: first.Titletips ?? null,
+        rows };
+    });
   }
 
   // ---- 锻造 sys19 配置视图 ----

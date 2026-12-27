@@ -661,22 +661,30 @@ export function buildDrawList(skin, {
   const currentState = state ?? skin.currentState ?? skin.states[0] ?? null;
   const items = [];
 
-  // List/TabBar 运行时项: 回调结果按节点缓存 (测量与展开共用
-  // 同一份, 防回调两次返回不一致); null=无数据不展开。
+  // List/TabBar 运行时项: 回调结果按节点+path 缓存
+  // (同一项皮肤节点被多个运行时项复用时, 嵌套 List
+  // 按 path 区分宿主项, 如设置回收组内 boxList;
+  // 测量期 path=null 与展开期分开缓存, 回调忽略
+  // path 时结果一致); null=无数据不展开。
   const listDataCache = new WeakMap();
   const listDataOf = (node, path = null) => {
     if (!DATA_TAGS.has(node.tag) || !listItemsFor) return null;
-    if (!listDataCache.has(node)) {
+    let byPath = listDataCache.get(node);
+    if (!byPath) {
+      byPath = new Map();
+      listDataCache.set(node, byPath);
+    }
+    if (!byPath.has(path)) {
       const raw = listItemsFor({
         id: node.attrs.id ?? null, tag: node.tag, path,
         itemRendererSkinName: node.attrs.itemRendererSkinName ?? null,
         attrs: { ...node.attrs },
       });
-      listDataCache.set(node, Array.isArray(raw)
+      byPath.set(path, Array.isArray(raw)
         ? raw.map((e) => (e && typeof e === "object" ? e : {}))
         : null);
     }
-    return listDataCache.get(node);
+    return byPath.get(path);
   };
   const dataLayoutOf = (node) => layoutOf(node)
     ?? (node.tag === "TabBar" ? DEFAULT_TAB_LAYOUT : DEFAULT_DATA_LAYOUT);
@@ -704,11 +712,22 @@ export function buildDrawList(skin, {
     };
   });
   // 项内容尺寸 (Egret DataGroup measure: 布局测量口径);
-  // 无数据返回 null, 项尺寸未知该维 null。
+  // 无数据返回 null, 项尺寸未知该维 null。嵌套 List
+  // 测量期 path=null 无法区分宿主项, 同节点重入
+  // (组内 boxList 测到自身) 返回 null 防递归爆栈,
+  // 展开期按 path 给正确行。
+  const measuringLists = new Set();
   const listContentSize = (node) => {
+    if (measuringLists.has(node)) return null;
     const entries = listDataOf(node);
     if (!entries) return null;
-    return layoutMeasure(dataLayoutOf(node), listKidsOf(node, entries));
+    measuringLists.add(node);
+    try {
+      return layoutMeasure(dataLayoutOf(node),
+        listKidsOf(node, entries));
+    } finally {
+      measuringLists.delete(node);
+    }
   };
 
   // 子节点 preferred 尺寸 (Egret getPreferredBounds 口径的近似):

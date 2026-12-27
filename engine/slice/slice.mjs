@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -323,6 +323,10 @@ import { soldierSoulSkinData,
 import { taskSkinData, taskListItemsFor,
   applyTaskSkinData, taskSkinSignature }
   from "../src/task_skin_data.mjs";
+import { settingSkinData, settingListItemsFor,
+  applySettingSkinData, settingSkinSignature,
+  SETTING_VIEW_SKIN_RELS }
+  from "../src/setting_skin_data.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -472,7 +476,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "mail", "friend", "team", "guild", "bag", "warehouse", "shop",
   "role", "title", "strengthen", "fashion", "bless", "circle",
   "meridian", "skill", "ghost", "soldiersoul",
-  "task"]
+  "task", "setting"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -1161,6 +1165,64 @@ const buildTaskSkinData = () => {
       ? infoParam[1] : null,
   });
 };
+// 设置覆盖层数据: 真实 SettingStore
+// (17/3 全量) + Basics/System/ItemSetting/
+// Recycling/ItemType/SkillConf 配置 +
+// 职业/已学技能/开服天数/特权态;
+// ?skintab=0-6 选页签 (缺省 0 基础,
+// 旧 open 无参), ?skinitemtype=<id>
+// 物品下拉页 (缺省 0 全部)。vipLv 来源
+// (VipData 位图折算) 未接线不喂, 回收
+// VipLV 遮罩计数显形。勾选/滑杆/输入/
+// 恢复默认发包属交互层, 覆盖层只读赋值。
+// currentSetting/wireSettingTables 定义在
+// 后, TDZ 同神魔。
+const buildSettingSkinData = () => {
+  let store = null, self = null;
+  let globalData = null, learned = null;
+  try {
+    store = currentSetting();
+    wireSettingTables();
+    self = entityScene?.store?.self ?? null;
+    globalData = currentGlobal();
+    const base = replay ? replay.skills
+      : (live?.transport?.session?.skills ?? []);
+    const ids = new Set();
+    for (const sk of base ?? [])
+      if (sk?.skillId) ids.add(sk.skillId);
+    for (const sk of self?.skills?.values() ?? [])
+      if (sk?.skillId) ids.add(sk.skillId);
+    learned = ids;
+  } catch { /* 初始化未完 */ }
+  const props = self?.props;
+  const prop = (id) => props?.get(id) ?? null;
+  const job = prop(PROP.AP_JOB);
+  const level = prop(PROP.AP_LEVEL);
+  const circle = prop(PROP.AP_ACTOR_CIRCLE);
+  const sectionOpenDay = globalData?.loaded[28]
+    ? globalData.sectionOpenDay : null;
+  const tabParam = Number(params.get("skintab"));
+  const typeParam = Number(
+    params.get("skinitemtype"));
+  return settingSkinData({
+    store, tables: configTables,
+    tabIndex: tabParam >= 0 && tabParam <= 6
+      ? tabParam : 0,
+    job,
+    hasSkill: job == null ? null
+      : (id) => learned?.has(id) ?? false,
+    isMobile: false,
+    sectionOpenDay,
+    itemType: typeParam > 0 ? typeParam : 0,
+    checkOpen: globalData
+      ? (cond) => globalData.checkOpen(cond, {
+          level, zsLevel: circle,
+          sectionOpenDay })
+      : null,
+    recoverState: prop(
+      PROP.AP_ACTOR_RECOVERSTATE),
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -1179,7 +1241,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "skill"
       || skinKind === "ghost"
       || skinKind === "soldiersoul"
-      || skinKind === "task") {
+      || skinKind === "task"
+      || skinKind === "setting") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -1209,6 +1272,8 @@ const checkSkinRebuild = (now) => {
         ? buildSoldierSoulSkinData()
       : skinKind === "task"
         ? buildTaskSkinData()
+      : skinKind === "setting"
+        ? buildSettingSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -1240,6 +1305,8 @@ const checkSkinRebuild = (now) => {
         ? soldierSoulSkinSignature(data)
       : skinKind === "task"
         ? taskSkinSignature(data)
+      : skinKind === "setting"
+        ? settingSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -1315,6 +1382,8 @@ if (skinInfo.enabled) {
                     ? (params.get("skintab") === "2"
                       ? "resource/eui_skins/web/task/TaskInfoWinSkin2.exml"
                       : "resource/eui_skins/web/task/MainTaskWinSkin.exml")
+                  : skinKind === "setting"
+                    ? "resource/eui_skins/web/setup/SetUpSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -1327,13 +1396,16 @@ if (skinInfo.enabled) {
       const closure = await loadSkinClosure(
         { rootSkin: skin, index, fetchText });
       skinFor = closure.skinFor;
-      if (skinKind === "soldiersoul") {
-        // 子视图皮肤不在 Win 引用闭包内
-        // (旧代码按配置 view 类动态创建):
-        // 四子视图皮肤+各自引用闭包一并拉齐
+      if (skinKind === "soldiersoul"
+          || skinKind === "setting") {
+        // 子视图皮肤不在主皮肤引用闭包内
+        // (旧代码动态创建子 view): 兵魂四
+        // 子视图/设置七子页皮肤+各自引用
+        // 闭包一并拉齐
         const merged = new Map(closure.skins);
-        for (const rel of Object.values(
-            SOUL_VIEW_SKIN_RELS)) {
+        for (const rel of (skinKind === "setting"
+            ? SETTING_VIEW_SKIN_RELS
+            : Object.values(SOUL_VIEW_SKIN_RELS))) {
           const subSkin = parseExmlSkin(
             await fetchText(rel));
           merged.set(subSkin.className, subSkin);
@@ -1385,7 +1457,8 @@ if (skinInfo.enabled) {
         || skinKind === "skill"
         || skinKind === "ghost"
         || skinKind === "soldiersoul"
-        || skinKind === "task") {
+        || skinKind === "task"
+        || skinKind === "setting") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -1416,6 +1489,8 @@ if (skinInfo.enabled) {
           ? buildSoldierSoulSkinData()
         : skinKind === "task"
           ? buildTaskSkinData()
+        : skinKind === "setting"
+          ? buildSettingSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -1450,6 +1525,8 @@ if (skinInfo.enabled) {
           ? soldierSoulSkinSignature(listData)
           : skinKind === "task"
           ? taskSkinSignature(listData)
+          : skinKind === "setting"
+          ? settingSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -1523,6 +1600,8 @@ if (skinInfo.enabled) {
                     ? soldierSoulListItemsFor(data)
                   : skinKind === "task"
                     ? taskListItemsFor(data)
+                  : skinKind === "setting"
+                    ? settingListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -1594,6 +1673,25 @@ if (skinInfo.enabled) {
                   : skinKind === "task"
                     ? applyTaskSkinData(list, data,
                         { resIndex })
+                  : skinKind === "setting"
+                    ? applySettingSkinData(list,
+                        data, { resIndex,
+                          subList: data.viewSkinClass
+                            && skinFor?.(
+                              data.viewSkinClass)
+                            ? buildDrawList(
+                                skinFor(
+                                  data.viewSkinClass),
+                                { resIndex, skinFor,
+                                  measureText,
+                                  listItemsFor:
+                                    listItemsForData(
+                                      data),
+                                  intrinsicFor:
+                                    (node, resolved) =>
+                                      intrinsicOf(
+                                        resolved) })
+                            : null })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
       const probe = buildDrawList(skin,
@@ -1864,7 +1962,9 @@ if (skinInfo.enabled) {
                       : skinKind === "soldiersoul"
                       ? "SoldierSoul"
                       : skinKind === "task"
-                      ? "Task" : "MainBottom"}`
+                      ? "Task"
+                      : skinKind === "setting"
+                      ? "Setting" : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
       + (buttonIcons
@@ -1961,6 +2061,13 @@ if (skinInfo.enabled) {
           + ` 武器${data.weaponId ?? "无"}`
           + ` 红点${data.redPoint1 ? 1 : 0}`
           + `/${data.redPoint2 ? 1 : 0}`
+        : skinKind === "setting" && data
+        ? ` 设置页签${data.tabIndex}`
+          + ` ${data.loaded
+            ? `${Object.keys(data.checks).length}勾选`
+            : "未加载"}`
+          + ` 物品${data.itemRows.length}行`
+          + ` 回收${data.recycleGroups.length}组`
         : skinKind === "task" && data
         ? ` 任务页签${data.tabIndex}`
           + ` ${data.loaded

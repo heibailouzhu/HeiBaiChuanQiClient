@@ -3013,3 +3013,89 @@
   像素对照完成。
   下一步: 下一个系统面板 1:1, 或零区
   live 打开 ?skin=task 截图核像素。
+- 设置面板 1:1 数据赋值层+切片接线
+  (2026-12-27, 1:1 界面重写第三十六步,
+  系统面板): 核旧 main.min.js 原文件
+  SetUpView (tabAry 基础/系统/物品/药品/
+  保护/挂机/回收七页签, 与 BRMgl 分组号
+  不一致照录; reset 回收页隐, helpBtn
+  回收 ruleId71/物品药品保护页签+25/
+  其余隐, bg2 系统页高 500 其余 568 且
+  恒隐只赋高) / SetUpBaseView
+  (basicsLab/labAry 运行时 QuickLabel
+  合成 Label 节点) / SetUpCheckBoxEui
+  (label 富文本, CheckBox2 无
+  upAndSelected 选中回退 down 换
+  com_gou_2) / SetUpBasics (八勾选
+  key1/2/3/4/5/7/12/13, counterAtk
+  dataObj=[8] 与 key12 错位, 职业
+  skills1/2/3 已学才建 skillGroup
+  运行时勾选本体计数) / SetUpSystem
+  (十勾选+摇杆仅手机 rocker1=!Rocker,
+  dataObj[10]/[11] 错位, closeMap 写死
+  「屏蔽地图」) / SetUpItem+SetUpData+
+  SetUpItemView (openDay/type 过滤,
+  setData 覆写 idx=列表序定 bg 奇偶,
+  65533 紫名其余黄, pickUp/tabRed
+  本体隐但快速标签显, 下拉构造器死
+  列表被 ItemTypeConfig 覆盖) /
+  SetUpDrugs+ComHSlider (Per/Blood
+  单选组显隐两假默认两真后胜, 五滑杆
+  key1/2/3/4/21 floor%, 十输入合成
+  标签, labGroup 死组不赋) /
+  SetUpProtect+SetDropDownView (下拉恒
+  显技能 55 回城/58 随机与存值无关,
+  存值异常 autoFix 透出不发包) /
+  SetUpAI (三职业 jobGrp, 道士
+  taoistArr 重排 x30/y18+60i 噬血术
+  学了才插入, cureGrp/isAutoRelease
+  Arr2 死组恒隐赋值仍做, 捡取皆假
+  autoFix 布尔 true 照录) /
+  SetUpRecycleView+Item+ItemCheckBox
+  (组首行 title, ShowLimit 过滤,
+  VipLV 遮罩, smartRecycle 特权态
+  才赋 selected)。未赋值计数 5
+  (skillGroup 勾选本体/effGrp 特效/
+  labGroup 死组/cureGrp 显形/
+  isAutoReleaseArr2 死下拉); 全部
+  勾选/滑杆/输入/下拉/恢复默认发
+  17/4·17/5·17/7·17/6 与画质缩放
+  音效副作用 (含 closeEff 穿透怪癖)
+  属交互层不复刻, 覆盖层只读。
+  新增 src/setting_skin_data.mjs
+  (settingSkinData/settingListItemsFor/
+  applySettingSkinData/
+  settingSkinSignature), config_tables
+  扩 basicsSettingView/systemSettingRow/
+  itemTypeRows/recyclingSettingGroups,
+  skin_view 嵌套 List 缓存按 path 区分
+  +同节点测量重入防递归, check 加
+  setting=sample[0-6|-empty], 切片
+  ?skin=setting (?skintab=0-6/
+  ?skinitemtype=id) 共用覆盖层+500ms
+  签名重建, 子页七皮肤+闭包拉齐合并
+  pageGrp, 数据走真实 SettingStore
+  17/3+五表+职业/已学/开服/特权态
+  (vipLv 未接线计数)。真实核对
+  (合成 17/3 帧+真实五表, 道士开服
+  10 天): sample 基础节点 96、Image
+  命中 28/缺失 0、页签 7/勾选 8/快速
+  标签 2/技能勾选 1、赋值 source 命中
+  8/0、Label 重测 19/改 19; sample1
+  系统节点 113 命中 35 勾选 12;
+  sample2 物品节点 3779 命中 1261
+  物品项 409/下拉项 7/勾选 822、赋值
+  命中 1231/0; sample3 药品节点 167
+  命中 50 滑杆 5/输入 10; sample4
+  保护节点 91 命中 31 autoFix 2;
+  sample5 挂机节点 168 命中 44 勾选
+  9; sample6 回收节点 484 命中 79
+  组 4/勾选 57、赋值命中 58/0;
+  sample-empty 节点 95 命中 28;
+  task=sample 节点 655 命中 77 数字
+  不变。新增 5 项全套 604/604; 未
+  live 复连, 浏览器真渲染截图仍待
+  (本机无 chromium), 未声称像素对照
+  完成。
+  下一步: 下一个系统面板 1:1, 或零区
+  live 打开 ?skin=setting 截图核像素。

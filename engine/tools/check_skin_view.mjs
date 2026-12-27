@@ -18,7 +18,8 @@
 //     skill=sample[0-2|-empty] /
 //     ghost=sample[0-3|-empty] /
 //     soldiersoul=sample[0-3|-empty] /
-//     task=sample[0-2|-empty]:
+//     task=sample[0-2|-empty] /
+//     setting=sample[0-6|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -110,6 +111,10 @@ import { soldierSoulSkinData,
 import { TaskStore } from "../src/task.mjs";
 import { taskSkinData, taskListItemsFor,
   applyTaskSkinData } from "../src/task_skin_data.mjs";
+import { SettingStore } from "../src/setting.mjs";
+import { settingSkinData, settingListItemsFor,
+  applySettingSkinData }
+  from "../src/setting_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -154,7 +159,11 @@ const soulArg = process.argv.find(
   (a) => a.startsWith("soldiersoul=sample"));
 const taskArg = process.argv.find(
   (a) => a.startsWith("task=sample"));
-const skinRel = taskArg === "task=sample2"
+const settingArg = process.argv.find(
+  (a) => a.startsWith("setting=sample"));
+const skinRel = settingArg
+  ? "resource/eui_skins/web/setup/SetUpSkin.exml"
+  : taskArg === "task=sample2"
   ? "resource/eui_skins/web/task/TaskInfoWinSkin2.exml"
   : taskArg
   ? "resource/eui_skins/web/task/MainTaskWinSkin.exml"
@@ -406,6 +415,20 @@ const taskCase = taskArg === "task=sample-empty"
   ? -1
   : Number(taskArg?.slice("task=sample".length)) || 0;
 let taskData = null;
+// setting=sample[0-6|-empty]: 合成 17/3 全量
+// 设置帧 (基础/系统/药品/保护/挂机/回收/
+// 物品位图) + 真实 Basics/System/ItemSetting/
+// Recycling/ItemType/SkillConf 表喂 SetUpSkin
+// + 子页皮肤 (后缀选页签 0基础/1系统/2物品/
+// 3药品/4保护/5挂机/6回收, 职业道士已学
+// 神圣战甲28/噬血术33, 开服10天, vipLv1,
+// 特权态1), -empty 配置未喂验皮肤默认;
+// 与其余样本互斥优先
+const settingSample = !!settingArg;
+const settingCase = settingArg === "setting=sample-empty"
+  ? -1
+  : Number(settingArg?.slice("setting=sample".length)) || 0;
+let settingData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -414,7 +437,7 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || blessSample || circleSample
   || meridianSample || skillSample
   || ghostSample || soulSample
-  || taskSample ? null
+  || taskSample || settingSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -460,7 +483,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || blessSample || circleSample
     || meridianSample || skillSample
     || ghostSample || soulSample
-    || taskSample)
+    || taskSample || settingSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -1308,6 +1331,77 @@ if (taskSample) {
   effectiveListItemsFor =
     taskListItemsFor(taskData);
 }
+if (settingSample) {
+  if (!configTables) {
+    console.error("setting=sample 需 config.xml");
+    process.exit(2);
+  }
+  const conf = settingCase >= 0
+    ? { tabIndex: settingCase } : null;
+  let store = null;
+  if (conf) {
+    store = new SettingStore();
+    store.setConfProviders({
+      itemSettingRows: () =>
+        configTables.itemSettingRows(),
+      recyclingSettingRows: () =>
+        configTables.recyclingSettingRows(),
+      itemView: (id) => configTables.itemView(id),
+    });
+    const bits = (...keys) => keys.reduce(
+      (a, k) => a | (1 << (k - 1)), 0);
+    const w = new Writer()
+      // 基础 i32: 人物/称号/推荐/任务/技能1/
+      // 反击/宠物
+      .i32(bits(1, 3, 5, 7, 8, 12, 13))
+      // 系统 i16: 音效/高画质/1.25倍
+      .i16(bits(1, 3, 7))
+      // 药品 i16: 百分比/普通红/瞬回红/疗伤
+      .i16(bits(1, 3, 5, 7))
+      .i8(70).i8(0).i8(40).i8(0).i8(55)
+      .i32(500).i32(1000).i32(300).i32(300)
+      .i32(200).i32(5000).i32(100).i32(5000)
+      .i32(800).i32(300)
+      // 保护: Hp1 300/存58(修正)/Hp2 200/存55
+      .i32(300).i32(58).i32(200).i32(55)
+      .i16(bits(1))
+      // 挂机 i16: 满血/捡取/火符/召唤/治愈/
+      // 噬血/雷霆道 + skillID/pet/hpLess/skill
+      .i16(bits(1, 3, 4, 5, 6, 7, 14))
+      .i8(0).i8(0).i8(50).i8(0)
+      // 回收 4xi32: optionid 1/3/37 置位
+      .i32(bits(1, 3)).i32(bits(5)).i32(0).i32(0)
+      // 物品: count i8 + 位数组 (全选标记位+
+      // 前若干行拾取/标红交替)
+      .i8(46);
+    for (let i = 0; i < 46; i++)
+      w.i32(i === 0 ? 0b1010 : 0x55555555);
+    store.apply(17, 3, new Reader(w.bytes()),
+      { isMobile: false, circle: 2 });
+  }
+  settingData = settingSkinData({
+    ...(conf ? { store, tables: configTables,
+      tabIndex: conf.tabIndex, job: 3,
+      hasSkill: (id) => id === 28 || id === 33,
+      isMobile: false, sectionOpenDay: 10,
+      itemType: 0, vipLv: 1,
+      checkOpen: (limit) =>
+        (limit?.openDay ?? 0) <= 10,
+      recoverState: 1 } : {}) });
+  settingData.sampleConf = conf;
+  effectiveListItemsFor =
+    settingListItemsFor(settingData);
+}
+// 设置子页皮肤 (SetUpSkin EXML 不引用, 按
+// viewSkinClass 从类名索引另建清单合并)
+const settingSubSkin = settingData?.viewSkinClass
+  ? skinFor(settingData.viewSkinClass) : null;
+const buildSettingSub = (intrinsicFor = null) =>
+  settingSubSkin ? buildDrawList(settingSubSkin, {
+    resIndex, skinFor,
+    listItemsFor: effectiveListItemsFor,
+    ...(intrinsicFor ? { intrinsicFor } : {}),
+  }) : null;
 // 兵魂子视图皮肤 (Win EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const soulSubSkin = soulData?.viewSkinClass
@@ -1365,6 +1459,10 @@ if (soulData) {
 }
 if (taskData) {
   applyTaskSkinData(probe, taskData, { resIndex });
+}
+if (settingData) {
+  applySettingSkinData(probe, settingData,
+    { resIndex, subList: buildSettingSub() });
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -1489,6 +1587,12 @@ const soulStats = soulData
 const taskStats = taskData
   ? applyTaskSkinData(list, taskData,
       { resIndex }) : null;
+const settingStats = settingData
+  ? applySettingSkinData(list, settingData,
+      { resIndex,
+        subList: buildSettingSub(
+          (node, resolved) =>
+            intrinsicOf(resolved)) }) : null;
 // 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
 const labelRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
@@ -1496,7 +1600,7 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || roleData || titleData || strengthenData
   || fashionData || blessData || circleData
   || meridianData || skillData || ghostData
-  || soulData || taskData)
+  || soulData || taskData || settingData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -1505,7 +1609,7 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || roleData || titleData || strengthenData
   || fashionData || blessData || circleData
   || meridianData || skillData || ghostData
-  || soulData || taskData)
+  || soulData || taskData || settingData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -2236,6 +2340,43 @@ if (taskStats) {
     + ` 经验未知 ${taskStats.expUnknown}`
     + ` 未赋值 ${taskStats.unassigned}`
     + ` 宿主缺失 ${taskStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (settingStats) {
+  const sd = settingData;
+  console.log(`设置样本: case ${settingCase}`
+    + ` tab ${sd.tabIndex} loaded ${sd.loaded}`
+    + ` view ${sd.viewSkinClass}`
+    + ` checks ${Object.keys(sd.checks).length}`
+    + ` items ${sd.itemRows.length}`
+    + ` groups ${sd.recycleGroups.length}`
+    + ` autoFix ${sd.autoFix.length}`);
+  console.log(`设置赋值: 页签 ${settingStats.tabItems}`
+    + ` 勾选 ${settingStats.checkItems}`
+    + ` 快速标签 ${settingStats.quickLabels}`
+    + ` 技能勾选 ${settingStats.skillChecks}`
+    + ` 物品项 ${settingStats.itemItems}`
+    + ` 下拉项 ${settingStats.dropItems}`
+    + ` 回收组 ${settingStats.recycleGroups}`
+    + ` 回收勾选 ${settingStats.recycleChecks}`
+    + ` 滑杆 ${settingStats.sliders}`
+    + ` 输入 ${settingStats.inputs}`
+    + ` 子节点 ${settingStats.subNodes}`
+    + ` 赋值source命中 ${settingStats.sourceHit}`
+    + ` 未命中 ${settingStats.sourceMissing}`
+    + ` 缺行 ${settingStats.missingConf}`
+    + ` 职业未知 ${settingStats.jobUnknown}`
+    + ` 技能未知 ${settingStats.skillUnknown}`
+    + ` 开放未知 ${settingStats.openUnknown}`
+    + ` vip未知 ${settingStats.vipUnknown}`
+    + ` 特权未知 ${settingStats.recoverUnknown}`
+    + ` 未赋值 ${settingStats.unassigned}`
+    + ` 宿主缺失 ${settingStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`
