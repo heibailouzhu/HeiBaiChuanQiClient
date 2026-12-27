@@ -3434,3 +3434,60 @@
   trade_line/fuben 中小者), 或
   零区 live 打开 ?skin=rolepet
   截图核像素。
+- 规则面板 1:1 赋值层+切片接线
+  完成(2026-12-28, 1:1 界面重写
+  第四十二步): 选 RuleViewSkin
+  (660x677, 只有 title +
+  contentLabel 两赋值点), 核旧
+  RuleView.initUI/open/close、
+  RuleTipsButton.onClick、
+  hETx.qYVI/getSingleTextFlow1、
+  语言串 language_Rule_Title
+  「规则说明」与调用方 (ruleId/
+  CrossServerGroupConf.ruleid/
+  背包 ruleArr/主界面 id=9)。
+  title initUI 恒赋值; open 只看
+  args[0]: id 真值查 RuleConf[id]
+  .ruleContent (真实表 112 行
+  id 1-112, 27 行带富文本段),
+  id 假值才走 desc 直给, 同给 id
+  独占; 无参/缺行/空文案 n=""
+  不赋 contentLabel (重开残留
+  上一内容+滚动不复位怪癖标注),
+  ruleContent 缺失拼字面
+  "undefined" 照录计数。
+  qYVI 富文本本层解析: 按 | 切段、
+  &T: split 限 2 丢弃其后、
+  C/S/U 样式 (色/字号
+  Math.floor(+值), 十六进制与
+  十进制都认), 无 <u> 时 < >
+  转义字面, 含 <u> 其余标签
+  计数不冒充; htmlParser 建而
+  不用怪癖标注。config_tables
+  补 RuleConf (ruleRow/
+  ruleConfMissing/ruleIds)。
+  切片 ?skin=rule (?skinrule=
+  <id> 缺省 1 / ?skindesc=
+  直给) 共用覆盖层+500ms
+  签名重建, check rule=
+  sample[0-2|-empty]。真实核对:
+  sample id1 节点 20、Image
+  命中 8/缺失 0、段 7、文长
+  428、赋值命中 0/0 (无 Image
+  赋值点)、未赋值 0, 内容高
+  644 超 Scroller 部分裁剪
+  (滚动内容照旧); sample1 desc
+  段 3; sample2 缺行/sample-empty
+  无参同节点 20 未赋值 1;
+  chat=sample 节点 452 命中
+  152 赋值 44、rolepet=sample
+  节点 35 命中 14 不变。新增
+  6 项全套 639/639; 未 live
+  复连, 浏览器真渲染截图仍待
+  (本机无 chromium), 未声称
+  像素对照完成。
+  下一步: 下一个系统面板 1:1
+  (forge/global/platform4366/
+  trade_line/fuben 中小者), 或
+  零区 live 打开 ?skin=rule
+  截图核像素。

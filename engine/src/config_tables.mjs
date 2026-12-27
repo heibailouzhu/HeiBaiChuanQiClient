@@ -202,6 +202,14 @@ export class ConfigTables {
        && typeof raw.lootPetConfig
           === "object")
         ? raw.lootPetConfig : null;
+    // 规则配置 (RuleView): RuleConf[id]
+    // {id,ruleContent} (真实 112 行
+    // id 1-112)。缺表存 null 与空表
+    // 区分, 核见 rule_skin_data.mjs。
+    this.ruleConf =
+      (raw.RuleConf
+       && typeof raw.RuleConf === "object")
+        ? raw.RuleConf : null;
     this.skills = new Map();
     for (const row of Object.values(raw.SkillConf ?? {})) {
       if (row?.id != null) this.skills.set(row.id, row);
@@ -2047,6 +2055,24 @@ export class ConfigTables {
   // 活动提示行全表 (旧 getActTaskDataArr 的
   // ActivityPromptConfig 遍历序)。
   activityPromptList() { return this.activityPromptRows; }
+  // ---- 规则 RuleConf 配置视图 ----
+  // 旧 RuleView.open 查 RuleConf[id]
+  // .ruleContent; 缺表/查不到返 null
+  // (ruleConfMissing 区分缺表)。
+  ruleRow(id) {
+    const row = this.ruleConf?.[id];
+    if (!row || typeof row !== "object")
+      return null;
+    return { id: row.id ?? null,
+             ruleContent: row.ruleContent };
+  }
+  ruleConfMissing() { return !this.ruleConf; }
+  ruleIds() {
+    return this.ruleConf
+      ? Object.keys(this.ruleConf)
+          .map(Number).sort((a, b) => a - b)
+      : null;
+  }
 }
 
 // 背包页签格子视图: BagStore + 配置表 -> gridNum 个格子

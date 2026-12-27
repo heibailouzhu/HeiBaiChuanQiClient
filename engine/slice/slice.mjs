@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -343,6 +343,9 @@ import { rolePetSkinData,
   applyRolePetSkinData,
   rolePetSkinSignature }
   from "../src/role_pet_skin_data.mjs";
+import { ruleSkinData, ruleListItemsFor,
+  applyRuleSkinData, ruleSkinSignature }
+  from "../src/rule_skin_data.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -493,7 +496,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "role", "title", "strengthen", "fashion", "bless", "circle",
   "meridian", "skill", "ghost", "soldiersoul",
   "task", "setting", "chat", "boss",
-  "privatedeals", "rolepet"]
+  "privatedeals", "rolepet", "rule"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -1377,6 +1380,28 @@ const buildRolePetSkinData = () => {
       PROP.AP_PICKUPPET) ?? null,
   });
 };
+// 规则覆盖层数据: 真实 RuleConf
+// (configTables.ruleRow) + open 入参
+// 样本: ?skinrule=<id> 查表 (缺省 1,
+// 旧各入口 ruleId 样本), ?skindesc=
+// <文案> 直给 desc (id 假值才走
+// desc, 同旧 RuleView.open; 两参
+// 同给时 skinrule 须显式给 0 才走
+// desc)。配置未加载时 tables=null
+// 计数显形, 500ms 签名重建等配置
+// 到达后自动补上。打开判重/滚动
+// 复位属交互层, 覆盖层只读。
+const buildRuleSkinData = () => {
+  const desc = params.get("skindesc");
+  const idParam = params.get("skinrule");
+  const id = idParam == null
+    ? (desc ? 0 : 1) : Number(idParam);
+  return ruleSkinData({
+    tables: configTables,
+    id: Number.isFinite(id) ? id : 0,
+    desc: desc ?? null,
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -1400,7 +1425,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "chat"
       || skinKind === "boss"
       || skinKind === "privatedeals"
-      || skinKind === "rolepet") {
+      || skinKind === "rolepet"
+      || skinKind === "rule") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -1440,6 +1466,8 @@ const checkSkinRebuild = (now) => {
         ? buildPrivateDealsSkinData()
       : skinKind === "rolepet"
         ? buildRolePetSkinData()
+      : skinKind === "rule"
+        ? buildRuleSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -1481,6 +1509,8 @@ const checkSkinRebuild = (now) => {
         ? privateDealsSkinSignature(data)
       : skinKind === "rolepet"
         ? rolePetSkinSignature(data)
+      : skinKind === "rule"
+        ? ruleSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -1570,6 +1600,8 @@ if (skinInfo.enabled) {
                       : "resource/eui_skins/web/privateDeals/PrivateDealsWinSkin.exml")
                   : skinKind === "rolepet"
                     ? "resource/eui_skins/web/role/pet/RolePetSkin.exml"
+                  : skinKind === "rule"
+                    ? "resource/eui_skins/web/rule/RuleViewSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -1648,7 +1680,8 @@ if (skinInfo.enabled) {
         || skinKind === "chat"
         || skinKind === "boss"
         || skinKind === "privatedeals"
-        || skinKind === "rolepet") {
+        || skinKind === "rolepet"
+        || skinKind === "rule") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -1689,6 +1722,8 @@ if (skinInfo.enabled) {
           ? buildPrivateDealsSkinData()
         : skinKind === "rolepet"
           ? buildRolePetSkinData()
+        : skinKind === "rule"
+          ? buildRuleSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -1733,6 +1768,8 @@ if (skinInfo.enabled) {
           ? privateDealsSkinSignature(listData)
         : skinKind === "rolepet"
           ? rolePetSkinSignature(listData)
+        : skinKind === "rule"
+          ? ruleSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -1816,6 +1853,8 @@ if (skinInfo.enabled) {
                     ? privateDealsListItemsFor(data)
                   : skinKind === "rolepet"
                     ? rolePetListItemsFor(data)
+                  : skinKind === "rule"
+                    ? ruleListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -1918,6 +1957,8 @@ if (skinInfo.enabled) {
                   : skinKind === "rolepet"
                     ? applyRolePetSkinData(
                         list, data, { resIndex })
+                  : skinKind === "rule"
+                    ? applyRuleSkinData(list, data)
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
       const probe = buildDrawList(skin,
@@ -2199,6 +2240,8 @@ if (skinInfo.enabled) {
                       ? "PrivateDeals"
                       : skinKind === "rolepet"
                       ? "RolePet"
+                      : skinKind === "rule"
+                      ? "Rule"
                       : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
@@ -2334,6 +2377,12 @@ if (skinInfo.enabled) {
               : "未加载"}`
           + ` 按钮${data.btnVisible ? "显" : "隐"}`
           + (data.btnLabel ? ` ${data.btnLabel}` : "")
+        : skinKind === "rule" && data
+        ? ` 规则${data.source}`
+          + (data.ruleId ? ` id${data.ruleId}` : "")
+          + ` ${data.assigned
+              ? `${data.contentSegments.length}段`
+              : "未赋值"}`
         : skinKind === "task" && data
         ? ` 任务页签${data.tabIndex}`
           + ` ${data.loaded

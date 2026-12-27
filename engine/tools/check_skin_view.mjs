@@ -23,7 +23,8 @@
 //     chat=sample[0-7|-empty] /
 //     boss=sample[0-5|-empty] /
 //     privatedeals=sample[0-2|-empty] /
-//     rolepet=sample[0-3|-empty]:
+//     rolepet=sample[0-3|-empty] /
+//     rule=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -137,6 +138,9 @@ import { rolePetSkinData,
   rolePetListItemsFor,
   applyRolePetSkinData }
   from "../src/role_pet_skin_data.mjs";
+import { ruleSkinData, ruleListItemsFor,
+  applyRuleSkinData }
+  from "../src/rule_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -191,7 +195,11 @@ const dealsArg = process.argv.find(
   (a) => a.startsWith("privatedeals=sample"));
 const rolePetArg = process.argv.find(
   (a) => a.startsWith("rolepet=sample"));
-const skinRel = rolePetArg
+const ruleArg = process.argv.find(
+  (a) => a.startsWith("rule=sample"));
+const skinRel = ruleArg
+  ? "resource/eui_skins/web/rule/RuleViewSkin.exml"
+  : rolePetArg
   ? "resource/eui_skins/web/role/pet/RolePetSkin.exml"
   : dealsArg === "privatedeals=sample1"
   ? "resource/eui_skins/web/privateDeals/IsAgreeTransPanel.exml"
@@ -528,6 +536,17 @@ const rolePetCase = rolePetArg
   : Number(rolePetArg?.slice(
       "rolepet=sample".length)) || 0;
 let rolePetData = null;
+// rule=sample[0-2|-empty]: 真实
+// RuleConf 喂 RuleViewSkin (0=id1
+// 富文本行, 1=desc 直给合成文案,
+// 2=id999 缺行不赋值), -empty 无参
+// 打开验皮肤默认+计数; 与其余样本
+// 互斥优先
+const ruleSample = !!ruleArg;
+const ruleCase = ruleArg === "rule=sample-empty"
+  ? -1
+  : Number(ruleArg?.slice("rule=sample".length)) || 0;
+let ruleData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -538,7 +557,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || ghostSample || soulSample
   || taskSample || settingSample
   || chatSample || bossSample
-  || dealsSample || rolePetSample ? null
+  || dealsSample || rolePetSample
+  || ruleSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -585,7 +605,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || meridianSample || skillSample
     || ghostSample || soulSample
     || taskSample || settingSample
-    || bossSample || dealsSample || rolePetSample)
+    || bossSample || dealsSample || rolePetSample
+    || ruleSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -1667,6 +1688,24 @@ if (rolePetSample) {
   effectiveListItemsFor =
     rolePetListItemsFor(rolePetData);
 }
+if (ruleSample) {
+  if (!configTables) {
+    console.error("rule=sample 需 config.xml");
+    process.exit(2);
+  }
+  ruleData = ruleCase < 0
+    ? ruleSkinData({ tables: configTables })
+    : ruleCase === 1
+      ? ruleSkinData({ tables: configTables,
+          desc: "样本规则|C:0xda1e00&T:红字段|尾" })
+      : ruleSkinData({ tables: configTables,
+          id: ruleCase === 2 ? 999 : 1 });
+  ruleData.sampleConf = {
+    ruleIds: configTables.ruleIds()?.length
+      ?? null };
+  effectiveListItemsFor =
+    ruleListItemsFor(ruleData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -1752,6 +1791,9 @@ if (dealsData) {
 if (rolePetData) {
   applyRolePetSkinData(probe, rolePetData,
     { resIndex });
+}
+if (ruleData) {
+  applyRuleSkinData(probe, ruleData);
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -1888,6 +1930,8 @@ const dealsStats = dealsData
 const rolePetStats = rolePetData
   ? applyRolePetSkinData(list, rolePetData,
       { resIndex }) : null;
+const ruleStats = ruleData
+  ? applyRuleSkinData(list, ruleData) : null;
 const settingStats = settingData
   ? applySettingSkinData(list, settingData,
       { resIndex,
@@ -1903,7 +1947,7 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || meridianData || skillData || ghostData
   || soulData || taskData || settingData
   || chatData || bossData || dealsData
-  || rolePetData)
+  || rolePetData || ruleData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -1914,7 +1958,7 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || meridianData || skillData || ghostData
   || soulData || taskData || settingData
   || chatData || bossData || dealsData
-  || rolePetData)
+  || rolePetData || ruleData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -2814,6 +2858,31 @@ if (rolePetStats) {
     + ` 宿主缺失 ${rolePetStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (ruleStats) {
+  const rd = ruleData;
+  console.log(`规则样本: case ${ruleCase}`
+    + ` source ${rd.source}`
+    + ` id ${rd.ruleId ?? "无"}`
+    + ` assigned ${rd.assigned}`
+    + ` 段 ${rd.contentSegments.length}`
+    + ` 文长 ${rd.contentText?.length ?? 0}`
+    + ` conf ${JSON.stringify(rd.sampleConf)}`);
+  console.log(`规则赋值: 赋值source命中 ${ruleStats.sourceHit}`
+    + ` 未命中 ${ruleStats.sourceMissing}`
+    + ` 缺表 ${ruleStats.missingConf}`
+    + ` 缺行 ${ruleStats.missingRow}`
+    + ` 未赋值 ${ruleStats.unassigned}`
+    + ` 宿主缺失 ${ruleStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    const shown = { ...i.runtimeData,
+      text: i.runtimeData.text?.slice(0, 60),
+      richText: i.runtimeData.richText?.slice(0, 60) };
+    console.log(`  DATA ${i.path} ${JSON.stringify(shown)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`
       + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
       + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
