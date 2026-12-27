@@ -25,7 +25,8 @@
 //     privatedeals=sample[0-2|-empty] /
 //     rolepet=sample[0-3|-empty] /
 //     rule=sample[0-2|-empty] /
-//     fuli4366=sample[0-2|-empty]:
+//     fuli4366=sample[0-2|-empty] /
+//     tradeline=sample[0-3|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -146,6 +147,10 @@ import { fuli4366SkinData,
   fuli4366ListItemsFor,
   applyFuli4366SkinData }
   from "../src/fuli4366_skin_data.mjs";
+import { tradeLineSkinData,
+  tradeLineListItemsFor,
+  applyTradeLineSkinData }
+  from "../src/trade_line_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -204,7 +209,11 @@ const ruleArg = process.argv.find(
   (a) => a.startsWith("rule=sample"));
 const fuliArg = process.argv.find(
   (a) => a.startsWith("fuli4366=sample"));
-const skinRel = fuliArg
+const tradeArg = process.argv.find(
+  (a) => a.startsWith("tradeline=sample"));
+const skinRel = tradeArg
+  ? "resource/eui_skins/web/TradeLine/TradeLineWinSkin.exml"
+  : fuliArg
   ? "resource/eui_skins/web/allPlatformFuli/4366FuLi/FuLi4366WinSkin.exml"
   : ruleArg
   ? "resource/eui_skins/web/rule/RuleViewSkin.exml"
@@ -571,6 +580,21 @@ const fuliCase = fuliArg === "fuli4366=sample-empty"
   ? -1
   : Number(fuliArg?.slice("fuli4366=sample".length)) || 0;
 let fuliData = null;
+// tradeline=sample[0-3|-empty]: 真实
+// TradeLineConfig/taxconfig/editionConf
+// + 合成 TradeLineStore (物品 id 取
+// 真实 StdItems trade 行) 喂
+// TradeLineWinSkin+子视图 (0=购买/
+// 1=出售带拖入物品/2=在售/3=领取),
+// -empty 无 store 验皮肤默认+计数;
+// 与其余样本互斥优先
+const tradeSample = !!tradeArg;
+const tradeCase = tradeArg
+    === "tradeline=sample-empty"
+  ? -1
+  : Number(tradeArg?.slice(
+      "tradeline=sample".length)) || 0;
+let tradeData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -582,7 +606,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || taskSample || settingSample
   || chatSample || bossSample
   || dealsSample || rolePetSample
-  || ruleSample || fuliSample ? null
+  || ruleSample || fuliSample
+  || tradeSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -630,7 +655,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || ghostSample || soulSample
     || taskSample || settingSample
     || bossSample || dealsSample || rolePetSample
-    || ruleSample || fuliSample)
+    || ruleSample || fuliSample
+    || tradeSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -1793,6 +1819,62 @@ if (fuliSample) {
   effectiveListItemsFor =
     fuli4366ListItemsFor(fuliData);
 }
+if (tradeSample) {
+  if (!configTables) {
+    console.error("tradeline=sample 需 config.xml");
+    process.exit(2);
+  }
+  const nowMs = 1000000;
+  const tradeIds = [...configTables.items
+    .values()].filter((r) => r.trade)
+    .slice(0, 3).map((r) => r.id);
+  const mk = (id, over = {}) => ({
+    wItemId: id, btCount: 2, wStar: 1,
+    topLine: "", index: 11, itemPrice: 500,
+    itemState: 1,
+    itemTimeMs: nowMs + 3661000, ...over });
+  const store = {
+    loaded: true, buyLoaded: true,
+    sellingLoaded: true, receiveLoaded: true,
+    itemInfo: [[mk(tradeIds[0]),
+      mk(tradeIds[1], { index: 12,
+        itemPrice: 60,
+        itemTimeMs: nowMs - 1000 })]],
+    selling: [mk(tradeIds[0], { index: 21 }),
+      mk(tradeIds[1], { index: 22 })],
+    receive: [mk(tradeIds[0], { index: 31,
+        itemState: 3, itemPrice: 700 }),
+      mk(tradeIds[1], { index: 32,
+        itemState: 1 }),
+      mk(tradeIds[2], { index: 33,
+        itemState: 2 })],
+    getMoney: 700, isRed: true,
+    receiveRed() { return 1; },
+  };
+  tradeData = tradeCase < 0
+    ? tradeLineSkinData({
+        tables: configTables, nowMs })
+    : tradeLineSkinData({
+        store, tables: configTables,
+        tabIndex: tradeCase, nowMs,
+        notBindYuanBao: 12345, job: 1,
+        sellItem: tradeCase === 1
+          ? mk(tradeIds[0]) : null,
+        priceText: tradeCase === 1
+          ? "888" : "",
+      });
+  tradeData.sampleConf = {
+    tabs: configTables.tradeLineTabs()
+      ?.length ?? null,
+    tax: configTables.taxConfig()?.tax
+      ?? null,
+    cost: configTables.taxConfig()?.cost
+      ?? null,
+    editionButton: configTables
+      .editionConfig()?.Button ?? null };
+  effectiveListItemsFor =
+    tradeLineListItemsFor(tradeData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -1809,6 +1891,16 @@ const soulSubSkin = soulData?.viewSkinClass
   ? skinFor(soulData.viewSkinClass) : null;
 const buildSoulSub = (intrinsicFor = null) =>
   soulSubSkin ? buildDrawList(soulSubSkin, {
+    resIndex, skinFor,
+    listItemsFor: effectiveListItemsFor,
+    ...(intrinsicFor ? { intrinsicFor } : {}),
+  }) : null;
+// 交易行子视图皮肤 (Win EXML 不引用, 按
+// viewSkinClass 从类名索引另建清单合并)
+const tradeSubSkin = tradeData?.viewSkinClass
+  ? skinFor(tradeData.viewSkinClass) : null;
+const buildTradeSub = (intrinsicFor = null) =>
+  tradeSubSkin ? buildDrawList(tradeSubSkin, {
     resIndex, skinFor,
     listItemsFor: effectiveListItemsFor,
     ...(intrinsicFor ? { intrinsicFor } : {}),
@@ -1885,6 +1977,10 @@ if (ruleData) {
 if (fuliData) {
   applyFuli4366SkinData(probe, fuliData,
     { resIndex });
+}
+if (tradeData) {
+  applyTradeLineSkinData(probe, tradeData,
+    { resIndex, subList: buildTradeSub() });
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -2026,6 +2122,12 @@ const ruleStats = ruleData
 const fuliStats = fuliData
   ? applyFuli4366SkinData(list, fuliData,
       { resIndex }) : null;
+const tradeStats = tradeData
+  ? applyTradeLineSkinData(list, tradeData,
+      { resIndex,
+        subList: buildTradeSub(
+          (node, resolved) =>
+            intrinsicOf(resolved)) }) : null;
 const settingStats = settingData
   ? applySettingSkinData(list, settingData,
       { resIndex,
@@ -2041,7 +2143,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || meridianData || skillData || ghostData
   || soulData || taskData || settingData
   || chatData || bossData || dealsData
-  || rolePetData || ruleData || fuliData)
+  || rolePetData || ruleData || fuliData
+  || tradeData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -2052,7 +2155,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || meridianData || skillData || ghostData
   || soulData || taskData || settingData
   || chatData || bossData || dealsData
-  || rolePetData || ruleData || fuliData)
+  || rolePetData || ruleData || fuliData
+  || tradeData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -3003,6 +3107,33 @@ if (fuliStats) {
     + ` red2Stale ${fuliStats.red2Stale}`
     + ` 未赋值 ${fuliStats.unassigned}`
     + ` 宿主缺失 ${fuliStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (tradeStats) {
+  const rd = tradeData;
+  console.log(`交易行样本: case ${tradeCase}`
+    + ` loaded ${rd.loaded}`
+    + ` 页签 ${rd.tabIndex}/${rd.title}`
+    + ` 子视图 ${rd.viewSkinClass}`
+    + ` 红点 ${rd.receiveRed}`
+    + ` conf ${JSON.stringify(rd.sampleConf)}`);
+  console.log(`交易行赋值: 页签项 ${tradeStats.tabItems}`
+    + ` 分类项 ${tradeStats.buyTabItems}`
+    + ` 购买项 ${tradeStats.buyItems}`
+    + ` 在售项 ${tradeStats.sellingItems}`
+    + ` 领取项 ${tradeStats.receiveItems}`
+    + ` 子节点 ${tradeStats.subNodes}`
+    + ` 赋值source命中 ${tradeStats.sourceHit}`
+    + ` 未命中 ${tradeStats.sourceMissing}`
+    + ` 缺行 ${tradeStats.itemMissing}`
+    + ` 对比未知 ${tradeStats.compareUnknown}`
+    + ` 未赋值 ${tradeStats.unassigned}`
+    + ` 宿主缺失 ${tradeStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

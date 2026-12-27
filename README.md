@@ -3553,3 +3553,76 @@
   fuben 中小者), 或零区 live
   打开 ?skin=fuli4366 截图核
   像素。
+- 交易行 1:1 赋值层+切片接线
+  完成(2026-12-28, 1:1 界面重写
+  第四十四步): 候选四系统选
+  TradeLineWinSkin (909x645,
+  主窗 764B + 四子视图 1845/
+  1777/1529/1783B + 三项皮肤
+  约 958-979B, 最小完整窗;
+  forge 23 皮肤多子视图/global
+  无单一皮肤/fuben 主皮肤
+  6994B), 核旧 TradeLineWin
+  initUI/open/setOpenIndex、
+  Buy/Sell/IsSelling/Receive
+  四子视图与三项 dataChanged、
+  TradeLineMgr post_27_1/2/8/9
+  与 setInfoIndex/getBuyTabList/
+  getReceiveRed、CommonTabBarWin、
+  ItemBase、moneyPanel、
+  format_1。子视图按
+  viewSkinClass 另建清单合并
+  pageGroup (仿 setting)。
+  页签 jishou_tab_*1/2 图+
+  选中 down 态, 标题随页签
+  购买/出售/正在出售/领取物品,
+  ruleTips.ruleDesc=taxconfig.
+  rule1, 红点=isRed; 购买分类
+  7 页签/行斑马 idx 重编/名色
+  GOODS_COLOR 缺档回退/剩余
+  时间 format_1/moneyPanel
+  元宝+千分位/额度 edition
+  Button0 恒无限制; 出售
+  handlingMoney/dealSuccessful/
+  titleDesc 缺字段不动默认;
+  在售 curSell/allShelf 皮肤
+  隐藏旧不置显、领取
+  allReceive 同怪癖照录, 在售/
+  领取 idx 恒 0 底纹恒
+  bg_quyu_1, 领取状态图
+  trade_zt3/1/2 与 shouxufei
+  缺表回退 5%; 对比箭头
+  useState/itemScore 未接入
+  计数不冒充。真实 config
+  TradeLineConfig 7 行/
+  taxconfig tax3 cost1000/
+  editionConf Button0,
+  config_tables 已有三表视图
+  无需扩。切片 ?skin=tradeline
+  (?skintab=0..3 页签/
+  ?skinbuytab= 购买分类) 共用
+  覆盖层+500ms 签名重建,
+  check tradeline=sample
+  [0-3|-empty]。真实核对:
+  sample 购买节点 128、Image
+  命中 54/缺失 0、分类 7/
+  购买 2 项、赋值命中 15、
+  未赋值 7 (对比未知); sample1
+  出售节点 62、命中 28/0、
+  赋值 10、未赋值 7; sample2
+  在售节点 95、命中 38/0、
+  在售 2 项、赋值 14、未赋值
+  7; sample3 领取节点 118、
+  命中 48/0、领取 3 项、赋值
+  20、未赋值 7; sample-empty
+  无 store 节点 86、命中 40/0、
+  未赋值 4; chat=sample 节点
+  452 命中 152 赋值 44 不变。
+  新增 6 项全套 650/650; 未
+  live 复连, 浏览器真渲染截图
+  仍待 (本机无 chromium), 未
+  声称像素对照完成。
+  下一步: 下一个系统面板 1:1
+  (forge/global/fuben 中小者),
+  或零区 live 打开
+  ?skin=tradeline 截图核像素。

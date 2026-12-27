@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -351,6 +351,12 @@ import { fuli4366SkinData,
   applyFuli4366SkinData,
   fuli4366SkinSignature }
   from "../src/fuli4366_skin_data.mjs";
+import { tradeLineSkinData,
+  tradeLineListItemsFor,
+  applyTradeLineSkinData,
+  tradeLineSkinSignature,
+  TRADE_LINE_VIEW_SKIN_RELS }
+  from "../src/trade_line_skin_data.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -502,7 +508,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "meridian", "skill", "ghost", "soldiersoul",
   "task", "setting", "chat", "boss",
   "privatedeals", "rolepet", "rule",
-  "fuli4366"]
+  "fuli4366", "tradeline"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -1434,6 +1440,46 @@ const buildFuli4366SkinData = () => {
     userInfo: null,
   });
 };
+// 交易行覆盖层数据: 真实
+// TradeLineStore (sys27) + 配置
+// + 自己非绑元宝/职业 (额度
+// getTradeQuota 未接线传 null,
+// 真实 edition Button=0 恒
+// 无限制不依赖); ?skintab=0..3
+// 选页签 (缺省 0 购买, 旧 open
+// idx 缺省 0), ?skinbuytab=
+// 购买分类 (旧 idx2 缺省 0)。
+// 出售页已拖入物品/价格属交互
+// 态切片无数据源, 空格+空价
+// 同旧 open 态。open 拉 27/1
+// 等发包属交互层, 覆盖层只读
+// 不发包。currentTradeLine 定义
+// 在后, TDZ 同 4366。
+const buildTradeLineSkinData = () => {
+  let store = null, self = null;
+  try {
+    store = currentTradeLine();
+    self = entityScene?.store?.self ?? null;
+    wireTradeTables();
+  } catch { /* 初始化未完 */ }
+  const tabParam = Number(params.get("skintab"));
+  const buyParam = Number(
+    params.get("skinbuytab"));
+  const props = self?.props;
+  return tradeLineSkinData({
+    store, tables: configTables,
+    tabIndex: Number.isInteger(tabParam)
+      && tabParam >= 0 && tabParam < 4
+      ? tabParam : 0,
+    buyTabIndex: Number.isInteger(buyParam)
+      && buyParam >= 0 ? buyParam : 0,
+    notBindYuanBao: props
+      ? props.get(PROP.AP_NOT_BIND_YUANBAO) ?? 0
+      : null,
+    job: props?.get(PROP.AP_JOB) ?? null,
+    nowMs: Date.now(),
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -1459,7 +1505,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "privatedeals"
       || skinKind === "rolepet"
       || skinKind === "rule"
-      || skinKind === "fuli4366") {
+      || skinKind === "fuli4366"
+      || skinKind === "tradeline") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -1503,6 +1550,8 @@ const checkSkinRebuild = (now) => {
         ? buildRuleSkinData()
       : skinKind === "fuli4366"
         ? buildFuli4366SkinData()
+      : skinKind === "tradeline"
+        ? buildTradeLineSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -1548,6 +1597,8 @@ const checkSkinRebuild = (now) => {
         ? ruleSkinSignature(data)
       : skinKind === "fuli4366"
         ? fuli4366SkinSignature(data)
+      : skinKind === "tradeline"
+        ? tradeLineSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -1641,6 +1692,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/rule/RuleViewSkin.exml"
                   : skinKind === "fuli4366"
                     ? "resource/eui_skins/web/allPlatformFuli/4366FuLi/FuLi4366WinSkin.exml"
+                  : skinKind === "tradeline"
+                    ? "resource/eui_skins/web/TradeLine/TradeLineWinSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -1654,15 +1707,19 @@ if (skinInfo.enabled) {
         { rootSkin: skin, index, fetchText });
       skinFor = closure.skinFor;
       if (skinKind === "soldiersoul"
-          || skinKind === "setting") {
+          || skinKind === "setting"
+          || skinKind === "tradeline") {
         // 子视图皮肤不在主皮肤引用闭包内
         // (旧代码动态创建子 view): 兵魂四
-        // 子视图/设置七子页皮肤+各自引用
-        // 闭包一并拉齐
+        // 子视图/设置七子页/交易行四子
+        // 视图皮肤+各自引用闭包一并拉齐
         const merged = new Map(closure.skins);
         for (const rel of (skinKind === "setting"
             ? SETTING_VIEW_SKIN_RELS
-            : Object.values(SOUL_VIEW_SKIN_RELS))) {
+            : skinKind === "tradeline"
+              ? TRADE_LINE_VIEW_SKIN_RELS
+              : Object.values(
+                  SOUL_VIEW_SKIN_RELS))) {
           const subSkin = parseExmlSkin(
             await fetchText(rel));
           merged.set(subSkin.className, subSkin);
@@ -1721,7 +1778,8 @@ if (skinInfo.enabled) {
         || skinKind === "privatedeals"
         || skinKind === "rolepet"
         || skinKind === "rule"
-        || skinKind === "fuli4366") {
+        || skinKind === "fuli4366"
+        || skinKind === "tradeline") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -1766,6 +1824,8 @@ if (skinInfo.enabled) {
           ? buildRuleSkinData()
         : skinKind === "fuli4366"
           ? buildFuli4366SkinData()
+        : skinKind === "tradeline"
+          ? buildTradeLineSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -1814,6 +1874,8 @@ if (skinInfo.enabled) {
           ? ruleSkinSignature(listData)
         : skinKind === "fuli4366"
           ? fuli4366SkinSignature(listData)
+        : skinKind === "tradeline"
+          ? tradeLineSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -1901,6 +1963,8 @@ if (skinInfo.enabled) {
                     ? ruleListItemsFor(data)
                   : skinKind === "fuli4366"
                     ? fuli4366ListItemsFor(data)
+                  : skinKind === "tradeline"
+                    ? tradeLineListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -2008,6 +2072,25 @@ if (skinInfo.enabled) {
                   : skinKind === "fuli4366"
                     ? applyFuli4366SkinData(
                         list, data, { resIndex })
+                  : skinKind === "tradeline"
+                    ? applyTradeLineSkinData(list,
+                        data, { resIndex,
+                          subList: data.viewSkinClass
+                            && skinFor?.(
+                              data.viewSkinClass)
+                            ? buildDrawList(
+                                skinFor(
+                                  data.viewSkinClass),
+                                { resIndex, skinFor,
+                                  measureText,
+                                  listItemsFor:
+                                    listItemsForData(
+                                      data),
+                                  intrinsicFor:
+                                    (node, resolved) =>
+                                      intrinsicOf(
+                                        resolved) })
+                            : null })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
       const probe = buildDrawList(skin,
@@ -2293,6 +2376,8 @@ if (skinInfo.enabled) {
                       ? "Rule"
                       : skinKind === "fuli4366"
                       ? "Fuli4366"
+                      : skinKind === "tradeline"
+                      ? "TradeLine"
                       : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
@@ -2440,6 +2525,13 @@ if (skinInfo.enabled) {
               + ` 组${data.selectedTabIndex ?? "无"}`
               + ` 登录${data.loginItems.length}项`
             : "未加载"}`
+        : skinKind === "tradeline" && data
+        ? ` 交易行${data.title ?? "无"}`
+          + ` ${data.loaded ? "已加载"
+              : "未加载"}`
+          + ` 购买${data.buy.rows.length}`
+          + ` 在售${data.selling.rows.length}`
+          + ` 领取${data.receive.rows.length}`
         : skinKind === "task" && data
         ? ` 任务页签${data.tabIndex}`
           + ` ${data.loaded
