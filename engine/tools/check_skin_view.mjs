@@ -22,7 +22,8 @@
 //     setting=sample[0-6|-empty] /
 //     chat=sample[0-7|-empty] /
 //     boss=sample[0-5|-empty] /
-//     privatedeals=sample[0-2|-empty]:
+//     privatedeals=sample[0-2|-empty] /
+//     rolepet=sample[0-3|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -130,6 +131,12 @@ import { privateDealsSkinData,
   privateDealsListItemsFor,
   applyPrivateDealsSkinData }
   from "../src/private_deals_skin_data.mjs";
+import { PetSettingStore }
+  from "../src/pet_setting.mjs";
+import { rolePetSkinData,
+  rolePetListItemsFor,
+  applyRolePetSkinData }
+  from "../src/role_pet_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -182,7 +189,11 @@ const bossArg = process.argv.find(
   (a) => a.startsWith("boss=sample"));
 const dealsArg = process.argv.find(
   (a) => a.startsWith("privatedeals=sample"));
-const skinRel = dealsArg === "privatedeals=sample1"
+const rolePetArg = process.argv.find(
+  (a) => a.startsWith("rolepet=sample"));
+const skinRel = rolePetArg
+  ? "resource/eui_skins/web/role/pet/RolePetSkin.exml"
+  : dealsArg === "privatedeals=sample1"
   ? "resource/eui_skins/web/privateDeals/IsAgreeTransPanel.exml"
   : dealsArg
   ? "resource/eui_skins/web/privateDeals/PrivateDealsWinSkin.exml"
@@ -504,6 +515,19 @@ const dealsCase = dealsArg
   : Number(dealsArg?.slice(
       "privatedeals=sample".length)) || 0;
 let dealsData = null;
+// rolepet=sample[0-3|-empty]: 真实
+// lootPetConfig 代表行 + 合成 pei 条目
+// 喂 RolePetSkin (0=选中首宠激活+展示中
+// 不展示, 1=选中次宠未激活, 2=选中三宠
+// 已过期, 3=他人版 otherPeiInfo 按 id
+// 激活按钮恒隐), -empty 空配置验皮肤
+// 默认+计数; 与其余样本互斥优先
+const rolePetSample = !!rolePetArg;
+const rolePetCase = rolePetArg
+    === "rolepet=sample-empty" ? -1
+  : Number(rolePetArg?.slice(
+      "rolepet=sample".length)) || 0;
+let rolePetData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -514,7 +538,7 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || ghostSample || soulSample
   || taskSample || settingSample
   || chatSample || bossSample
-  || dealsSample ? null
+  || dealsSample || rolePetSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -561,7 +585,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || meridianSample || skillSample
     || ghostSample || soulSample
     || taskSample || settingSample
-    || bossSample || dealsSample)
+    || bossSample || dealsSample || rolePetSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -1598,6 +1622,51 @@ if (dealsSample) {
   effectiveListItemsFor =
     privateDealsListItemsFor(dealsData);
 }
+if (rolePetSample) {
+  if (!configTables) {
+    console.error("rolepet=sample 需 config.xml");
+    process.exit(2);
+  }
+  const rows = configTables.lootPetRows() ?? [];
+  const nowMs = Date.now();
+  const remainMs = (2 * 86400 + 3 * 3600
+    + 4 * 60 + 30) * 1000;
+  let store = null, otherPeiInfo = null;
+  if (rolePetCase >= 0 && rows.length) {
+    store = new PetSettingStore();
+    store.loaded = true;
+    store.listLoaded = true;
+    // 首宠激活 (条目 id=代表行 id),
+    // 三宠过期, 次宠无条目未激活
+    store.peiTypeList[rows[0].type] = {
+      id: rows[0].id, type: rows[0].type,
+      time: nowMs + remainMs };
+    if (rows[2]) store.peiTypeList[rows[2].type] = {
+      id: rows[2].id, type: rows[2].type,
+      time: nowMs - 1000 };
+    if (rolePetCase === 3)
+      otherPeiInfo = { [rows[0].id]: {
+        id: rows[0].id, type: rows[0].type,
+        time: nowMs + remainMs } };
+  }
+  rolePetData = rolePetSkinData({
+    store,
+    // -empty 空配置验皮肤默认+计数
+    tables: rolePetCase < 0
+      ? { lootPetRows: () => null }
+      : configTables,
+    view: rolePetCase === 3 ? "other" : "self",
+    selectedIndex: rolePetCase === 1 ? 1
+      : rolePetCase === 2 ? 2 : 0,
+    serverTimeMs: nowMs,
+    pickUpPet: rows[0]?.id ?? null,
+    otherPeiInfo,
+  });
+  rolePetData.sampleConf = {
+    rows: rows.map((r) => `${r.type}/${r.id}`) };
+  effectiveListItemsFor =
+    rolePetListItemsFor(rolePetData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -1678,6 +1747,10 @@ if (bossData) {
 }
 if (dealsData) {
   applyPrivateDealsSkinData(probe, dealsData,
+    { resIndex });
+}
+if (rolePetData) {
+  applyRolePetSkinData(probe, rolePetData,
     { resIndex });
 }
 
@@ -1812,6 +1885,9 @@ const bossStats = bossData
 const dealsStats = dealsData
   ? applyPrivateDealsSkinData(list, dealsData,
       { resIndex }) : null;
+const rolePetStats = rolePetData
+  ? applyRolePetSkinData(list, rolePetData,
+      { resIndex }) : null;
 const settingStats = settingData
   ? applySettingSkinData(list, settingData,
       { resIndex,
@@ -1826,7 +1902,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || fashionData || blessData || circleData
   || meridianData || skillData || ghostData
   || soulData || taskData || settingData
-  || chatData || bossData || dealsData)
+  || chatData || bossData || dealsData
+  || rolePetData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -1836,7 +1913,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || fashionData || blessData || circleData
   || meridianData || skillData || ghostData
   || soulData || taskData || settingData
-  || chatData || bossData || dealsData)
+  || chatData || bossData || dealsData
+  || rolePetData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -2706,6 +2784,34 @@ if (dealsStats) {
     + ` 残留格 ${dealsStats.staleSlots}`
     + ` 未赋值 ${dealsStats.unassigned}`
     + ` 宿主缺失 ${dealsStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (rolePetStats) {
+  const rd = rolePetData;
+  console.log(`圣宠样本: case ${rolePetCase}`
+    + ` view ${rd.view} loaded ${rd.loaded}`
+    + ` 选中 ${rd.selectedIndex}`
+    + ` type${rd.selected?.type ?? "无"}`
+    + `/id${rd.selected?.id ?? "无"}`
+    + ` active ${rd.active} shown ${rd.shown}`
+    + ` remain ${rd.remainText ?? "无"}`
+    + ` btn ${rd.btnVisible == null ? "不动"
+      : rd.btnVisible ? "显" : "隐"}`
+    + ` label ${rd.btnLabel ?? "(不动)"}`
+    + ` conf ${JSON.stringify(rd.sampleConf)}`);
+  console.log(`圣宠赋值: 宠物项 ${rolePetStats.petItems}`
+    + ` 赋值source命中 ${rolePetStats.sourceHit}`
+    + ` 未命中 ${rolePetStats.sourceMissing}`
+    + ` 缺行 ${rolePetStats.missingConf}`
+    + ` 空配置 ${rolePetStats.emptyConfig}`
+    + ` 越界 ${rolePetStats.outOfRange}`
+    + ` 未赋值 ${rolePetStats.unassigned}`
+    + ` 宿主缺失 ${rolePetStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

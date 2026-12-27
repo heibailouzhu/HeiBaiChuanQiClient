@@ -3368,3 +3368,69 @@
   trade_line 中小者), 或零区 live
   打开 ?skin=privatedeals 截图核
   像素。
+- 圣宠面板 1:1 赋值层+切片接线
+  完成(2026-12-28, 1:1 界面重写
+  第四十一步): 剩余面板中选
+  RolePetSkin (379x443, 四宠
+  TabBar), 核旧 RolePetView/
+  OtherRolePetView/RolePetItem.
+  dataChanged/DateUtils
+  TIME_FORMAT_18/语言串
+  (System101 圣宠/System72
+  激活后属性加成/Common_65
+  剩余时间：/Omission txt36
+  展 示、txt37 不展示)。
+  列表=lootPetConfig 每 type
+  首行按 type 升序 (config_tables
+  lootPetRows 同口径, 真实代表行
+  type/id 1/1、2/2、3/3、4/4),
+  项 icon=data.icon、选中框
+  chongwu_icon 按 selected 翻
+  visible; imgName=nameIcon,
+  labTips=PetStr, iconState
+  激活 chongwu_btn2/未激活
+  chongwu_btn1 恒显, labTips 色
+  激活 0xff7700/未激活
+  0xe5ddcf; labAttribute 富文本
+  激活首行绿「剩余时间：X天
+  Y时Z分」(天>0 才带天, 不补零
+  无秒)+属性行带色, 未激活首行
+  「激活后属性加成」+属性行无色
+  (复用 soulAttrLine 同参核对);
+  btn_goOut 激活才显, label 按
+  n.id==AP_PICKUPPET 定
+  不展示/展 示 (onTouch 内 label
+  与 updateGoOut 相反怪癖标注),
+  未激活隐且 label 不动。
+  他人版 view=other 纳入:
+  激活判定 otherPeiInfo 按代表行
+  id 查 (自己版 peiTypeList 按
+  type, 照录差异), 按钮恒隐;
+  切片未接他人数据源只接自己版。
+  petMc MovieClip (pet/+icon)
+  不在皮肤树计数未赋值 1,
+  空配置/越界计数显形不冒充。
+  切片 ?skin=rolepet (?skintab=
+  选宠, 真实 PetSettingStore,
+  serverTime/pickUpPet 取不到
+  透 null) 共用覆盖层+500ms
+  签名重建, check rolepet=
+  sample[0-3|-empty]。真实核对:
+  sample 激活展示中节点 35、
+  Image 命中 14/缺失 0、展开项
+  4、赋值命中 6/0、未赋值 1,
+  label 不展示、剩余 2天3时4分;
+  sample1 未激活/sample2 过期/
+  sample3 他人版同数字按钮隐;
+  sample-empty 节点 23 命中
+  5/空占位 1 缺行 1; chat=sample
+  节点 452 命中 152 赋值 44
+  不变。新增 8 项全套 633/633;
+  未 live 复连, 浏览器真渲染
+  截图仍待 (本机无 chromium),
+  未声称像素对照完成。
+  下一步: 下一个系统面板 1:1
+  (forge/global/platform4366/
+  trade_line/fuben 中小者), 或
+  零区 live 打开 ?skin=rolepet
+  截图核像素。
