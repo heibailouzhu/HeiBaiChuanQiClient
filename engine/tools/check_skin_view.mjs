@@ -7,13 +7,15 @@
 //     mail=sample / friend=sample[0-5|-empty] /
 //     team=sample[0-3|-empty] / guild=sample[0-5|-empty] /
 //     bag=sample[0-2|-empty] /
-//     warehouse=sample[0-4|-empty]:
+//     warehouse=sample[0-4|-empty] /
+//     shop=sample[0-6|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
 //     FriendViewSkin / TeamViewSkin / GuildInfoViewSkin /
-//     BagViewSkin / WarehouseWinSkin 核对赋值
-//     (friend/team/guild/bag/warehouse 后缀选页签,
+//     BagViewSkin / WarehouseWinSkin / ShopViewSkin
+//     核对赋值 (friend/team/guild/bag/warehouse/shop
+//     后缀选页签,
 //     -empty 为空列表)
 //   例: node engine/tools/check_skin_view.mjs ../HeiBaiChuanQi/deploy/web/www/web
 //       默认皮肤 resource/eui_skins/web/main/MainBottomSkin.exml
@@ -52,6 +54,9 @@ import { WarehouseStore } from "../src/warehouse.mjs";
 import { warehouseSkinData, warehouseListItemsFor,
   applyWarehouseSkinData }
   from "../src/warehouse_skin_data.mjs";
+import { ShopStore } from "../src/shop.mjs";
+import { shopSkinData, shopListItemsFor,
+  applyShopSkinData } from "../src/shop_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -72,7 +77,11 @@ const bagArg = process.argv.find(
   (a) => a.startsWith("bag=sample"));
 const warehouseArg = process.argv.find(
   (a) => a.startsWith("warehouse=sample"));
-const skinRel = warehouseArg
+const shopArg = process.argv.find(
+  (a) => a.startsWith("shop=sample"));
+const skinRel = shopArg
+  ? "resource/eui_skins/web/shop/ShopViewSkin.exml"
+  : warehouseArg
   ? "resource/eui_skins/web/Warehouse/WarehouseWinSkin.exml"
   : bagArg
   ? "resource/eui_skins/web/bag/BagViewSkin.exml"
@@ -156,6 +165,15 @@ const warehouseSample = !!warehouseArg;
 const warehouseTab = warehouseArg === "warehouse=sample-empty"
   ? 0
   : Number(warehouseArg?.slice("warehouse=sample".length)) || 0;
+// shop=sample[0-6|-empty]: 真实 ShopConfig type1
+// 当前页签前 6 行 + 合成缺行 shopId999 (热卖
+// 101/75/0/8/102/30 与限购轮换) + 合成货币喂
+// ShopViewSkin, 后缀选页签下标 (缺省 0 功能,
+// 5=打宝套装名), -empty 已加载空列表+无货币
+// 验空态/货币 0; 与其余样本互斥优先
+const shopSample = !!shopArg;
+const shopTab = shopArg === "shop=sample-empty" ? 0
+  : Number(shopArg?.slice("shop=sample".length)) || 0;
 let sampleData = null;
 let achieveData = null;
 let detailData = null;
@@ -166,9 +184,11 @@ let teamData = null;
 let guildData = null;
 let bagData = null;
 let warehouseData = null;
+let shopData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
-  || guildSample || bagSample || warehouseSample ? null
+  || guildSample || bagSample || warehouseSample
+  || shopSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -208,7 +228,8 @@ let configTables = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
-    || guildSample || bagSample || warehouseSample)
+    || guildSample || bagSample || warehouseSample
+  || shopSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -612,6 +633,50 @@ if (warehouseSample) {
   warehouseData.sampleConf = picked;
   effectiveListItemsFor = warehouseListItemsFor(warehouseData);
 }
+if (shopSample) {
+  if (!configTables) {
+    console.error("shop=sample 需 config.xml");
+    process.exit(2);
+  }
+  const store = new ShopStore();
+  store.setConfProviders({
+    shopRowFor: (t, tab, id) =>
+      configTables.shopRow(t, tab, id) });
+  const tagRows = configTables.shopTagRows(1);
+  const tabRow = tagRows[Math.min(shopTab,
+    tagRows.length - 1)];
+  store.loaded = true;
+  store.shopType = 1;
+  store.shopSmallType = tabRow.Tabshop;
+  let picked = null;
+  if (shopArg !== "shop=sample-empty") {
+    const rows = [...(configTables.shopRows.get(1)
+      ?.get(tabRow.Tabshop)?.values() ?? [])]
+      .sort((a, b) => a.shopid - b.shopid).slice(0, 6);
+    picked = rows.map((r) => r.shopid);
+    const sells = [101, 75, 0, 8, 102, 30];
+    const limits = [[0, 0], [1, 3], [0, -1], [2, 5],
+      [0, 0], [0, 2]];
+    store.shopList = rows.map((r, i) => ({
+      shopType: 1, shopSmallType: tabRow.Tabshop,
+      shopId: r.shopid, buyCountNum: limits[i][0],
+      buyLimitNum: limits[i][1], buySell: sells[i],
+      isLimit: 0 }));
+    store.shopList.push({
+      shopType: 1, shopSmallType: tabRow.Tabshop,
+      shopId: 999, buyCountNum: 2, buyLimitNum: 5,
+      buySell: 0, isLimit: 0 });
+  }
+  shopData = shopSkinData({ store, tables: configTables,
+    shopType: 1,
+    tabIndex: shopArg === "shop=sample" ? null : shopTab,
+    money: shopArg === "shop=sample-empty" ? null
+      : { bindCoin: 1234567, bindYuanBao: 2500,
+          notBindYuanBao: 100000, guildDevote: 777,
+          activity: 42 } });
+  shopData.sampleConf = picked;
+  effectiveListItemsFor = shopListItemsFor(shopData);
+}
 const probe = buildDrawList(skin,
   { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
@@ -629,6 +694,7 @@ if (bagData) applyBagSkinData(probe, bagData, { resIndex });
 if (warehouseData) {
   applyWarehouseSkinData(probe, warehouseData, { resIndex });
 }
+if (shopData) applyShopSkinData(probe, shopData, { resIndex });
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
 const sheetsNeeded = new Map(); // sheet名 -> url
@@ -716,15 +782,17 @@ const bagStats = bagData
 const warehouseStats = warehouseData
   ? applyWarehouseSkinData(list, warehouseData, { resIndex })
   : null;
+const shopStats = shopData
+  ? applyShopSkinData(list, shopData, { resIndex }) : null;
 // 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
 const labelRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
-  || bagData || warehouseData)
+  || bagData || warehouseData || shopData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
-  || bagData || warehouseData)
+  || bagData || warehouseData || shopData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -1062,6 +1130,40 @@ if (warehouseStats) {
     + ` 锁未知 ${warehouseStats.lockUnknown}`
     + ` 升箭头未知 ${warehouseStats.ascensionUnknown}`
     + ` 宿主缺失 ${warehouseStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (shopStats) {
+  const sd = shopData;
+  console.log(`商店样本: type ${sd.shopType}`
+    + ` 页签下标 ${sd.tabIndex} Tabshop ${sd.tab}`
+    + ` 商品 ${sd.items.length}`
+    + ` [${sd.items.map((i) =>
+      `${i.shopId}/${i.name}/hot${i.hot.value ?? "未赋"}`
+      + `/${i.hot.state}`).join(" ")}]`
+    + ` 货币栏 [${sd.moneyPanels.map((m) =>
+      `${m.type}:${m.countText}`).join("/")}]`
+    + ` 兑换${sd.exchangeVisible ? `显「${sd.exchangeLabel}」` : "隐"}`
+    + ` 缺配置行 ${sd.missingConf} 缺商品行 ${sd.missingGoods}`
+    + ` 样本行 ${sd.sampleConf
+      ? JSON.stringify(sd.sampleConf) : "空"}`
+    + ` (条目热卖/限购/货币为合成, Shop 四表为真实表)`);
+  console.log(`商店赋值: 页签项 ${shopStats.tabItems}`
+    + ` 商品项 ${shopStats.shopItems}`
+    + ` hot项 ${shopStats.hotItems}`
+    + ` buyBtn项 ${shopStats.buyBtnItems}`
+    + ` 货币栏 ${shopStats.moneyPanels}`
+    + ` 合成图 ${shopStats.synthImages}`
+    + ` 赋值source命中 ${shopStats.sourceHit}`
+    + ` 未命中 ${shopStats.sourceMissing}`
+    + ` 标题${shopStats.titleAssigned
+      ? `「${sd.title}」已赋值` : "未赋值"}`
+    + ` banner${shopStats.bannerVisible ? "显" : "隐"}`
+    + ` 宿主缺失 ${shopStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

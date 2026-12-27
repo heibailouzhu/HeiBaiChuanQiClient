@@ -2173,3 +2173,63 @@
   chromium), 未声称像素对照完成。下一步:
   下一个系统面板 1:1, 或零区 live 打开
   ?skin=warehouse 截图核像素。
+- 商店面板 1:1 数据赋值层+切片接线 (2026-12-27 11:19,
+  1:1 界面重写第二十四步, 系统面板第八个): 核旧
+  main.min.js 原文件 ShopView/ShopItemView/
+  ShopHotView/ShopBuyBtnView/TradeLineTabView/
+  moneyPanel/ShopMgr.getShopList/getShopTabList/
+  ShopConfData -- open 标题 setTitle(shopname)
+  (txt_name 默认可见), 切页签 setTitle(行 title,
+  type2/6 无 title 空串计数), 页签 label=data.name
+  (非 tabname, TradeLineTabSkin 选中 down 态未
+  切换显形, key=6 渠道服/openlimit 过滤未接线
+  全显显形), btnExchangeMoney visible=Boolean
+  (sctype)/label=dealtype, txt0「当前拥有：」/
+  noListTipsLb「当前没有任何商品」赋值但皮肤隐
+  旧从不打开, banner 仅 type1+Tabshop66666 显
+  (真实表无, 恒隐, 倒计时不赋值); 商品列表
+  type2/6 旧不 replaceAll 守卫空显形, 其余
+  guildLevel 过滤+shopId 升序, stale 不冒充;
+  商品项 numTxt/numLb 限购三态 (打宝页签套装名
+  「套装」换「套」+ORANGE 0x6e8246, limit0 双隐,
+  -1 空串, 其余「剩余次数：」+剩余), 名称/icon
+  convertItemIcon (type0 StdItems/其余
+  NumericalIcon 忽略 id, 缺行「配置错误」+
+  保持皮肤图计数), countLb/buyBtn 价格
+  overLength 折万亿, 配置行缺失旧抛错前状态
+  (num 照赋/buyBtn 与 count 不赋/hot 默认显
+  odd) 计数显形; hot/buyBtn 代码创建合成
+  (buySell max(10) 怪癖, odd zhekou/101 热销
+  102 限时图标/dual 双数字), 货币栏 moneyPanel
+  代码创建合成 (x=189i+200, iconArr 按行 id,
+  type3/4 getMoneyColor 六档、2/10/12 白色
+  千分位, 其余 type 不赋保持「0」计数, 无
+  propSet 全「0」)。新增 src/shop_skin_data.mjs
+  (shopSkinData/shopListItemsFor/
+  applyShopSkinData/shopSkinSignature, 复用
+  ConfigTables 商店四表无需补字段),
+  check_skin_view 加 shop=sample[0-6|-empty],
+  切片 ?skin=shop (?skinshoptype=/
+  ?skinshoptab=0..6) 共用覆盖层+500ms 签名
+  重建, 数据走真实 ShopStore+配置表+自己货币/
+  行会等级。旧 open 拉 12/1/切页签/购买/批量窗/
+  兑换/蓝钻跳转属交互层不复刻, 覆盖层只读赋值。
+  真实核对 (合成热卖/限购/货币+缺行 + 真实
+  Shop 四表/皮肤, 样本行 1-6): shop=sample
+  节点 210、Image 命中 98/缺失 0/空串 0、
+  页签项 7/商品项 7/hot 7/buyBtn 7/货币栏 3、
+  合成图 49、赋值 source 命中 55/未命中 0、
+  Label 重测 45/改 30、Image 重测 55/改 33,
+  缺配置行 1; sample5 (打宝) 节点 210 命中 98
+  套装名「王者套」, sample6 节点 210 命中 98,
+  sample-empty 节点 70 命中 27 商品 0 货币 0;
+  warehouse=sample (429 节点命中 156)、bag=
+  sample (686 节点命中 201)、mail=sample
+  (161 节点命中 63)、friend=sample (308 节点
+  命中 124)、team=sample (119 节点命中 46)、
+  guild=sample (400 节点命中 81)、achieve=
+  sample (241 节点命中 82) 数字不变。新增 8 项
+  全套 544/544; 未 live 复连, 浏览器真渲染截图
+  仍待 (本机无 chromium), 未声称像素对照完成。
+  下一步: 下一个系统面板 1:1, 或零区 live 打开
+  ?skin=shop 截图核像素。
