@@ -2541,3 +2541,64 @@
   面板 1:1 (转生/经脉/技能等), 或下一个
   系统面板, 或零区 live 打开 ?skin=bless
   截图核像素。
+- 转生面板 1:1 数据赋值层+切片接线 (2026-12-27,
+  1:1 界面重写第三十步, 角色子面板第五个): 核旧
+  main.min.js 原文件 RoleCircleView (init/
+  updateView/attrSort/showGetPropsView)/
+  RoleCircleAttrItemView.dataChanged/
+  AttributeData.getAttrValue/ZAJw.sztgR·MPDpiB/
+  MathUtils.GetPercent/CrmPU 语言串 -- txt_circle
+  「当前转生等级：N转」; 属性行当前/下一行
+  type->value 表逐下一行 type 配对 desc1 带名/
+  desc2 不带名, 上限型 (11/15/19/27/23/77)
+  getAttrValue 返 null 整行不入列, 下限型
+  min-max (attrMinMax 标签)、百分比型
+  70/75/6/80/81 GetPercent、其余 +v, 名查不到
+  字面 undefined, type75 死变量 m 不显形,
+  attrSort 不一致比较器原样调用; 条件组
+  txt_level「需要等级：」+levellimit 够金不够
+  红, mater1 消耗名+overLength(count) (不含
+  持有数, 够 0xd1a977/不够 0xe50000),
+  mater2/3 图标+「消耗   ：持有/count」;
+  item1/2 为 [] 亦显但不赋文案、item3 须
+  item.id 真才显 ([] 隐) 不对称照录, sztgR
+  缺行不赋文案且不查余额不灭红点;
+  txt_reduceLv 降级文案红字 costlevel, 开服
+  天数<openday 红点灭无文案, red=全部条件
+  已知且满足 (等级/开服/余额未喂未知计数);
+  满转 conditionGroup 隐+txt_max_lev
+  「转生已达最大等级」; txt_get_repair
+  「获得修为」赋文案但恒隐怪癖照录, txt_get
+  文案/mc·upMc 特效未赋值计数。旧死代码
+  OtherPlayerCircleView (他人转生) 不复刻。
+  新增 src/circle_skin_data.mjs
+  (circleSkinData/circleListItemsFor/
+  applyCircleSkinData/circleSkinSignature/
+  circleAttrValue, 属性名复用 title 层
+  TITLE_ATTR_NAMES, 消耗数字复用
+  strengthenOverLength, 名/图标复用
+  costNameIcon), CircleLevel config_tables
+  已解析无需补, check 加
+  circle=sample[0-2|-empty], 切片
+  ?skin=circle 共用覆盖层+500ms 签名重建,
+  数据走真实转生/等级属性+配置表+背包/货币
+  余额+开服天数。旧转生发 11/2、打开拉
+  26/45、获取途径/兑换窗、tips、eff_zsyw1/
+  eff_zs2 特效属交互层不复刻, 覆盖层只读
+  赋值。真实核对 (合成转生/等级/开服/余额 +
+  真实 CircleLevel/StdItems/NumericalIcon/
+  皮肤): circle=sample 节点 37、Image 命中
+  8/缺失 0 (空串占位 1=materImg2 的 [] 项)、
+  属性项 3/消耗项 3、赋值 source 命中 1/
+  未命中 0、Label 重测 12/改 2、Image 重测
+  1/改 0, 0 转条件全满足红点显;
+  sample1 节点 37 命中 9 (5 转等级/绑金/
+  曜石不足红点灭)、sample2 节点 37 命中 7
+  (18 转满转条件组隐)、sample-empty 节点
+  25 (转生未喂皮肤默认); bless=sample 节点
+  61 命中 25 数字不变。新增 5 项全套
+  574/574; 未 live 复连, 浏览器真渲染截图
+  仍待 (本机无 chromium), 未声称像素对照
+  完成。下一步: 角色其余子面板 1:1
+  (经脉/技能等), 或下一个系统面板, 或零区
+  live 打开 ?skin=circle 截图核像素。

@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -302,6 +302,9 @@ import { fashionSkinData, fashionListItemsFor,
 import { blessSkinData, blessListItemsFor,
   applyBlessSkinData, blessSkinSignature }
   from "../src/bless_skin_data.mjs";
+import { circleSkinData, circleListItemsFor,
+  applyCircleSkinData, circleSkinSignature }
+  from "../src/circle_skin_data.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -449,7 +452,7 @@ const bgStyle = (bg) => bg
 let skinNotice = "";
 const skinKind = ["mainbottom", "achievement", "achievedetail",
   "mail", "friend", "team", "guild", "bag", "warehouse", "shop",
-  "role", "title", "strengthen", "fashion", "bless"]
+  "role", "title", "strengthen", "fashion", "bless", "circle"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -820,6 +823,44 @@ const buildBlessSkinData = () => {
     autoOn,
   });
 };
+// 转生覆盖层数据: 真实转生/等级属性 +
+// CircleLevel 配置表 + 背包/货币余额 (同
+// 转生面板 balanceFor 口径) + 开服天数
+// (sys26 未下发透出 null); 转生发包/兑换窗
+// 属交互层, 覆盖层只读赋值。circleBag/
+// currentGlobal 定义在后, TDZ 同祝福。
+const buildCircleSkinData = () => {
+  let self = null, bag = null, sectionOpenDay = null;
+  try {
+    self = entityScene?.store?.self ?? null;
+    bag = circleBag();
+    const g = currentGlobal();
+    sectionOpenDay = g?.loaded[28]
+      ? g.sectionOpenDay : null;
+  } catch { /* 初始化未完 */ }
+  const props = self?.props;
+  const prop = (id) => props?.get(id) ?? null;
+  const exp = props
+    ? Number((BigInt(prop(PROP.AP_EXP_H) ?? 0) << 32n)
+        | BigInt((prop(PROP.AP_EXP_L) ?? 0) >>> 0))
+    : null;
+  return circleSkinData({
+    tables: configTables,
+    circle: prop(PROP.AP_ACTOR_CIRCLE),
+    level: prop(PROP.AP_LEVEL),
+    sectionOpenDay,
+    balanceFor: (type, id) => {
+      if (!props) return null;
+      if (type === 0) return bag?.countByItemId.get(id) ?? 0;
+      if (type === 1) return prop(PROP.AP_NOT_BIND_COIN);
+      if (type === 2) return prop(PROP.AP_BIND_COIN);
+      if (type === 3) return prop(PROP.AP_BIND_YUANBAO);
+      if (type === 4) return prop(PROP.AP_NOT_BIND_YUANBAO);
+      if (type === 5) return exp;
+      return null;
+    },
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -832,7 +873,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "title"
       || skinKind === "strengthen"
       || skinKind === "fashion"
-      || skinKind === "bless") {
+      || skinKind === "bless"
+      || skinKind === "circle") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -850,6 +892,8 @@ const checkSkinRebuild = (now) => {
         ? buildFashionSkinData()
       : skinKind === "bless"
         ? buildBlessSkinData()
+      : skinKind === "circle"
+        ? buildCircleSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -869,6 +913,8 @@ const checkSkinRebuild = (now) => {
         ? fashionSkinSignature(data)
       : skinKind === "bless"
         ? blessSkinSignature(data)
+      : skinKind === "circle"
+        ? circleSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -930,6 +976,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/role/fashion/FashionSkin.exml"
                   : skinKind === "bless"
                     ? "resource/eui_skins/web/role/treasure/BlessSkin.exml"
+                  : skinKind === "circle"
+                    ? "resource/eui_skins/web/role/circle/CircleSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -969,7 +1017,8 @@ if (skinInfo.enabled) {
         || skinKind === "title"
         || skinKind === "strengthen"
         || skinKind === "fashion"
-        || skinKind === "bless") {
+        || skinKind === "bless"
+        || skinKind === "circle") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -988,6 +1037,8 @@ if (skinInfo.enabled) {
           ? buildFashionSkinData()
         : skinKind === "bless"
           ? buildBlessSkinData()
+        : skinKind === "circle"
+          ? buildCircleSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -1010,6 +1061,8 @@ if (skinInfo.enabled) {
           ? fashionSkinSignature(listData)
           : skinKind === "bless"
           ? blessSkinSignature(listData)
+          : skinKind === "circle"
+          ? circleSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -1071,6 +1124,8 @@ if (skinInfo.enabled) {
                     ? fashionListItemsFor(data)
                   : skinKind === "bless"
                     ? blessListItemsFor(data)
+                  : skinKind === "circle"
+                    ? circleListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -1107,6 +1162,9 @@ if (skinInfo.enabled) {
                         { resIndex })
                   : skinKind === "bless"
                     ? applyBlessSkinData(list, data,
+                        { resIndex })
+                  : skinKind === "circle"
+                    ? applyCircleSkinData(list, data,
                         { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
@@ -1370,7 +1428,8 @@ if (skinInfo.enabled) {
                       ? "Title" : skinKind === "strengthen"
                       ? "Strengthen" : skinKind === "fashion"
                       ? "Fashion" : skinKind === "bless"
-                      ? "Bless" : "MainBottom"}`
+                      ? "Bless" : skinKind === "circle"
+                      ? "Circle" : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
       + (buttonIcons
@@ -1442,6 +1501,12 @@ if (skinInfo.enabled) {
             : "未加载"}`
           + ` 红点${data.redDot1Visible ? 1 : 0}`
           + `/${data.redDot0Visible ? 1 : 0}`
+        : skinKind === "circle" && data
+        ? ` 转生 ${data.loaded
+            ? `${data.circle}转 属性${data.items.length}行`
+              + `${data.isMax ? " 已满转" : ""}`
+            : "未加载"}`
+          + ` 红点${data.redVisible ? 1 : 0}`
         : skinKind === "guild" && data
         ? ` 行会页签${data.tabIndex}`
           + ` 成员${data.counts.members}/申请${data.counts.applications}`

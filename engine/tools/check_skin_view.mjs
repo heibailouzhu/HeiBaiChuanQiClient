@@ -12,7 +12,8 @@
 //     title=sample[-empty|2] /
 //     strengthen=sample[-empty] /
 //     fashion=sample[0-2|-empty] /
-//     bless=sample[0-2|-empty]:
+//     bless=sample[0-2|-empty] /
+//     circle=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -82,6 +83,9 @@ import { BlessStore } from "../src/bless.mjs";
 import { blessSkinData, blessListItemsFor,
   applyBlessSkinData }
   from "../src/bless_skin_data.mjs";
+import { circleSkinData, circleListItemsFor,
+  applyCircleSkinData }
+  from "../src/circle_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -114,7 +118,11 @@ const fashionArg = process.argv.find(
   (a) => a.startsWith("fashion=sample"));
 const blessArg = process.argv.find(
   (a) => a.startsWith("bless=sample"));
-const skinRel = blessArg
+const circleArg = process.argv.find(
+  (a) => a.startsWith("circle=sample"));
+const skinRel = circleArg
+  ? "resource/eui_skins/web/role/circle/CircleSkin.exml"
+  : blessArg
   ? "resource/eui_skins/web/role/treasure/BlessSkin.exml"
   : fashionArg
   ? "resource/eui_skins/web/role/fashion/FashionSkin.exml"
@@ -264,6 +272,15 @@ const blessSample = !!blessArg;
 const blessCase = blessArg === "bless=sample-empty"
   ? -1
   : Number(blessArg?.slice("bless=sample".length)) || 0;
+// circle=sample[0-2|-empty]: 合成转生/等级/
+// 开服/余额 + 真实 CircleLevel 喂 CircleSkin
+// (0=0转条件全满足红点显/1=5转条件不满足/
+// 2=18转满转, -empty 转生未喂验皮肤默认);
+// 与其余样本互斥优先
+const circleSample = !!circleArg;
+const circleCase = circleArg === "circle=sample-empty"
+  ? -1
+  : Number(circleArg?.slice("circle=sample".length)) || 0;
 let sampleData = null;
 let achieveData = null;
 let detailData = null;
@@ -280,12 +297,13 @@ let titleData = null;
 let strengthenData = null;
 let fashionData = null;
 let blessData = null;
+let circleData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
   || shopSample || roleSample || titleSample
   || strengthenSample || fashionSample
-  || blessSample ? null
+  || blessSample || circleSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -328,7 +346,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || guildSample || bagSample || warehouseSample
   || shopSample || roleSample || titleSample
     || strengthenSample || fashionSample
-    || blessSample)
+    || blessSample || circleSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -962,6 +980,30 @@ if (blessSample) {
   effectiveListItemsFor =
     blessListItemsFor(blessData);
 }
+if (circleSample) {
+  if (!configTables) {
+    console.error("circle=sample 需 config.xml");
+    process.exit(2);
+  }
+  const cases = [
+    { circle: 0, level: 80, sectionOpenDay: 10,
+      balances: { "2:2": 200000, "0:851": 5 } },
+    { circle: 5, level: 80, sectionOpenDay: 10,
+      balances: { "2:2": 100, "0:915": 1, "0:905": 9 } },
+    { circle: 18, level: 300, sectionOpenDay: 60,
+      balances: {} },
+  ];
+  const conf = circleCase >= 0 ? cases[circleCase] : null;
+  circleData = circleSkinData({
+    tables: configTables,
+    ...(conf ? { circle: conf.circle, level: conf.level,
+      sectionOpenDay: conf.sectionOpenDay,
+      balanceFor: (type, id) =>
+        conf.balances[`${type}:${id}`] ?? null } : {}) });
+  circleData.sampleConf = conf;
+  effectiveListItemsFor =
+    circleListItemsFor(circleData);
+}
 const probe = buildDrawList(skin,
   { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
@@ -990,6 +1032,9 @@ if (fashionData) {
 }
 if (blessData) {
   applyBlessSkinData(probe, blessData, { resIndex });
+}
+if (circleData) {
+  applyCircleSkinData(probe, circleData, { resIndex });
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -1093,19 +1138,22 @@ const fashionStats = fashionData
 const blessStats = blessData
   ? applyBlessSkinData(list, blessData,
       { resIndex }) : null;
+const circleStats = circleData
+  ? applyCircleSkinData(list, circleData,
+      { resIndex }) : null;
 // 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
 const labelRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
   || bagData || warehouseData || shopData
   || roleData || titleData || strengthenData
-  || fashionData || blessData)
+  || fashionData || blessData || circleData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
   || bagData || warehouseData || shopData
   || roleData || titleData || strengthenData
-  || fashionData || blessData)
+  || fashionData || blessData || circleData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -1667,6 +1715,29 @@ if (blessStats) {
     + ` 红点未知 ${blessStats.redUnknown}`
     + ` 未赋值 ${blessStats.unassigned}`
     + ` 宿主缺失 ${blessStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (circleStats) {
+  const cd = circleData;
+  console.log(`转生样本: case ${circleCase}`
+    + ` ${JSON.stringify(cd.sampleConf)}`
+    + ` circle ${cd.circle} isMax ${cd.isMax}`
+    + ` items ${cd.items.length}`
+    + ` red ${cd.redVisible}`);
+  console.log(`转生赋值: 属性项 ${circleStats.attrItems}`
+    + ` 消耗项 ${circleStats.materItems}`
+    + ` 赋值source命中 ${circleStats.sourceHit}`
+    + ` 未命中 ${circleStats.sourceMissing}`
+    + ` 缺行 ${circleStats.missingConf}`
+    + ` 红点未知 ${circleStats.redUnknown}`
+    + ` 余额未知 ${circleStats.balanceUnknown}`
+    + ` 未赋值 ${circleStats.unassigned}`
+    + ` 宿主缺失 ${circleStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`
