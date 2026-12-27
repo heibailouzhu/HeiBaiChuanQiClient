@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -346,6 +346,11 @@ import { rolePetSkinData,
 import { ruleSkinData, ruleListItemsFor,
   applyRuleSkinData, ruleSkinSignature }
   from "../src/rule_skin_data.mjs";
+import { fuli4366SkinData,
+  fuli4366ListItemsFor,
+  applyFuli4366SkinData,
+  fuli4366SkinSignature }
+  from "../src/fuli4366_skin_data.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -496,7 +501,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "role", "title", "strengthen", "fashion", "bless", "circle",
   "meridian", "skill", "ghost", "soldiersoul",
   "task", "setting", "chat", "boss",
-  "privatedeals", "rolepet", "rule"]
+  "privatedeals", "rolepet", "rule",
+  "fuli4366"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -1402,6 +1408,32 @@ const buildRuleSkinData = () => {
     desc: desc ?? null,
   });
 };
+// 4366 福利覆盖层数据: 真实
+// Platform4366Store gift4366
+// (sys32/1) + Platform4366Config/
+// Login4366Config (真实两表为空
+// 对象, 奖励/登录列表恒空);
+// ?skintab=<页签位置> 选页签
+// (缺省 0, 旧 open _curIndex=0)。
+// userInfo 渠道注入切片无数据源,
+// 传 null 红点 1/2 恒 0 计数显形
+// 不编造。open 发 32/1/领取发包
+// 属交互层, 覆盖层只读不发包。
+// currentPlatform4366 定义在后,
+// TDZ 同圣宠。
+const buildFuli4366SkinData = () => {
+  let store = null;
+  try {
+    store = currentPlatform4366();
+  } catch { /* 初始化未完 */ }
+  const tabParam = Number(params.get("skintab"));
+  return fuli4366SkinData({
+    store, tables: configTables,
+    curIndex: Number.isInteger(tabParam)
+      && tabParam >= 0 ? tabParam : 0,
+    userInfo: null,
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -1426,7 +1458,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "boss"
       || skinKind === "privatedeals"
       || skinKind === "rolepet"
-      || skinKind === "rule") {
+      || skinKind === "rule"
+      || skinKind === "fuli4366") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -1468,6 +1501,8 @@ const checkSkinRebuild = (now) => {
         ? buildRolePetSkinData()
       : skinKind === "rule"
         ? buildRuleSkinData()
+      : skinKind === "fuli4366"
+        ? buildFuli4366SkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -1511,6 +1546,8 @@ const checkSkinRebuild = (now) => {
         ? rolePetSkinSignature(data)
       : skinKind === "rule"
         ? ruleSkinSignature(data)
+      : skinKind === "fuli4366"
+        ? fuli4366SkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -1602,6 +1639,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/role/pet/RolePetSkin.exml"
                   : skinKind === "rule"
                     ? "resource/eui_skins/web/rule/RuleViewSkin.exml"
+                  : skinKind === "fuli4366"
+                    ? "resource/eui_skins/web/allPlatformFuli/4366FuLi/FuLi4366WinSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -1681,7 +1720,8 @@ if (skinInfo.enabled) {
         || skinKind === "boss"
         || skinKind === "privatedeals"
         || skinKind === "rolepet"
-        || skinKind === "rule") {
+        || skinKind === "rule"
+        || skinKind === "fuli4366") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -1724,6 +1764,8 @@ if (skinInfo.enabled) {
           ? buildRolePetSkinData()
         : skinKind === "rule"
           ? buildRuleSkinData()
+        : skinKind === "fuli4366"
+          ? buildFuli4366SkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -1770,6 +1812,8 @@ if (skinInfo.enabled) {
           ? rolePetSkinSignature(listData)
         : skinKind === "rule"
           ? ruleSkinSignature(listData)
+        : skinKind === "fuli4366"
+          ? fuli4366SkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -1855,6 +1899,8 @@ if (skinInfo.enabled) {
                     ? rolePetListItemsFor(data)
                   : skinKind === "rule"
                     ? ruleListItemsFor(data)
+                  : skinKind === "fuli4366"
+                    ? fuli4366ListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -1959,6 +2005,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "rule"
                     ? applyRuleSkinData(list, data)
+                  : skinKind === "fuli4366"
+                    ? applyFuli4366SkinData(
+                        list, data, { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
       const probe = buildDrawList(skin,
@@ -2242,6 +2291,8 @@ if (skinInfo.enabled) {
                       ? "RolePet"
                       : skinKind === "rule"
                       ? "Rule"
+                      : skinKind === "fuli4366"
+                      ? "Fuli4366"
                       : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
@@ -2383,6 +2434,12 @@ if (skinInfo.enabled) {
           + ` ${data.assigned
               ? `${data.contentSegments.length}段`
               : "未赋值"}`
+        : skinKind === "fuli4366" && data
+        ? ` 4366福利${data.loaded
+            ? `页签${data.tabs.length}`
+              + ` 组${data.selectedTabIndex ?? "无"}`
+              + ` 登录${data.loginItems.length}项`
+            : "未加载"}`
         : skinKind === "task" && data
         ? ` 任务页签${data.tabIndex}`
           + ` ${data.loaded
@@ -6562,6 +6619,11 @@ const petUi = {
   localPetState: 0, signature: "" };
 let petPanel = null;
 let petTablesWired = null;
+function currentPlatform4366() {
+  return replay ? replay.platform4366
+    : (live?.transport?.session
+         ?.platform4366 ?? null);
+}
 function currentPetSetting() {
   return replay ? replay.petSetting
     : (live?.transport?.session

@@ -3491,3 +3491,65 @@
   trade_line/fuben 中小者), 或
   零区 live 打开 ?skin=rule
   截图核像素。
+- 4366 福利窗 1:1 赋值层+切片接线
+  完成(2026-12-28, 1:1 界面重写
+  第四十三步): 候选五面板选
+  FuLi4366WinSkin (1027x690,
+  皮肤 4262B 最小完整窗; forge
+  多子视图/global 无单一皮肤/
+  trade_line 四子视图/fuben 主
+  皮肤 6994B), 核旧 FuLi4366Win
+  initUI/open/updateActorInfo/
+  setTabInfo/updateView/
+  setOpenIndex、FuLi4366Mgr.
+  getRedPoint、三渲染器
+  dataChanged、ItemBase
+  {type,id,count} 分支、sztgR。
+  页签按 gift 条件拼 0-4 (微信/
+  手机/认证/登录/加群, 已领或
+  登录位满 127 页签消失),
+  selectedIndex 公式与无选中项
+  组显隐不动照录; 页签红点
+  1/2 须 userInfo 渠道注入
+  (切片无数据源传 null 恒 0
+  计数)、3 须手机认证已领;
+  updateView reward1[0]/2/3
+  缺字段不动、loginArr 恒
+  replaceAll 不对称照录;
+  redPoint2 从不复位怪癖
+  (原文 redPoint1 双写) 计数
+  red2Stale。真实 config
+  Platform4366Config/
+  Login4366Config 两表均为空
+  对象 (渠道配置已清), 奖励/
+  登录列表真实恒空, config_
+  tables 补两表视图
+  (platform4366Rewards/
+  login4366Rows/fuli4366Conf-
+  Missing)。切片 ?skin=fuli4366
+  (?skintab= 页签位置) 共用
+  覆盖层+500ms 签名重建,
+  check fuli4366=sample[0-2|
+  -empty]。真实核对: sample
+  全未领节点 76、Image 命中
+  26/缺失 0、页签 5、赋值命中
+  1 (选中 down 图)、未赋值 4
+  (三奖励+red2Stale); sample1
+  合成配置行 (真实表空标注)
+  节点 166、Image 命中 57/
+  缺失 0、手机 2/认证 1/登录
+  3/奖励 2 项、赋值命中 16、
+  未赋值 1; sample2 已领满
+  页签 0/4 节点 64 未赋值 4;
+  sample-empty 无 gift 节点 56
+  未赋值 4; chat=sample 节点
+  452 命中 152 赋值 44 不变。
+  新增 5 项全套 644/644; 未
+  live 复连, 浏览器真渲染截图
+  仍待 (本机无 chromium), 未
+  声称像素对照完成。
+  下一步: 下一个系统面板 1:1
+  (forge/global/trade_line/
+  fuben 中小者), 或零区 live
+  打开 ?skin=fuli4366 截图核
+  像素。

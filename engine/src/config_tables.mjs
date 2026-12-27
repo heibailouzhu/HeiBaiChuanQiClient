@@ -43,7 +43,10 @@
 //   (TradeLineConfig/
 //   editionConf, taxconfig
 //   见私人交易) + 宠物一表
-//   (lootPetConfig)
+//   (lootPetConfig) + 规则一表
+//   (RuleConf) + 4366 福利两表
+//   (Platform4366Config/
+//   Login4366Config)
 // -> 物品/技能名与图标资源名、任务显示文案、活动类型/名/红点色、
 // 称号名/描述/图标/有效期, 供背包面板、HUD 技能栏、任务/活动/
 // 称号/兵魂/成就/商店/转生经脉/祝福/强化/Boss/神魔/仓库/全局/副本/设置/锻造/交易行/宠物 面板渲染。配置本体不入仓
@@ -210,6 +213,30 @@ export class ConfigTables {
       (raw.RuleConf
        && typeof raw.RuleConf === "object")
         ? raw.RuleConf : null;
+    // 4366 福利配置 (FuLi4366Win):
+    // Platform4366Config 扁平对象
+    // {reward1..4/rewardClient:
+    // [{type,id,count}]} (reward1
+    // 微信/reward2 手机/reward3
+    // 认证/reward4 加群悬停/
+    // rewardClient 微端窗),
+    // Login4366Config[id]{day,
+    // reward:[{type,id,count}]}
+    // 登录礼行。真实 config 两表
+    // 均为空对象 {} (渠道配置
+    // 已清), 缺表存 null 与空表
+    // 区分, 核见
+    // fuli4366_skin_data.mjs。
+    this.platform4366Conf =
+      (raw.Platform4366Config
+       && typeof raw.Platform4366Config
+          === "object")
+        ? raw.Platform4366Config : null;
+    this.login4366Conf =
+      (raw.Login4366Config
+       && typeof raw.Login4366Config
+          === "object")
+        ? raw.Login4366Config : null;
     this.skills = new Map();
     for (const row of Object.values(raw.SkillConf ?? {})) {
       if (row?.id != null) this.skills.set(row.id, row);
@@ -2072,6 +2099,51 @@ export class ConfigTables {
       ? Object.keys(this.ruleConf)
           .map(Number).sort((a, b) => a - b)
       : null;
+  }
+  // ---- 4366 福利配置视图 ----
+  // 旧 FuLi4366Win.updateView 读
+  // Platform4366Config.reward1[0]/
+  // reward2/reward3, mouseMove 读
+  // reward4[0], 微端窗读
+  // rewardClient; 非数组字段旧
+  // 真值判定后直接喂 Array-
+  // Collection, 本层非数组按
+  // 缺失 null 透出。缺表返 null
+  // (fuli4366ConfMissing 区分)。
+  platform4366Rewards() {
+    const c = this.platform4366Conf;
+    if (!c) return null;
+    const arr = (v) =>
+      Array.isArray(v) ? v : null;
+    return {
+      reward1: arr(c.reward1),
+      reward2: arr(c.reward2),
+      reward3: arr(c.reward3),
+      reward4: arr(c.reward4),
+      rewardClient: arr(c.rewardClient),
+    };
+  }
+  // 登录礼行: 旧 updateView/
+  // getRedPoint 均 for..in 遍历
+  // Login4366Config (整数键升序),
+  // 行 {day,reward} 原样浅拷。
+  // 缺表返 null, 空表返 []。
+  login4366Rows() {
+    if (!this.login4366Conf) return null;
+    return Object.values(this.login4366Conf)
+      .filter((r) => r
+        && typeof r === "object")
+      .map((r) => ({
+        day: r.day ?? null,
+        reward: Array.isArray(r.reward)
+          ? r.reward : null,
+      }));
+  }
+  fuli4366ConfMissing() {
+    return {
+      platform: !this.platform4366Conf,
+      login: !this.login4366Conf,
+    };
   }
 }
 
