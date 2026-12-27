@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -290,6 +290,9 @@ import { shopSkinData, shopListItemsFor,
 import { roleSkinData, roleListItemsFor,
   applyRoleSkinData, roleSkinSignature }
   from "../src/role_skin_data.mjs";
+import { titleSkinData, titleListItemsFor,
+  applyTitleSkinData, titleSkinSignature }
+  from "../src/title_skin_data.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -437,7 +440,7 @@ const bgStyle = (bg) => bg
 let skinNotice = "";
 const skinKind = ["mainbottom", "achievement", "achievedetail",
   "mail", "friend", "team", "guild", "bag", "warehouse", "shop",
-  "role"]
+  "role", "title"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -698,6 +701,28 @@ const buildRoleSkinData = () => {
     sub: subParam >= 0 && subParam < 8 ? subParam : 0,
   });
 };
+// 称号覆盖层数据: 真实 TitleStore (回放/live)
+// + 配置表 + 佩戴 id; ?skintitletrack=custom
+// 选个性称号 (TitleViewSkin2, 缺省普通
+// TitleViewSkin), 展开/勾选缺省同佩戴项
+// (旧 init curr 初值); 旧 init 发 54/1·3/
+// 点展开/点勾选佩戴属交互层, 覆盖层只读
+// 赋值。currentTitles/wornTitleIds 定义在
+// 后, TDZ 同角色。
+const buildTitleSkinData = () => {
+  let store = null, worn = {};
+  try {
+    store = currentTitles();
+    worn = wornTitleIds();
+    wireTitleTables();
+  } catch { /* 初始化未完 */ }
+  const track = params.get("skintitletrack") === "custom"
+    ? "custom" : "title";
+  return titleSkinData({
+    store, tables: configTables, track,
+    wornId: worn[track] ?? 0,
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -706,7 +731,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "mail" || skinKind === "friend"
       || skinKind === "team" || skinKind === "guild"
       || skinKind === "bag" || skinKind === "warehouse"
-      || skinKind === "shop" || skinKind === "role") {
+      || skinKind === "shop" || skinKind === "role"
+      || skinKind === "title") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -717,6 +743,7 @@ const checkSkinRebuild = (now) => {
       : skinKind === "warehouse" ? buildWarehouseSkinData()
       : skinKind === "shop" ? buildShopSkinData()
       : skinKind === "role" ? buildRoleSkinData()
+      : skinKind === "title" ? buildTitleSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -729,6 +756,7 @@ const checkSkinRebuild = (now) => {
         ? warehouseSkinSignature(data)
       : skinKind === "shop" ? shopSkinSignature(data)
       : skinKind === "role" ? roleSkinSignature(data)
+      : skinKind === "title" ? titleSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -780,6 +808,10 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/shop/ShopViewSkin.exml"
                   : skinKind === "role"
                     ? "resource/eui_skins/web/role/RoleViewSkin.exml"
+                  : skinKind === "title"
+                    ? (params.get("skintitletrack") === "custom"
+                      ? "resource/eui_skins/web/role/title/TitleViewSkin2.exml"
+                      : "resource/eui_skins/web/role/title/TitleViewSkin.exml")
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -815,7 +847,8 @@ if (skinInfo.enabled) {
         || skinKind === "mail" || skinKind === "friend"
         || skinKind === "team" || skinKind === "guild"
         || skinKind === "bag" || skinKind === "warehouse"
-        || skinKind === "shop" || skinKind === "role") {
+        || skinKind === "shop" || skinKind === "role"
+        || skinKind === "title") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -827,6 +860,7 @@ if (skinInfo.enabled) {
         : skinKind === "warehouse" ? buildWarehouseSkinData()
         : skinKind === "shop" ? buildShopSkinData()
         : skinKind === "role" ? buildRoleSkinData()
+        : skinKind === "title" ? buildTitleSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -841,6 +875,8 @@ if (skinInfo.enabled) {
           ? shopSkinSignature(listData)
           : skinKind === "role"
           ? roleSkinSignature(listData)
+          : skinKind === "title"
+          ? titleSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -894,6 +930,8 @@ if (skinInfo.enabled) {
                     ? shopListItemsFor(data)
                   : skinKind === "role"
                     ? roleListItemsFor(data)
+                  : skinKind === "title"
+                    ? titleListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -918,6 +956,9 @@ if (skinInfo.enabled) {
                         { resIndex })
                   : skinKind === "role"
                     ? applyRoleSkinData(list, data,
+                        { resIndex })
+                  : skinKind === "title"
+                    ? applyTitleSkinData(list, data,
                         { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
@@ -1177,7 +1218,8 @@ if (skinInfo.enabled) {
                     ? "Bag" : skinKind === "warehouse"
                       ? "Warehouse" : skinKind === "shop"
                       ? "Shop" : skinKind === "role"
-                      ? "Role" : "MainBottom"}`
+                      ? "Role" : skinKind === "title"
+                      ? "Title" : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
       + (buttonIcons
@@ -1223,6 +1265,12 @@ if (skinInfo.enabled) {
                 (x) => !x.empty).length}/12`
               + ` 属性${data.attrPanel.attrRows.length}行`
             : " 子面板未做")
+        : skinKind === "title" && data
+        ? ` 称号${data.track} ${data.loaded
+            ? `${data.items.length}项 展开${data.expandedCount}`
+              + ` 佩戴${data.wornId}`
+            : "未加载"}`
+          + (data.truncated ? ` 缺行截断${data.truncated}` : "")
         : skinKind === "guild" && data
         ? ` 行会页签${data.tabIndex}`
           + ` 成员${data.counts.members}/申请${data.counts.applications}`

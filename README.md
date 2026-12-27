@@ -2299,3 +2299,58 @@
   chromium), 未声称像素对照完成。下一步:
   角色其余子面板 1:1, 或下一个系统面板, 或
   零区 live 打开 ?skin=role 截图核像素。
+- 称号面板 1:1 数据赋值层+切片接线 (2026-12-27 13:19,
+  1:1 界面重写第二十六步, 角色子面板第一个): 核旧
+  main.min.js 原文件 TitleView/TitleView2/
+  TitleItemView/TitleItemView2/TitleAttribItemView/
+  TitleMgr/TitleData(2)/AttributeData.
+  getItemAttStrByType/DateUtils.getFormatBySecond
+  -- 双轨同构 (普通 TitleViewSkin ruleId63/
+  个性 TitleViewSkin2 helpBtn ruleId109), init
+  currShorten=currReveal=佩戴 id (属性88/68),
+  lbNoTitle 先隐、列表只在 post 回包后建 (未加载
+  空列表不冒充暂无); updateData 全量重建逐条
+  setData->onShowSelect(true)->setShorten->
+  setReveal, setShorten 名字反语义 (true=展开
+  300/bg+groupDetailed 显, false=收起 80),
+  setReveal 同步 cbSeletTitle.selected+iconShow,
+  selectImg 恒 ch_bg 永不赋值; setData lbDesc=
+  titleDesc (titleName 旧不显示), effect 真
+  iconTitle 隐/group_mc 显/titleMc 播
+  RES_DIR_TITLE+icon (前缀未核合成组显形),
+  effect 假 iconTitle.source=icon; 有效期
+  titleTime==0「有效期：永久」米色, 否则
+  format_5(timer) 前两非零单位蓝字, timer<=0
+  只剩「有效期：」无倒计时; 属性行 titleAttrib
+  现算 (双属性 9-28/76-77 只上限型出 min-max、
+  倍率下限被吞, 百分比型 round/100+%, 67/85
+  未激活/毫秒/秒, value2 整行绿, 未知 type
+  字面 null, language_ATTROBJ 161 名全表抽入);
+  缺 config/attr 旧抛错中断 updateData (本条与
+  后续不建、lbNoTitle 不更新) 照录截断计数。
+  新增 src/title_skin_data.mjs (titleSkinData/
+  titleListItemsFor/applyTitleSkinData/
+  titleSkinSignature/titleFormatSecond/
+  titleAttrLine), check_skin_view 加
+  title=sample[-empty|2], 切片 ?skin=title
+  (?skintitletrack=custom 选个性轨) 共用覆盖层
+  +500ms 签名重建, 数据走真实 TitleStore+
+  配置表+佩戴 id。旧 init 发 54/1·3/点展开/
+  点勾选佩戴 54/2·4 属交互层不复刻, 覆盖层
+  只读赋值。真实核对 (合成条目佩戴展开+缺行
+  999999 + 真实 TitleConfig 72 行/皮肤, 样本行
+  4/12/13): title=sample 节点 55、Image 命中
+  16/缺失 0、称号项 3/属性项 10/特效项 2、
+  合成图 12/标签 16/组 14、赋值 source 命中
+  12/未命中 0、Label 重测 16/改 16、Image
+  重测 12/改 10, 缺行截断 1; sample2 (个性
+  真实行 1-3) 节点 54 命中 17 称号项 3 属性
+  6 特效 3; sample-empty 节点 13 暂无称号显;
+  role=sample (411 节点命中 142)、shop=sample
+  (210 命中 98)、warehouse/bag/mail/friend/
+  team/guild/achieve 数字不变。新增 5 项全套
+  554/554; 未 live 复连, 浏览器真渲染截图仍待
+  (本机无 chromium), 未声称像素对照完成。
+  下一步: 角色其余子面板 1:1 (时装/技能/经脉/
+  转生/祝福等), 或下一个系统面板, 或零区 live
+  打开 ?skin=title 截图核像素。

@@ -8,13 +8,14 @@
 //     team=sample[0-3|-empty] / guild=sample[0-5|-empty] /
 //     bag=sample[0-2|-empty] /
 //     warehouse=sample[0-4|-empty] /
-//     shop=sample[0-6|-empty] / role=sample[-empty]:
+//     shop=sample[0-6|-empty] / role=sample[-empty] /
+//     title=sample[-empty|2]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
 //     FriendViewSkin / TeamViewSkin / GuildInfoViewSkin /
 //     BagViewSkin / WarehouseWinSkin / ShopViewSkin
-//     / RoleViewSkin
+//     / RoleViewSkin / TitleViewSkin(2)
 //     核对赋值 (friend/team/guild/bag/warehouse/shop
 //     后缀选页签,
 //     -empty 为空列表)
@@ -62,6 +63,9 @@ import { EquipStore } from "../src/equip.mjs";
 import { PROP } from "../src/entity.mjs";
 import { roleSkinData, roleListItemsFor,
   applyRoleSkinData } from "../src/role_skin_data.mjs";
+import { TitleStore } from "../src/title.mjs";
+import { titleSkinData, titleListItemsFor,
+  applyTitleSkinData } from "../src/title_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -86,7 +90,13 @@ const shopArg = process.argv.find(
   (a) => a.startsWith("shop=sample"));
 const roleArg = process.argv.find(
   (a) => a.startsWith("role=sample"));
-const skinRel = roleArg
+const titleArg = process.argv.find(
+  (a) => a.startsWith("title=sample"));
+const skinRel = titleArg
+  ? (titleArg === "title=sample2"
+    ? "resource/eui_skins/web/role/title/TitleViewSkin2.exml"
+    : "resource/eui_skins/web/role/title/TitleViewSkin.exml")
+  : roleArg
   ? "resource/eui_skins/web/role/RoleViewSkin.exml"
   : shopArg
   ? "resource/eui_skins/web/shop/ShopViewSkin.exml"
@@ -192,6 +202,13 @@ const shopTab = shopArg === "shop=sample-empty" ? 0
 // -empty 无 self/无装备验身份缺失态; 与其余
 // 样本互斥优先
 const roleSample = !!roleArg;
+// title=sample[-empty|2]: 合成称号条目 (真实
+// TitleConfig 行: 永久非特效/限时特效佩戴展开
+// /另一行 + 缺行 id 截断后续) 喂 TitleViewSkin,
+// sample2 个性轨真实 CustomisedTitleConfig
+// 前三行喂 TitleViewSkin2, -empty 已加载空
+// 列表验暂无称号; 与其余样本互斥优先
+const titleSample = !!titleArg;
 let sampleData = null;
 let achieveData = null;
 let detailData = null;
@@ -204,10 +221,11 @@ let bagData = null;
 let warehouseData = null;
 let shopData = null;
 let roleData = null;
+let titleData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
-  || shopSample || roleSample ? null
+  || shopSample || roleSample || titleSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -248,7 +266,7 @@ const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
     || guildSample || bagSample || warehouseSample
-  || shopSample || roleSample)
+  || shopSample || roleSample || titleSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -758,6 +776,58 @@ if (roleSample) {
   roleData.sampleConf = picked;
   effectiveListItemsFor = roleListItemsFor(roleData);
 }
+if (titleSample) {
+  if (!configTables) {
+    console.error("title=sample 需 config.xml");
+    process.exit(2);
+  }
+  const store = new TitleStore();
+  let picked = null, wornId = 0;
+  const track = titleArg === "title=sample2"
+    ? "custom" : "title";
+  if (titleArg === "title=sample-empty") {
+    store.loaded.title = true;
+  } else if (track === "custom") {
+    const rows = [];
+    for (let id = 1; rows.length < 3 && id < 3000; id++) {
+      const r = configTables.titleRow(id, "custom");
+      if (r) rows.push(r);
+    }
+    picked = rows.map((r) => r.id);
+    wornId = rows[0].id;
+    store.custom = rows.map((r) => (
+      { titleId: r.id, timer: 0 }));
+    store.loaded.custom = true;
+  } else {
+    const rows = [];
+    for (let id = 1; id < 3000; id++) {
+      const r = configTables.titleRow(id, "title");
+      if (r) rows.push(r);
+    }
+    const plain = rows.find((r) => !r.effect
+      && r.titleTime === 0);
+    const eff = rows.find((r) => r.effect
+      && r.titleTime !== 0);
+    const other = rows.find((r) => r.id !== plain.id
+      && r.id !== eff.id && r.id > eff.id);
+    // 真实 id 连续无缺口, 缺行用 999999 置末
+    // (中段截断后续由单测覆盖)
+    const gap = 999999;
+    picked = [plain.id, eff.id, other.id, gap];
+    wornId = eff.id;
+    store.title = [
+      { titleId: plain.id, timer: 0 },
+      { titleId: eff.id, timer: 90061 },
+      { titleId: gap, timer: 0 },
+      { titleId: other.id, timer: 0 },
+    ].sort((a, b) => a.titleId - b.titleId);
+    store.loaded.title = true;
+  }
+  titleData = titleSkinData({ store,
+    tables: configTables, track, wornId });
+  titleData.sampleConf = picked;
+  effectiveListItemsFor = titleListItemsFor(titleData);
+}
 const probe = buildDrawList(skin,
   { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
@@ -777,6 +847,7 @@ if (warehouseData) {
 }
 if (shopData) applyShopSkinData(probe, shopData, { resIndex });
 if (roleData) applyRoleSkinData(probe, roleData, { resIndex });
+if (titleData) applyTitleSkinData(probe, titleData, { resIndex });
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
 const sheetsNeeded = new Map(); // sheet名 -> url
@@ -868,17 +939,19 @@ const shopStats = shopData
   ? applyShopSkinData(list, shopData, { resIndex }) : null;
 const roleStats = roleData
   ? applyRoleSkinData(list, roleData, { resIndex }) : null;
+const titleStats = titleData
+  ? applyTitleSkinData(list, titleData, { resIndex }) : null;
 // 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
 const labelRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
   || bagData || warehouseData || shopData
-  || roleData)
+  || roleData || titleData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
   || bagData || warehouseData || shopData
-  || roleData)
+  || roleData || titleData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -1298,6 +1371,37 @@ if (roleStats) {
     + ` 标题${roleStats.titleAssigned
       ? `「${rd.title}」已赋值` : "未赋值"}`
     + ` 宿主缺失 ${roleStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (titleStats) {
+  const td = titleData;
+  console.log(`称号样本: track ${td.track}`
+    + ` loaded ${td.loaded} 条目 ${td.entryCount}`
+    + ` 建项 ${td.itemCount} 佩戴 ${td.wornId}`
+    + ` 展开 ${td.expandedCount} 勾选 ${td.revealedCount}`
+    + ` 特效 ${td.effectCount} 属性行 ${td.attrLineCount}`
+    + ` 缺行 ${td.missingConf} 截断 ${td.truncated}`
+    + ` 暂无称号${td.noTitleVisible ? "显" : "隐"}`
+    + ` 样本行 ${td.sampleConf
+      ? JSON.stringify(td.sampleConf) : "空"}`
+    + ` [${td.items.map((i) =>
+      `${i.titleId}:${i.validityText}`).join(" ")}]`
+    + ` (条目/timer 合成, TitleConfig/`
+    + `CustomisedTitleConfig 为真实表)`);
+  console.log(`称号赋值: 称号项 ${titleStats.titleItems}`
+    + ` 属性项 ${titleStats.attrItems}`
+    + ` 特效项 ${titleStats.effectItems}`
+    + ` 合成图 ${titleStats.synthImages}`
+    + ` 合成标签 ${titleStats.synthLabels}`
+    + ` 合成组 ${titleStats.synthGroups}`
+    + ` 赋值source命中 ${titleStats.sourceHit}`
+    + ` 未命中 ${titleStats.sourceMissing}`
+    + ` 宿主缺失 ${titleStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`
