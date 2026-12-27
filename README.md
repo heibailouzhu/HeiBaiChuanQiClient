@@ -2924,3 +2924,92 @@
   chromium), 未声称像素对照完成。
   下一步: 下一个系统面板 1:1, 或零区
   live 打开 ?skin=soldiersoul 截图核像素。
+- 任务面板 1:1 数据赋值层+切片接线 (2026-12-27,
+  1:1 界面重写第三十五步): 核旧 main.min.js
+  原文件 VrAZQ (getTaskArr/
+  getActTaskDataArr/sortFun) / MainTaskWin
+  (initUI/open/updateTask/
+  updateNearTeamList/updateTeamState/
+  onClick/changeTaskPanel) /
+  MainTaskItemView.dataChanged·
+  setConveyInfo / TeamMainItemView.
+  dataChanged / TaskInfoWin.open /
+  hETx.qYVI·generateTextFlow1。主入口是
+  主界面右侧任务栏 MainTaskWinSkin
+  (PC 版; PhoneTaskSkin 手机版非本层),
+  btnSelect 1=任务页/2=队伍页+isUnfold
+  收起态, 接任务窗 TaskInfoWin 皮肤
+  TaskInfoWinSkin2 (旧构造写死,
+  TaskInfoWinSkin 无引用旧版不赋值)。
+  赋值规则: getTaskArr 主线在前支线
+  completeSign 优先 (支线同标记旧
+  sortFun 返回 undefined 本层按 taskID
+  稳定化) 后 concat 活动提示行
+  (type1 活动次数/2 Boss 次数/3 直推/
+  4 开放条件, 注入未喂计数不推, 真实
+  表 9 行全 type4); 任务行 completeImg
+  =completeSign、taskName 富文本、
+  flyshoes 看配置不看下发字段显飞鞋
+  「免费传送」、task 进度后缀 schedule
+  拼 (value/limit) 或 levelTaskschedule
+  拼「还需N经验」(LevelUpExp 累加),
+  needitems 运行时新建 Label 持有色
+  十进制够白不够红 (本体不在清单,
+  数据透出计数), teleport 按 id-1
+  点亮 taskSend0-5 (id 超界旧抛错本层
+  计数), tips/accept·complete 按钮
+  「接受/完成任务」下划线, 缺行整行
+  不赋计数; 活动行后缀非 type4 拼
+  「(times次)」缺首竖线怪癖照录
+  (type3 无 times 拼 undefined、名字
+  无尾竖线只剩后缀); 队伍页空/1-3/
+  满员 btnGrp/btnGrp1/slidingImg 三态,
+  isTeam「允许组队」selected=16/9,
+  队伍行队长图/转级文案/职业图在线
+  m_task_zy{n} 离线加 h 后缀+灰名/
+  hpBar 百分比; 接任务窗 title=NpcName、
+  desc 富文本、taskbutton 定 sureBtn
+  「完成/接受任务」与 taskAims 显隐、
+  rewardList=awarddisplay ItemBase
+  赋值、rewardImg 非空显、autoTask
+  先隐。富文本 taskRichSegments 照
+  hETx 段规则 (C 色/U 下划线/E 事件/
+  S 字号, &T: 二次出现截断)。未赋值
+  计数 5 (effGrp 特效/autoTask 倒计时/
+  ItemBase itemEff/needitems Label
+  本体/isSelectImg hover 选中框)。
+  新增 src/task_skin_data.mjs
+  (taskSkinData/taskListItemsFor/
+  applyTaskSkinData/taskSkinSignature/
+  taskRichSegments), config_tables
+  taskView 扩 schedule/needitems/
+  teleport/按钮/tasktarget/
+  awarddisplay 等字段+activityPromptList,
+  check 加 task=sample[0-2|-empty], 切片
+  ?skin=task (?skintab=0 任务页/1 队伍
+  页/2 接任务窗, ?skininfo=id:state
+  选窗目标, ?skinfold=1 收起) 共用
+  覆盖层+500ms 签名重建, 数据走真实
+  TaskStore 6/1+三表+等级/经验+持有+
+  TeamStore+开放条件。旧点任务传送
+  6/5、交任务 6/2、邀请开 TeamView、
+  自动任务特效属交互层不复刻, 覆盖层
+  只读赋值。真实核对 (合成任务条目+
+  队伍 2 人 + 真实 TaskDisplay/
+  ActivityPrompt/LevelUpExp/皮肤):
+  sample 节点 655、Image 命中 77/缺失
+  0 (空串占位 3), 任务项 6/活动项 9/
+  队伍项 2/needitems 标签 2/传送标签
+  6/完成图 1, 赋值 source 命中 2/未
+  命中 0、Label 重测 44/改 20、Image
+  重测 2/改 0; sample1 同数字队伍页;
+  sample2 接任务窗节点 66 命中 24
+  奖励项 5 赋值命中 10/0; sample-empty
+  节点 52 命中 9 (配置未喂皮肤默认+
+  队伍空态); ghost=sample 节点 250
+  命中 87 数字不变。新增 5 项全套
+  599/599; 未 live 复连, 浏览器真渲染
+  截图仍待 (本机无 chromium), 未声称
+  像素对照完成。
+  下一步: 下一个系统面板 1:1, 或零区
+  live 打开 ?skin=task 截图核像素。

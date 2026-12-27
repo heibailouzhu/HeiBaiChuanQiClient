@@ -17,7 +17,8 @@
 //     meridian=sample[0-2|-empty] /
 //     skill=sample[0-2|-empty] /
 //     ghost=sample[0-3|-empty] /
-//     soldiersoul=sample[0-3|-empty]:
+//     soldiersoul=sample[0-3|-empty] /
+//     task=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -106,6 +107,9 @@ import { soldierSoulSkinData,
   soldierSoulListItemsFor,
   applySoldierSoulSkinData }
   from "../src/soldier_soul_skin_data.mjs";
+import { TaskStore } from "../src/task.mjs";
+import { taskSkinData, taskListItemsFor,
+  applyTaskSkinData } from "../src/task_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -148,7 +152,13 @@ const ghostArg = process.argv.find(
   (a) => a.startsWith("ghost=sample"));
 const soulArg = process.argv.find(
   (a) => a.startsWith("soldiersoul=sample"));
-const skinRel = soulArg
+const taskArg = process.argv.find(
+  (a) => a.startsWith("task=sample"));
+const skinRel = taskArg === "task=sample2"
+  ? "resource/eui_skins/web/task/TaskInfoWinSkin2.exml"
+  : taskArg
+  ? "resource/eui_skins/web/task/MainTaskWinSkin.exml"
+  : soulArg
   ? "resource/eui_skins/web/soldierSoul/SoldierSoulWinSkin.exml"
   : ghostArg
   ? "resource/eui_skins/web/ghost/GhostSkin.exml"
@@ -381,6 +391,21 @@ let meridianData = null;
 let skillData = null;
 let ghostData = null;
 let soulData = null;
+// task=sample[0-2|-empty]: 合成任务条目
+// (真实 TaskDisplayConfig 行 1/101 tips、
+// 3/303 进度、4/402 等级经验、10/1001
+// 传送、13/1302 needitems、501/50102
+// 支线完成) + 合成队伍 2 人 + 真实
+// ActivityPromptConfig (type4 开放条件
+// level<=90) 喂 MainTaskWinSkin (后缀
+// 0任务页/1队伍页/2接任务窗
+// TaskInfoWinSkin2), -empty 配置未喂
+// 验皮肤默认+队伍空态; 与其余样本互斥优先
+const taskSample = !!taskArg;
+const taskCase = taskArg === "task=sample-empty"
+  ? -1
+  : Number(taskArg?.slice("task=sample".length)) || 0;
+let taskData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -388,7 +413,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || strengthenSample || fashionSample
   || blessSample || circleSample
   || meridianSample || skillSample
-  || ghostSample || soulSample ? null
+  || ghostSample || soulSample
+  || taskSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -433,7 +459,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || strengthenSample || fashionSample
     || blessSample || circleSample
     || meridianSample || skillSample
-    || ghostSample || soulSample)
+    || ghostSample || soulSample
+    || taskSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -1235,6 +1262,52 @@ if (soulSample) {
   effectiveListItemsFor =
     soldierSoulListItemsFor(soulData);
 }
+if (taskSample) {
+  if (!configTables) {
+    console.error("task=sample 需 config.xml");
+    process.exit(2);
+  }
+  const conf = taskCase >= 0
+    ? { tabIndex: taskCase } : null;
+  let store = null;
+  if (conf) {
+    store = new TaskStore();
+    for (const r of [
+      { taskID: 1, taskState: 101, taskLimit: 0,
+        taskValue: 0, flyshoes: 0 },
+      { taskID: 3, taskState: 303, taskLimit: 4,
+        taskValue: 2, flyshoes: 0 },
+      { taskID: 4, taskState: 402, taskLimit: 25,
+        taskValue: 8, flyshoes: 0 },
+      { taskID: 10, taskState: 1001, taskLimit: 8,
+        taskValue: 3, flyshoes: 0 },
+      { taskID: 13, taskState: 1302, taskLimit: 1,
+        taskValue: 0, flyshoes: 0 },
+      { taskID: 501, taskState: 50102, taskLimit: 1,
+        taskValue: 1, flyshoes: 0 },
+    ]) store.byId.set(r.taskID, r);
+    store.loaded = true;
+  }
+  taskData = taskSkinData({
+    ...(conf ? { store, tables: configTables,
+      tabIndex: conf.tabIndex, level: 90,
+      exp: 1000,
+      balanceFor: (type, id) =>
+        type === 0 && id === 851 ? 3 : 200000,
+      checkOpen: (limit) =>
+        (limit?.level ?? 0) <= 90,
+      teamMembers: [
+        { roleId: 11, nickName: "队长甲",
+          level: 90, turn: 2, profession: 1,
+          online: 1, curHP: 500, maxHP: 1000 },
+        { roleId: 12, nickName: "队员乙",
+          level: 75, turn: 0, profession: 2,
+          online: 0, curHP: 0, maxHP: 800 }],
+      teamLeaderId: 11, teamState: 1 } : {}) });
+  taskData.sampleConf = conf;
+  effectiveListItemsFor =
+    taskListItemsFor(taskData);
+}
 // 兵魂子视图皮肤 (Win EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const soulSubSkin = soulData?.viewSkinClass
@@ -1289,6 +1362,9 @@ if (ghostData) {
 if (soulData) {
   applySoldierSoulSkinData(probe, soulData,
     { resIndex, subList: buildSoulSub() });
+}
+if (taskData) {
+  applyTaskSkinData(probe, taskData, { resIndex });
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -1410,6 +1486,9 @@ const soulStats = soulData
         subList: buildSoulSub(
           (node, resolved) =>
             intrinsicOf(resolved)) }) : null;
+const taskStats = taskData
+  ? applyTaskSkinData(list, taskData,
+      { resIndex }) : null;
 // 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
 const labelRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
@@ -1417,7 +1496,7 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || roleData || titleData || strengthenData
   || fashionData || blessData || circleData
   || meridianData || skillData || ghostData
-  || soulData)
+  || soulData || taskData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -1426,7 +1505,7 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || roleData || titleData || strengthenData
   || fashionData || blessData || circleData
   || meridianData || skillData || ghostData
-  || soulData)
+  || soulData || taskData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -2126,6 +2205,37 @@ if (soulStats) {
     + ` 开放未知 ${soulStats.openUnknown}`
     + ` 未赋值 ${soulStats.unassigned}`
     + ` 宿主缺失 ${soulStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (taskStats) {
+  const td = taskData;
+  console.log(`任务样本: case ${taskCase}`
+    + ` tab ${td.tabIndex} loaded ${td.loaded}`
+    + ` rows ${td.rows.length}`
+    + ` team ${td.team.count}`
+    + ` info ${td.info
+      ? `${td.info.taskID}/${td.info.taskState}` : "无"}`);
+  console.log(`任务赋值: 任务项 ${taskStats.taskItems}`
+    + ` 活动项 ${taskStats.actItems}`
+    + ` 队伍项 ${taskStats.teamItems}`
+    + ` 奖励项 ${taskStats.rewardItems}`
+    + ` needitems标签 ${taskStats.needItemLabels}`
+    + ` 传送标签 ${taskStats.sendLabels}`
+    + ` 完成图 ${taskStats.completeImgs}`
+    + ` 飞鞋组 ${taskStats.flyGrps}`
+    + ` 赋值source命中 ${taskStats.sourceHit}`
+    + ` 未命中 ${taskStats.sourceMissing}`
+    + ` 缺行 ${taskStats.missingConf}`
+    + ` 活动未知 ${taskStats.actUnknown}`
+    + ` 持有未知 ${taskStats.balanceUnknown}`
+    + ` 经验未知 ${taskStats.expUnknown}`
+    + ` 未赋值 ${taskStats.unassigned}`
+    + ` 宿主缺失 ${taskStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

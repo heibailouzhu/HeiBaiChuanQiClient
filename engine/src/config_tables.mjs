@@ -208,6 +208,12 @@ export class ConfigTables {
       }
       if (states.size) this.taskDisplay.set(Number(id), states);
     }
+    // 活动提示行 (旧 VrAZQ.getActTaskDataArr 遍历
+    // ActivityPromptConfig, 整数键序即 for..in 序):
+    // type1 活动次数/2 Boss 次数/3 直推/4 开放条件。
+    this.activityPromptRows = Object.values(
+      raw.ActivityPromptConfig ?? {})
+      .filter((r) => r && typeof r === "object");
     // 活动配置: 三表按旧 getActivitConf 顺序查 (Activities >
     // PActivities > ActivitiesShow), 行含 Id/ActivityType/
     // description/bg/isClosed; 详情表 Activity<type>Config[id]
@@ -1924,8 +1930,21 @@ export class ConfigTables {
       completeSign: !!row.completeSign,
       award: row.award ?? [],
       taskname: row.taskname ?? null, // 点击行为 {type,param1..4}
+      // 以下为 MainTaskItemView/TaskInfoWin 赋值字段
+      schedule: !!row.schedule, // task 后拼进度
+      levelTaskschedule: !!row.levelTaskschedule,
+      needitems: row.needitems ?? null,
+      teleport: row.teleport ?? null,
+      acceptbutton: !!row.acceptbutton,
+      completebutton: !!row.completebutton,
+      taskbutton: !!row.taskbutton, // TaskInfo 完成/接受
+      tasktarget: row.tasktarget ?? "",
+      awarddisplay: row.awarddisplay ?? null,
     };
   }
+  // 活动提示行全表 (旧 getActTaskDataArr 的
+  // ActivityPromptConfig 遍历序)。
+  activityPromptList() { return this.activityPromptRows; }
 }
 
 // 背包页签格子视图: BagStore + 配置表 -> gridNum 个格子
