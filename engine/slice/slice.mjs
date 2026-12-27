@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -308,6 +308,9 @@ import { circleSkinData, circleListItemsFor,
 import { meridianSkinData, meridianListItemsFor,
   applyMeridianSkinData, meridianSkinSignature }
   from "../src/meridian_skin_data.mjs";
+import { skillSkinData, skillListItemsFor,
+  applySkillSkinData, skillSkinSignature }
+  from "../src/skill_skin_data.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -456,7 +459,7 @@ let skinNotice = "";
 const skinKind = ["mainbottom", "achievement", "achievedetail",
   "mail", "friend", "team", "guild", "bag", "warehouse", "shop",
   "role", "title", "strengthen", "fashion", "bless", "circle",
-  "meridian"]
+  "meridian", "skill"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -905,6 +908,70 @@ const buildMeridianSkinData = () => {
     },
   });
 };
+// 技能覆盖层数据: 真实已学技能 (5/1 列表
+// + self.skills 5/2 更新合并) + 职业/等级/
+// 转生/经脉/绑金属性 + SkillConf/
+// SkillsLevelConf 配置表 + 背包物品数 +
+// 快捷键位 (SettingStore.getSkillKey) +
+// 开放判定 (sys26 checkOpen, 未下发时只判
+// zsLevel/ngLevel); ?skintype=1 通用页。
+// 升级发包/快捷设置/拖拽/tips 属交互层,
+// 覆盖层只读赋值。replay/live/circleBag/
+// currentGlobal/currentSetting 定义在后,
+// TDZ 同经脉。
+const buildSkillSkinData = () => {
+  let self = null, bag = null, learned = null;
+  let setting = null, globalData = null;
+  try {
+    self = entityScene?.store?.self ?? null;
+    bag = circleBag();
+    setting = currentSetting();
+    globalData = currentGlobal();
+    const base = replay ? replay.skills
+      : (live?.transport?.session?.skills ?? []);
+    const byId = new Map();
+    for (const sk of base ?? [])
+      if (sk?.skillId) byId.set(sk.skillId, sk);
+    for (const sk of self?.skills?.values() ?? [])
+      if (sk?.skillId) byId.set(sk.skillId, sk);
+    learned = [...byId.values()];
+  } catch { /* 初始化未完 */ }
+  const props = self?.props;
+  const prop = (id) => props?.get(id) ?? null;
+  const job = prop(PROP.AP_JOB);
+  const level = prop(PROP.AP_LEVEL);
+  const circle = prop(PROP.AP_ACTOR_CIRCLE);
+  const meridians = prop(PROP.PROP_MERIDIANS_LEVEL);
+  return skillSkinData({
+    tables: configTables,
+    type: params.get("skintype") === "1" ? 1 : 0,
+    job, level, circle, meridians,
+    bindCoin: prop(PROP.AP_BIND_COIN),
+    itemCountFor: (id) =>
+      bag?.countByItemId.get(id) ?? 0,
+    learned: job == null ? null : learned,
+    skillKeyFor: (id) =>
+      setting?.getSkillKey(id) ?? -1,
+    checkOpen: (cond) => {
+      if (!cond) return true;
+      if (globalData)
+        return globalData.checkOpen(cond, {
+          level, zsLevel: circle,
+          meridiansLevel: meridians,
+          sectionOpenDay: globalData.loaded[28]
+            ? globalData.sectionOpenDay : null });
+      if (Object.keys(cond).some(
+          (k) => k !== "zsLevel" && k !== "ngLevel"))
+        return null;
+      if (cond.zsLevel && circle == null) return null;
+      if (cond.ngLevel && meridians == null)
+        return null;
+      return (!cond.zsLevel || circle >= cond.zsLevel)
+        && (!cond.ngLevel
+          || meridians >= cond.ngLevel);
+    },
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -919,7 +986,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "fashion"
       || skinKind === "bless"
       || skinKind === "circle"
-      || skinKind === "meridian") {
+      || skinKind === "meridian"
+      || skinKind === "skill") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -941,6 +1009,8 @@ const checkSkinRebuild = (now) => {
         ? buildCircleSkinData()
       : skinKind === "meridian"
         ? buildMeridianSkinData()
+      : skinKind === "skill"
+        ? buildSkillSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -964,6 +1034,8 @@ const checkSkinRebuild = (now) => {
         ? circleSkinSignature(data)
       : skinKind === "meridian"
         ? meridianSkinSignature(data)
+      : skinKind === "skill"
+        ? skillSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -1029,6 +1101,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/role/circle/CircleSkin.exml"
                   : skinKind === "meridian"
                     ? "resource/eui_skins/web/role/meridians/MeridiansViewSkin.exml"
+                  : skinKind === "skill"
+                    ? "resource/eui_skins/web/role/skill/SkillSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -1070,7 +1144,8 @@ if (skinInfo.enabled) {
         || skinKind === "fashion"
         || skinKind === "bless"
         || skinKind === "circle"
-        || skinKind === "meridian") {
+        || skinKind === "meridian"
+        || skinKind === "skill") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -1093,6 +1168,8 @@ if (skinInfo.enabled) {
           ? buildCircleSkinData()
         : skinKind === "meridian"
           ? buildMeridianSkinData()
+        : skinKind === "skill"
+          ? buildSkillSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -1119,6 +1196,8 @@ if (skinInfo.enabled) {
           ? circleSkinSignature(listData)
           : skinKind === "meridian"
           ? meridianSkinSignature(listData)
+          : skinKind === "skill"
+          ? skillSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -1184,6 +1263,8 @@ if (skinInfo.enabled) {
                     ? circleListItemsFor(data)
                   : skinKind === "meridian"
                     ? meridianListItemsFor(data)
+                  : skinKind === "skill"
+                    ? skillListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -1226,6 +1307,9 @@ if (skinInfo.enabled) {
                         { resIndex })
                   : skinKind === "meridian"
                     ? applyMeridianSkinData(list, data,
+                        { resIndex })
+                  : skinKind === "skill"
+                    ? applySkillSkinData(list, data,
                         { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
@@ -1491,7 +1575,8 @@ if (skinInfo.enabled) {
                       ? "Fashion" : skinKind === "bless"
                       ? "Bless" : skinKind === "circle"
                       ? "Circle" : skinKind === "meridian"
-                      ? "Meridian" : "MainBottom"}`
+                      ? "Meridian" : skinKind === "skill"
+                      ? "Skill" : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
       + (buttonIcons
@@ -1576,6 +1661,12 @@ if (skinInfo.enabled) {
               + `${data.isMax ? " 已满级" : ""}`
             : "未加载"}`
           + ` 红点${data.redVisible ? 1 : 0}`
+        : skinKind === "skill" && data
+        ? ` 技能${data.type ? "通用" : "职业"}页`
+          + ` ${data.loaded
+            ? `${data.items.length}项`
+            : "未加载"}`
+          + ` 红点${data.redCount}`
         : skinKind === "guild" && data
         ? ` 行会页签${data.tabIndex}`
           + ` 成员${data.counts.members}/申请${data.counts.applications}`

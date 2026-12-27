@@ -14,7 +14,8 @@
 //     fashion=sample[0-2|-empty] /
 //     bless=sample[0-2|-empty] /
 //     circle=sample[0-2|-empty] /
-//     meridian=sample[0-2|-empty]:
+//     meridian=sample[0-2|-empty] /
+//     skill=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -90,6 +91,9 @@ import { circleSkinData, circleListItemsFor,
 import { meridianSkinData, meridianListItemsFor,
   applyMeridianSkinData }
   from "../src/meridian_skin_data.mjs";
+import { skillSkinData, skillListItemsFor,
+  applySkillSkinData }
+  from "../src/skill_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -126,7 +130,11 @@ const circleArg = process.argv.find(
   (a) => a.startsWith("circle=sample"));
 const meridianArg = process.argv.find(
   (a) => a.startsWith("meridian=sample"));
-const skinRel = meridianArg
+const skillArg = process.argv.find(
+  (a) => a.startsWith("skill=sample"));
+const skinRel = skillArg
+  ? "resource/eui_skins/web/role/skill/SkillSkin.exml"
+  : meridianArg
   ? "resource/eui_skins/web/role/meridians/MeridiansViewSkin.exml"
   : circleArg
   ? "resource/eui_skins/web/role/circle/CircleSkin.exml"
@@ -299,6 +307,16 @@ const meridianSample = !!meridianArg;
 const meridianCase = meridianArg === "meridian=sample-empty"
   ? -1
   : Number(meridianArg?.slice("meridian=sample".length)) || 0;
+// skill=sample[0-2|-empty]: 合成职业/已学/
+// 属性/余额 + 真实 SkillConf/SkillsLevelConf
+// 喂 SkillSkin (0=战士职业页已学2/3/6级混合
+// 红点/未学/满级/经脉开放行, 1=通用页,
+// 2=低等级条件不足, -empty 职业
+// 未喂验皮肤默认); 与其余样本互斥优先
+const skillSample = !!skillArg;
+const skillCase = skillArg === "skill=sample-empty"
+  ? -1
+  : Number(skillArg?.slice("skill=sample".length)) || 0;
 let sampleData = null;
 let achieveData = null;
 let detailData = null;
@@ -317,13 +335,14 @@ let fashionData = null;
 let blessData = null;
 let circleData = null;
 let meridianData = null;
+let skillData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
   || shopSample || roleSample || titleSample
   || strengthenSample || fashionSample
   || blessSample || circleSample
-  || meridianSample ? null
+  || meridianSample || skillSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -367,7 +386,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   || shopSample || roleSample || titleSample
     || strengthenSample || fashionSample
     || blessSample || circleSample
-    || meridianSample)
+    || meridianSample || skillSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -1051,6 +1070,49 @@ if (meridianSample) {
   effectiveListItemsFor =
     meridianListItemsFor(meridianData);
 }
+if (skillSample) {
+  if (!configTables) {
+    console.error("skill=sample 需 config.xml");
+    process.exit(2);
+  }
+  const cases = [
+    { type: 0, job: 1, level: 84, circle: 5,
+      meridians: 20, bindCoin: 1000000000,
+      itemCount: 9999,
+      learned: [{ skillId: 2, level: 2 },
+        { skillId: 3, level: 3 },
+        { skillId: 6, level: 1 }],
+      keys: { 3: 6 } },
+    { type: 1, job: 1, level: 84, circle: 5,
+      meridians: 20, bindCoin: 1000000000,
+      itemCount: 9999,
+      learned: [{ skillId: 55, level: 1 }],
+      keys: {} },
+    { type: 0, job: 1, level: 10, circle: 0,
+      meridians: 0, bindCoin: 0, itemCount: 0,
+      learned: [], keys: {} },
+  ];
+  const conf = skillCase >= 0
+    ? cases[skillCase] : null;
+  skillData = skillSkinData({
+    tables: configTables,
+    ...(conf ? { type: conf.type, job: conf.job,
+      level: conf.level, circle: conf.circle,
+      meridians: conf.meridians,
+      bindCoin: conf.bindCoin,
+      itemCountFor: () => conf.itemCount,
+      learned: conf.learned,
+      skillKeyFor: (id) => conf.keys[id] ?? -1,
+      checkOpen: (cond) => !cond ? true
+        : (cond.zsLevel == null
+            || conf.circle >= cond.zsLevel)
+          && (cond.ngLevel == null
+            || conf.meridians >= cond.ngLevel) }
+      : {}) });
+  skillData.sampleConf = conf;
+  effectiveListItemsFor =
+    skillListItemsFor(skillData);
+}
 const probe = buildDrawList(skin,
   { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
@@ -1085,6 +1147,9 @@ if (circleData) {
 }
 if (meridianData) {
   applyMeridianSkinData(probe, meridianData, { resIndex });
+}
+if (skillData) {
+  applySkillSkinData(probe, skillData, { resIndex });
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -1194,13 +1259,16 @@ const circleStats = circleData
 const meridianStats = meridianData
   ? applyMeridianSkinData(list, meridianData,
       { resIndex }) : null;
+const skillStats = skillData
+  ? applySkillSkinData(list, skillData,
+      { resIndex }) : null;
 // 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
 const labelRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
   || bagData || warehouseData || shopData
   || roleData || titleData || strengthenData
   || fashionData || blessData || circleData
-  || meridianData)
+  || meridianData || skillData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -1208,7 +1276,7 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || bagData || warehouseData || shopData
   || roleData || titleData || strengthenData
   || fashionData || blessData || circleData
-  || meridianData)
+  || meridianData || skillData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -1822,6 +1890,29 @@ if (meridianStats) {
     + ` 内功未知 ${meridianStats.ngUnknown}`
     + ` 未赋值 ${meridianStats.unassigned}`
     + ` 宿主缺失 ${meridianStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (skillStats) {
+  const sd = skillData;
+  console.log(`技能样本: case ${skillCase}`
+    + ` type ${sd.type} job ${sd.job}`
+    + ` items ${sd.items.length}`
+    + ` ids ${sd.items.map((i) => i.skillId).join(",")}`
+    + ` red ${sd.redCount}`);
+  console.log(`技能赋值: 技能项 ${skillStats.skillItems}`
+    + ` 红点 ${skillStats.redDots}`
+    + ` 赋值source命中 ${skillStats.sourceHit}`
+    + ` 未命中 ${skillStats.sourceMissing}`
+    + ` 缺行 ${skillStats.missingConf}`
+    + ` 开放未知 ${skillStats.openUnknown}`
+    + ` 条件未知 ${skillStats.condUnknown}`
+    + ` 未赋值 ${skillStats.unassigned}`
+    + ` 宿主缺失 ${skillStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

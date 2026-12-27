@@ -2680,3 +2680,72 @@
   面板 1:1 (技能等), 或下一个系统
   面板, 或零区 live 打开
   ?skin=meridian 截图核像素。
+- 技能面板 1:1 数据赋值层+切片接线 (2026-12-27,
+  1:1 界面重写第三十二步, 角色子面板第七个):
+  核旧 main.min.js 原文件 RoleBasicSkillView
+  (open/init/updateSkillList/updateSkill/
+  onGetProps/callFunc)/RoleSkillItemView
+  (childrenCreated/dataChanged/
+  showGetPropsView/onClickHandler)/
+  RoleSkillDescView.setData (tips 不复刻)/
+  SettingStore.getSkillKey/GlobalStore.
+  checkOpen (isCheckOpen)/CrmPU 语言串
+  System5「技能」/System6「通用」/
+  Omission_txt6「未学习」-- 遍历 SkillConf
+  全表: isCheckOpen(isShowNeed, 真实表只有
+  zsLevel/ngLevel) 且 !isDelete 且职业匹配
+  或 vocation=0, type0 职业页 skillClass=1/
+  type1 通用页 skillClass=3 (class2 怪技能
+  两页不出); level=已学或 0, icon=当前级
+  skillName、未学取下一级, isMax=无下一级,
+  dragName=skillIcon_+skillType+行序,
+  state=快捷键位无键 -1; 升级判定逐条
+  upgradeConds 首个不满足 break 记
+  errorType: cond1 等级/4 转生/6 经脉不足
+  isUpgrade 与红点同灭, cond2 绑金/3 物品
+  不足只灭红点 isUpgrade 保持真 (点升级走
+  获取途径窗), 无下一级/无条件恒假,
+  !isRedDot 只灭红点; 行赋值 icon/名/红点/
+  txt_desc=!skillType「被动技能」不改字/
+  btn_key=skillType 且非手机「快捷设置」/
+  txt_max=isMax/升级钮=!isMax/keyLab 键位
+  1-6,Q,W,E,R,T,Y, 已学 txt_level=Lv N
+  (满级隐), 未学「未学习」+灰滤镜透出+
+  icon_group/btn_key 隐+keyLab 不赋值,
+  bg/rect/txt_get 从不赋值皮肤默认照旧,
+  未赋值计数 4 (txt_get/tips 窗/拖拽第二
+  图标/升级特效)。旧死代码 maxHight/
+  titleStr/ruleId/lhLevel/csLevel/SKILL_BG/
+  callFunc 不复刻。新增
+  src/skill_skin_data.mjs (skillSkinData/
+  skillListItemsFor/applySkillSkinData/
+  skillSkinSignature/skillItemView),
+  SkillConf/SkillsLevelConf config_tables
+  已解析无需补, check 加
+  skill=sample[0-2|-empty], 切片
+  ?skin=skill (?skintype=1 通用页) 共用
+  覆盖层+500ms 签名重建, 数据走真实已学
+  技能 5/1+5/2 合并+职业/等级/转生/经脉/
+  绑金属性+配置表+背包物品数+快捷键位+
+  sys26 开放判定。旧升级发 5/3、获取途径
+  窗、快捷键设置、拖拽技能栏、hover/手机
+  tips、eff_jnsj 特效属交互层不复刻,
+  覆盖层只读赋值。真实核对 (合成职业/已学/
+  属性/余额 + 真实 SkillConf/
+  SkillsLevelConf/StdItems/皮肤):
+  skill=sample 节点 169、Image 命中
+  43/缺失 0 (空串占位 10),
+  技能项 10 (战士 2,3,4,5,6,8,81,82,83,89)
+  红点 6、赋值 source 命中 10/未命中 0、
+  Label 重测 33/改 1、Image 重测 10/改 0;
+  sample1 节点 217 命中 55 技能项 13
+  (通用页) 红点 10、sample2 节点 105
+  命中 27 技能项 6 (低等级经脉未开行不出)
+  红点 1、sample-empty 节点 9 命中 3
+  (职业未喂皮肤默认); meridian=sample
+  节点 234 命中 89 数字不变。新增 5 项
+  全套 584/584; 未 live 复连, 浏览器真渲染
+  截图仍待 (本机无 chromium), 未声称像素
+  对照完成。下一步: 角色其余子面板 1:1,
+  或下一个系统面板, 或零区 live 打开
+  ?skin=skill 截图核像素。
