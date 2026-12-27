@@ -21,7 +21,8 @@
 //     task=sample[0-2|-empty] /
 //     setting=sample[0-6|-empty] /
 //     chat=sample[0-7|-empty] /
-//     boss=sample[0-5|-empty]:
+//     boss=sample[0-5|-empty] /
+//     privatedeals=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -123,6 +124,12 @@ import { chatSkinData, chatListItemsFor,
 import { BossStore } from "../src/boss.mjs";
 import { bossSkinData, bossListItemsFor,
   applyBossSkinData } from "../src/boss_skin_data.mjs";
+import { PrivateDealsStore }
+  from "../src/private_deals.mjs";
+import { privateDealsSkinData,
+  privateDealsListItemsFor,
+  applyPrivateDealsSkinData }
+  from "../src/private_deals_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -173,7 +180,13 @@ const chatArg = process.argv.find(
   (a) => a.startsWith("chat=sample"));
 const bossArg = process.argv.find(
   (a) => a.startsWith("boss=sample"));
-const skinRel = bossArg
+const dealsArg = process.argv.find(
+  (a) => a.startsWith("privatedeals=sample"));
+const skinRel = dealsArg === "privatedeals=sample1"
+  ? "resource/eui_skins/web/privateDeals/IsAgreeTransPanel.exml"
+  : dealsArg
+  ? "resource/eui_skins/web/privateDeals/PrivateDealsWinSkin.exml"
+  : bossArg
   ? "resource/eui_skins/web/boss/BossSkin.exml"
   : chatArg === "chat=sample7"
   ? "resource/eui_skins/web/chat/ChatSkin.exml"
@@ -477,6 +490,20 @@ const bossCase = bossArg === "boss=sample-empty"
   ? -1
   : Number(bossArg?.slice("boss=sample".length)) || 0;
 let bossData = null;
+// privatedeals=sample[0-2|-empty]: 真实
+// StdItems/NumericalIcon/taxconfig 行 +
+// 合成交易条目喂 PrivateDealsWinSkin
+// (0=交易中双方锁定/极品星/缺行格/
+// 货币分档, 1=IsAgreeTransPanel 同意窗
+// 首条邀请, 2=未交易发起等待态+残留
+// 格不呈现), -empty 无 store 验皮肤
+// 默认+选择文案; 与其余样本互斥优先
+const dealsSample = !!dealsArg;
+const dealsCase = dealsArg
+    === "privatedeals=sample-empty" ? -1
+  : Number(dealsArg?.slice(
+      "privatedeals=sample".length)) || 0;
+let dealsData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -486,7 +513,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || meridianSample || skillSample
   || ghostSample || soulSample
   || taskSample || settingSample
-  || chatSample || bossSample ? null
+  || chatSample || bossSample
+  || dealsSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -533,7 +561,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || meridianSample || skillSample
     || ghostSample || soulSample
     || taskSample || settingSample
-    || bossSample)
+    || bossSample || dealsSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -1519,6 +1547,57 @@ if (bossSample) {
     : bossSkinData({ tables: configTables });
   effectiveListItemsFor = bossListItemsFor(bossData);
 }
+if (dealsSample) {
+  if (!configTables) {
+    console.error("privatedeals=sample 需 config.xml");
+    process.exit(2);
+  }
+  let store = null;
+  if (dealsCase >= 0) {
+    const itemRows = [...configTables.items.values()]
+      .filter((r) => r.icon);
+    const itemA = itemRows.find(
+      (r) => (r.showQuality ?? 0) > 0 && r.iseffect)
+      ?? itemRows.find(
+        (r) => (r.showQuality ?? 0) > 0)
+      ?? itemRows[0];
+    const itemB = itemRows.find(
+      (r) => r.id !== itemA.id) ?? itemRows[0];
+    store = new PrivateDealsStore();
+    store.loaded = true;
+    store.invites.set(7, { InitiateId: 7,
+      InitiateName: "样本乙",
+      time: Date.now() + 30000 });
+    store.isDeals = dealsCase === 0;
+    store.otherInfo = { playerInitiateID: 7,
+      playerName: "样本乙", playerLevel: 80,
+      playerZsLevel: 3 };
+    store.myItems[0] = { wItemId: itemA.id,
+      btCount: 1, wStar: 2, topLine: "极品" };
+    store.myItems[1] = { wItemId: 999999,
+      btCount: 3, wStar: 0, topLine: "" };
+    store.otherItems[0] = { wItemId: itemB.id,
+      btCount: 150000, wStar: 0, topLine: "" };
+    store.otherItems[1] = { wItemId: 0,
+      btCount: 1, wStar: 0, topLine: "" };
+    store.myMoney = { 1: 1234567, 4: 600 };
+    store.otherMoney = { 1: -5, 4: 0 };
+    store.isLock = dealsCase === 0;
+    store.isOtherLock = dealsCase === 0;
+    store.sampleConf = { itemA: itemA.id,
+      itemB: itemB.id };
+  }
+  dealsData = privateDealsSkinData({
+    store, tables: configTables,
+    view: dealsCase === 1 ? "agree" : "win",
+    selfInfo: { name: "样本甲", circle: 2,
+      level: 75 },
+    sendName: dealsCase === 2 ? "样本乙" : "",
+  });
+  dealsData.sampleConf = store?.sampleConf ?? null;
+  effectiveListItemsFor =
+    privateDealsListItemsFor(dealsData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -1596,6 +1675,10 @@ if (chatData) {
 }
 if (bossData) {
   applyBossSkinData(probe, bossData, { resIndex });
+}
+if (dealsData) {
+  applyPrivateDealsSkinData(probe, dealsData,
+    { resIndex });
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -1726,6 +1809,9 @@ const chatStats = chatData
 const bossStats = bossData
   ? applyBossSkinData(list, bossData,
       { resIndex }) : null;
+const dealsStats = dealsData
+  ? applyPrivateDealsSkinData(list, dealsData,
+      { resIndex }) : null;
 const settingStats = settingData
   ? applySettingSkinData(list, settingData,
       { resIndex,
@@ -1740,7 +1826,7 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || fashionData || blessData || circleData
   || meridianData || skillData || ghostData
   || soulData || taskData || settingData
-  || chatData || bossData)
+  || chatData || bossData || dealsData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -1750,7 +1836,7 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || fashionData || blessData || circleData
   || meridianData || skillData || ghostData
   || soulData || taskData || settingData
-  || chatData || bossData)
+  || chatData || bossData || dealsData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -2595,6 +2681,31 @@ if (bossStats) {
     + ` slider未知 ${bossStats.sliderUnknown}`
     + ` 未赋值 ${bossStats.unassigned}`
     + ` 宿主缺失 ${bossStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (dealsStats) {
+  const dd = dealsData;
+  console.log(`交易样本: case ${dealsCase}`
+    + ` view ${dd.view} loaded ${dd.loaded}`
+    + ` isDeals ${dd.isDeals}`
+    + ` playerName ${dd.playerNameText}`
+    + ` myName ${dd.myNameText}`
+    + ` invites ${dd.inviteCount}`
+    + ` conf ${JSON.stringify(dd.sampleConf)}`);
+  console.log(`交易赋值: 我格 ${dealsStats.myItems}`
+    + ` 对方格 ${dealsStats.otherItems}`
+    + ` 货币面板 ${dealsStats.moneyPanels}`
+    + ` 赋值source命中 ${dealsStats.sourceHit}`
+    + ` 未命中 ${dealsStats.sourceMissing}`
+    + ` 缺行 ${dealsStats.missingConf}`
+    + ` 残留格 ${dealsStats.staleSlots}`
+    + ` 未赋值 ${dealsStats.unassigned}`
+    + ` 宿主缺失 ${dealsStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

@@ -3297,3 +3297,74 @@
   chromium), 未声称像素对照完成。
   下一步: 下一个系统面板 1:1, 或零区
   live 打开 ?skin=boss 截图核像素。
+- 私人交易面板 1:1 赋值层+切片接线
+  完成(2026-12-28, 1:1 界面重写
+  第四十步): 剩余面板中选最小的
+  private_deals (drop 旧无面板皮肤、
+  pk_kuafu 只有 KuanFuView 加载屏、
+  activity 多系统多皮肤), 核旧
+  PrivateDealsWin (open/agreeTrade/
+  updateMy/OtherData/changeMoney/
+  changeOtherMoney/changeLock/
+  getPlayerRoleInfo/setMy/OtherMoney
+  Count) / IsAgreeTransView.open /
+  ItemBase.dataChanged / moneyPanel
+  .setData/setCount / RuleTipsButton
+  .ruleDesc / CommonUtils.zhuanhuan /
+  ClwSVR.getMoneyColor。主窗
+  PrivateDealsWinSkin: playerName
+  三态 (交易中「名 N转M级」/发起
+  Common_44 等待/无参数 Common_215
+  选择), myName「名  N转M级」两
+  空格, 双方 5 格 ItemBase (空格
+  quality_0/空 icon/空 count, 极品
+  topLine 松比较、星 wStar>0 显且
+  隐藏也赋 +N, 缺 StdItems 行
+  bg/icon/count 保持皮肤默认
+  quality_1/11000/"30" 不赋值,
+  wItemId=0 旧守卫不赋值, itemEff
+  特效计数), 货币 moneyPanel
+  (wing=元宝4/gold=金币1, icon 按
+  NumericalIcon 行 id-1 取 iconArr,
+  缺行保持 icon_jinbi, count 富文本
+  色分档含负数落红、zhuanhuan
+  千分位), 输入框 open 清空覆盖
+  皮肤 "0", ruleTips.ruleDesc=
+  taxconfig.rule2; 锁定 myLock/
+  trading 按 isLock 派生 (旧点击
+  本地切换不等 13/8), changeLock
+  只置真不复位、otherLockBtn label
+  重开不复位残留怪癖标注; 未交易
+  按 open 重置态呈现, Store 残留
+  格/货币计数。同意窗
+  IsAgreeTransPanel: 标题 System44
+  「邀请交易」, tradingLab=首条
+  邀请名+Common_46, 无邀请不赋值。
+  未赋值计数 sample 3 (缺行格/
+  wItemId0/itemEff)。切片
+  ?skin=privatedeals (?skintab=1
+  同意窗, ?skinsendname= 发起等待
+  态) 共用覆盖层+500ms 签名重建,
+  数据走真实 PrivateDealsStore,
+  check privatedeals=sample[0-2|
+  -empty]。真实核对 (真实 StdItems
+  行 214/1+合成条目): sample 交易中
+  节点 141、Image 命中 62/缺失 0
+  (空串占位 8), 我格 2/对方格 1/
+  货币面板 4, 赋值命中 16/0;
+  sample1 同意窗节点 20 命中 4/0;
+  sample2 等待态节点 141 命中 60/0
+  残留格 4; sample-empty 节点 141
+  命中 60/0; chat=sample 节点 452
+  命中 152 赋值 44 不变。新增 6 项
+  全套 625/625; 未 live 复连,
+  浏览器真渲染截图仍待 (本机无
+  chromium), 未声称像素对照完成。
+  下一步: 下一个系统面板 1:1
+  (activity/drop/pk_kuafu 优先项
+  已核无合适皮肤, 次选 fuben/
+  private 已完, 再选 forge/global/
+  pet_setting/platform4366/
+  trade_line 中小者), 或零区 live
+  打开 ?skin=privatedeals 截图核
+  像素。
