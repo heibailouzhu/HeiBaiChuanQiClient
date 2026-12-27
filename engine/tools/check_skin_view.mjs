@@ -11,7 +11,8 @@
 //     shop=sample[0-6|-empty] / role=sample[-empty] /
 //     title=sample[-empty|2] /
 //     strengthen=sample[-empty] /
-//     fashion=sample[0-2|-empty]:
+//     fashion=sample[0-2|-empty] /
+//     bless=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -77,6 +78,10 @@ import { FashionStore } from "../src/fashion.mjs";
 import { fashionSkinData, fashionListItemsFor,
   applyFashionSkinData }
   from "../src/fashion_skin_data.mjs";
+import { BlessStore } from "../src/bless.mjs";
+import { blessSkinData, blessListItemsFor,
+  applyBlessSkinData }
+  from "../src/bless_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -107,7 +112,11 @@ const strengthenArg = process.argv.find(
   (a) => a.startsWith("strengthen=sample"));
 const fashionArg = process.argv.find(
   (a) => a.startsWith("fashion=sample"));
-const skinRel = fashionArg
+const blessArg = process.argv.find(
+  (a) => a.startsWith("bless=sample"));
+const skinRel = blessArg
+  ? "resource/eui_skins/web/role/treasure/BlessSkin.exml"
+  : fashionArg
   ? "resource/eui_skins/web/role/fashion/FashionSkin.exml"
   : strengthenArg
   ? "resource/eui_skins/web/role/strengthen/StrengthenSkin.exml"
@@ -246,6 +255,15 @@ const fashionSample = !!fashionArg;
 const fashionTab = fashionArg === "fashion=sample-empty"
   ? 0
   : Number(fashionArg?.slice("fashion=sample".length)) || 0;
+// bless=sample[0-2|-empty]: 合成祝福值/油数/
+// 转生 + 真实 BlessConfig/BlesseConstConfig
+// 喂 BlessSkin (0=2星进度33/1=11星月亮档/
+// 2=满星, -empty 值未喂验皮肤默认);
+// 与其余样本互斥优先
+const blessSample = !!blessArg;
+const blessCase = blessArg === "bless=sample-empty"
+  ? -1
+  : Number(blessArg?.slice("bless=sample".length)) || 0;
 let sampleData = null;
 let achieveData = null;
 let detailData = null;
@@ -261,11 +279,13 @@ let roleData = null;
 let titleData = null;
 let strengthenData = null;
 let fashionData = null;
+let blessData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
   || shopSample || roleSample || titleSample
-  || strengthenSample || fashionSample ? null
+  || strengthenSample || fashionSample
+  || blessSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -307,7 +327,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
     || guildSample || bagSample || warehouseSample
   || shopSample || roleSample || titleSample
-    || strengthenSample || fashionSample)
+    || strengthenSample || fashionSample
+    || blessSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -916,6 +937,31 @@ if (fashionSample) {
   effectiveListItemsFor =
     fashionListItemsFor(fashionData);
 }
+if (blessSample) {
+  if (!configTables) {
+    console.error("bless=sample 需 config.xml");
+    process.exit(2);
+  }
+  const store = new BlessStore();
+  store.setConfProviders({
+    blessRows: () => configTables.blessConfRows(),
+    blessConst: () => configTables.blessConstConfig(),
+  });
+  const cases = [
+    { blessValue: 58, itemCount: 3, circle: 6 },
+    { blessValue: 2000, itemCount: 9, circle: 0,
+      vipLevel: 0 },
+    { blessValue: 99999, itemCount: 9, circle: 6,
+      autoOn: true },
+  ];
+  blessData = blessSkinData({
+    store, tables: configTables,
+    ...(blessCase >= 0 ? cases[blessCase] : {}) });
+  blessData.sampleConf = blessCase >= 0
+    ? cases[blessCase] : null;
+  effectiveListItemsFor =
+    blessListItemsFor(blessData);
+}
 const probe = buildDrawList(skin,
   { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
@@ -941,6 +987,9 @@ if (strengthenData) {
 }
 if (fashionData) {
   applyFashionSkinData(probe, fashionData, { resIndex });
+}
+if (blessData) {
+  applyBlessSkinData(probe, blessData, { resIndex });
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -1041,19 +1090,22 @@ const strengthenStats = strengthenData
 const fashionStats = fashionData
   ? applyFashionSkinData(list, fashionData,
       { resIndex }) : null;
+const blessStats = blessData
+  ? applyBlessSkinData(list, blessData,
+      { resIndex }) : null;
 // 赋值后 Label 重测 (与切片覆盖层同口径; Node 无 canvas 估算)
 const labelRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
   || bagData || warehouseData || shopData
   || roleData || titleData || strengthenData
-  || fashionData)
+  || fashionData || blessData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
   || mailData || friendData || teamData || guildData
   || bagData || warehouseData || shopData
   || roleData || titleData || strengthenData
-  || fashionData)
+  || fashionData || blessData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -1592,6 +1644,29 @@ if (fashionStats) {
     + ` 未赋值 ${fashionStats.unassigned}`
     + ` 模型未赋值 ${fashionStats.modelUnassigned}`
     + ` 宿主缺失 ${fashionStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (blessStats) {
+  const bd = blessData;
+  console.log(`祝福样本: case ${blessCase}`
+    + ` ${JSON.stringify(bd.sampleConf)}`
+    + ` level ${bd.level} progress ${bd.progressPct}`
+    + ` items ${bd.items.length}`);
+  console.log(`祝福赋值: 属性项 ${blessStats.attrItems}`
+    + ` 星图 ${blessStats.starItems}`
+    + ` 合成图 ${blessStats.synthImages}`
+    + ` 合成组 ${blessStats.synthGroups}`
+    + ` 赋值source命中 ${blessStats.sourceHit}`
+    + ` 未命中 ${blessStats.sourceMissing}`
+    + ` 缺行 ${blessStats.missingConf}`
+    + ` 红点未知 ${blessStats.redUnknown}`
+    + ` 未赋值 ${blessStats.unassigned}`
+    + ` 宿主缺失 ${blessStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

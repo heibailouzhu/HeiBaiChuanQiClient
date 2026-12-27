@@ -2481,3 +2481,63 @@
   角色其余子面板 1:1 (转生/经脉/祝福/技能
   等), 或下一个系统面板, 或零区 live 打开
   ?skin=fashion 截图核像素。
+- 祝福面板 1:1 数据赋值层+切片接线 (2026-12-27,
+  1:1 界面重写第二十九步, 角色子面板第四个): 核旧
+  main.min.js 原文件 BlessView (init/refreshData/
+  updateCost/setRedDot/refreshAuto)/
+  BlessAttrItemView.dataChanged/
+  BlessProgressBar.setProgress/RoleData.
+  setBless·getStarLev/BlessMgr.isCanBless·
+  isCanBless2·isCanAuto/AttributeData.
+  getItemAttStrByType/CrmPU 语言串 -- 星级
+  txt_star「祝福星级:N」、txt_blessing
+  「祝福值:值/下一级need」(满星只值)、
+  txt_desc 回收说明 (blessdown>0 才显, 文案
+  「每天0点自动回收N祝福值」无「点」字);
+  星图 group_star 十槽 l>20 太阳/l>10 月亮/
+  l>0 星星点亮 l-阈值, l==0 十槽 source 全刷
+  空串怪癖照录 (真实表满星 20, 太阳档不可达);
+  属性行 attrsCur/attrsNext 标题「当前」/
+  「下一级」+幸运文案逐下标配对, txt_next
+  按「：」拆名幸运才带值段、否则只剩名段
+  (标题行只显「下一级」), arrow 恒隐; 消耗
+  富文本「消耗:     油数/blessone」够绿不够
+  红尾金, icon_1 从不赋值 (皮肤 13003 照旧);
+  按钮 label「祝 福」/「自动祝福」(自动中
+  「取 消」), isCanAuto 假 btn_bless0 灰滤镜
+  runtimeData 透出; 红点 redDot1=isCanBless/
+  redDot0=isCanBless2, 未知隐计数; 进度环
+  BlessProgressBar 代码创建 (146,123 98x98)
+  合成底图/进度图 (scaleX=-1 锚点 49,49),
+  扇形遮罩角度按旧公式透出 (0% 终角 270°、
+  100% 终角 -90°) 未模拟裁剪显形, starPro/
+  arrowImg/txt_get 文案/mcGrp 特效未赋值计数。
+  旧死代码 OtherPlayerBlessView (他人祝福)
+  不复刻。新增 src/bless_skin_data.mjs
+  (blessSkinData/blessListItemsFor/
+  applyBlessSkinData/blessSkinSignature, 属性
+  文案复用 title 层 titleAttrLine, 消耗数字
+  复用 strengthenOverLength), BlessConfig/
+  BlesseConstConfig config_tables 已解析无需
+  补, check 加 bless=sample[0-2|-empty], 切片
+  ?skin=bless 共用覆盖层+500ms 签名重建,
+  数据走真实祝福值属性 84+配置表+背包油数+
+  转生 (VIP 未接线透出 null)。旧单次/自动
+  发 18/1、150ms 定时、获取途径窗、tips、
+  eff_zfu 特效属交互层不复刻, 覆盖层只读
+  赋值。真实核对 (合成祝福值/油数/转生 +
+  真实 BlessConfig/BlesseConstConfig/皮肤):
+  bless=sample 节点 61、Image 命中 25/缺失 0、
+  属性项 2/星图 10/合成图 2、赋值 source
+  命中 12/未命中 0、Label 重测 10/改 4、
+  Image 重测 12/改 0, 2 星进度 33%;
+  sample1 节点 61 (11 星月亮档进度 62%)、
+  sample2 节点 61 (满星 20 进度 100 自动中)、
+  sample-empty 节点 50 (值未喂皮肤默认);
+  fashion=sample 节点 149 命中 58 数字不变。
+  新增 5 项全套 569/569; 未 live 复连,
+  浏览器真渲染截图仍待 (本机无 chromium),
+  未声称像素对照完成。下一步: 角色其余子
+  面板 1:1 (转生/经脉/技能等), 或下一个
+  系统面板, 或零区 live 打开 ?skin=bless
+  截图核像素。
