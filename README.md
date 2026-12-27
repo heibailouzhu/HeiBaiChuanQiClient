@@ -3156,3 +3156,78 @@
   像素对照完成。
   下一步: 下一个系统面板 1:1, 或零区
   live 打开 ?skin=chat 截图核像素。
+- Boss 面板 1:1 数据赋值层+切片接线
+  (2026-12-28, 1:1 界面重写第三十八步,
+  系统面板): 核旧 main.min.js 原文件
+  BossView (BossSkin 标题「首领」, 页签
+  tabBarDic 键序神装/boss_tab_classic/
+  reinstall/Lord/禁地/个人, bossList
+  有该 mold 才出页签、mold6 等级门槛
+  pidlevel999 恒不出; 页签数据为字符串
+  本身, CommonTabBarWin 赋 txtIcon=
+  data+"1"/"2", 神装/禁地中文拼图资源
+  缺失照录; mold1 切 magicBossGp、6 切
+  personalGp、其余 commonGp, setId 设
+  txt_get 仅 mold5 显与 helpBtn ruleId
+  58/44/45/46/47/79 及位置) /
+  BossListView (creatItem mold1 名取
+  Scenes/其余 Monster、hp 取 Props、
+  isSelected 去重前按 bossId 下标定
+  找不到首行、getNoRepeat 同 entityid
+  保留晚刷且 mold1 无 entityid 单行也
+  被删) / BossItemView (bg 选中 bg1/
+  未选 bg2、icon=monhead+modelid、vip
+  图 bs_tq_N, mold2/3 刷新倒计时
+  format_17/format_5 拼「刷新时间/
+  N天后刷新+剩余」openday 门只管追加
+  段、已刷新绿字, mold4/5/6 怪物血量,
+  mold1 monsterName 无字段拼 undefined,
+  其他 mold 无分支保持皮肤默认) /
+  refreshContent (btn_go delivery>0、
+  btn_go2 delivery0+flytab 真实配置恒
+  隐、txt_infos=describe、txt_trans2
+  flydesc 假时文案不动、txt_trans vip
+  专属传送/今日快捷挑战次数+delivery
+  Time、空列表 bossId NaN 空态) /
+  BossDropItemView (type0 StdItems
+  quality/icon、type 非 0 NumericalIcon
+  且 bg 恒 quality_0、count overLength)。
+  本轮只做主面板+common 组赋值, magic
+  (MagicBossView/MagicBossSkin) 与
+  personal (PersonalBossView/
+  PersonalBossSkin) 两子窗只切组显隐、
+  赋值留待后续; 未赋值计数 4 (两子窗/
+  txt_get 文案/滚动条 thumb, vipName
+  未接线另计)。点页签/点行/btn_go 发
+  49/2/飞鞋窗/获取途径窗属交互层不
+  复刻, 覆盖层只读不发 49/1。新增
+  src/boss_skin_data.mjs (bossSkinData/
+  bossRefreshText/bossFormat5/17/
+  bossListItemsFor/applyBossSkinData/
+  bossSkinSignature), check 加
+  boss=sample[0-4|-empty], 切片
+  ?skin=boss (?skintab=0-5 页签、
+  ?skinserial= 选中) 共用覆盖层
+  +500ms 签名重建, 数据走真实
+  BossStore+配置。真实核对 (真实
+  BossConfig 全 51 行合成条目, 等级80
+  开服10天): sample 神装组节点 157、
+  Image 命中 50/缺失 4 (神装1/2、禁地
+  1/2 页签中文拼图), 页签 5/行 0
+  (mold1 去重全删)/掉落 0, 赋值命中
+  6/4; sample1 经典节点 454 命中
+  195/4, 行 11/掉落 18, 赋值命中
+  69/4、Label 重测 42/改 12、Image
+  重测 73/改 29; sample2 重装节点 409
+  命中 170/4 行 6; sample3 领主节点
+  592 命中 265/4 行 19 掉落 24 赋值
+  命中 92/4; sample4 禁地节点 369
+  命中 150/4 行 4; sample-empty 节点
+  132 命中 34/0; chat=sample 节点 452
+  命中 152 数字不变。新增 5 项全套
+  614/614; 未 live 复连, 浏览器真渲染
+  截图仍待 (本机无 chromium), 未声称
+  像素对照完成。
+  下一步: Boss magic/personal 子窗
+  1:1, 或下一个系统面板, 或零区 live
+  打开 ?skin=boss 截图核像素。

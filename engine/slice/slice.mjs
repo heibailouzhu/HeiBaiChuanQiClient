@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -330,6 +330,9 @@ import { settingSkinData, settingListItemsFor,
 import { chatSkinData, chatListItemsFor,
   applyChatSkinData, chatSkinSignature }
   from "../src/chat_skin_data.mjs";
+import { bossSkinData, bossListItemsFor,
+  applyBossSkinData, bossSkinSignature }
+  from "../src/boss_skin_data.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -479,7 +482,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "mail", "friend", "team", "guild", "bag", "warehouse", "shop",
   "role", "title", "strengthen", "fashion", "bless", "circle",
   "meridian", "skill", "ghost", "soldiersoul",
-  "task", "setting", "chat"]
+  "task", "setting", "chat", "boss"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -1250,6 +1253,39 @@ const buildChatSkinData = () => {
       ? null : Number(chanParam),
   });
 };
+// Boss 覆盖层数据: 真实 BossStore (49/1
+// bossList) + BossConfig 等配置;
+// ?skintab=0-5 选页签下标 (缺省 0, 旧
+// open curIndex 初值; 页签集合随 bossList
+// 与等级门槛), ?skinserial=<serial>
+// 选中详情 (缺省页签首行)。magic/
+// personal 子窗赋值未做, 只切组显隐。
+// 点页签/点行/前往发包属交互层, 覆盖层
+// 只读赋值不发 49/1。currentBoss/
+// wireBossTables 定义在后, TDZ 同神魔。
+const buildBossSkinData = () => {
+  let store = null, self = null;
+  let globalData = null;
+  try {
+    store = currentBoss();
+    wireBossTables();
+    self = entityScene?.store?.self ?? null;
+    globalData = currentGlobal();
+  } catch { /* 初始化未完 */ }
+  const tabParam = Number(params.get("skintab"));
+  const serialParam = Number(
+    params.get("skinserial"));
+  return bossSkinData({
+    store, tables: configTables,
+    tabIndex: tabParam >= 0 && tabParam <= 5
+      ? tabParam : 0,
+    bossId: serialParam > 0 ? serialParam : null,
+    level: self?.props?.get(PROP.AP_LEVEL) ?? null,
+    nowMs: Date.now(),
+    sectionOpenDay: globalData?.loaded[28]
+      ? globalData.sectionOpenDay : null,
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -1270,7 +1306,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "soldiersoul"
       || skinKind === "task"
       || skinKind === "setting"
-      || skinKind === "chat") {
+      || skinKind === "chat"
+      || skinKind === "boss") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -1304,6 +1341,8 @@ const checkSkinRebuild = (now) => {
         ? buildSettingSkinData()
       : skinKind === "chat"
         ? buildChatSkinData()
+      : skinKind === "boss"
+        ? buildBossSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -1339,6 +1378,8 @@ const checkSkinRebuild = (now) => {
         ? settingSkinSignature(data)
       : skinKind === "chat"
         ? chatSkinSignature(data)
+      : skinKind === "boss"
+        ? bossSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -1420,6 +1461,8 @@ if (skinInfo.enabled) {
                     ? (params.get("skintab") === "7"
                       ? "resource/eui_skins/web/chat/ChatSkin.exml"
                       : "resource/eui_skins/web/chat/ChatWinSkin.exml")
+                  : skinKind === "boss"
+                    ? "resource/eui_skins/web/boss/BossSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -1495,7 +1538,8 @@ if (skinInfo.enabled) {
         || skinKind === "soldiersoul"
         || skinKind === "task"
         || skinKind === "setting"
-        || skinKind === "chat") {
+        || skinKind === "chat"
+        || skinKind === "boss") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -1530,6 +1574,8 @@ if (skinInfo.enabled) {
           ? buildSettingSkinData()
         : skinKind === "chat"
           ? buildChatSkinData()
+        : skinKind === "boss"
+          ? buildBossSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -1568,6 +1614,8 @@ if (skinInfo.enabled) {
           ? settingSkinSignature(listData)
         : skinKind === "chat"
           ? chatSkinSignature(listData)
+        : skinKind === "boss"
+          ? bossSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -1645,6 +1693,8 @@ if (skinInfo.enabled) {
                     ? settingListItemsFor(data)
                   : skinKind === "chat"
                     ? chatListItemsFor(data)
+                  : skinKind === "boss"
+                    ? bossListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -1737,6 +1787,9 @@ if (skinInfo.enabled) {
                             : null })
                   : skinKind === "chat"
                     ? applyChatSkinData(list, data,
+                        { resIndex })
+                  : skinKind === "boss"
+                    ? applyBossSkinData(list, data,
                         { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
@@ -2012,7 +2065,9 @@ if (skinInfo.enabled) {
                       : skinKind === "setting"
                       ? "Setting"
                       : skinKind === "chat"
-                      ? "Chat" : "MainBottom"}`
+                      ? "Chat"
+                      : skinKind === "boss"
+                      ? "Boss" : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
       + (buttonIcons
@@ -2121,6 +2176,13 @@ if (skinInfo.enabled) {
             ? "主界面" : `页签${data.tabIndex}`}`
           + ` ${data.rows.length}行`
           + ` 频道${data.channelLabel}`
+        : skinKind === "boss" && data
+        ? ` Boss页签${data.tabIndex}`
+          + ` mold${data.curMold ?? "无"}`
+          + ` ${data.group}组`
+          + ` ${data.loaded
+            ? `${data.rows.length}行` : "未加载"}`
+          + ` 掉落${data.drops.length}格`
         : skinKind === "task" && data
         ? ` 任务页签${data.tabIndex}`
           + ` ${data.loaded

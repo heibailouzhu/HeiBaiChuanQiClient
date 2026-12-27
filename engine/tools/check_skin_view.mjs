@@ -20,7 +20,8 @@
 //     soldiersoul=sample[0-3|-empty] /
 //     task=sample[0-2|-empty] /
 //     setting=sample[0-6|-empty] /
-//     chat=sample[0-7|-empty]:
+//     chat=sample[0-7|-empty] /
+//     boss=sample[0-4|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -119,6 +120,9 @@ import { settingSkinData, settingListItemsFor,
 import { ChatStore } from "../src/chat.mjs";
 import { chatSkinData, chatListItemsFor,
   applyChatSkinData } from "../src/chat_skin_data.mjs";
+import { BossStore } from "../src/boss.mjs";
+import { bossSkinData, bossListItemsFor,
+  applyBossSkinData } from "../src/boss_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -167,7 +171,11 @@ const settingArg = process.argv.find(
   (a) => a.startsWith("setting=sample"));
 const chatArg = process.argv.find(
   (a) => a.startsWith("chat=sample"));
-const skinRel = chatArg === "chat=sample7"
+const bossArg = process.argv.find(
+  (a) => a.startsWith("boss=sample"));
+const skinRel = bossArg
+  ? "resource/eui_skins/web/boss/BossSkin.exml"
+  : chatArg === "chat=sample7"
   ? "resource/eui_skins/web/chat/ChatSkin.exml"
   : chatArg
   ? "resource/eui_skins/web/chat/ChatWinSkin.exml"
@@ -451,6 +459,20 @@ const chatCase = chatArg === "chat=sample-empty"
   ? -1
   : Number(chatArg?.slice("chat=sample".length)) || 0;
 let chatData = null;
+// boss=sample[0-4|-empty]: 真实 BossConfig
+// 全 51 行合成 bossList 条目 (refreshTime
+// 按 serial 错开小时/已刷新轮换,
+// deliveryTime 轮换 3/0/-1) 喂 BossSkin
+// (后缀选页签下标 0神装magic组/1经典/
+// 2重装/3领主/4禁地, 等级80 mold6 页签
+// 被 pidlevel999 门掉, 开服10天),
+// -empty 无 store 验皮肤默认+空态;
+// 与其余样本互斥优先
+const bossSample = !!bossArg;
+const bossCase = bossArg === "boss=sample-empty"
+  ? -1
+  : Number(bossArg?.slice("boss=sample".length)) || 0;
+let bossData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -460,7 +482,7 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || meridianSample || skillSample
   || ghostSample || soulSample
   || taskSample || settingSample
-  || chatSample ? null
+  || chatSample || bossSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -506,7 +528,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || blessSample || circleSample
     || meridianSample || skillSample
     || ghostSample || soulSample
-    || taskSample || settingSample)
+    || taskSample || settingSample
+    || bossSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -1453,6 +1476,43 @@ if (chatSample) {
       : {});
   effectiveListItemsFor = chatListItemsFor(chatData);
 }
+if (bossSample) {
+  if (!configTables) {
+    console.error("boss=sample 需 config.xml");
+    process.exit(2);
+  }
+  let store = null;
+  const nowMs = Date.now();
+  if (bossCase >= 0) {
+    store = new BossStore();
+    store.setConfProviders({
+      bossRow: (serial) =>
+        configTables.bossRow(serial),
+      bossRows: () => configTables.bossConfRows(),
+      shenZhuang: () =>
+        configTables.shenZhuangConfig(),
+    });
+    for (const row of configTables.bossConfRows()) {
+      store.bossList[row.Serial] = {
+        mold: row.mold,
+        bossVo: {
+          serial: row.Serial,
+          refreshTime: row.Serial % 3 === 0
+            ? nowMs - 3600000
+            : nowMs + row.Serial * 3600000,
+          deliveryTime: [3, 0, -1][row.Serial % 3],
+          hpMaxCount: 1, hpCurrent: 1,
+        },
+      };
+    }
+  }
+  bossData = bossCase >= 0
+    ? bossSkinData({ store, tables: configTables,
+        tabIndex: bossCase, level: 80, nowMs,
+        sectionOpenDay: 10 })
+    : bossSkinData({ tables: configTables });
+  effectiveListItemsFor = bossListItemsFor(bossData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -1527,6 +1587,9 @@ if (settingData) {
 }
 if (chatData) {
   applyChatSkinData(probe, chatData, { resIndex });
+}
+if (bossData) {
+  applyBossSkinData(probe, bossData, { resIndex });
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -1654,6 +1717,9 @@ const taskStats = taskData
 const chatStats = chatData
   ? applyChatSkinData(list, chatData,
       { resIndex }) : null;
+const bossStats = bossData
+  ? applyBossSkinData(list, bossData,
+      { resIndex }) : null;
 const settingStats = settingData
   ? applySettingSkinData(list, settingData,
       { resIndex,
@@ -1668,7 +1734,7 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || fashionData || blessData || circleData
   || meridianData || skillData || ghostData
   || soulData || taskData || settingData
-  || chatData)
+  || chatData || bossData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -1678,7 +1744,7 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || fashionData || blessData || circleData
   || meridianData || skillData || ghostData
   || soulData || taskData || settingData
-  || chatData)
+  || chatData || bossData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -2474,6 +2540,34 @@ if (chatStats) {
     + ` 关闭过滤未知 ${chatStats.closeFilterUnknown}`
     + ` 未赋值 ${chatStats.unassigned}`
     + ` 宿主缺失 ${chatStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (bossStats) {
+  const bd = bossData;
+  console.log(`Boss样本: case ${bossCase}`
+    + ` tab ${bd.tabIndex} mold ${bd.curMold}`
+    + ` group ${bd.group} loaded ${bd.loaded}`
+    + ` tabs ${bd.tabs.length}`
+    + ` rows ${bd.rows.length}`
+    + ` drops ${bd.drops.length}`
+    + ` detail ${bd.detailSerial}`);
+  console.log(`Boss赋值: 页签 ${bossStats.tabItems}`
+    + ` 行 ${bossStats.bossItems}`
+    + ` 掉落格 ${bossStats.dropItems}`
+    + ` 赋值source命中 ${bossStats.sourceHit}`
+    + ` 未命中 ${bossStats.sourceMissing}`
+    + ` 缺行 ${bossStats.missingConf}`
+    + ` 掉落缺行 ${bossStats.dropMissingConf}`
+    + ` vip名缺 ${bossStats.vipNameMissing}`
+    + ` 详情条目缺 ${bossStats.detailEntryMissing}`
+    + ` 开服未知 ${bossStats.openDayUnknown}`
+    + ` 未赋值 ${bossStats.unassigned}`
+    + ` 宿主缺失 ${bossStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`
