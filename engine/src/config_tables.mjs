@@ -263,6 +263,20 @@ export class ConfigTables {
         ? raw.NpcFunctions : null;
     this.npcFunctionsMissing =
       !this.npcFunctionsRaw;
+    // 沙巴克奖励配置 (ShabakRewards-
+    // Win): NoticeConfig[id]
+    // {showreward:[{type,id,count}],
+    // ActivityID,position,noticetips}
+    // (真实仅 id4 一行三件奖励)。
+    // 缺表存 null 与空表区分, 核见
+    // shabak_rewards_skin_data.mjs。
+    this.noticeConfRaw =
+      (raw.NoticeConfig
+       && typeof raw.NoticeConfig
+          === "object")
+        ? raw.NoticeConfig : null;
+    this.noticeConfigMissing =
+      !this.noticeConfRaw;
     // 膜拜配置 (WorshipWin): Worship-
     // MainConfig[id] {id,name,back-
     // ground,Reward} (真实 6 行 id
@@ -2791,6 +2805,26 @@ export class ConfigTables {
       param1: row.param1 ?? null,
       param2: row.param2 ?? null,
       param3: row.param3 ?? null,
+    };
+  }
+  // ---- NoticeConfig 行视图 ----
+  // 旧 ShabakRewardsWin 直读
+  // VlaoF.NoticeConfig[4], 真值才
+  // 喂 showreward 数组 (引用不拷);
+  // 缺行返 null (旧守卫跳过列表
+  // 残留), 缺表由
+  // noticeConfigMissing 区分。
+  noticeRow(id) {
+    const row = this.noticeConfRaw?.[id]
+      ?? null;
+    if (!row || typeof row !== "object")
+      return null;
+    return {
+      showreward: row.showreward ?? null,
+      ActivityID: row.ActivityID ?? null,
+      ActivityID2: row.ActivityID2 ?? null,
+      position: row.position ?? null,
+      noticetips: row.noticetips ?? null,
     };
   }
   // 福利页签行 (旧遍历

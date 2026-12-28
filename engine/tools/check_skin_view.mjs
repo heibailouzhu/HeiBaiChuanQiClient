@@ -45,7 +45,8 @@
 //     call=sample[0-2|-empty] /
 //     violent=sample[0-2|-empty] /
 //     bossbox=sample[0-2|-empty] /
-//     washredname=sample[0-2|-empty]:
+//     washredname=sample[0-2|-empty] /
+//     shabakrewards=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -243,6 +244,10 @@ import { washRedNameSkinData,
   washRedNameListItemsFor,
   applyWashRedNameSkinData }
   from "../src/wash_red_name_skin_data.mjs";
+import { shabakRewardsSkinData,
+  shabakRewardsListItemsFor,
+  applyShabakRewardsSkinData }
+  from "../src/shabak_rewards_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -353,7 +358,11 @@ const bossBoxArg = process.argv.find(
   (a) => a.startsWith("bossbox=sample"));
 const washRedArg = process.argv.find(
   (a) => a.startsWith("washredname=sample"));
-const skinRel = washRedArg
+const shabakArg = process.argv.find(
+  (a) => a.startsWith("shabakrewards=sample"));
+const skinRel = shabakArg
+  ? "resource/eui_skins/web/npc/ShabakRewardsWinSkin.exml"
+  : washRedArg
   ? "resource/eui_skins/web/npc/WashRedNameViewSkin.exml"
   : bossBoxArg
   ? "resource/eui_skins/web/useItem/UseBossBoxSkin.exml"
@@ -1048,6 +1057,19 @@ const washRedCase =
   : Number(washRedArg?.slice(
       "washredname=sample".length)) || 0;
 let washRedData = null;
+// shabakrewards=sample[0-2|-empty]:
+// 真实 NoticeConfig[4] 三件奖励
+// 喂 ShabakRewardsWinSkin (0=两名
+// 样本/1=空串显暂无/2=缺 Notice
+// 行列表残留空, 两串合成),
+// -empty 未 open 空态
+const shabakSample = !!shabakArg;
+const shabakCase =
+  shabakArg === "shabakrewards=sample-empty"
+  ? -1
+  : Number(shabakArg?.slice(
+      "shabakrewards=sample".length)) || 0;
+let shabakData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1073,7 +1095,7 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || mapMiniSample
   || callSample
   || violentSample || bossBoxSample
-  || washRedSample ? null
+  || washRedSample || shabakSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1135,7 +1157,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || mapMiniSample
     || callSample
     || violentSample || bossBoxSample
-    || washRedSample)
+    || washRedSample || shabakSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -3126,6 +3148,41 @@ if (washRedSample) {
   effectiveListItemsFor =
     washRedNameListItemsFor(washRedData);
 }
+if (shabakSample) {
+  if (!configTables) {
+    console.error(
+      "shabakrewards=sample 需 config.xml");
+    process.exit(2);
+  }
+  shabakData = shabakCase < 0
+    ? shabakRewardsSkinData({
+        tables: configTables,
+        opened: false })
+    : shabakCase === 1
+    ? shabakRewardsSkinData({
+        tables: configTables,
+        pair26: { a: "", b: "" } })
+    : shabakCase === 2
+    ? shabakRewardsSkinData({
+        tables: configTables,
+        noticeId: 99999,
+        pair26: { a: "样本城主",
+          b: "样本行会" } })
+    : shabakRewardsSkinData({
+        tables: configTables,
+        pair26: { a: "样本城主",
+          b: "样本行会" } });
+  shabakData.sampleConf = {
+    notice: configTables.noticeRow(4),
+    rewards: shabakData.rewards.map(
+      (r) => ({ id: r.id, type: r.type,
+        count: r.count, bg: r.bgSource,
+        icon: r.iconSource,
+        itemEff: r.itemEff,
+        missingConf: r.missingConf })) };
+  effectiveListItemsFor =
+    shabakRewardsListItemsFor(shabakData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -3304,6 +3361,10 @@ if (bossBoxData) {
 if (washRedData) {
   applyWashRedNameSkinData(probe,
     washRedData, { resIndex });
+}
+if (shabakData) {
+  applyShabakRewardsSkinData(probe,
+    shabakData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -3512,6 +3573,9 @@ const bossBoxStats = bossBoxData
 const washRedStats = washRedData
   ? applyWashRedNameSkinData(list,
       washRedData, { resIndex }) : null;
+const shabakStats = shabakData
+  ? applyShabakRewardsSkinData(list,
+      shabakData, { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -3548,7 +3612,7 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || mapMiniData
   || callData
   || violentData || bossBoxData
-  || washRedData)
+  || washRedData || shabakData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -3573,7 +3637,7 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || mapMiniData
   || callData
   || violentData || bossBoxData
-  || washRedData)
+  || washRedData || shabakData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -5057,6 +5121,30 @@ if (washRedStats) {
     + ` 未赋值 ${washRedStats.unassigned}`
     + ` 标题赋值 ${washRedStats.titleAssigned}`
     + ` 宿主缺失 ${washRedStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (shabakStats) {
+  const sd = shabakData;
+  console.log(`沙巴克奖励样本: case ${shabakCase}`
+    + ` 城主${sd.playerName}`
+    + ` 行会${sd.guildName}`
+    + ` 奖励${sd.rewards.length}件`
+    + ` 缺行${sd.noticeMissing}`
+    + ` conf ${JSON.stringify(sd.sampleConf)}`);
+  console.log(`沙巴克奖励赋值: 奖励项`
+    + ` ${shabakStats.rewardItems}`
+    + ` 赋值source命中`
+    + ` ${shabakStats.sourceHit}`
+    + ` 未命中 ${shabakStats.sourceMissing}`
+    + ` 未赋值 ${shabakStats.unassigned}`
+    + ` 名单赋值 ${shabakStats.namesAssigned}`
+    + ` 宿主缺失 ${shabakStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

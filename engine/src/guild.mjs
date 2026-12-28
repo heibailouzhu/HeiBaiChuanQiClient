@@ -22,7 +22,9 @@
 //   文本过滤/上报才发包, 且改公告有 2021 年渠道时间门
 //   (prohibitText), 自有引擎只发游戏包、不复刻。
 // - 10/25 为省略提示码 1-5 (language_Omission_txt62-66),
-//   文案未核, 只透出 code; 10/26 两字符串用途未核。
+//   文案未核, 只透出 code; 10/26 两字符串为沙巴克
+//   城主名/所属行会名 (ShabakRewardsWin.updateName,
+//   第六十四步核实), open 发 10/25 查询/领取发 10/24。
 // - superLv 字段语义未核 (同队伍), 原样透出。
 
 export const GUILD_POST = {
@@ -141,7 +143,7 @@ export class GuildStore {
     this.declareWarGuildId = null; // 10/19 宣战结果对象
     this.leftGuildState = null;    // 10/14 退会结果
     this.omissionCode = null;      // 10/25 提示码 1-5
-    this.pair26 = null;            // 10/26 两字符串, 用途未核
+    this.pair26 = null;            // 10/26 {a:沙巴克城主,b:所属行会}
   }
   get myPost() { return this.info?.guildJob ?? null; }
   member(roleId) {
@@ -287,7 +289,7 @@ export class GuildStore {
         this.omissionCode = r.i8();
         return { type: "guild-omission", code: this.omissionCode };
       }
-      case 26: { // 两字符串, 用途未核 (旧 handler 直接 return)
+      case 26: { // 沙巴克城主/行会两串 (旧 handler 直接 return 数组)
         this.pair26 = { a: r.string(), b: r.string() };
         return { type: "guild-pair26", ...this.pair26 };
       }

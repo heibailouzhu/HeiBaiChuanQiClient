@@ -4830,3 +4830,56 @@
   ShabakRewardsWin) 或 recharge
   等子面板 1:1, 或零区 live 打开
   ?skin=washredname 截图核像素。
+- 沙巴克奖励面板 1:1 赋值层+切片接线
+  (2026-12-29, 1:1 界面重写第六十四
+  步, npc 子窗): ShabakRewardsWin-
+  Skin 641x326 (dragDropUI 只是背景
+  图无标题, npc 5 皮肤剩列表项 2/
+  NpcSkin 主窗), 状态走 Guild
+  sys10: open 发 10/25 查询、订阅
+  10/26 城主/行会两串、领取发
+  10/24 (guild.mjs pair26 用途
+  本步核实), 配置真实 NoticeConfig
+  仅 id4 三件 type0 count1 (950
+  称号 quality5 itemEff5/1031 四象
+  佩饰自选箱/1032 八卦佩饰自选箱),
+  config_tables 补 noticeRow/
+  noticeConfigMissing。引擎新增
+  src/shabak_rewards_skin_data.mjs,
+  切片 ?skin=shabakrewards (真实
+  GuildStore pair26 优先, 无真实
+  两串 ?skinpage=0/1/2 合成样本,
+  无参数空态), check shabakrewards=
+  sample[0-2|-empty]。怪癖照录:
+  receiveLab 富文本畸形串
+  「<a><u>领取奖励<u></a>」(第二
+  标签非闭合、无 href), updateName
+  先城主后行会与皮肤行序相反、
+  空串显暂无且 10/26 未到前默认
+  暂无不可区分, 松比较 0 显暂无/
+  null 拼 "null"; NoticeConfig[4]
+  缺行守卫跳过列表残留 (close 不
+  清名单/列表), showreward 缺失
+  ArrayCollection 无源清空与缺行
+  不同, 配置 noticetips 与皮肤
+  静态文案同文但 view 从不读。
+  真实核对: sample 节点 48、
+  Image 命中 16/缺失 0、奖励项 3、
+  赋值 source 命中 6/未命中 0、
+  未赋值 1 (950 itemEff 特效)、
+  名单赋值 true; sample1 空串暂无
+  同数字; sample2 缺行节点 21
+  奖励项 0 未赋值 0; sample-empty
+  未赋值 2; washredname=sample
+  回归不变 (节点 38/Image 命中
+  14/未赋值 0)。新增 8 项全套
+  813/813; 未 live 复连, 浏览器
+  真渲染截图仍待 (本机无
+  chromium), 未声称像素对照
+  完成。交互层 (点击发 10/24/
+  open 发 10/25/10/26 订阅重赋)
+  未复刻; 第三方外报审计: 本窗
+  无上报/外链。下一步: npc 余窗
+  NpcSkin 主窗或 recharge 子面板
+  1:1, 或零区 live 打开
+  ?skin=shabakrewards 截图核像素。
