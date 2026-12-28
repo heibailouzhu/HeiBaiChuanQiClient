@@ -4998,3 +4998,48 @@
   渠道皮肤 (QQ/F1/GameCat 等) 或
   forge 子面板 1:1, 或零区 live
   打开 ?skin=recharge 截图核像素。
+
+- 充值 GameCat 渠道窗 1:1 赋值层
+  (2026-12-29 第六十七步, recharge
+  子窗第二步): `src/recharge_
+  gamecat_skin_data.mjs` 把旧
+  RechargeGameCatView+ItemView 赋值
+  喂 RechargeGameCatSkin (1027x696,
+  同主窗背景/标题, payScroller>
+  rechargeList TileLayout 4 列,
+  ItemSkin 213x228 cz_bg1+icon+
+  buyButton Btn32+lab+rebateImg
+  cz_10bei1, rebateTxt 静态返利
+  文案), 切片 `?skin=rechargegamecat`
+  (?skinpage=0/1/2 真实组 pf10001
+  八档/pf10025 十档返利隐藏/
+  pf99999 缺组, 无参数空态), check
+  `rechargegamecat=sample[0-2|-empty]`。
+  规则: open rebateTxt 先 true 后
+  Potato10025/BaYe10038/xiuLuoBaYe
+  10039/HuoYan10046 四渠道置 false,
+  ProdItemMapConf 组按 price 升序
+  组 {idx,itemName,btnLab,cfgInfo}
+  喂 List——与主窗不同无八槽上限,
+  10 档全显不抛错; ItemView
+  rebateImg 与 rebateTxt 同条件
+  显隐, icon=idx>7?cz_icon8:
+  cz_icon(idx+1) 封顶; pf 缺失
+  dataProvider 空数组清空 (与主窗
+  残留不同); close 不清列表/文案
+  残留照录; onTouch 读 RechargeConf
+  缺行抛错显形, payFunction 只透出
+  payIntent 不开支付通道。真实核对:
+  sample 节点 76/Image 命中 35 缺失
+  0/档位 8/赋值 source 命中 8/
+  未赋值 0, sample1 节点 92/命中
+  43/档位 10/返利文案 false (十档
+  三行超 Scroller 高, 裁剪为旧
+  可滚行为), sample2 节点 12/档位
+  0/pf 缺失, sample-empty 未赋值 1;
+  recharge=sample 回归不变。新增
+  6 项全套 833/833; 未 live 复连,
+  像素对照仍待 (无 chromium)。
+  下一步: recharge 余渠道皮肤
+  (4366/F1/QQ/QRCode/Request) 或
+  forge 子面板 1:1。
