@@ -28,7 +28,8 @@
 //     fuli4366=sample[0-2|-empty] /
 //     tradeline=sample[0-3|-empty] /
 //     fuben=sample[0-4|-empty] /
-//     activitycopies=sample[0-2|-empty]:
+//     activitycopies=sample[0-2|-empty] /
+//     worship=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -160,6 +161,10 @@ import { activityCopiesSkinData,
   activityCopiesListItemsFor,
   applyActivityCopiesSkinData }
   from "../src/activity_copies_skin_data.mjs";
+import { worshipSkinData,
+  worshipListItemsFor,
+  applyWorshipSkinData }
+  from "../src/worship_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -224,7 +229,11 @@ const fubenArg = process.argv.find(
   (a) => a.startsWith("fuben=sample"));
 const copiesArg = process.argv.find(
   (a) => a.startsWith("activitycopies=sample"));
-const skinRel = copiesArg
+const worshipArg = process.argv.find(
+  (a) => a.startsWith("worship=sample"));
+const skinRel = worshipArg
+  ? "resource/eui_skins/web/worship/WorshipWinSkin.exml"
+  : copiesArg
   ? "resource/eui_skins/web/activityCopies/ActivityCopiesWinSkin.exml"
   : fubenArg
   ? "resource/eui_skins/web/fuben/FubenSkin.exml"
@@ -646,6 +655,21 @@ const copiesCase = copiesArg
   : Number(copiesArg?.slice(
       "activitycopies=sample".length)) || 0;
 let copiesData = null;
+// worship=sample[0-2|-empty]: 真实
+// WorshipMainConfig 6 行 + 合成膜拜榜
+// (26/65 type4) + 活动 times 喂
+// WorshipWinSkin (0=六项全显榜 3 行
+// times2, 1=单职业 gameMode1 战士
+// 两项移位, 2=无榜无 times 皮肤
+// 默认名/空次数), -empty 无状态;
+// 与其余样本互斥优先
+const worshipSample = !!worshipArg;
+const worshipCase = worshipArg
+    === "worship=sample-empty"
+  ? -1
+  : Number(worshipArg?.slice(
+      "worship=sample".length)) || 0;
+let worshipData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -659,7 +683,7 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || dealsSample || rolePetSample
   || ruleSample || fuliSample
   || tradeSample || fubenSample
-  || copiesSample ? null
+  || copiesSample || worshipSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -709,7 +733,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || bossSample || dealsSample || rolePetSample
     || ruleSample || fuliSample
     || tradeSample || fubenSample
-    || copiesSample)
+    || copiesSample || worshipSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -2037,6 +2061,39 @@ if (copiesSample) {
   effectiveListItemsFor =
     activityCopiesListItemsFor(copiesData);
 }
+if (worshipSample) {
+  if (!configTables) {
+    console.error(
+      "worship=sample 需 config.xml");
+    process.exit(2);
+  }
+  worshipData = worshipCase < 0
+    ? worshipSkinData({})
+    : worshipSkinData({
+        tables: configTables,
+        activity: worshipCase === 2 ? null : {
+          getActivityInfo: (id) => id === 5
+            ? { id, info: { times: 2 } }
+            : null },
+        rankList: worshipCase === 2 ? null : {
+          type: 4, list: [
+            { sexjob: "1", name: "样本甲",
+              otherInfo: { equips: [] } },
+            { sexjob: "1003", name: "样本乙" },
+            { sexjob: "2", name: "样本丙" },
+          ] },
+        gameMode: worshipCase === 1 ? 1 : 0,
+      });
+  worshipData.sampleConf = {
+    rows: [1, 2, 3, 4, 5, 6].map((id) =>
+      configTables.worshipMainRow(id)?.name
+      ?? null),
+    backgrounds: [1, 6].map((id) =>
+      configTables.worshipMainRow(id)
+        ?.background ?? null) };
+  effectiveListItemsFor =
+    worshipListItemsFor(worshipData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -2151,6 +2208,10 @@ if (fubenData) {
 if (copiesData) {
   applyActivityCopiesSkinData(probe,
     copiesData, { resIndex });
+}
+if (worshipData) {
+  applyWorshipSkinData(probe,
+    worshipData, { resIndex });
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -2304,6 +2365,9 @@ const fubenStats = fubenData
 const copiesStats = copiesData
   ? applyActivityCopiesSkinData(list,
       copiesData, { resIndex }) : null;
+const worshipStats = worshipData
+  ? applyWorshipSkinData(list,
+      worshipData, { resIndex }) : null;
 const settingStats = settingData
   ? applySettingSkinData(list, settingData,
       { resIndex,
@@ -2321,7 +2385,7 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || chatData || bossData || dealsData
   || rolePetData || ruleData || fuliData
   || tradeData || fubenData
-  || copiesData)
+  || copiesData || worshipData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -2334,7 +2398,7 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || chatData || bossData || dealsData
   || rolePetData || ruleData || fuliData
   || tradeData || fubenData
-  || copiesData)
+  || copiesData || worshipData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -3372,6 +3436,34 @@ if (copiesStats) {
     + ` 未命中 ${copiesStats.sourceMissing}`
     + ` 未赋值 ${copiesStats.unassigned}`
     + ` 宿主缺失 ${copiesStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (worshipStats) {
+  const rd = worshipData;
+  console.log(`膜拜样本: case ${worshipCase}`
+    + ` act${rd.actID} 单职业${rd.singleJob}`
+    + ` 可见${worshipStats.visibleItems}`
+    + ` 榜赋值${rd.rankAssigned}`
+    + ` 次数赋值${rd.countAssigned}`
+    + ` 名字[${rd.items.map(
+        (i) => i.playName ?? "未赋值")
+        .join("/")}]`
+    + ` conf ${JSON.stringify(rd.sampleConf)}`);
+  console.log(`膜拜赋值: 赋值source命中`
+    + ` ${worshipStats.sourceHit}`
+    + ` 未命中 ${worshipStats.sourceMissing}`
+    + ` 未赋值 ${worshipStats.unassigned}`
+    + ` (特效${rd.effectUnassigned}`
+    + `/模型${rd.modelUnassigned}`
+    + `/次数${rd.countUnassigned}`
+    + `/名字${rd.nameUnassigned})`
+    + ` 宿主缺失 ${worshipStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

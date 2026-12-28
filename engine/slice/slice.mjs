@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -367,6 +367,11 @@ import { activityCopiesSkinData,
   applyActivityCopiesSkinData,
   activityCopiesSkinSignature }
   from "../src/activity_copies_skin_data.mjs";
+import { worshipSkinData,
+  worshipListItemsFor,
+  applyWorshipSkinData,
+  worshipSkinSignature }
+  from "../src/worship_skin_data.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -519,7 +524,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "task", "setting", "chat", "boss",
   "privatedeals", "rolepet", "rule",
   "fuli4366", "tradeline", "fuben",
-  "activitycopies"]
+  "activitycopies", "worship"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -1577,6 +1582,34 @@ const buildActivityCopiesSkinData = () => {
       && tabIndex >= 0 ? tabIndex : null,
   });
 };
+// 膜拜覆盖层数据: 真实
+// WorshipMainConfig + ActivityStore
+// times (actID 缺省 5, ?skinact=
+// 覆盖同旧 open 入参) + GlobalStore
+// rankList (26/65 type4 膜拜榜);
+// gameMode 切片无数据源, ?gamemode=
+// 样本注入 (1=单职业两项移位),
+// 未给传 null 六项全显计数显形。
+// open 发 26/65+25/2、膜拜发 25/1
+// 属交互层, 覆盖层只读不发包。
+// currentActivity/currentGlobal
+// 定义在后, TDZ 同活动入口。
+const buildWorshipSkinData = () => {
+  let activity = null, globalData = null;
+  try {
+    activity = currentActivity();
+    globalData = currentGlobal();
+    wireActivityTables();
+  } catch { /* 初始化未完 */ }
+  return worshipSkinData({
+    tables: configTables,
+    activity,
+    rankList: globalData?.rankList ?? null,
+    actID: Number(params.get("skinact")) || null,
+    gameMode: params.get("gamemode") != null
+      ? Number(params.get("gamemode")) : null,
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -1605,7 +1638,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "fuli4366"
       || skinKind === "tradeline"
       || skinKind === "fuben"
-      || skinKind === "activitycopies") {
+      || skinKind === "activitycopies"
+      || skinKind === "worship") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -1655,6 +1689,8 @@ const checkSkinRebuild = (now) => {
         ? buildFubenSkinData()
       : skinKind === "activitycopies"
         ? buildActivityCopiesSkinData()
+      : skinKind === "worship"
+        ? buildWorshipSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -1706,6 +1742,8 @@ const checkSkinRebuild = (now) => {
         ? fubenSkinSignature(data)
       : skinKind === "activitycopies"
         ? activityCopiesSkinSignature(data)
+      : skinKind === "worship"
+        ? worshipSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -1805,6 +1843,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/fuben/FubenSkin.exml"
                   : skinKind === "activitycopies"
                     ? "resource/eui_skins/web/activityCopies/ActivityCopiesWinSkin.exml"
+                  : skinKind === "worship"
+                    ? "resource/eui_skins/web/worship/WorshipWinSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -1892,7 +1932,8 @@ if (skinInfo.enabled) {
         || skinKind === "fuli4366"
         || skinKind === "tradeline"
         || skinKind === "fuben"
-      || skinKind === "activitycopies") {
+      || skinKind === "activitycopies"
+      || skinKind === "worship") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -1943,6 +1984,8 @@ if (skinInfo.enabled) {
           ? buildFubenSkinData()
         : skinKind === "activitycopies"
           ? buildActivityCopiesSkinData()
+        : skinKind === "worship"
+          ? buildWorshipSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -1997,6 +2040,8 @@ if (skinInfo.enabled) {
           ? fubenSkinSignature(listData)
         : skinKind === "activitycopies"
           ? activityCopiesSkinSignature(listData)
+        : skinKind === "worship"
+          ? worshipSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -2090,6 +2135,8 @@ if (skinInfo.enabled) {
                     ? fubenListItemsFor(data)
                   : skinKind === "activitycopies"
                     ? activityCopiesListItemsFor(data)
+                  : skinKind === "worship"
+                    ? worshipListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -2221,6 +2268,9 @@ if (skinInfo.enabled) {
                         data, { resIndex })
                   : skinKind === "activitycopies"
                     ? applyActivityCopiesSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "worship"
+                    ? applyWorshipSkinData(
                         list, data, { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
@@ -2513,6 +2563,8 @@ if (skinInfo.enabled) {
                       ? "Fuben"
                       : skinKind === "activitycopies"
                       ? "ActivityCopies"
+                      : skinKind === "worship"
+                      ? "Worship"
                       : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
@@ -2660,6 +2712,13 @@ if (skinInfo.enabled) {
               + ` 组${data.selectedTabIndex ?? "无"}`
               + ` 登录${data.loginItems.length}项`
             : "未加载"}`
+        : skinKind === "worship" && data
+        ? ` 膜拜act${data.actID}`
+          + ` 可见${data.items.filter(
+              (i) => i.visible).length}`
+          + ` 榜赋值${data.rankAssigned}`
+          + ` 次数${data.times ?? "未赋值"}`
+          + ` 未赋值${data.unassigned}`
         : skinKind === "activitycopies" && data
         ? ` 活动入口页签${data.tabCount}`
           + ` 选中act${data.selectedActivityId ?? "无"}`

@@ -3786,3 +3786,60 @@
   无单一皮肤中小者), 或零区
   live 打开 ?skin=activity-
   copies 截图核像素。
+- 膜拜 1:1 赋值层+切片接线
+  完成(2026-12-28, 1:1 界面重写
+  第四十七步): WorshipWinSkin
+  (912x646, item0-5 六个
+  WorshipItemSkin 282x270; forge
+  23 皮肤多子窗本轮选 global 中
+  较小完整窗膜拜先行), 核旧
+  WorshipWin initUI/open/
+  setPlayTitle/setRankListData +
+  WorshipItem initData/dataChanged/
+  updateTimes。六项 sexjob
+  1/2/3/1001/1002/1003、标题图
+  kf_mb_dynz..dyvd、配置真实
+  6 行玛法战神/魔君/天尊/战姬/
+  魔灵/仙姬 (background
+  Worship_1_0..3_1), config_
+  tables 补 worshipMainRow。榜
+  26/65 type4 按 sexjob 公式
+  定下标赋「配置名:榜名」,
+  times>=0 逐项「次数:N」。
+  怪癖照录计数: 单职业
+  gameMode=1 仅战士两项移位
+  (135/445,150), 其余隐藏且
+  跳过 initData 保持皮肤默认
+  「我的的 」; sexjob "1000"
+  下标 999 旧抛错中断, 本层
+  计数跳过不中断; type 不符
+  整包忽略; info 缺失/times<0
+  次数不赋值; actID 默认 5
+  重开残留; playEff 特效与
+  otherInfo 模型未接线计数。
+  切片 ?skin=worship 共用覆盖
+  层+500ms 签名重建 (?skinact=
+  定 actID/?gamemode=1 单职业
+  样本, gameMode 无数据源未给
+  传 null 计数), check worship=
+  sample[0-2|-empty]。真实核对:
+  sample 节点 126、Image 命中
+  33/缺失 0 (空串占位 30)、榜
+  赋值 3 次数赋值 6、赋值
+  source 命中 6、未赋值 6
+  (特效 5/模型 1); sample1 单
+  职业可见 2、榜赋值 1、未赋
+  值 2; sample2 无榜无次数未
+  赋值 12; sample-empty 未赋
+  值 18; activitycopies=sample
+  回归不变。新增 9 项全套
+  673/673; 未 live 复连, 浏览
+  器真渲染截图仍待 (本机无
+  chromium), 未声称像素对照
+  完成。交互层 (check 查装备/
+  膜拜发 25/1/结果特效) 未复
+  刻。下一步: 下一个系统面板
+  1:1 (forge 23 皮肤/global
+  其余中小者), 或零区 live
+  打开 ?skin=worship 截图核
+  像素。

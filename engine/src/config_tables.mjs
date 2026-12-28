@@ -213,6 +213,19 @@ export class ConfigTables {
       (raw.RuleConf
        && typeof raw.RuleConf === "object")
         ? raw.RuleConf : null;
+    // 膜拜配置 (WorshipWin): Worship-
+    // MainConfig[id] {id,name,back-
+    // ground,Reward} (真实 6 行 id
+    // 1-6); WorshipCommonConfig[actID]
+    // {id,rankid,rewards,cost1,cost2,n}
+    // (真实 5/36 两行, 本窗不读)。
+    // 缺表存 null 与空表区分, 核见
+    // worship_skin_data.mjs。
+    this.worshipMainConf =
+      (raw.WorshipMainConfig
+       && typeof raw.WorshipMainConfig
+          === "object")
+        ? raw.WorshipMainConfig : null;
     // 4366 福利配置 (FuLi4366Win):
     // Platform4366Config 扁平对象
     // {reward1..4/rewardClient:
@@ -2148,6 +2161,23 @@ export class ConfigTables {
              ruleContent: row.ruleContent };
   }
   ruleConfMissing() { return !this.ruleConf; }
+  // ---- 膜拜 WorshipMainConfig 视图 ----
+  // 旧 WorshipWin.open 读 [s+1] 行
+  // name/background; 缺表/缺行 null
+  // (worshipConfMissing 区分缺表)。
+  worshipMainRow(id) {
+    const row = this.worshipMainConf?.[id];
+    if (!row || typeof row !== "object")
+      return null;
+    return { id: row.id ?? null,
+             name: row.name ?? null,
+             background: row.background ?? null,
+             Reward: Array.isArray(row.Reward)
+               ? row.Reward : null };
+  }
+  worshipConfMissing() {
+    return !this.worshipMainConf;
+  }
   ruleIds() {
     return this.ruleConf
       ? Object.keys(this.ruleConf)
