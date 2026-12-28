@@ -44,6 +44,7 @@ import { BossStore } from "./boss.mjs";
 import { GhostStore } from "./ghost.mjs";
 import { WarehouseStore } from "./warehouse.mjs";
 import { GlobalStore } from "./global.mjs";
+import { RankStore } from "./rank.mjs";
 import { FubenStore } from "./fuben.mjs";
 import { DropStore } from "./drop.mjs";
 import { PrivateDealsStore }
@@ -114,6 +115,7 @@ export class GameSession {
     this.warehouse = new WarehouseStore();
     this.globalData = new GlobalStore(
       { now: this._now });
+    this.rank = new RankStore();
     // 26/44 剔除队友 (旧 Qskf.myTeamList)
     this.globalData.setContextProviders({
       teamRoleIds: () =>
@@ -204,6 +206,7 @@ export class GameSession {
     this.ghost.clear();
     this.warehouse.clear();
     this.globalData.clear();
+    this.rank.clear();
     this.fuben.clear();
     this.drop.clear();
     this.privateDeals.clear();
@@ -736,6 +739,24 @@ export class GameSession {
     if (!Number.isInteger(id) || id < 0 || id > 32767)
       throw new RangeError(`${what} id must be integer 0-32767`);
     return id;
+  }
+  // 拉排行榜 (旧 send_0_23): 600s
+  // 缓存节流, 未过期不发包返
+  // cached 判定 (旧发 RANK_SHOW_LIST
+  // 用 dicRank 缓存重绘); 首次
+  // callbackFirst 供调用方先绘旧榜。
+  requestRank(type, count = 100) {
+    this._titleInGame("requestRank");
+    if (!Number.isInteger(type)
+        || type < -32768 || type > 32767)
+      throw new RangeError(
+        "requestRank type must be i16");
+    const decision = this.rank
+      .requestDecision(type, this._now());
+    if (decision.send)
+      this._packet(C.encodeRankRequest,
+        type, count);
+    return decision;
   }
   requestTitles() {
     this._titleInGame("requestTitles");
@@ -2389,6 +2410,14 @@ export class GameSession {
           this.store.unknownCount++;
           return null;
       }
+    }
+    if (sys === 0 && msg === 71) {
+      // 排行榜回包 (旧 post_s_0_71 ->
+      // rankModel.dicRank[type])
+      const ev = this.rank.apply(sys, msg, r);
+      if (ev) return this._emit(ev);
+      this.store.unknownCount++;
+      return null;
     }
     if (sys === 0 && msg === 10) { // 保活: 回 0/2
       this._packet(C.encodeTimeReply, Math.floor(this._now() / 1000));

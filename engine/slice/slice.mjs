@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -372,6 +372,13 @@ import { worshipSkinData,
   applyWorshipSkinData,
   worshipSkinSignature }
   from "../src/worship_skin_data.mjs";
+import { rankSkinData,
+  rankListItemsFor,
+  applyRankSkinData,
+  rankSkinSignature }
+  from "../src/rank_skin_data.mjs";
+import { rankTypeForBtn }
+  from "../src/rank.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -398,6 +405,7 @@ import { warehousePanelStateFor }
   from "../src/warehouse_panel.mjs";
 import { GlobalStore, RANK_DETAIL_TYPE }
   from "../src/global.mjs";
+import { RankStore } from "../src/rank.mjs";
 import { globalPanelStateFor }
   from "../src/global_panel.mjs";
 import { FubenStore } from "../src/fuben.mjs";
@@ -524,7 +532,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "task", "setting", "chat", "boss",
   "privatedeals", "rolepet", "rule",
   "fuli4366", "tradeline", "fuben",
-  "activitycopies", "worship"]
+  "activitycopies", "worship", "rank"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -1610,6 +1618,51 @@ const buildWorshipSkinData = () => {
       ? Number(params.get("gamemode")) : null,
   });
 };
+// 排行榜覆盖层数据: 真实 RankStore
+// dicRank (0/71) + RankConfig/
+// ranktitleconfig/MonthCardConfig
+// 配置表 + 自己等级/行会/开服天数;
+// ?skintab= 选按钮下标 (旧点按钮
+// 发 0/23 属交互层, 覆盖层只读
+// dicRank 缓存不发包), ?skinpage=
+// 页码, ?gamemode=1 单职业样本
+// (gameMode/pfID 切片无数据源,
+// 未给传 null 计数显形)。
+// currentRank/currentGlobal 定义
+// 在后, TDZ 同膜拜。
+const buildRankSkinData = () => {
+  let rank = null, globalData = null;
+  let self = null;
+  try {
+    rank = currentRank();
+    globalData = currentGlobal();
+    self = entityScene?.store?.self
+      ?? null;
+  } catch { /* 初始化未完 */ }
+  const btnIndex = Number(
+    params.get("skintab")) || 0;
+  const gameMode = params.get("gamemode")
+      != null
+    ? Number(params.get("gamemode")) : null;
+  const type = rankTypeForBtn(
+    btnIndex, gameMode);
+  return rankSkinData({
+    tables: configTables,
+    entry: rank?.entry(type) ?? null,
+    btnIndex,
+    page: Number(params.get("skinpage"))
+      || 1,
+    gameMode,
+    pfID: params.get("pfid") != null
+      ? Number(params.get("pfid")) : null,
+    level: self?.props.get(PROP.AP_LEVEL)
+      ?? null,
+    guildName: self
+      ? (self.guildName ?? "") : null,
+    sectionOpenDay: globalData?.loaded[28]
+      ? globalData.sectionOpenDay : null,
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -1639,7 +1692,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "tradeline"
       || skinKind === "fuben"
       || skinKind === "activitycopies"
-      || skinKind === "worship") {
+      || skinKind === "worship"
+      || skinKind === "rank") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -1691,6 +1745,8 @@ const checkSkinRebuild = (now) => {
         ? buildActivityCopiesSkinData()
       : skinKind === "worship"
         ? buildWorshipSkinData()
+      : skinKind === "rank"
+        ? buildRankSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -1744,6 +1800,8 @@ const checkSkinRebuild = (now) => {
         ? activityCopiesSkinSignature(data)
       : skinKind === "worship"
         ? worshipSkinSignature(data)
+      : skinKind === "rank"
+        ? rankSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -1845,6 +1903,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/activityCopies/ActivityCopiesWinSkin.exml"
                   : skinKind === "worship"
                     ? "resource/eui_skins/web/worship/WorshipWinSkin.exml"
+                  : skinKind === "rank"
+                    ? "resource/eui_skins/web/rank/RankViewSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -1933,7 +1993,8 @@ if (skinInfo.enabled) {
         || skinKind === "tradeline"
         || skinKind === "fuben"
       || skinKind === "activitycopies"
-      || skinKind === "worship") {
+      || skinKind === "worship"
+      || skinKind === "rank") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -1986,6 +2047,8 @@ if (skinInfo.enabled) {
           ? buildActivityCopiesSkinData()
         : skinKind === "worship"
           ? buildWorshipSkinData()
+        : skinKind === "rank"
+          ? buildRankSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -2042,6 +2105,8 @@ if (skinInfo.enabled) {
           ? activityCopiesSkinSignature(listData)
         : skinKind === "worship"
           ? worshipSkinSignature(listData)
+        : skinKind === "rank"
+          ? rankSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -2137,6 +2202,8 @@ if (skinInfo.enabled) {
                     ? activityCopiesListItemsFor(data)
                   : skinKind === "worship"
                     ? worshipListItemsFor(data)
+                  : skinKind === "rank"
+                    ? rankListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -2271,6 +2338,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "worship"
                     ? applyWorshipSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "rank"
+                    ? applyRankSkinData(
                         list, data, { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
@@ -2565,6 +2635,8 @@ if (skinInfo.enabled) {
                       ? "ActivityCopies"
                       : skinKind === "worship"
                       ? "Worship"
+                      : skinKind === "rank"
+                      ? "Rank"
                       : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
@@ -2712,6 +2784,12 @@ if (skinInfo.enabled) {
               + ` 组${data.selectedTabIndex ?? "无"}`
               + ` 登录${data.loginItems.length}项`
             : "未加载"}`
+        : skinKind === "rank" && data
+        ? ` 排行榜type${data.type}`
+          + ` 按钮${data.btns.length}`
+          + ` 行${data.rows.length}/${data.total}`
+          + ` 页${data.pageText}`
+          + ` 未赋值${data.unassigned}`
         : skinKind === "worship" && data
         ? ` 膜拜act${data.actID}`
           + ` 可见${data.items.filter(
@@ -2946,6 +3024,7 @@ const replay = replayName ? {
   ghost: new GhostStore(), // fixture 无 sys31, 面板显示未加载
   warehouse: new WarehouseStore(), // fixture 无 sys23, 面板显示未加载
   globalData: new GlobalStore(), // fixture 有真实 26/8/28/78, 26/31 未注册
+  rank: new RankStore(), // fixture 无 0/71, 排行榜未下发
   fuben: new FubenStore(), // fixture 无 sys20, 面板显示未下发
   drop: new DropStore(), // fixture 无 sys15, 面板显示未下发
   privateDeals: new PrivateDealsStore(), // fixture 无 sys13, 面板显示未下发
@@ -3133,6 +3212,8 @@ function stepReplay(dt, now) {
                                                 ? replay.warehouse.apply(d.sys, d.msg, d.payload)
                                                 : (d.sys === 26)
                                                   ? replay.globalData.apply(d.sys, d.msg, d.payload)
+                                                  : (d.sys === 0 && d.msg === 71)
+                                                    ? replay.rank.apply(d.sys, d.msg, d.payload)
                                                   : (d.sys === 20)
                                                     ? replay.fuben.apply(d.sys, d.msg, d.payload)
                                                     : (d.sys === 15)
@@ -5802,6 +5883,11 @@ let globalTablesWired = null;
 function currentGlobal() {
   return replay ? replay.globalData
     : (live?.transport?.session?.globalData
+       ?? null);
+}
+function currentRank() {
+  return replay ? replay.rank
+    : (live?.transport?.session?.rank
        ?? null);
 }
 function wireGlobalTables() {

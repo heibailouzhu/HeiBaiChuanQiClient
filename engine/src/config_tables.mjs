@@ -226,6 +226,35 @@ export class ConfigTables {
        && typeof raw.WorshipMainConfig
           === "object")
         ? raw.WorshipMainConfig : null;
+    // 排行榜配置 (RankView): Rank-
+    // Config 扁平 {openlv,loadlv}
+    // (真实 openlv25/loadlv30);
+    // ranktitleconfig[type][rank]
+    // {pictips,tips,rank,enRankLevel}
+    // (真实 type 1/2/3/5/6/7 各
+    // rank 1-10 共 60 行, 无 type0/4);
+    // MonthCardConfig[id]
+    // {superRightLV,...} 供 VipData
+    // .getVipConfig 折 vipConfig
+    // (superRightLV>-1 入表, 真实
+    // 13 行中 1-7 七档)。缺表存
+    // null 与空表区分, 核见
+    // rank_skin_data.mjs。
+    this.rankConfRaw =
+      (raw.RankConfig
+       && typeof raw.RankConfig
+          === "object")
+        ? raw.RankConfig : null;
+    this.rankTitleConf =
+      (raw.ranktitleconfig
+       && typeof raw.ranktitleconfig
+          === "object")
+        ? raw.ranktitleconfig : null;
+    this.monthCardConf =
+      (raw.MonthCardConfig
+       && typeof raw.MonthCardConfig
+          === "object")
+        ? raw.MonthCardConfig : null;
     // 4366 福利配置 (FuLi4366Win):
     // Platform4366Config 扁平对象
     // {reward1..4/rewardClient:
@@ -2177,6 +2206,59 @@ export class ConfigTables {
   }
   worshipConfMissing() {
     return !this.worshipMainConf;
+  }
+  // ---- 排行榜 RankConfig 视图 ----
+  // 旧 RankView.playerRankInfo 读
+  // RankConfig.openlv/loadlv 定
+  // 我的排名文案分支; 缺表 null。
+  rankConf() {
+    if (!this.rankConfRaw) return null;
+    return {
+      openlv: this.rankConfRaw.openlv
+        ?? null,
+      loadlv: this.rankConfRaw.loadlv
+        ?? null,
+    };
+  }
+  // 旧 RankTipsView.updateStr 读
+  // ranktitleconfig[type][rank]
+  // pictips/tips; 缺表/缺行 null
+  // (rankConfMissing 区分缺表)。
+  rankTitleRow(type, rank) {
+    const row =
+      this.rankTitleConf?.[type]?.[rank];
+    if (!row || typeof row !== "object")
+      return null;
+    return {
+      pictips: row.pictips ?? null,
+      tips: row.tips ?? null,
+      rank: row.rank ?? null,
+      enRankLevel: row.enRankLevel
+        ?? null,
+    };
+  }
+  // 旧 VipData.getMaxLv: MonthCard-
+  // Config 中 superRightLV>-1 的
+  // 行折 vipConfig 后计键数 (真实
+  // 7); 缺表 null 与 0 档区分。
+  rankVipMaxLv() {
+    if (!this.monthCardConf) return null;
+    const levels = new Set();
+    for (const row of Object.values(
+        this.monthCardConf)) {
+      if (row && typeof row === "object"
+          && row.superRightLV != null
+          && row.superRightLV > -1)
+        levels.add(row.superRightLV);
+    }
+    return levels.size;
+  }
+  rankConfMissing() {
+    return {
+      rank: !this.rankConfRaw,
+      title: !this.rankTitleConf,
+      monthCard: !this.monthCardConf,
+    };
   }
   ruleIds() {
     return this.ruleConf

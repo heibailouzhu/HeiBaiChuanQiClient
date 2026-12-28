@@ -3843,3 +3843,74 @@
   其余中小者), 或零区 live
   打开 ?skin=worship 截图核
   像素。
+- 排行榜 1:1 赋值层+切片接线
+  完成(2026-12-28, 1:1 界面重写
+  第四十八步): RankViewSkin
+  (1189x693, btn_list
+  RankBtnItemSkin + rank_list
+  RankListItemSkin 524x45), 核旧
+  RankView/RankData/RankBtnList-
+  View/RankListView/RankListItem-
+  View/RankTipsView + FlipPage。
+  数据走 sys0/71 (非膜拜榜
+  26/65): 新增 src/rank.mjs
+  RankStore 解码 dicRank/myData
+  + send_0_23 600s 缓存节流判定
+  + codec encodeRankRequest +
+  会话 requestRank/派发。按钮
+  普通玛法英雄/战神/法神/道尊
+  四榜 type0-3, 单职业物攻榜
+  type5 (攻击榜 6/7 不可达);
+  行赋值名次色/rank_pm/转级/
+  称号图 rank_ch1/2/VIP 位图
+  (MonthCard superRightLV 折表
+  真实 7 档)/logo; 分页每页
+  10 pageLab「cur / total」;
+  自己名次 RankConfig 真实
+  openlv25/loadlv30 三分支;
+  ranktitleconfig 真实 type
+  1/2/3/5/6/7 各 10 行 Tips
+  数据逐行解析, config_tables
+  补 rankConf/rankTitleRow/
+  rankVipMaxLv。怪癖照录计数:
+  tabBar 隐藏仅「等级榜」一项、
+  RankType 其余四类未注册死
+  代码、表头组隐藏 valueStr
+  赋值不可见、btn_home 隐藏、
+  按钮 label 误用 iconRes 字段、
+  superPL 非 QQ/YY 解码清零、
+  btn_list 皮肤 x=-109 偏出
+  画布; modelGroup 模型/
+  menu_group 右键菜单/Tips
+  视图未接线计数。切片
+  ?skin=rank (?skintab= 按钮/
+  ?skinpage= 页码/?gamemode=1
+  单职业, gameMode/pfID 无数据
+  源未给传 null 计数) 共用覆盖
+  层+500ms 签名重建, check
+  rank=sample[0-2|-empty]。
+  真实核对: sample 节点 188、
+  Image 命中 79/缺失 0 (空串
+  4)、行 10/12 页 1/2、赋值
+  source 命中 23、未赋值 3
+  (模型/菜单/Tips 视图);
+  sample1 单职业物攻节点 184
+  命中 77/0 未赋值 3; sample2
+  type0 VIP 节点 188 命中
+  79/0 source 命中 25 未赋值
+  2; sample-empty 节点 78 未赋
+  值 6; worship=sample 回归
+  不变 (节点 126/未赋值 6)。
+  新增 8 项全套 681/681; 未
+  live 复连, 浏览器真渲染截图
+  仍待 (本机无 chromium), 未
+  声称像素对照完成。交互层
+  (开窗/点按钮发 0/23、点行
+  7/7 查模型、双击右键菜单、
+  查看查装备、称号悬停 Tips、
+  翻页) 未复刻; 第三方外报
+  审计无上报/外链。下一步:
+  下一个系统面板 1:1 (forge
+  23 皮肤/global 其余中小者),
+  或零区 live 打开 ?skin=rank
+  截图核像素。

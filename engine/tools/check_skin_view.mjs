@@ -29,7 +29,8 @@
 //     tradeline=sample[0-3|-empty] /
 //     fuben=sample[0-4|-empty] /
 //     activitycopies=sample[0-2|-empty] /
-//     worship=sample[0-2|-empty]:
+//     worship=sample[0-2|-empty] /
+//     rank=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -165,6 +166,12 @@ import { worshipSkinData,
   worshipListItemsFor,
   applyWorshipSkinData }
   from "../src/worship_skin_data.mjs";
+import { rankSkinData,
+  rankListItemsFor,
+  applyRankSkinData }
+  from "../src/rank_skin_data.mjs";
+import { rankTypeForBtn }
+  from "../src/rank.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -231,7 +238,11 @@ const copiesArg = process.argv.find(
   (a) => a.startsWith("activitycopies=sample"));
 const worshipArg = process.argv.find(
   (a) => a.startsWith("worship=sample"));
-const skinRel = worshipArg
+const rankArg = process.argv.find(
+  (a) => a.startsWith("rank=sample"));
+const skinRel = rankArg
+  ? "resource/eui_skins/web/rank/RankViewSkin.exml"
+  : worshipArg
   ? "resource/eui_skins/web/worship/WorshipWinSkin.exml"
   : copiesArg
   ? "resource/eui_skins/web/activityCopies/ActivityCopiesWinSkin.exml"
@@ -670,6 +681,21 @@ const worshipCase = worshipArg
   : Number(worshipArg?.slice(
       "worship=sample".length)) || 0;
 let worshipData = null;
+// rank=sample[0-2|-empty]: 真实
+// RankConfig/ranktitleconfig/
+// MonthCardConfig + 合成 0/71 榜单
+// 喂 RankViewSkin (0=战神榜 btn1
+// 12 行分页 myRank3, 1=单职业
+// 物攻榜 btn2 type5, 2=玛法英雄榜
+// type0 VIP 位图), -empty 无状态;
+// 与其余样本互斥优先
+const rankSample = !!rankArg;
+const rankCase = rankArg
+    === "rank=sample-empty"
+  ? -1
+  : Number(rankArg?.slice(
+      "rank=sample".length)) || 0;
+let rankData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -683,7 +709,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || dealsSample || rolePetSample
   || ruleSample || fuliSample
   || tradeSample || fubenSample
-  || copiesSample || worshipSample ? null
+  || copiesSample || worshipSample
+  || rankSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -733,7 +760,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || bossSample || dealsSample || rolePetSample
     || ruleSample || fuliSample
     || tradeSample || fubenSample
-    || copiesSample || worshipSample)
+    || copiesSample || worshipSample
+    || rankSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -2094,6 +2122,58 @@ if (worshipSample) {
   effectiveListItemsFor =
     worshipListItemsFor(worshipData);
 }
+if (rankSample) {
+  if (!configTables) {
+    console.error(
+      "rank=sample 需 config.xml");
+    process.exit(2);
+  }
+  const mkRows = (n, vip) =>
+    Array.from({ length: n }, (_, i) => ({
+      isSelected: 0, rank: i + 1,
+      playerId: 2000 + i,
+      level: 90 - i, name: `样本${i + 1}`,
+      circle: i === 0 ? 7 : 0, superPL: 0,
+      sexjob: "1", guildName: "样本行会",
+      vipLv: vip && i === 0
+        ? String(1 << 9)
+        : vip && i === 1
+          ? String(1 << 3) : "0",
+    }));
+  const rankBtn = rankCase === 1 ? 2
+    : rankCase === 2 ? 0 : 1;
+  const rankGameMode = rankCase === 1
+    ? 1 : 0;
+  rankData = rankCase < 0
+    ? rankSkinData({})
+    : rankSkinData({
+        tables: configTables,
+        entry: {
+          list: mkRows(12, rankCase === 2),
+          myData: { rank: 3, value: 88 } },
+        btnIndex: rankBtn,
+        gameMode: rankGameMode,
+        pfID: 10001, level: 80,
+        guildName: "样本行会",
+        sectionOpenDay: 10,
+      });
+  rankData.sampleConf = {
+    conf: configTables.rankConf(),
+    title11: configTables
+      .rankTitleRow(1, 1)?.pictips ?? null,
+    title51: configTables
+      .rankTitleRow(5, 1)?.pictips ?? null,
+    titleRows: [1, 2, 3, 5, 6, 7].map(
+      (t) => Array.from({ length: 10 },
+        (_, i) => configTables
+          .rankTitleRow(t, i + 1))
+        .filter(Boolean).length),
+    vipMaxLv: configTables.rankVipMaxLv(),
+    typeForBtn: rankTypeForBtn(
+      rankBtn, rankGameMode) };
+  effectiveListItemsFor =
+    rankListItemsFor(rankData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -2212,6 +2292,10 @@ if (copiesData) {
 if (worshipData) {
   applyWorshipSkinData(probe,
     worshipData, { resIndex });
+}
+if (rankData) {
+  applyRankSkinData(probe,
+    rankData, { resIndex });
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -2368,6 +2452,9 @@ const copiesStats = copiesData
 const worshipStats = worshipData
   ? applyWorshipSkinData(list,
       worshipData, { resIndex }) : null;
+const rankStats = rankData
+  ? applyRankSkinData(list,
+      rankData, { resIndex }) : null;
 const settingStats = settingData
   ? applySettingSkinData(list, settingData,
       { resIndex,
@@ -2385,7 +2472,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || chatData || bossData || dealsData
   || rolePetData || ruleData || fuliData
   || tradeData || fubenData
-  || copiesData || worshipData)
+  || copiesData || worshipData
+  || rankData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -2398,7 +2486,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || chatData || bossData || dealsData
   || rolePetData || ruleData || fuliData
   || tradeData || fubenData
-  || copiesData || worshipData)
+  || copiesData || worshipData
+  || rankData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -3464,6 +3553,33 @@ if (worshipStats) {
     + `/次数${rd.countUnassigned}`
     + `/名字${rd.nameUnassigned})`
     + ` 宿主缺失 ${worshipStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (rankStats) {
+  const rd = rankData;
+  console.log(`排行榜样本: case ${rankCase}`
+    + ` type${rd.type} 按钮${rd.btns.length}`
+    + ` 选中btn${rd.selectedBtn}`
+    + ` 行${rankStats.rowItems}/${rd.total}`
+    + ` 页${rd.pageText}`
+    + ` desc「${rd.descText ?? "未赋值"}」`
+    + ` guild「${rd.guildText ?? "未赋值"}」`
+    + ` conf ${JSON.stringify(rd.sampleConf)}`);
+  console.log(`排行榜赋值: 赋值source命中`
+    + ` ${rankStats.sourceHit}`
+    + ` 未命中 ${rankStats.sourceMissing}`
+    + ` 未赋值 ${rankStats.unassigned}`
+    + ` (模型${rd.modelUnassigned}`
+    + `/菜单${rd.menuUnassigned}`
+    + `/Tips视图${rd.tipsViewUnassigned}`
+    + `/Tips缺行${rd.titleTipMissing})`
+    + ` 宿主缺失 ${rankStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

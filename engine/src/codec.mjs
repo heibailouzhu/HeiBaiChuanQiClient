@@ -110,6 +110,14 @@ export const encodeEnterGame = (salt, pid, accountId, roleId, extra = 0) =>
 // C->S 0/2 Nzfh.s_0_2 回应服务器 0/10: timerSec:u32
 export const encodeTimeReply = (salt, pid, timerSec) =>
   encodeClientPacket(salt, pid, 0, 2, w => w.u32(timerSec));
+// 0/23 拉排行榜: type:i16 (RankDetailType)
+// + count:i8 (旧 send_0_23 默认 100,
+// RankView 开窗/点按钮发, 600s 缓存
+// 节流见 rank.mjs; 回包 0/71)
+export const encodeRankRequest =
+  (salt, pid, type, count = 100) =>
+    encodeClientPacket(salt, pid, 0, 23,
+      w => w.i16(type).i8(count));
 // C->S 1/2 走 (s_1_1) / 1/3 跑 (s_1_2): x:i16, y:i16 (当前坐标, 非目的地!), dir:i16, timerMs:u32
 // 服务端按 dir 步进一格 (走) / 两格 (跑); 坐标与服务端位置不符会被 0/24 拒绝 + 0/8 纠正 (2026-12-23 零区实测)
 export const encodeWalk = (salt, pid, x, y, dir, timerMs) =>
