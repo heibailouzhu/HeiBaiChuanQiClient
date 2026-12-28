@@ -4558,3 +4558,62 @@
   npc/recharge 子面板 1:1, 或
   零区 live 打开 ?skin=mapmax
   截图核像素。
+- 小地图面板 1:1 赋值层+切片接线
+  (2026-12-28, 1:1 界面重写第五十
+  九步): MapMiniSkin 155x179 (map
+  目录剩 MapMini/Call, 本步小地
+  图与 MapMax 同源实体/传送点),
+  状态走 GameMap (mapName/
+  areaName/MAX_WIDTH/MAX_HEIGHT/
+  scenes.ismini/teleport) + 实体
+  表 + Monster (真实 467 行)。
+  引擎新增 src/map_mini_skin_data
+  .mjs (复用 map_max 名字色/
+  Boss 型/grip2Point), 切片
+  ?skin=mapmini (?skinpage=0-2
+  合成样本图到全量/非 mini/
+  加载中, 真实实体表优先但
+  small.jpg/MAX 无 GameMap 状态
+  加载中显形), check
+  mapmini=sample[0-2|-empty]。
+  怪癖照录: 字段拼写 nimiImageW/
+  isMayrecog/udpatePlayer、无
+  open 靠 post_updateMiniBg、
+  nameLabel 默认「测试」残留到
+  首次 updateMiniBg、图尺寸三档
+  (>28032 /40、>3840 /36 高<150
+  抬 150、否则宽 150)、尺寸段被
+  scenes.teleport 门控假时
+  nScale 残留 0、图未到点坐标
+  除零 Infinity (MapMax 为
+  NaN)、传送箭头 -1/-4 偏移与
+  死方法 updateMapSize 的 -3
+  不一致、Label 构造传整行对象、
+  miniGroup 滚动图<150 时偏移
+  为正、target 真值即显 (x=0
+  也显) 路线单张 map_xian 拉伸
+  旋转、非 mini 窗写死 150x150
+  且仍赋 mapName、每次
+  updateMiniBg 新建 img 累积、
+  close 误 addEventListener、
+  clickBtn 死节点、areaName
+  门控外赋值。真实核对: sample
+  节点 23、Image 命中 10/缺失 0、
+  赋值 source 命中 4/未赋值 0;
+  sample1 非 mini 节点 18/未赋值
+  0; sample2 加载中节点 21/未赋
+  值 1; sample-empty 节点 18/未
+  赋值 1; mapmax=sample 回归不变
+  (节点 63/Image 命中 26/赋值
+  命中 9/未赋值 0)。新增 8 项
+  全套 776/776; 未 live 复连,
+  浏览器真渲染截图仍待 (本机无
+  chromium), 未声称像素对照
+  完成。交互层 (寻路/切换
+  MapMax/hover/右键透明/myRect
+  闪烁 Tween/Call) 未复刻;
+  第三方外报审计: 本窗无
+  上报/外链。下一步: Call 或
+  npc/recharge 子面板 1:1, 或
+  零区 live 打开 ?skin=mapmini
+  截图核像素。

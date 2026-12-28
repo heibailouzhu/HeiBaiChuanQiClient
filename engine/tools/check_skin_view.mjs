@@ -40,7 +40,8 @@
 //     onlinerewards=sample[0-2|-empty] /
 //     secretland=sample[0-2|-empty] /
 //     autorevive=sample[0-2|-empty] /
-//     mapmax=sample[0-2|-empty]:
+//     mapmax=sample[0-2|-empty] /
+//     mapmini=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -218,6 +219,10 @@ import { mapMaxSkinData,
   mapMaxListItemsFor,
   applyMapMaxSkinData }
   from "../src/map_max_skin_data.mjs";
+import { mapMiniSkinData,
+  mapMiniListItemsFor,
+  applyMapMiniSkinData }
+  from "../src/map_mini_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -318,7 +323,11 @@ const autoReviveArg = process.argv.find(
     "autorevive=sample"));
 const mapMaxArg = process.argv.find(
   (a) => a.startsWith("mapmax=sample"));
-const skinRel = mapMaxArg
+const mapMiniArg = process.argv.find(
+  (a) => a.startsWith("mapmini=sample"));
+const skinRel = mapMiniArg
+  ? "resource/eui_skins/web/map/MapMiniSkin.exml"
+  : mapMaxArg
   ? "resource/eui_skins/web/map/MapMaxSkin.exml"
   : autoReviveArg
   ? "resource/eui_skins/web/autoRevive/AutoReviveWinSkin.exml"
@@ -939,6 +948,18 @@ const mapMaxCase =
   : Number(mapMaxArg?.slice(
       "mapmax=sample".length)) || 0;
 let mapMaxData = null;
+// mapmini=sample[0-2|-empty]: 真实
+// Monster 喂 MapMiniSkin (0=图到
+// 全量点/传送/路线, 1=非 mini
+// 150x150, 2=加载中 nScale=0
+// 除零), -empty 空态; 与其余互斥
+const mapMiniSample = !!mapMiniArg;
+const mapMiniCase =
+  mapMiniArg === "mapmini=sample-empty"
+  ? -1
+  : Number(mapMiniArg?.slice(
+      "mapmini=sample".length)) || 0;
+let mapMiniData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -960,7 +981,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || onlineRewardsSample
   || secretLandSample
   || autoReviveSample
-  || mapMaxSample ? null
+  || mapMaxSample
+  || mapMiniSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1018,7 +1040,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || onlineRewardsSample
     || secretLandSample
     || autoReviveSample
-    || mapMaxSample)
+    || mapMaxSample
+    || mapMiniSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -2827,6 +2850,52 @@ if (mapMaxSample) {
   effectiveListItemsFor =
     mapMaxListItemsFor(mapMaxData);
 }
+if (mapMiniSample) {
+  if (!configTables) {
+    console.error(
+      "mapmini=sample 需 config.xml");
+    process.exit(2);
+  }
+  const mnSample = {
+    tables: configTables,
+    mapName: "样本城", areaName: "安全区",
+    mapFile: "D001",
+    maxWidth: 3200, maxHeight: 1600,
+    ismini: true, imageLoaded: true,
+    self: { recog: 1, x: 1600, y: 800,
+      currentX: 25, currentY: 12,
+      isMy: true },
+    entities: [
+      { recog: 2, x: 640, y: 640,
+        isNpc: true },
+      { recog: 3, x: 960, y: 960,
+        isCharRole: true, mapColor: 3642619 },
+      { recog: 5, x: 1600, y: 1600,
+        actorId: 158 }],
+    teleport: [
+      { name: "传送门", posx: 10, posy: 10,
+        mapHide: false },
+      { name: "隐藏门", posx: 20, posy: 20,
+        mapHide: true }],
+    target: { x: 30, y: 12 },
+  };
+  mapMiniData = mapMiniCase < 0
+    ? mapMiniSkinData({
+        tables: configTables })
+    : mapMiniCase === 1
+    ? mapMiniSkinData({
+        ...mnSample, ismini: false })
+    : mapMiniCase === 2
+    ? mapMiniSkinData({
+        ...mnSample, imageLoaded: false })
+    : mapMiniSkinData(mnSample);
+  mapMiniData.sampleConf = {
+    monster158: configTables
+      .monsterRow(158)?.monsterType
+      ?? null };
+  effectiveListItemsFor =
+    mapMiniListItemsFor(mapMiniData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -2985,6 +3054,10 @@ if (autoReviveData) {
 if (mapMaxData) {
   applyMapMaxSkinData(probe,
     mapMaxData, { resIndex });
+}
+if (mapMiniData) {
+  applyMapMiniSkinData(probe,
+    mapMiniData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -3178,6 +3251,9 @@ const autoReviveStats = autoReviveData
 const mapMaxStats = mapMaxData
   ? applyMapMaxSkinData(list,
       mapMaxData, { resIndex }) : null;
+const mapMiniStats = mapMiniData
+  ? applyMapMiniSkinData(list,
+      mapMiniData, { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -3210,7 +3286,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || onlineRewardsData
   || secretLandData
   || autoReviveData
-  || mapMaxData)
+  || mapMaxData
+  || mapMiniData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -3231,7 +3308,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || onlineRewardsData
   || secretLandData
   || autoReviveData
-  || mapMaxData)
+  || mapMaxData
+  || mapMiniData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -4596,6 +4674,30 @@ if (mapMaxStats) {
     + ` 合成图${mapMaxStats.synthImages}`
     + `/标签${mapMaxStats.synthLabels}`
     + ` 宿主缺失 ${mapMaxStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (mapMiniStats) {
+  const md = mapMiniData;
+  console.log(`小地图样本: case ${mapMiniCase}`
+    + ` phase${md.phase}`
+    + ` nScale${md.nScale}`
+    + ` 图${md.imageWidth}x${md.imageHeight}`
+    + ` 点${md.dots.length}`
+    + ` 传送${md.teleports.length}`
+    + ` conf ${JSON.stringify(md.sampleConf)}`);
+  console.log(`小地图赋值: 赋值source命中`
+    + ` ${mapMiniStats.sourceHit}`
+    + ` 未命中 ${mapMiniStats.sourceMissing}`
+    + ` 未赋值 ${mapMiniStats.unassigned}`
+    + ` 合成图${mapMiniStats.synthImages}`
+    + `/标签${mapMiniStats.synthLabels}`
+    + ` 宿主缺失 ${mapMiniStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
