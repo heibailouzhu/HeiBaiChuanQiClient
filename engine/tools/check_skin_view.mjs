@@ -33,7 +33,8 @@
 //     rank=sample[0-2|-empty] /
 //     flyshoes=sample[0-2|-empty] /
 //     vip=sample[0-2|-empty] /
-//     cumulativeonline=sample[0-2|-empty]:
+//     cumulativeonline=sample[0-2|-empty] /
+//     donationrank=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -183,6 +184,10 @@ import { cumulativeOnlineSkinData,
   cumulativeOnlineListItemsFor,
   applyCumulativeOnlineSkinData }
   from "../src/cumulative_online_skin_data.mjs";
+import { donationRankSkinData,
+  donationRankListItemsFor,
+  applyDonationRankSkinData }
+  from "../src/donation_rank_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -263,7 +268,12 @@ const vipArg = process.argv.find(
 const cumulArg = process.argv.find(
   (a) => a.startsWith(
     "cumulativeonline=sample"));
-const skinRel = cumulArg
+const donationArg = process.argv.find(
+  (a) => a.startsWith(
+    "donationrank=sample"));
+const skinRel = donationArg
+  ? "resource/eui_skins/web/donationRank/DonationRankWinSkin.exml"
+  : cumulArg
   ? "resource/eui_skins/web/cumulativeOnline/CumulativeOnlineViewSkin.exml"
   : vipArg === "vip=sample2"
   ? "resource/eui_skins/web/vip/VipGaimItemWinSKin.exml"
@@ -769,6 +779,20 @@ const cumulCase = cumulArg
   : Number(cumulArg?.slice(
       "cumulativeonline=sample".length)) || 0;
 let cumulData = null;
+// donationrank=sample[0-2|-empty]:
+// 真实 Activity16Config 喂
+// DonationRankWinSkin
+// (0=说明页签六行奖励,
+// 1=排行页签三行我第2,
+// 2=空榜六占位+捐献窗开200),
+// -empty 无状态; 与其余样本互斥
+const donationSample = !!donationArg;
+const donationCase = donationArg
+    === "donationrank=sample-empty"
+  ? -1
+  : Number(donationArg?.slice(
+      "donationrank=sample".length)) || 0;
+let donationData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -784,7 +808,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || tradeSample || fubenSample
   || copiesSample || worshipSample
   || rankSample || flySample
-  || vipSample || cumulSample ? null
+  || vipSample || cumulSample
+  || donationSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -836,7 +861,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || tradeSample || fubenSample
     || copiesSample || worshipSample
     || rankSample || flySample
-    || vipSample || cumulSample)
+    || vipSample || cumulSample
+    || donationSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -2348,6 +2374,46 @@ if (cumulSample) {
   effectiveListItemsFor =
     cumulativeOnlineListItemsFor(cumulData);
 }
+if (donationSample) {
+  if (!configTables) {
+    console.error(
+      "donationrank=sample 需 config.xml");
+    process.exit(2);
+  }
+  const donationInfo = donationCase === 2
+    ? { info: { myDonaTion: 0,
+        myRanking: 0, item: [] } }
+    : { info: { myDonaTion: 5000,
+        myRanking: 2, item: [
+          { actorid: 101, value: 22900,
+            name: "样本甲", idx: 1 },
+          { actorid: 102, value: 5000,
+            name: "样本乙", idx: 2 },
+          { actorid: 103, value: 1000,
+            name: "样本丙", idx: 3 }] } };
+  donationData = donationCase < 0
+    ? donationRankSkinData({
+        tables: configTables })
+    : donationRankSkinData({
+        tables: configTables,
+        info: donationInfo,
+        tabIndex: donationCase === 0 ? 0 : 1,
+        donateOpen: donationCase === 2,
+        curInputNum:
+          donationCase === 2 ? 200 : 0 });
+  const dconf = configTables
+    .donationRankConf(20);
+  donationData.sampleConf = {
+    name: dconf?.name ?? null,
+    minValue: dconf?.minValue ?? null,
+    ruleID: dconf?.ruleID ?? null,
+    rewards: (dconf?.rewards ?? [])
+      .map((r) => r.reward),
+    confMissing: configTables
+      .donationConfMissing(20) };
+  effectiveListItemsFor =
+    donationRankListItemsFor(donationData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -2478,6 +2544,10 @@ if (flyData) {
 if (cumulData) {
   applyCumulativeOnlineSkinData(probe,
     cumulData, { resIndex });
+}
+if (donationData) {
+  applyDonationRankSkinData(probe,
+    donationData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -2650,6 +2720,9 @@ const flyStats = flyData
 const cumulStats = cumulData
   ? applyCumulativeOnlineSkinData(list,
       cumulData, { resIndex }) : null;
+const donationStats = donationData
+  ? applyDonationRankSkinData(list,
+      donationData, { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -2676,7 +2749,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || tradeData || fubenData
   || copiesData || worshipData
   || rankData || flyData
-  || vipData || cumulData)
+  || vipData || cumulData
+  || donationData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -2691,7 +2765,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || tradeData || fubenData
   || copiesData || worshipData
   || rankData || flyData
-  || vipData || cumulData)
+  || vipData || cumulData
+  || donationData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -3845,6 +3920,40 @@ if (cumulStats) {
     + `/奖励缺行${cd.rewardMissing}`
     + `/状态缺失${cd.stateMissing})`
     + ` 宿主缺失 ${cumulStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (donationStats) {
+  const dd = donationData;
+  console.log(`捐献榜样本: case ${donationCase}`
+    + ` 页签${dd.tabIndex}`
+    + ` 行${donationStats.itemItems}`
+    + ` 分支${dd.items
+        .map((i) => i.branch).join("/")}`
+    + ` rankImg${dd.items
+        .map((i) => i.rankImgSource).join("/")}`
+    + ` 占位${dd.placeholderCount}`
+    + ` 我捐${dd.myDonaTion ?? "未知"}`
+    + `/名次${dd.myRanking ?? "未知"}`
+    + ` min${dd.minNum ?? "未知"}`
+    + ` 捐献窗${dd.donateOpen}`
+    + `/输入${dd.curInputNum}`
+    + `/可捐${dd.canDonate}`
+    + ` conf ${JSON.stringify(dd.sampleConf)}`);
+  console.log(`捐献榜赋值: 赋值source命中`
+    + ` ${donationStats.sourceHit}`
+    + ` 未命中 ${donationStats.sourceMissing}`
+    + ` 未赋值 ${donationStats.unassigned}`
+    + ` (状态缺失${dd.stateMissing}`
+    + `/info缺失${dd.infoMissing}`
+    + `/配置缺失${dd.confMissing}`
+    + `/残留行${dd.staleItems})`
+    + ` 宿主缺失 ${donationStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

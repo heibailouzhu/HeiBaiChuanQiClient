@@ -4133,3 +4133,68 @@
   map 等中小者), 或零区 live
   打开 ?skin=cumulativeonline
   截图核像素。
+- 捐献榜 1:1 赋值层+切片接线
+  完成(2026-12-28, 1:1 界面重写
+  第五十二步): DonationRank-
+  WinSkin (912x646, tabList
+  TradeLineTabSkin + itemList
+  DonationRankItemSkin 701x59),
+  核旧 DonationRankWin/ItemRender/
+  TradeLineTabView。配置
+  ActivitiesConf[20] type16 +
+  Activity16Config 扁平表整表
+  回退 (minValue10/ruleID43/
+  rewards 六行 reward 跳过 6),
+  config_tables 补 donation-
+  RankConf/donationConfMissing。
+  状态 sys25 活动20 info
+  {myDonaTion,myRanking,item}
+  ActivityStore 已解码真实接线;
+  getActInfo 才拼说明/排行
+  (post 未到列表/my/desc 未
+  赋值计数), 空榜六占位
+  「暂无」actorid123 走排行
+  分支显「捐献元宝:0」, 说明行
+  隐 moneyLab 且第六行
+  jxpm_7, myRank 上榜纯数字
+  无色段/未上榜红段, 捐献窗
+  inputNum 为 Label 步进
+  minNum/100 下钳 0 无上钳不
+  强制倍数, sureBtn 无禁用
+  守卫 canDonate 透出。怪癖
+  照录计数: _actID 硬编码 20、
+  页签/输入数 open 不复位、
+  closeBtn 只隐捐献窗不关主
+  窗、异常页签列表残留、残留
+  行皮肤默认、缺字段拼
+  undefined/jxpm_undefined。
+  切片 ?skin=donationrank
+  (真实状态优先, ?skintab=0/1
+  页签, 无真实 info 时
+  ?skinpage=0/1/2 合成样本)
+  共用覆盖层+500ms 签名重建,
+  check donationrank=
+  sample[0-2|-empty]。真实核对:
+  sample 节点 95、Image 命中
+  29/缺失 0、赋值 source 命中
+  6、说明六行 desc 未赋值 0;
+  sample1 节点 80 排行三行
+  未赋值 0; sample2 节点 95
+  六占位+捐献窗开未赋值 0;
+  sample-empty 节点 65 未赋值
+  4; cumulativeonline=sample
+  回归不变 (节点 209/source
+  命中 23/未赋值 1)。新增 11
+  项全套 719/719; 未 live 复连,
+  浏览器真渲染截图仍待 (本机
+  无 chromium), 未声称像素
+  对照完成。交互层 (open 发
+  25_2、页签点击、捐献步进/
+  sureBtn 发 25_1(20,24)、
+  入口 RuleIcon) 未复刻;
+  第三方外报审计: 本窗无
+  上报/外链。下一步: 下一个
+  系统面板 1:1 (forge 23 皮肤/
+  recharge/npc/map 等中小者),
+  或零区 live 打开
+  ?skin=donationrank 截图核像素。

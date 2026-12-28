@@ -2491,6 +2491,38 @@ export class ConfigTables {
         && !this.onlineTimeConfRaw?.["2"],
     };
   }
+  // ---- 捐献榜 Activity16 视图 ----
+  // 旧 DonationRankWin.getActInfo
+  // getActivityConfigById(20):
+  // ActivitiesConf[20].ActivityType
+  // =16, Activity16Config 为扁平
+  // 表整表回退命中本体
+  // {minValue,ruleID,name,describe,
+  // rewards[{content,reward}]}
+  // (真实 rewards reward 跳过 6);
+  // 缺活动行/缺详情表 null
+  // (donationConfMissing 区分)。
+  donationRankConf(actId = 20) {
+    const row = this.activityConfigById(actId);
+    if (!row || typeof row !== "object")
+      return null;
+    return {
+      Id: row.Id ?? null,
+      minValue: row.minValue ?? null,
+      ruleID: row.ruleID ?? null,
+      name: row.name ?? null,
+      describe: row.describe ?? null,
+      rewards: Array.isArray(row.rewards)
+        ? row.rewards.map((r) => ({
+            content: r?.content ?? null,
+            reward: r?.reward ?? null,
+            actorid: r?.actorid ?? null }))
+        : null,
+    };
+  }
+  donationConfMissing(actId = 20) {
+    return !this.activityConfigById(actId);
+  }
   ruleIds() {
     return this.ruleConf
       ? Object.keys(this.ruleConf)
