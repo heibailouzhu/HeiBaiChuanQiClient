@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -419,6 +419,11 @@ import { autoReviveSkinData,
   applyAutoReviveSkinData,
   autoReviveSkinSignature }
   from "../src/auto_revive_skin_data.mjs";
+import { mapMaxSkinData,
+  mapMaxListItemsFor,
+  applyMapMaxSkinData,
+  mapMaxSkinSignature }
+  from "../src/map_max_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -583,7 +588,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "cumulativeonline", "donationrank",
   "firstcharge", "secondcharge",
   "onlinerewards", "secretland",
-  "autorevive"]
+  "autorevive", "mapmax"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -2126,6 +2131,83 @@ const buildAutoReviveSkinData = () => {
       reviveArr: [1],
       name: "样本怪" } });
 };
+// 大地图覆盖层数据: 真实实体表
+// 优先 (自己/实体点/areaName 取
+// EntityStore, 格坐标换像素;
+// small.jpg 尺寸/MAX_WIDTH 引擎
+// 尚无 GameMap 状态, 真实态图
+// 未到显形不冒充); 无真实实体
+// 时 ?skinpage=0/1/2 合成样本
+// (0=图到全量/1=队伍召集 tips/
+// 2=图未到 NaN 点), 无参数空态。
+const buildMapMaxSkinData = () => {
+  const page = params.get("skinpage");
+  let store = null;
+  try { store = entityScene?.store ?? null; }
+  catch { store = null; }
+  const selfEnt = store?.self ?? null;
+  if (page == null && selfEnt) {
+    const px = (e) => ({
+      recog: e.recog,
+      x: (e.props?.get(1) ?? 0) * 64 + 32,
+      y: (e.props?.get(2) ?? 0) * 64 + 32 });
+    const npcs = [], chars = [];
+    for (const e of store.entities.values()) {
+      if (e.kind === "npc") npcs.push(px(e));
+      else chars.push({ ...px(e),
+        isMy: e.kind === "self",
+        isCharRole: e.kind === "player",
+        isPet: e.kind === "pet",
+        mapColor: e.props?.get(800001),
+        actorId: e.props?.get(0) });
+    }
+    return mapMaxSkinData({
+      tables: configTables,
+      areaName: store.areaName ?? "",
+      self: { ...px(selfEnt),
+        currentX: selfEnt.props?.get(1) ?? 0,
+        currentY: selfEnt.props?.get(2) ?? 0 },
+      npcs, chars });
+  }
+  if (page == null)
+    return mapMaxSkinData({
+      tables: configTables });
+  const sample = {
+    tables: configTables,
+    mapName: "样本城", areaName: "安全区",
+    mapFile: "D001", maxWidth: 6400,
+    smallImage: { textureWidth: 800,
+      textureHeight: 400,
+      url: "map/D001/small.jpg?v=1" },
+    self: { recog: 1, x: 6400, y: 3200,
+      currentX: 100, currentY: 50,
+      pathXY: { x: 110, y: 60 },
+      aStarPatch: [
+        { X: 100, Y: 50 }, { X: 102, Y: 52 },
+        { X: 104, Y: 54 }, { X: 106, Y: 56 },
+        { X: 108, Y: 58 },
+        { X: 110, Y: 60 }] },
+    ismini: true,
+    npcs: [{ recog: 2, x: 1280, y: 1280 }],
+    chars: [
+      { recog: 3, x: 1920, y: 1920,
+        isCharRole: true, mapColor: 3642619 },
+      { recog: 5, x: 3200, y: 3200,
+        actorId: 900 }],
+    teleport: [
+      { name: "传送门", posx: 10, posy: 10,
+        mapHide: false },
+      { name: "隐藏门", posx: 20, posy: 20,
+        mapHide: true }],
+  };
+  if (page === "1")
+    return mapMaxSkinData({
+      ...sample, summonClick: 1 });
+  if (page === "2")
+    return mapMaxSkinData({
+      ...sample, smallImage: null });
+  return mapMaxSkinData(sample);
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -2165,7 +2247,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "secondcharge"
       || skinKind === "onlinerewards"
       || skinKind === "secretland"
-      || skinKind === "autorevive") {
+      || skinKind === "autorevive"
+      || skinKind === "mapmax") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -2237,6 +2320,8 @@ const checkSkinRebuild = (now) => {
         ? buildSecretLandSkinData()
       : skinKind === "autorevive"
         ? buildAutoReviveSkinData()
+      : skinKind === "mapmax"
+        ? buildMapMaxSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -2310,6 +2395,8 @@ const checkSkinRebuild = (now) => {
         ? secretLandSkinSignature(data)
       : skinKind === "autorevive"
         ? autoReviveSkinSignature(data)
+      : skinKind === "mapmax"
+        ? mapMaxSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -2433,6 +2520,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/secretLandTreasure/SecretLandTreasureViewSkin.exml"
                   : skinKind === "autorevive"
                     ? "resource/eui_skins/web/autoRevive/AutoReviveWinSkin.exml"
+                  : skinKind === "mapmax"
+                    ? "resource/eui_skins/web/map/MapMaxSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -2531,7 +2620,8 @@ if (skinInfo.enabled) {
       || skinKind === "secondcharge"
       || skinKind === "onlinerewards"
       || skinKind === "secretland"
-      || skinKind === "autorevive") {
+      || skinKind === "autorevive"
+      || skinKind === "mapmax") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -2604,6 +2694,8 @@ if (skinInfo.enabled) {
           ? buildSecretLandSkinData()
         : skinKind === "autorevive"
           ? buildAutoReviveSkinData()
+        : skinKind === "mapmax"
+          ? buildMapMaxSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -2680,6 +2772,8 @@ if (skinInfo.enabled) {
           ? secretLandSkinSignature(listData)
         : skinKind === "autorevive"
           ? autoReviveSkinSignature(listData)
+        : skinKind === "mapmax"
+          ? mapMaxSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -2795,6 +2889,8 @@ if (skinInfo.enabled) {
                     ? secretLandListItemsFor(data)
                   : skinKind === "autorevive"
                     ? autoReviveListItemsFor(data)
+                  : skinKind === "mapmax"
+                    ? mapMaxListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -2965,6 +3061,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "autorevive"
                     ? applyAutoReviveSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "mapmax"
+                    ? applyMapMaxSkinData(
                         list, data, { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
@@ -3279,6 +3378,8 @@ if (skinInfo.enabled) {
                       ? "SecretLand"
                       : skinKind === "autorevive"
                       ? "AutoRevive"
+                      : skinKind === "mapmax"
+                      ? "MapMax"
                       : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
@@ -3476,6 +3577,14 @@ if (skinInfo.enabled) {
         ? ` 自动复活id${data.reviveID}`
           + ` ${data.cdTimeText ?? "未启动"}`
           + ` 按钮${data.buttons.length}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "mapmax" && data
+        ? ` 大地图${data.loaded
+            ? `${data.nameLabel} nScale${data.nScale}`
+            : "图未到"}`
+          + ` 点${data.dots.length}`
+          + ` 传送${data.teleports.length}`
+          + ` 路线${data.route.length}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "cumulativeonline" && data
         ? ` 累计在线${data.loaded

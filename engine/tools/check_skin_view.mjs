@@ -39,7 +39,8 @@
 //     secondcharge=sample[0-2|-empty] /
 //     onlinerewards=sample[0-2|-empty] /
 //     secretland=sample[0-2|-empty] /
-//     autorevive=sample[0-2|-empty]:
+//     autorevive=sample[0-2|-empty] /
+//     mapmax=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -213,6 +214,10 @@ import { autoReviveSkinData,
   autoReviveListItemsFor,
   applyAutoReviveSkinData }
   from "../src/auto_revive_skin_data.mjs";
+import { mapMaxSkinData,
+  mapMaxListItemsFor,
+  applyMapMaxSkinData }
+  from "../src/map_max_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -311,7 +316,11 @@ const secretLandArg = process.argv.find(
 const autoReviveArg = process.argv.find(
   (a) => a.startsWith(
     "autorevive=sample"));
-const skinRel = autoReviveArg
+const mapMaxArg = process.argv.find(
+  (a) => a.startsWith("mapmax=sample"));
+const skinRel = mapMaxArg
+  ? "resource/eui_skins/web/map/MapMaxSkin.exml"
+  : autoReviveArg
   ? "resource/eui_skins/web/autoRevive/AutoReviveWinSkin.exml"
   : secretLandArg
   ? "resource/eui_skins/web/secretLandTreasure/SecretLandTreasureViewSkin.exml"
@@ -917,6 +926,19 @@ const autoReviveCase =
   : Number(autoReviveArg?.slice(
       "autorevive=sample".length)) || 0;
 let autoReviveData = null;
+// mapmax=sample[0-2|-empty]: 真实
+// SkillsLevelConf 55/58 + Monster
+// 喂 MapMaxSkin (0=图到全量点/
+// 传送/路线, 1=队伍召集 tips,
+// 2=图未到 NaN 点), -empty 空态;
+// 与其余互斥
+const mapMaxSample = !!mapMaxArg;
+const mapMaxCase =
+  mapMaxArg === "mapmax=sample-empty"
+  ? -1
+  : Number(mapMaxArg?.slice(
+      "mapmax=sample".length)) || 0;
+let mapMaxData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -937,7 +959,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || secondChargeSample
   || onlineRewardsSample
   || secretLandSample
-  || autoReviveSample ? null
+  || autoReviveSample
+  || mapMaxSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -994,7 +1017,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || secondChargeSample
     || onlineRewardsSample
     || secretLandSample
-    || autoReviveSample)
+    || autoReviveSample
+    || mapMaxSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -2746,6 +2770,63 @@ if (autoReviveSample) {
     autoReviveListItemsFor(
       autoReviveData);
 }
+if (mapMaxSample) {
+  if (!configTables) {
+    console.error(
+      "mapmax=sample 需 config.xml");
+    process.exit(2);
+  }
+  const mmSample = {
+    tables: configTables,
+    mapName: "样本城", areaName: "安全区",
+    mapFile: "D001", maxWidth: 6400,
+    smallImage: { textureWidth: 800,
+      textureHeight: 400,
+      url: "map/D001/small.jpg?v=1" },
+    self: { recog: 1, x: 6400, y: 3200,
+      currentX: 100, currentY: 50,
+      pathXY: { x: 110, y: 60 },
+      aStarPatch: [
+        { X: 100, Y: 50 }, { X: 102, Y: 52 },
+        { X: 104, Y: 54 }, { X: 106, Y: 56 },
+        { X: 108, Y: 58 },
+        { X: 110, Y: 60 }] },
+    ismini: true,
+    npcs: [{ recog: 2, x: 1280, y: 1280 }],
+    chars: [
+      { recog: 3, x: 1920, y: 1920,
+        isCharRole: true, mapColor: 3642619 },
+      { recog: 5, x: 3200, y: 3200,
+        actorId: 158 }],
+    teleport: [
+      { name: "传送门", posx: 10, posy: 10,
+        mapHide: false },
+      { name: "隐藏门", posx: 20, posy: 20,
+        mapHide: true }],
+  };
+  mapMaxData = mapMaxCase < 0
+    ? mapMaxSkinData({
+        tables: configTables })
+    : mapMaxCase === 1
+    ? mapMaxSkinData({
+        ...mmSample, summonClick: 1 })
+    : mapMaxCase === 2
+    ? mapMaxSkinData({
+        ...mmSample, smallImage: null })
+    : mapMaxSkinData(mmSample);
+  mapMaxData.sampleConf = {
+    skill55: configTables
+      .skillLevelRow(55, 1)?.skillName
+      ?? null,
+    skill58: configTables
+      .skillLevelRow(58, 1)?.skillName
+      ?? null,
+    monster158: configTables
+      .monsterRow(158)?.monsterType
+      ?? null };
+  effectiveListItemsFor =
+    mapMaxListItemsFor(mapMaxData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -2900,6 +2981,10 @@ if (secretLandData) {
 if (autoReviveData) {
   applyAutoReviveSkinData(probe,
     autoReviveData, { resIndex });
+}
+if (mapMaxData) {
+  applyMapMaxSkinData(probe,
+    mapMaxData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -3090,6 +3175,9 @@ const secretLandStats = secretLandData
 const autoReviveStats = autoReviveData
   ? applyAutoReviveSkinData(list,
       autoReviveData, { resIndex }) : null;
+const mapMaxStats = mapMaxData
+  ? applyMapMaxSkinData(list,
+      mapMaxData, { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -3121,7 +3209,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || secondChargeData
   || onlineRewardsData
   || secretLandData
-  || autoReviveData)
+  || autoReviveData
+  || mapMaxData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -3141,7 +3230,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || secondChargeData
   || onlineRewardsData
   || secretLandData
-  || autoReviveData)
+  || autoReviveData
+  || mapMaxData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -4479,6 +4569,33 @@ if (autoReviveStats) {
     + `/截断${ad.selectTruncated})`
     + ` 按钮${autoReviveStats.buttons}`
     + ` 宿主缺失 ${autoReviveStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (mapMaxStats) {
+  const md = mapMaxData;
+  console.log(`大地图样本: case ${mapMaxCase}`
+    + ` loaded${md.loaded}`
+    + ` nScale${md.nScale}`
+    + ` 窗${md.windowWidth}x${md.windowHeight}`
+    + ` 点${md.dots.length}`
+    + ` 传送${md.teleports.length}`
+    + ` 路线${md.route.length}`
+    + ` 技能${md.skills.map(
+        (x) => x.icon).join("/")}`
+    + ` conf ${JSON.stringify(md.sampleConf)}`);
+  console.log(`大地图赋值: 赋值source命中`
+    + ` ${mapMaxStats.sourceHit}`
+    + ` 未命中 ${mapMaxStats.sourceMissing}`
+    + ` 未赋值 ${mapMaxStats.unassigned}`
+    + ` 合成图${mapMaxStats.synthImages}`
+    + `/标签${mapMaxStats.synthLabels}`
+    + ` 宿主缺失 ${mapMaxStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

@@ -2192,6 +2192,15 @@ export class ConfigTables {
     };
   }
 
+  // 技能等级行原样 (旧 MapMaxView
+  // 直读 SkillsLevelConf[key][1] 与
+  // [nLevel], 无 skillView 的回退):
+  // 缺技能/缺等级返 null。
+  skillLevelRow(id, level = 1) {
+    return this.skillLevels.get(id)
+      ?.get(level) ?? null;
+  }
+
   // 技能视图: name 可为空 (怪技能), displayName 给占位;
   // 图标/CD 取该等级行, 等级行缺失时取不高于该级的最高级,
   // 再缺取最低级 (升级未下发新行时不丢图标)。

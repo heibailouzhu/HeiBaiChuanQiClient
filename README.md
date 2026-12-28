@@ -4500,3 +4500,61 @@
   皮肤/recharge/npc/map 等
   中小者), 或补 0/72 解码后
   零区 live 死亡开窗核像素。
+- 大地图面板 1:1 赋值层+切片接线
+  (2026-12-28, 1:1 界面重写第五十
+  八步): MapMaxSkin 912x646 (map
+  目录仅 3 皮肤, 本步主窗 MapMax,
+  MapMini/Call 后续), 状态走
+  GameMap (mapName/areaName/
+  MAX_WIDTH/scenes.teleport) +
+  实体表 + SkillsLevelConf[55/58]
+  [1] (真实回城 skillicon_ty2
+  CD40000/随机传送 skillicon_ty5
+  CD1000) + Monster (真实 467 行)。
+  引擎新增 src/map_max_skin_data
+  .mjs, config_tables 补
+  skillLevelRow (直读无回退),
+  切片 ?skin=mapmax (?skinpage=
+  0-2 合成样本图到全量/召集
+  tips/图未到, 真实实体表优先
+  但 small.jpg/MAX_WIDTH 无
+  GameMap 状态图未到显形),
+  check mapmax=sample[0-2|-empty]。
+  怪癖照录: 图到窗宽写死
+  800+27+29=856 高随图比 (皮肤
+  912x646 被覆盖)、nScale=
+  MAX_WIDTH/800、图未到 addChar
+  点坐标 NaN (图到 wipe 重建)、
+  实体点 anchorOffsetX=3 写两遍
+  Y 从不写、Monster 缺行抛错
+  中断 addChar、路线 source
+  写死 "mpa_way"、skillArr 跨
+  open 累加不清空、首格缺行
+  次格有行 close skillMC0
+  .destroy 抛错、CD 定时器 e
+  从 -1 起无冷却 open 立即停、
+  mouseMove 全体被 scenes.ismini
+  门控、桌面双击用 hover 残留
+  postX/postY (初始 0,0)、
+  txt_name/routeImage 死节点、
+  descLabel 残留「是否消耗
+  测试」。真实核对: sample 节点
+  63、Image 命中 26/缺失 0、
+  赋值 source 命中 9/未赋值 0;
+  sample1 召集 tips 未赋值 0;
+  sample2 图未到节点 58/未赋值
+  1; sample-empty 节点 55/未赋值
+  1; autorevive=sample 回归不变
+  (节点 35/赋值命中 1/未命中 1/
+  未赋值 0)。新增 8 项全套
+  768/768; 未 live 复连, 浏览器
+  真渲染截图仍待 (本机无
+  chromium), 未声称像素对照
+  完成。交互层 (寻路/0/26 召集
+  发包/hover tips/技能特效/
+  MapMini/Call) 未复刻; 第三方
+  外报审计: 本窗无上报/外链。
+  下一步: MapMini/Call 或
+  npc/recharge 子面板 1:1, 或
+  零区 live 打开 ?skin=mapmax
+  截图核像素。
