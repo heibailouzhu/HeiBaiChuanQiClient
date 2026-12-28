@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -409,6 +409,11 @@ import { onlineRewardsSkinData,
   applyOnlineRewardsSkinData,
   onlineRewardsSkinSignature }
   from "../src/online_rewards_skin_data.mjs";
+import { secretLandSkinData,
+  secretLandListItemsFor,
+  applySecretLandSkinData,
+  secretLandSkinSignature }
+  from "../src/secret_land_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -572,7 +577,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "flyshoes", "vip",
   "cumulativeonline", "donationrank",
   "firstcharge", "secondcharge",
-  "onlinerewards"]
+  "onlinerewards", "secretland"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -2010,6 +2015,66 @@ const buildOnlineRewardsSkinData = () => {
       ?? (info && !real ? nowSec : null),
   });
 };
+// 秘境打宝覆盖层数据: 真实
+// ActivityStore 三分数 (25/15,
+// 初值0 无下发标记) + 竞技
+// deadline (25/6 子码10) +
+// 当前 fubenID (已解码真实
+// 接线); 无真实分数/deadline
+// 时 ?skinpage=0/1/2 合成样本
+// (0=分数3/2/1 副本25 剩余
+// 125秒/1=分数0 门槛不过/
+// 2=定时器到期); 本窗无按钮,
+// 覆盖层只读不发包。
+const buildSecretLandSkinData = () => {
+  let activity = null, fuben = null;
+  try {
+    activity = currentActivity();
+    wireActivityTables();
+    fuben = currentFuben();
+  } catch { /* 初始化未完 */ }
+  const hasReal = !!activity
+    && (activity.secretBoxScore
+      || activity.wordsBoxScore
+      || activity.materialsBoxScore
+      || activity.jingjiDeadlineMs != null);
+  if (!hasReal && params.get("skinpage") != null) {
+    const page = params.get("skinpage");
+    const scores = { secretBoxScore: 3,
+      wordsBoxScore: 2,
+      materialsBoxScore: 1 };
+    if (page === "1")
+      return secretLandSkinData({
+        tables: configTables,
+        scores: { secretBoxScore: 0,
+          wordsBoxScore: 0,
+          materialsBoxScore: 0 },
+        fubenID: 0,
+        jingjiRemainingMs: 125000,
+        isPhone:
+          params.get("mobile") === "1" });
+    if (page === "2")
+      return secretLandSkinData({
+        tables: configTables, scores,
+        fubenID: 25,
+        jingjiRemainingMs: -500,
+        timerStarted: true,
+        isPhone:
+          params.get("mobile") === "1" });
+    return secretLandSkinData({
+      tables: configTables, scores,
+      fubenID: 25,
+      jingjiRemainingMs: 125000,
+      isPhone:
+        params.get("mobile") === "1" });
+  }
+  return secretLandSkinData({
+    tables: configTables, activity,
+    fubenID: fuben?.fubenID ?? null,
+    nowMs: Date.now(),
+    isPhone: params.get("mobile") === "1",
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -2047,7 +2112,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "donationrank"
       || skinKind === "firstcharge"
       || skinKind === "secondcharge"
-      || skinKind === "onlinerewards") {
+      || skinKind === "onlinerewards"
+      || skinKind === "secretland") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -2115,6 +2181,8 @@ const checkSkinRebuild = (now) => {
         ? buildSecondChargeSkinData()
       : skinKind === "onlinerewards"
         ? buildOnlineRewardsSkinData()
+      : skinKind === "secretland"
+        ? buildSecretLandSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -2184,6 +2252,8 @@ const checkSkinRebuild = (now) => {
         ? secondChargeSkinSignature(data)
       : skinKind === "onlinerewards"
         ? onlineRewardsSkinSignature(data)
+      : skinKind === "secretland"
+        ? secretLandSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -2303,6 +2373,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/activitySecondCharge/ActivitySecondChargeViewSkin.exml"
                   : skinKind === "onlinerewards"
                     ? "resource/eui_skins/web/onlineRewards/OnlineRewardsViewSkin.exml"
+                  : skinKind === "secretland"
+                    ? "resource/eui_skins/web/secretLandTreasure/SecretLandTreasureViewSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -2399,7 +2471,8 @@ if (skinInfo.enabled) {
       || skinKind === "donationrank"
       || skinKind === "firstcharge"
       || skinKind === "secondcharge"
-      || skinKind === "onlinerewards") {
+      || skinKind === "onlinerewards"
+      || skinKind === "secretland") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -2468,6 +2541,8 @@ if (skinInfo.enabled) {
           ? buildSecondChargeSkinData()
         : skinKind === "onlinerewards"
           ? buildOnlineRewardsSkinData()
+        : skinKind === "secretland"
+          ? buildSecretLandSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -2540,6 +2615,8 @@ if (skinInfo.enabled) {
           ? secondChargeSkinSignature(listData)
         : skinKind === "onlinerewards"
           ? onlineRewardsSkinSignature(listData)
+        : skinKind === "secretland"
+          ? secretLandSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -2651,6 +2728,8 @@ if (skinInfo.enabled) {
                     ? secondChargeListItemsFor(data)
                   : skinKind === "onlinerewards"
                     ? onlineRewardsListItemsFor(data)
+                  : skinKind === "secretland"
+                    ? secretLandListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -2815,6 +2894,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "onlinerewards"
                     ? applyOnlineRewardsSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "secretland"
+                    ? applySecretLandSkinData(
                         list, data, { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
@@ -3125,6 +3207,8 @@ if (skinInfo.enabled) {
                       ? "SecondCharge"
                       : skinKind === "onlinerewards"
                       ? "OnlineRewards"
+                      : skinKind === "secretland"
+                      ? "SecretLand"
                       : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
@@ -3311,6 +3395,12 @@ if (skinInfo.enabled) {
                 : data.phase === "finished"
                 ? " 已领完" : " 未达")
             : "未加载"}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "secretland" && data
+        ? ` 秘境打宝分数${data.scores.secretBoxScore}`
+          + `/${data.scores.wordsBoxScore}`
+          + `/${data.scores.materialsBoxScore}`
+          + ` ${data.phase ?? "门槛未过"}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "cumulativeonline" && data
         ? ` 累计在线${data.loaded

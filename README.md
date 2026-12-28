@@ -4374,3 +4374,61 @@
   recharge/npc/map 等中小者),
   或零区 live 打开
   ?skin=onlinerewards 截图核像素。
+- 秘境打宝 1:1 赋值层+切片接线
+  完成(2026-12-28, 1:1 界面重写
+  第五十六步): SecretLand-
+  TreasureViewSkin (300x350,
+  itemData1-3 ItemBaseSkin),
+  核旧 SecretLandTreasureView+
+  RuleIcon。actid 写死 43
+  (类型28), 配置 Activity28-
+  Config[43] name「秘境打宝」
+  fbId25/Duration1800/
+  AwardA-C 宝箱1346-1348,
+  config_tables 补 secretLand-
+  Conf/ConfMissing; 分数走
+  Manager 字段 (25/15 三 u32,
+  初值0 无下发标记仍按0赋),
+  竞技倒计时 25/6 子码10
+  deadline 换算, ActivityStore
+  已解码真实接线。怪癖照录:
+  itemData 只带 {type,id}
+  count 不带恒空、配置缺失
+  皮肤默认「秘境宝箱：10」x3
+  残留、倒计时门槛 fubenID>0
+  且剩余>0 不过则 timeGrp/
+  actTime 不赋值 (皮肤默认
+  显+空串)、TIME_FORMAT_10
+  总分钟不进位 (90分0秒)、
+  到期先赋后清字隐组、定位
+  手机 left0/top60 否则
+  right0/verticalCenter-60、
+  touchEnabled=false、RuleIcon
+  无 info 顺手关窗透出。切片
+  ?skin=secretland (真实状态
+  优先, 无真实分数/deadline
+  时 ?skinpage=0/1/2 合成
+  样本) 共用覆盖层+500ms
+  签名重建, check secretland=
+  sample[0-2|-empty]。真实
+  核对: sample 节点 37、Image
+  命中 15/缺失 0、赋值 source
+  命中 6、倒计时中未赋值 3
+  (三宝箱 itemEff 特效子件);
+  sample1 门槛不过未赋值 4;
+  sample2 到期未赋值 3;
+  sample-empty 节点 37 未赋值
+  4; onlinerewards=sample 回归
+  不变 (节点 18/source 命中
+  2/未赋值 0)。新增 8 项全套
+  751/751; 未 live 复连, 浏览器
+  真渲染截图仍待 (本机无
+  chromium), 未声称像素对照
+  完成。交互层 (入口 RuleIcon/
+  地图346 自动开闭、1秒定时器)
+  未复刻; 第三方外报审计:
+  本窗无上报/外链。下一步:
+  下一个系统面板 1:1 (forge 23
+  皮肤/recharge/npc/map 等中小
+  者), 或零区 live 打开
+  ?skin=secretland 截图核像素。

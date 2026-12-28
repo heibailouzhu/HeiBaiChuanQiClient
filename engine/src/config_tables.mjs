@@ -2609,6 +2609,40 @@ export class ConfigTables {
   onlineRewardsConfMissing(actId = 10408) {
     return !this.onlineRewardsConf(actId);
   }
+  // ---- 秘境打宝 Activity28 视图 ----
+  // 旧 SecretLandTreasureView
+  // actid 写死 43,
+  // getActivityConfigById(43):
+  // ActivitiesConf[43].
+  // ActivityType=28,
+  // Activity28Config[43]
+  // {Id,name 秘境打宝,fbId:25,
+  // Duration:1800,AwardA/B/C
+  // 各 [{type,id,count}]};
+  // 缺活动行/缺详情/三档任一
+  // 非数组返 null (ConfMissing
+  // 区分, 旧整表回退会读
+  // AwardX[0] 抛错)。
+  secretLandConf() {
+    const row = this.activityConfigById(43);
+    if (!row || typeof row !== "object"
+        || !Array.isArray(row.AwardA)
+        || !Array.isArray(row.AwardB)
+        || !Array.isArray(row.AwardC))
+      return null;
+    return {
+      Id: row.Id ?? null,
+      name: row.name ?? null,
+      fbId: row.fbId ?? null,
+      Duration: row.Duration ?? null,
+      AwardA: row.AwardA,
+      AwardB: row.AwardB,
+      AwardC: row.AwardC,
+    };
+  }
+  secretLandConfMissing() {
+    return !this.secretLandConf();
+  }
   // 福利页签行 (旧遍历
   // ActivityWelfareConf 按
   // actId 松比较找首行); 缺表/

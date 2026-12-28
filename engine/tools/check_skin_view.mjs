@@ -37,7 +37,8 @@
 //     donationrank=sample[0-2|-empty] /
 //     firstcharge=sample[0-2|-empty] /
 //     secondcharge=sample[0-2|-empty] /
-//     onlinerewards=sample[0-2|-empty]:
+//     onlinerewards=sample[0-2|-empty] /
+//     secretland=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -203,6 +204,10 @@ import { onlineRewardsSkinData,
   onlineRewardsListItemsFor,
   applyOnlineRewardsSkinData }
   from "../src/online_rewards_skin_data.mjs";
+import { secretLandSkinData,
+  secretLandListItemsFor,
+  applySecretLandSkinData }
+  from "../src/secret_land_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -295,7 +300,12 @@ const secondChargeArg = process.argv.find(
 const onlineRewardsArg = process.argv.find(
   (a) => a.startsWith(
     "onlinerewards=sample"));
-const skinRel = onlineRewardsArg
+const secretLandArg = process.argv.find(
+  (a) => a.startsWith(
+    "secretland=sample"));
+const skinRel = secretLandArg
+  ? "resource/eui_skins/web/secretLandTreasure/SecretLandTreasureViewSkin.exml"
+  : onlineRewardsArg
   ? "resource/eui_skins/web/onlineRewards/OnlineRewardsViewSkin.exml"
   : secondChargeArg
   ? "resource/eui_skins/web/activitySecondCharge/ActivitySecondChargeViewSkin.exml"
@@ -865,6 +875,22 @@ const onlineRewardsCase =
   : Number(onlineRewardsArg?.slice(
       "onlinerewards=sample".length)) || 0;
 let onlineRewardsData = null;
+// secretland=sample[0-2|-empty]:
+// 真实 Activity28Config[43] 喂
+// SecretLandTreasureViewSkin
+// (0=分数3/2/1 副本25 剩余125秒
+// 倒计时, 1=分数0 fubenID0 门槛
+// 不过残留, 2=定时器到期清字
+// 隐组), -empty 无状态 (分数
+// 初值0 仍赋值); 与其余互斥
+const secretLandSample = !!secretLandArg;
+const secretLandCase =
+  secretLandArg
+    === "secretland=sample-empty"
+  ? -1
+  : Number(secretLandArg?.slice(
+      "secretland=sample".length)) || 0;
+let secretLandData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -883,7 +909,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || vipSample || cumulSample
   || donationSample || firstChargeSample
   || secondChargeSample
-  || onlineRewardsSample ? null
+  || onlineRewardsSample
+  || secretLandSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -938,7 +965,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || vipSample || cumulSample
     || donationSample || firstChargeSample
     || secondChargeSample
-    || onlineRewardsSample)
+    || onlineRewardsSample
+    || secretLandSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -2604,6 +2632,51 @@ if (onlineRewardsSample) {
     onlineRewardsListItemsFor(
       onlineRewardsData);
 }
+if (secretLandSample) {
+  if (!configTables) {
+    console.error(
+      "secretland=sample 需 config.xml");
+    process.exit(2);
+  }
+  const slScores = { secretBoxScore: 3,
+    wordsBoxScore: 2,
+    materialsBoxScore: 1 };
+  secretLandData = secretLandCase < 0
+    ? secretLandSkinData({
+        tables: configTables })
+    : secretLandCase === 1
+    ? secretLandSkinData({
+        tables: configTables,
+        scores: { secretBoxScore: 0,
+          wordsBoxScore: 0,
+          materialsBoxScore: 0 },
+        fubenID: 0,
+        jingjiRemainingMs: 125000 })
+    : secretLandCase === 2
+    ? secretLandSkinData({
+        tables: configTables,
+        scores: slScores, fubenID: 25,
+        jingjiRemainingMs: -500,
+        timerStarted: true })
+    : secretLandSkinData({
+        tables: configTables,
+        scores: slScores, fubenID: 25,
+        jingjiRemainingMs: 125000 });
+  const slConf = configTables
+    .secretLandConf();
+  secretLandData.sampleConf = {
+    name: slConf?.name ?? null,
+    fbId: slConf?.fbId ?? null,
+    awards: slConf
+      ? [slConf.AwardA[0]?.id,
+         slConf.AwardB[0]?.id,
+         slConf.AwardC[0]?.id] : null,
+    confMissing: configTables
+      .secretLandConfMissing() };
+  effectiveListItemsFor =
+    secretLandListItemsFor(
+      secretLandData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -2750,6 +2823,10 @@ if (secondChargeData) {
 if (onlineRewardsData) {
   applyOnlineRewardsSkinData(probe,
     onlineRewardsData, { resIndex });
+}
+if (secretLandData) {
+  applySecretLandSkinData(probe,
+    secretLandData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -2934,6 +3011,9 @@ const secondChargeStats = secondChargeData
 const onlineRewardsStats = onlineRewardsData
   ? applyOnlineRewardsSkinData(list,
       onlineRewardsData, { resIndex }) : null;
+const secretLandStats = secretLandData
+  ? applySecretLandSkinData(list,
+      secretLandData, { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -2963,7 +3043,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || vipData || cumulData
   || donationData || firstChargeData
   || secondChargeData
-  || onlineRewardsData)
+  || onlineRewardsData
+  || secretLandData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -2981,7 +3062,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || vipData || cumulData
   || donationData || firstChargeData
   || secondChargeData
-  || onlineRewardsData)
+  || onlineRewardsData
+  || secretLandData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -4259,6 +4341,38 @@ if (onlineRewardsStats) {
     + `/行缺失${od.rewardRowMissing}`
     + `/奖励缺行${od.missingAwardConf})`
     + ` 宿主缺失 ${onlineRewardsStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (secretLandStats) {
+  const sd = secretLandData;
+  console.log(`秘境打宝样本: case ${secretLandCase}`
+    + ` 阶段${sd.phase}`
+    + ` 分数${sd.scores.secretBoxScore}`
+    + `/${sd.scores.wordsBoxScore}`
+    + `/${sd.scores.materialsBoxScore}`
+    + ` fuben${sd.fubenID ?? "未知"}`
+    + ` 剩余${sd.remainingMs ?? "未知"}ms`
+    + ` actTime=${sd.actTimeText}`
+    + ` 宝箱${sd.items.map(
+        (i) => i?.id ?? "无").join("/")}`
+    + ` conf ${JSON.stringify(sd.sampleConf)}`);
+  console.log(`秘境打宝赋值: 赋值source命中`
+    + ` ${secretLandStats.sourceHit}`
+    + ` 未命中 ${secretLandStats.sourceMissing}`
+    + ` 未赋值 ${secretLandStats.unassigned}`
+    + ` (配置缺失${sd.confMissing}`
+    + `/档缺失${sd.awardMissing}`
+    + `/名缺失${sd.nameMissing}`
+    + `/奖励缺行${sd.missingAwardConf}`
+    + `/倒计时未赋值${sd.timeUnassigned}`
+    + `/特效${sd.itemEffCount})`
+    + ` 宿主缺失 ${secretLandStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
