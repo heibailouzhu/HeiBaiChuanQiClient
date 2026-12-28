@@ -4311,3 +4311,66 @@
   recharge/npc/map 等中小者),
   或零区 live 打开
   ?skin=secondcharge 截图核像素。
+- 在线奖励 1:1 赋值层+切片接线
+  完成(2026-12-28, 1:1 界面重写
+  第五十五步): OnlineRewards-
+  ViewSkin (707x538, itemData
+  ItemBaseSkin/redPoint
+  RedDotSkin), 核旧
+  OnlineRewardsView+Manager+
+  TipsView。actId 动态
+  (readData 类型10038 解码时
+  Manager.init(n.id)), 真实
+  活动10408 (福利表「在线豪礼」
+  view=OnlineRewardsView),
+  配置 Activity10038Config
+  [10408] name「神秘福袋」/
+  reward[1-6] time1800..3600/
+  awards 福袋1361-1366,
+  config_tables 补
+  onlineRewardsConf/ConfMissing
+  + activityWelfareRow (福利表
+  入库); info {time,index}
+  sys25 已解码真实接线, 在线秒
+  =info.time+nowSec (旧 egret
+  计时器口径等价换算)。三态:
+  未达 actTime2「HH:MM:SS后
+  领取」/达标「可领取」+红点
+  显/index>rewardNumMax 已领完
+  receiveImg 显+getBtn 隐+
+  itemData 取末档+「%s后奖励
+  刷新」到午夜; actTime cd
+  TIME_FORMAT_18 (cd 恰0 不
+  赋值/负数清空怪癖), 无 info
+  actTime 橙字「已结束」其余
+  皮肤默认残留, reward 行缺失
+  getTime 保初值0 透出,
+  Manager canGet/checkCanShow/
+  Tips 文案透出。切片
+  ?skin=onlinerewards (真实状态
+  优先, 无真实 info 时
+  ?skinpage=0/1/2 合成样本) 共用
+  覆盖层+500ms 签名重建, check
+  onlinerewards=sample[0-2|-empty]。
+  真实核对: sample 节点 18、Image
+  命中 7/缺失 0、赋值 source
+  命中 2、未达未赋值 0;
+  sample1 可领未赋值 0; sample2
+  已领完未赋值 0; sample-empty
+  节点 18 未赋值 1;
+  secondcharge=sample 回归不变
+  (节点 70/source 命中
+  12/未赋值 0)。新增 8 项全套
+  743/743; 未 live 复连, 浏览器
+  真渲染截图仍待 (本机无
+  chromium), 未声称像素对照
+  完成。交互层 (getBtn 发
+  25_1(10408,2)、open 发
+  25_2、Tips 前往福利窗/
+  Manager 定时弹窗) 未复刻;
+  第三方外报审计: 本窗无上报/
+  外链。下一步: 下一个系统
+  面板 1:1 (forge 23 皮肤/
+  recharge/npc/map 等中小者),
+  或零区 live 打开
+  ?skin=onlinerewards 截图核像素。

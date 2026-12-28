@@ -36,7 +36,8 @@
 //     cumulativeonline=sample[0-2|-empty] /
 //     donationrank=sample[0-2|-empty] /
 //     firstcharge=sample[0-2|-empty] /
-//     secondcharge=sample[0-2|-empty]:
+//     secondcharge=sample[0-2|-empty] /
+//     onlinerewards=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -198,6 +199,10 @@ import { secondChargeSkinData,
   secondChargeListItemsFor,
   applySecondChargeSkinData }
   from "../src/second_charge_skin_data.mjs";
+import { onlineRewardsSkinData,
+  onlineRewardsListItemsFor,
+  applyOnlineRewardsSkinData }
+  from "../src/online_rewards_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -287,7 +292,12 @@ const firstChargeArg = process.argv.find(
 const secondChargeArg = process.argv.find(
   (a) => a.startsWith(
     "secondcharge=sample"));
-const skinRel = secondChargeArg
+const onlineRewardsArg = process.argv.find(
+  (a) => a.startsWith(
+    "onlinerewards=sample"));
+const skinRel = onlineRewardsArg
+  ? "resource/eui_skins/web/onlineRewards/OnlineRewardsViewSkin.exml"
+  : secondChargeArg
   ? "resource/eui_skins/web/activitySecondCharge/ActivitySecondChargeViewSkin.exml"
   : firstChargeArg
   ? "resource/eui_skins/web/activityFirstCharge/ActivityFirstChargeViewSkin.exml"
@@ -840,6 +850,21 @@ const secondChargeCase = secondChargeArg
   : Number(secondChargeArg?.slice(
       "secondcharge=sample".length)) || 0;
 let secondChargeData = null;
+// onlinerewards=sample[0-2|-empty]:
+// 真实 Activity10038Config[10408]
+// 喂 OnlineRewardsViewSkin
+// (0=index1 在线900 未达,
+// 1=index1 在线1800 可领,
+// 2=index7 已领完), -empty
+// 无状态; 与其余样本互斥
+const onlineRewardsSample = !!onlineRewardsArg;
+const onlineRewardsCase =
+  onlineRewardsArg
+    === "onlinerewards=sample-empty"
+  ? -1
+  : Number(onlineRewardsArg?.slice(
+      "onlinerewards=sample".length)) || 0;
+let onlineRewardsData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -857,7 +882,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || rankSample || flySample
   || vipSample || cumulSample
   || donationSample || firstChargeSample
-  || secondChargeSample ? null
+  || secondChargeSample
+  || onlineRewardsSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -911,7 +937,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || rankSample || flySample
     || vipSample || cumulSample
     || donationSample || firstChargeSample
-    || secondChargeSample)
+    || secondChargeSample
+    || onlineRewardsSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -2533,6 +2560,50 @@ if (secondChargeSample) {
   effectiveListItemsFor =
     secondChargeListItemsFor(secondChargeData);
 }
+if (onlineRewardsSample) {
+  if (!configTables) {
+    console.error(
+      "onlinerewards=sample 需 config.xml");
+    process.exit(2);
+  }
+  const orNow = 1700000000;
+  const mk = (index, onlineSec) => ({
+    info: { index,
+      time: onlineSec - orNow,
+      timeRaw: onlineSec },
+    endTime: orNow + 90061, redDot: 0 });
+  const orInfo = onlineRewardsCase === 1
+    ? mk(1, 1800)
+    : onlineRewardsCase === 2
+    ? mk(7, 9999)
+    : mk(1, 900);
+  onlineRewardsData = onlineRewardsCase < 0
+    ? onlineRewardsSkinData({
+        tables: configTables,
+        nowSec: orNow,
+        serverTimeSec: orNow,
+        info: null })
+    : onlineRewardsSkinData({
+        tables: configTables,
+        nowSec: orNow,
+        serverTimeSec: orNow,
+        todayPassedSec: 3600,
+        info: orInfo });
+  const orConf = configTables
+    .onlineRewardsConf();
+  onlineRewardsData.sampleConf = {
+    name: orConf?.name ?? null,
+    rewardKeys: orConf
+      ? Object.keys(orConf.reward) : null,
+    welfare: configTables
+      .activityWelfareRow(10408)?.name
+      ?? null,
+    confMissing: configTables
+      .onlineRewardsConfMissing() };
+  effectiveListItemsFor =
+    onlineRewardsListItemsFor(
+      onlineRewardsData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -2675,6 +2746,10 @@ if (firstChargeData) {
 if (secondChargeData) {
   applySecondChargeSkinData(probe,
     secondChargeData, { resIndex });
+}
+if (onlineRewardsData) {
+  applyOnlineRewardsSkinData(probe,
+    onlineRewardsData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -2856,6 +2931,9 @@ const firstChargeStats = firstChargeData
 const secondChargeStats = secondChargeData
   ? applySecondChargeSkinData(list,
       secondChargeData, { resIndex }) : null;
+const onlineRewardsStats = onlineRewardsData
+  ? applyOnlineRewardsSkinData(list,
+      onlineRewardsData, { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -2884,7 +2962,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || rankData || flyData
   || vipData || cumulData
   || donationData || firstChargeData
-  || secondChargeData)
+  || secondChargeData
+  || onlineRewardsData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -2901,7 +2980,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || rankData || flyData
   || vipData || cumulData
   || donationData || firstChargeData
-  || secondChargeData)
+  || secondChargeData
+  || onlineRewardsData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -4150,6 +4230,35 @@ if (secondChargeStats) {
     + `/行缺失${sd.rowMissing}`
     + `/礼包缺行${sd.missingGiftConf})`
     + ` 宿主缺失 ${secondChargeStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (onlineRewardsStats) {
+  const od = onlineRewardsData;
+  console.log(`在线奖励样本: case ${onlineRewardsCase}`
+    + ` 阶段${od.phase}`
+    + ` 档${od.index ?? "未知"}`
+    + `/${od.rewardNumMax}`
+    + ` 在线${od.onlineSec ?? "未知"}秒`
+    + ` getTime${od.getTime}`
+    + ` actTime=${od.actTimeText}`
+    + ` actTime2=${od.actTime2Text}`
+    + ` 奖励${od.award?.id ?? "无"}`
+    + ` conf ${JSON.stringify(od.sampleConf)}`);
+  console.log(`在线奖励赋值: 赋值source命中`
+    + ` ${onlineRewardsStats.sourceHit}`
+    + ` 未命中 ${onlineRewardsStats.sourceMissing}`
+    + ` 未赋值 ${onlineRewardsStats.unassigned}`
+    + ` (状态缺失${od.stateMissing}`
+    + `/配置缺失${od.confMissing}`
+    + `/行缺失${od.rewardRowMissing}`
+    + `/奖励缺行${od.missingAwardConf})`
+    + ` 宿主缺失 ${onlineRewardsStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

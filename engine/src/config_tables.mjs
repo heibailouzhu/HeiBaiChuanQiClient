@@ -370,6 +370,21 @@ export class ConfigTables {
         && typeof raw.ActivityNoticeConfig[1]
           === "object"
         ? raw.ActivityNoticeConfig[1] : null;
+    // 福利页签行 (旧
+    // VlaoF.ActivityWelfareConf,
+    // 行含 Id/actId/name/view;
+    // OnlineRewardsManager.
+    // checkCanShow 按 actId 找行);
+    // 缺表 null 与空表区分。
+    this.activityWelfareRows =
+      raw.ActivityWelfareConf
+        && typeof raw.ActivityWelfareConf
+          === "object"
+        ? Object.values(
+            raw.ActivityWelfareConf)
+            .filter((r) => r
+              && typeof r === "object")
+        : null;
     // 活动配置: 三表按旧 getActivitConf 顺序查 (Activities >
     // PActivities > ActivitiesShow), 行含 Id/ActivityType/
     // description/bg/isClosed; 详情表 Activity<type>Config[id]
@@ -2565,6 +2580,44 @@ export class ConfigTables {
   }
   secondChargeConfMissing() {
     return !this.secondChargeConf();
+  }
+  // ---- 在线奖励 Activity10038 视图 ----
+  // 旧 OnlineRewardsView/Manager
+  // getActivityConfigById(actId):
+  // ActivitiesConf[10408].
+  // ActivityType=10038,
+  // Activity10038Config[10408]
+  // {Id,name 神秘福袋,isCheckTime,
+  // reward[1-6]{time,awards
+  // [{type,id,count}]}}; actId
+  // 动态 (readData init(n.id)),
+  // 缺活动行/缺详情表/无 reward
+  // 返 null (ConfMissing 区分)。
+  onlineRewardsConf(actId = 10408) {
+    const row = this.activityConfigById(actId);
+    if (!row || typeof row !== "object"
+        || !row.reward
+        || typeof row.reward !== "object")
+      return null;
+    return {
+      Id: row.Id ?? null,
+      name: row.name ?? null,
+      isCheckTime: row.isCheckTime ?? null,
+      reward: row.reward,
+    };
+  }
+  onlineRewardsConfMissing(actId = 10408) {
+    return !this.onlineRewardsConf(actId);
+  }
+  // 福利页签行 (旧遍历
+  // ActivityWelfareConf 按
+  // actId 松比较找首行); 缺表/
+  // 缺行 null。
+  activityWelfareRow(actId) {
+    if (!this.activityWelfareRows)
+      return null;
+    return this.activityWelfareRows
+      .find((r) => r.actId == actId) ?? null;
   }
   ruleIds() {
     return this.ruleConf
