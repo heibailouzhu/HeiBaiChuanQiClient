@@ -246,6 +246,14 @@ export class ActivityStore {
     this.warCurrency = 0;
     this.crossServerActID = 0;
     this.currentActId = 0;
+    // 副本 HUD (FuBenView) 消费的最近排行/我的排名:
+    // 旧 post_RankData/post_MyRankData 返回值经事件
+    // 喂视图, 本层存最近一份供赋值层快照 (含沙巴克
+    // post_shaBakRank/MyRank 同形); 未到达 null。
+    this.rankRows = null;      // [{playerId,score,name,playerReg}]
+    this.myRankParam = null;   // [myScore, myRank]
+    this.shabakBoxScore = null; // sShaBakNextReward 的 u32
+    this.towerLoaded = false;  // 收到过 sSendMonsterNum
     this.towerMonsterNum = 0;
     this.towerBonusNum = 0;
     this.jingjiDeadlineMs = null;   // 竞技时间 (相对秒换算)
@@ -409,19 +417,30 @@ export class ActivityStore {
         T.EscapeFromTrial];
       const bossTypes = [T.Inspire, T.CrossServerBoss, T.WorldBoss];
       if (rankTypes.includes(type) || bossTypes.includes(type)) {
-        if (sub === S.sPostRankData) ev.result = { rank: decodeRankData(r) };
-        else if (sub === S.sPostMyRankData)
-          ev.result = { myScore: r.u32(), myRank: r.i16() };
-        else if (sub === S.sNextAwardIndex && rankTypes.includes(type)) {
+        if (sub === S.sPostRankData) {
+          this.rankRows = decodeRankData(r);
+          ev.result = { rank: this.rankRows };
+        } else if (sub === S.sPostMyRankData) {
+          this.myRankParam = [r.u32(), r.i16()];
+          ev.result = { myScore: this.myRankParam[0],
+                        myRank: this.myRankParam[1] };
+        } else if (sub === S.sNextAwardIndex && rankTypes.includes(type)) {
           this.nextAward = r.i8();
           ev.result = { nextAward: this.nextAward };
         }
       } else if (type === T.CrossServerShabak) {
-        if (sub === S.sShaBakRank) ev.result = { rank: decodeRankData(r) };
-        else if (sub === S.sShaBakMyRank)
-          ev.result = { myScore: r.u32(), myRank: r.i16() };
-        else if (sub === S.sShaBakNextReward)
-          ev.result = { nextReward: r.u32(), nextState: r.i8() };
+        if (sub === S.sShaBakRank) {
+          this.rankRows = decodeRankData(r);
+          ev.result = { rank: this.rankRows };
+        } else if (sub === S.sShaBakMyRank) {
+          this.myRankParam = [r.u32(), r.i16()];
+          ev.result = { myScore: this.myRankParam[0],
+                        myRank: this.myRankParam[1] };
+        } else if (sub === S.sShaBakNextReward) {
+          this.shabakBoxScore = r.u32();
+          ev.result = { nextReward: this.shabakBoxScore,
+                        nextState: r.i8() };
+        }
       }
     }
     if (ev.result == null) {
@@ -439,6 +458,7 @@ export class ActivityStore {
           ev.result = { jingjiDeadlineMs: this.jingjiDeadlineMs }; break;
         case S.sSendMonsterNum:
           this.towerMonsterNum = r.i8();
+          this.towerLoaded = true;
           ev.result = { towerMonsterNum: this.towerMonsterNum }; break;
         case S.szhenyingTime:
           r.i8();

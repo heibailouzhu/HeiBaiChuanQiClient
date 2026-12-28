@@ -285,9 +285,13 @@ export class ConfigTables {
         return m;
       });
     this.activityDetail = new Map(); // type -> Map(id -> row)
+    // 详情表本体 (旧 getActivityConfig 整表回退用:
+    // Activity21Config 为扁平表, phaseAward 在表上)
+    this.activityDetailTables = new Map();
     for (const [name, table] of Object.entries(raw)) {
       const m = /^Activity(\d+)Config$/.exec(name);
       if (!m || !table || typeof table !== "object") continue;
+      this.activityDetailTables.set(Number(m[1]), table);
       const rows = new Map();
       for (const [id, row] of Object.entries(table)) {
         if (row && typeof row === "object") rows.set(Number(id), row);
@@ -1569,6 +1573,18 @@ export class ConfigTables {
     const conf = this.activityConf(id);
     if (!conf) return null;
     return this.activityDetail.get(conf.ActivityType)?.get(id) ?? null;
+  }
+  // 旧 getActivityConfigById 原样: 详情表有该 id 行取行,
+  // 无行但表存在回退整表 (Activity21Config 扁平表
+  // phaseAward 靠此命中), 表缺失 null。副本宝箱
+  // updateBoxSorce 用此口径, 与 activityDetailRow 区分。
+  activityConfigById(id) {
+    const conf = this.activityConf(id);
+    if (!conf) return null;
+    const table = this.activityDetailTables
+      .get(conf.ActivityType) ?? null;
+    if (!table) return null;
+    return table[id] ?? table;
   }
   // 活动视图: 名取详情表 name (缺失为 "" 由调用方占位),
   // buttoncolor 为红点色 (旧 pActRed/actRed 存此值)。

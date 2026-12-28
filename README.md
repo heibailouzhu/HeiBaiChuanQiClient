@@ -3626,3 +3626,80 @@
   (forge/global/fuben 中小者),
   或零区 live 打开
   ?skin=tradeline 截图核像素。
+- 副本 1:1 赋值层+切片接线
+  完成(2026-12-28, 1:1 界面重写
+  第四十五步): FubenSkin
+  (288x444, 6994B 单窗无子
+  视图; 同目录 FubenRank*/
+  FubenScore* 为排行弹窗皮肤
+  不在本窗), 核旧 FuBenView
+  initUI/open/updateActId
+  六分支 (排行型/Boss 型/塔/
+  逃脱/PActivity·Material
+  副本/其余不动) + 无当前活动
+  跨服沙巴克分支、五路倒计时
+  (竞技/阵营/世界Boss/副本/
+  塔)、updateRank/Rank2 四行、
+  updateMyRank/refreshMyRank/
+  refreshMyRank2、updateBox-
+  Sorce、updateEscape/State、
+  TQkyOx getActivitConf/
+  getActivityConfig 整表回退/
+  getActivityInfo、DateUtils
+  format_10 (分秒不补零)。
+  标签积分排行/查看排名/我的
+  积分 (沙巴克第三硬编码我的
+  行会积分), 波次当前波数/
+  当前剩余怪物, 宝箱 phase-
+  Award[nextAward] 达标绿+
+  红点 (跨服无红点), 逃脱
+  Standardscore 达标去灰+
+  eff_djtt 计数。怪癖照录
+  计数: open 不复位 box/
+  escape 组与标签 (残留),
+  crossSeverBossLab 永不显示,
+  currentActId 配置缺行旧抛错
+  confMissing, 沙巴克 rank-
+  Group 只在排行非空/我的分
+  >0 后显, Boss 型世界Boss
+  倒计时覆盖竞技, 波次在
+  timeGrp 内倒计时未启动看不
+  见, 逃脱 myRank/myRankParam
+  不更新, Activity21 扁平表
+  phaseAward 靠整表回退
+  (config_tables 补 activity-
+  ConfigById), 跨服标记切片
+  未接线传 null 计数。Activity-
+  Store 补存 rankRows/myRank-
+  Param/shabakBoxScore/
+  towerLoaded 供快照。真实
+  config: id4/type3 phase
+  [2]=100、id26/type21 整表
+  phase[2]=150、id38/type26
+  Standardscore300、id1/type1、
+  id24/type19。切片 ?skin=fuben
+  共用覆盖层+500ms 签名重建,
+  check fuben=sample[0-4|
+  -empty]。真实核对: 五样本
+  节点均 66、Image 命中 21/
+  缺失 0; sample 排行赋值命中
+  37、排行 4 项、未赋值 0;
+  sample1 副本赋值 23、波次
+  2/5; sample2 逃脱赋值 35、
+  可逃脱; sample3 Boss 赋值
+  34; sample4 沙巴克赋值 35、
+  宝箱/150; sample-empty 赋值
+  20、未赋值 1 (跨服未知);
+  chat=sample 节点 452 命中
+  152 赋值 44 不变。新增 7 项
+  全套 657/657; 未 live 复连,
+  浏览器真渲染截图仍待 (本机
+  无 chromium), 未声称像素
+  对照完成。交互层 (查看排名
+  开窗/领奖发包/排行锁定PK/
+  悬停 selectImg) 未复刻。
+  下一步: 下一个系统面板 1:1
+  (forge 23 皮肤/global 无单一
+  皮肤/activityCopies 中小者),
+  或零区 live 打开 ?skin=fuben
+  截图核像素。

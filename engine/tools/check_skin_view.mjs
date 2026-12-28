@@ -26,7 +26,8 @@
 //     rolepet=sample[0-3|-empty] /
 //     rule=sample[0-2|-empty] /
 //     fuli4366=sample[0-2|-empty] /
-//     tradeline=sample[0-3|-empty]:
+//     tradeline=sample[0-3|-empty] /
+//     fuben=sample[0-4|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -151,6 +152,9 @@ import { tradeLineSkinData,
   tradeLineListItemsFor,
   applyTradeLineSkinData }
   from "../src/trade_line_skin_data.mjs";
+import { fubenSkinData, fubenListItemsFor,
+  applyFubenSkinData }
+  from "../src/fuben_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -211,7 +215,11 @@ const fuliArg = process.argv.find(
   (a) => a.startsWith("fuli4366=sample"));
 const tradeArg = process.argv.find(
   (a) => a.startsWith("tradeline=sample"));
-const skinRel = tradeArg
+const fubenArg = process.argv.find(
+  (a) => a.startsWith("fuben=sample"));
+const skinRel = fubenArg
+  ? "resource/eui_skins/web/fuben/FubenSkin.exml"
+  : tradeArg
   ? "resource/eui_skins/web/TradeLine/TradeLineWinSkin.exml"
   : fuliArg
   ? "resource/eui_skins/web/allPlatformFuli/4366FuLi/FuLi4366WinSkin.exml"
@@ -595,6 +603,22 @@ const tradeCase = tradeArg
   : Number(tradeArg?.slice(
       "tradeline=sample".length)) || 0;
 let tradeData = null;
+// fuben=sample[0-4|-empty]: 真实
+// 活动配置 (id4/type3 排行、
+// id1/type1 副本、id38/type26
+// 逃脱、id24/type19 跨服 Boss、
+// id26/type21 沙巴克) + 合成
+// FubenStore/ActivityStore 状态
+// 喂 FubenSkin, -empty 无状态
+// 验皮肤默认+计数; 与其余样本
+// 互斥优先
+const fubenSample = !!fubenArg;
+const fubenCase = fubenArg
+    === "fuben=sample-empty"
+  ? -1
+  : Number(fubenArg?.slice(
+      "fuben=sample".length)) || 0;
+let fubenData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -607,7 +631,7 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || chatSample || bossSample
   || dealsSample || rolePetSample
   || ruleSample || fuliSample
-  || tradeSample ? null
+  || tradeSample || fubenSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -656,7 +680,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || taskSample || settingSample
     || bossSample || dealsSample || rolePetSample
     || ruleSample || fuliSample
-    || tradeSample)
+    || tradeSample || fubenSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -1875,6 +1899,71 @@ if (tradeSample) {
   effectiveListItemsFor =
     tradeLineListItemsFor(tradeData);
 }
+if (fubenSample) {
+  if (!configTables) {
+    console.error("fuben=sample 需 config.xml");
+    process.exit(2);
+  }
+  const nowMs = 1000000;
+  const rankRows = [
+    { playerId: 11, score: 900, name: "样本甲" },
+    { playerId: 12, score: 800, name: "样本乙" },
+    { playerId: 13, score: 700, name: "样本丙" },
+    { playerId: 14, score: 600, name: "样本丁" },
+  ];
+  const actBase = {
+    nextAward: 2, rankRows,
+    myRankParam: [120, 5],
+    shabakBoxScore: null,
+    jingjiDeadlineMs: nowMs + 125000,
+    zhenyingDeadlineMs: nowMs + 65000,
+    worldBossDeadlineMs: nowMs + 30000,
+    towerLoaded: false, towerMonsterNum: 0,
+    escapeRoleNum: 3, escapeRoleInfo: [12],
+    getActivityInfo: () => null,
+  };
+  const fubenStore = {
+    fubenID: 3,
+    timeRemaining: nowMs + 3661000,
+    wave: { curWave: 2, allWave: 5,
+            surplusMonNum: 7 },
+  };
+  const cases = [
+    { currentActId: 4 },
+    { currentActId: 1 },
+    { currentActId: 38,
+      myRankParam: [320, 2] },
+    { currentActId: 24 },
+    { currentActId: 0, shabakBoxScore: 200,
+      getActivityInfo: (id) => id === 26
+        ? { id: 26, redDot: 1 } : null },
+  ];
+  fubenData = fubenCase < 0
+    ? fubenSkinData({ tables: configTables,
+        nowMs })
+    : fubenSkinData({
+        fuben: fubenStore,
+        activity: { ...actBase,
+          ...cases[fubenCase] },
+        tables: configTables, nowMs,
+        isCrossServer: fubenCase === 4,
+      });
+  fubenData.sampleConf = {
+    types: [4, 1, 38, 24, 26].map((id) =>
+      configTables.activityConf(id)
+        ?.ActivityType ?? null),
+    phase3: configTables
+      .activityConfigById(4)
+      ?.phaseAward?.[2]?.value ?? null,
+    phase21: configTables
+      .activityConfigById(26)
+      ?.phaseAward?.[2]?.value ?? null,
+    standard: configTables
+      .activityDetailRow(38)
+      ?.Standardscore ?? null };
+  effectiveListItemsFor =
+    fubenListItemsFor(fubenData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -1981,6 +2070,10 @@ if (fuliData) {
 if (tradeData) {
   applyTradeLineSkinData(probe, tradeData,
     { resIndex, subList: buildTradeSub() });
+}
+if (fubenData) {
+  applyFubenSkinData(probe, fubenData,
+    { resIndex });
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -2128,6 +2221,9 @@ const tradeStats = tradeData
         subList: buildTradeSub(
           (node, resolved) =>
             intrinsicOf(resolved)) }) : null;
+const fubenStats = fubenData
+  ? applyFubenSkinData(list, fubenData,
+      { resIndex }) : null;
 const settingStats = settingData
   ? applySettingSkinData(list, settingData,
       { resIndex,
@@ -2144,7 +2240,7 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || soulData || taskData || settingData
   || chatData || bossData || dealsData
   || rolePetData || ruleData || fuliData
-  || tradeData)
+  || tradeData || fubenData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -2156,7 +2252,7 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || soulData || taskData || settingData
   || chatData || bossData || dealsData
   || rolePetData || ruleData || fuliData
-  || tradeData)
+  || tradeData || fubenData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -3134,6 +3230,34 @@ if (tradeStats) {
     + ` 对比未知 ${tradeStats.compareUnknown}`
     + ` 未赋值 ${tradeStats.unassigned}`
     + ` 宿主缺失 ${tradeStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (fubenStats) {
+  const rd = fubenData;
+  console.log(`副本样本: case ${fubenCase}`
+    + ` branch ${rd.branch}`
+    + ` act ${rd.currentActId}/type${rd.activityType}`
+    + ` 标签 ${rd.labels.fbLabel1 ?? "无"}`
+    + `/${rd.labels.fbLabel3 ?? "无"}`
+    + ` actTime ${rd.actTimeText ?? "无"}`
+    + ` campTime ${rd.campTimeText ?? "无"}`
+    + ` conf ${JSON.stringify(rd.sampleConf)}`);
+  console.log(`副本赋值: 排行项 ${fubenStats.rankItems}`
+    + ` rankGroup${rd.rankGroupVisible ? "显" : "隐"}`
+    + ` timeGrp${rd.timeGrpVisible ? "显" : "隐"}`
+    + ` 宝箱${rd.box.visible ? "显" : "隐"}`
+    + `${rd.box.scoreText ?? ""}`
+    + ` 红点${rd.box.redVisible ? 1 : 0}`
+    + ` 逃脱${rd.escape.canEscape ? "可" : "否"}`
+    + ` 赋值source命中 ${fubenStats.sourceHit}`
+    + ` 未命中 ${fubenStats.sourceMissing}`
+    + ` 未赋值 ${fubenStats.unassigned}`
+    + ` 宿主缺失 ${fubenStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`

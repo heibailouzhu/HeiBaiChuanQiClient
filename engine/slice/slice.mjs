@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -357,6 +357,11 @@ import { tradeLineSkinData,
   tradeLineSkinSignature,
   TRADE_LINE_VIEW_SKIN_RELS }
   from "../src/trade_line_skin_data.mjs";
+import { fubenSkinData,
+  fubenListItemsFor,
+  applyFubenSkinData,
+  fubenSkinSignature }
+  from "../src/fuben_skin_data.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -508,7 +513,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "meridian", "skill", "ghost", "soldiersoul",
   "task", "setting", "chat", "boss",
   "privatedeals", "rolepet", "rule",
-  "fuli4366", "tradeline"]
+  "fuli4366", "tradeline", "fuben"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -1480,6 +1485,42 @@ const buildTradeLineSkinData = () => {
     nowMs: Date.now(),
   });
 };
+// 副本覆盖层数据: 真实
+// FubenStore (sys20) +
+// ActivityStore (sys25
+// currentActId/排行/宝箱) +
+// 活动配置; 分支由
+// currentActId 类型决定同旧
+// updateActId, 无页签参数。
+// 跨服标记 ubnV.ihUJ 切片未
+// 接线传 null 计数显形 (沙巴克
+// 分支 live 不触发); 手机锚点
+// ?mobile=1; mapID 取 live
+// session.map (回放 null 计数)。
+// 点击发包属交互层, 覆盖层
+// 只读不发包。currentFuben/
+// currentActivity 定义在后,
+// TDZ 同交易行。
+const buildFubenSkinData = () => {
+  let fuben = null, activity = null;
+  let mapID = null;
+  try {
+    fuben = currentFuben();
+    activity = currentActivity();
+    wireFubenTables();
+    wireActivityTables();
+    mapID = live?.transport?.session?.map
+      ?.mapID ?? null;
+  } catch { /* 初始化未完 */ }
+  return fubenSkinData({
+    fuben, activity,
+    tables: configTables,
+    mapID,
+    isPhone: params.get("mobile") === "1",
+    isCrossServer: null,
+    nowMs: Date.now(),
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -1506,7 +1547,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "rolepet"
       || skinKind === "rule"
       || skinKind === "fuli4366"
-      || skinKind === "tradeline") {
+      || skinKind === "tradeline"
+      || skinKind === "fuben") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -1552,6 +1594,8 @@ const checkSkinRebuild = (now) => {
         ? buildFuli4366SkinData()
       : skinKind === "tradeline"
         ? buildTradeLineSkinData()
+      : skinKind === "fuben"
+        ? buildFubenSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -1599,6 +1643,8 @@ const checkSkinRebuild = (now) => {
         ? fuli4366SkinSignature(data)
       : skinKind === "tradeline"
         ? tradeLineSkinSignature(data)
+      : skinKind === "fuben"
+        ? fubenSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -1694,6 +1740,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/allPlatformFuli/4366FuLi/FuLi4366WinSkin.exml"
                   : skinKind === "tradeline"
                     ? "resource/eui_skins/web/TradeLine/TradeLineWinSkin.exml"
+                  : skinKind === "fuben"
+                    ? "resource/eui_skins/web/fuben/FubenSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -1779,7 +1827,8 @@ if (skinInfo.enabled) {
         || skinKind === "rolepet"
         || skinKind === "rule"
         || skinKind === "fuli4366"
-        || skinKind === "tradeline") {
+        || skinKind === "tradeline"
+        || skinKind === "fuben") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -1826,6 +1875,8 @@ if (skinInfo.enabled) {
           ? buildFuli4366SkinData()
         : skinKind === "tradeline"
           ? buildTradeLineSkinData()
+        : skinKind === "fuben"
+          ? buildFubenSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -1876,6 +1927,8 @@ if (skinInfo.enabled) {
           ? fuli4366SkinSignature(listData)
         : skinKind === "tradeline"
           ? tradeLineSkinSignature(listData)
+        : skinKind === "fuben"
+          ? fubenSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -1965,6 +2018,8 @@ if (skinInfo.enabled) {
                     ? fuli4366ListItemsFor(data)
                   : skinKind === "tradeline"
                     ? tradeLineListItemsFor(data)
+                  : skinKind === "fuben"
+                    ? fubenListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -2091,6 +2146,9 @@ if (skinInfo.enabled) {
                                       intrinsicOf(
                                         resolved) })
                             : null })
+                  : skinKind === "fuben"
+                    ? applyFubenSkinData(list,
+                        data, { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
       const probe = buildDrawList(skin,
@@ -2378,6 +2436,8 @@ if (skinInfo.enabled) {
                       ? "Fuli4366"
                       : skinKind === "tradeline"
                       ? "TradeLine"
+                      : skinKind === "fuben"
+                      ? "Fuben"
                       : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
@@ -2525,6 +2585,13 @@ if (skinInfo.enabled) {
               + ` 组${data.selectedTabIndex ?? "无"}`
               + ` 登录${data.loginItems.length}项`
             : "未加载"}`
+        : skinKind === "fuben" && data
+        ? ` 副本${data.branch}`
+          + ` act${data.currentActId}`
+          + `/type${data.activityType ?? "无"}`
+          + ` 排行${data.rankRows.filter(
+              (r) => r.visible).length}行`
+          + ` 未赋值${data.unassigned}`
         : skinKind === "tradeline" && data
         ? ` 交易行${data.title ?? "无"}`
           + ` ${data.loaded ? "已加载"
