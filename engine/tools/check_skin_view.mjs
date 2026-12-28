@@ -42,7 +42,8 @@
 //     autorevive=sample[0-2|-empty] /
 //     mapmax=sample[0-2|-empty] /
 //     mapmini=sample[0-2|-empty] /
-//     call=sample[0-2|-empty]:
+//     call=sample[0-2|-empty] /
+//     violent=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -228,6 +229,10 @@ import { callSkinData,
   callListItemsFor,
   applyCallSkinData }
   from "../src/call_skin_data.mjs";
+import { violentSkinData,
+  violentListItemsFor,
+  applyViolentSkinData }
+  from "../src/violent_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -332,7 +337,11 @@ const mapMiniArg = process.argv.find(
   (a) => a.startsWith("mapmini=sample"));
 const callArg = process.argv.find(
   (a) => a.startsWith("call=sample"));
-const skinRel = callArg
+const violentArg = process.argv.find(
+  (a) => a.startsWith("violent=sample"));
+const skinRel = violentArg
+  ? "resource/eui_skins/web/violentState/ViolentStateWinSkin.exml"
+  : callArg
   ? "resource/eui_skins/web/map/CallSkin.exml"
   : mapMiniArg
   ? "resource/eui_skins/web/map/MapMiniSkin.exml"
@@ -980,6 +989,20 @@ const callCase =
   : Number(callArg?.slice(
       "call=sample".length)) || 0;
 let callData = null;
+// violent=sample[0-2|-empty]: 真实
+// RageconstConfig 喂
+// ViolentStateWinSkin (0=页签0
+// 未开启余额200绿卡达标/1=页签1
+// 已开启/2=余额100不足 VIP 未达,
+// 余额/状态/位图为合成样本),
+// -empty 无 payer 空态; 互斥
+const violentSample = !!violentArg;
+const violentCase =
+  violentArg === "violent=sample-empty"
+  ? -1
+  : Number(violentArg?.slice(
+      "violent=sample".length)) || 0;
+let violentData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1003,7 +1026,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || autoReviveSample
   || mapMaxSample
   || mapMiniSample
-  || callSample ? null
+  || callSample
+  || violentSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1063,7 +1087,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || autoReviveSample
     || mapMaxSample
     || mapMiniSample
-    || callSample)
+    || callSample
+    || violentSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -2947,6 +2972,41 @@ if (callSample) {
   effectiveListItemsFor =
     callListItemsFor(callData);
 }
+if (violentSample) {
+  if (!configTables) {
+    console.error(
+      "violent=sample 需 config.xml");
+    process.exit(2);
+  }
+  violentData = violentCase < 0
+    ? violentSkinData({
+        tables: configTables,
+        payer: false })
+    : violentCase === 1
+    ? violentSkinData({
+        tables: configTables, tab: 1,
+        payer: true, violent: 1,
+        balance: 200, vipState: 16 })
+    : violentCase === 2
+    ? violentSkinData({
+        tables: configTables, tab: 0,
+        payer: true, violent: 0,
+        balance: 100, vipState: 0 })
+    : violentSkinData({
+        tables: configTables, tab: 0,
+        payer: true, violent: 0,
+        balance: 200, vipState: 16 });
+  const rc = configTables.rageConf();
+  violentData.sampleConf = {
+    cardLv: rc?.RageCardLv ?? null,
+    price: rc?.RagePrice?.[0] ?? null,
+    text1: Array.isArray(rc?.text1)
+      ? rc.text1.length : null,
+    text2: Array.isArray(rc?.text2)
+      ? rc.text2.length : null };
+  effectiveListItemsFor =
+    violentListItemsFor(violentData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -3113,6 +3173,10 @@ if (mapMiniData) {
 if (callData) {
   applyCallSkinData(probe,
     callData, { resIndex });
+}
+if (violentData) {
+  applyViolentSkinData(probe,
+    violentData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -3312,6 +3376,9 @@ const mapMiniStats = mapMiniData
 const callStats = callData
   ? applyCallSkinData(list,
       callData, { resIndex }) : null;
+const violentStats = violentData
+  ? applyViolentSkinData(list,
+      violentData, { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -3346,7 +3413,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || autoReviveData
   || mapMaxData
   || mapMiniData
-  || callData)
+  || callData
+  || violentData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -3369,7 +3437,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || autoReviveData
   || mapMaxData
   || mapMiniData
-  || callData)
+  || callData
+  || violentData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -4780,6 +4849,32 @@ if (callStats) {
     + ` 未赋值 ${callStats.unassigned}`
     + ` 标题赋值 ${callStats.titleAssigned}`
     + ` 宿主缺失 ${callStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (violentStats) {
+  const vd2 = violentData;
+  console.log(`狂暴样本: case ${violentCase}`
+    + ` 页签${vd2.tab} 行${vd2.rows.length}`
+    + ` 状态${vd2.curstate}`
+    + ` 消耗${vd2.costMoney}/${vd2.curMoney}`
+    + ` vipLv${vd2.vipLv}`
+    + ` 动作${vd2.openAction}`
+    + ` conf ${JSON.stringify(vd2.sampleConf)}`);
+  console.log(`狂暴赋值: 页签项`
+    + ` ${violentStats.tabItems}`
+    + ` 行项 ${violentStats.rowItems}`
+    + ` 赋值source命中`
+    + ` ${violentStats.sourceHit}`
+    + ` 未命中 ${violentStats.sourceMissing}`
+    + ` 未赋值 ${violentStats.unassigned}`
+    + ` 标题赋值 ${violentStats.titleAssigned}`
+    + ` 宿主缺失 ${violentStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -434,6 +434,11 @@ import { callSkinData,
   applyCallSkinData,
   callSkinSignature }
   from "../src/call_skin_data.mjs";
+import { violentSkinData,
+  violentListItemsFor,
+  applyViolentSkinData,
+  violentSkinSignature }
+  from "../src/violent_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -598,7 +603,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "cumulativeonline", "donationrank",
   "firstcharge", "secondcharge",
   "onlinerewards", "secretland",
-  "autorevive", "mapmax", "mapmini", "call"]
+  "autorevive", "mapmax", "mapmini", "call",
+  "violent"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -2314,6 +2320,65 @@ const buildCallSkinData = () => {
   return callSkinData(
     { tables: configTables, obj });
 };
+// 狂暴状态覆盖层数据: 真实自己
+// 实体优先 (狂暴属性 99/元宝等
+// 货币属性/VIP 位图 70 取
+// EntityStore, 价格 type 按旧
+// MPDpiB 映射货币属性, 装备价
+// 背包数未接线传 null 计数);
+// 无真实实体时 ?skinpage=0/1/2
+// 合成样本 (0=页签0 未开启余额
+// 够绿卡达标/1=页签1 已开启/
+// 2=余额不足 VIP 未达), 无参数
+// 无实体空态。?skintab= 定页签。
+const buildViolentSkinData = () => {
+  const page = params.get("skinpage");
+  const tabParam = params.get("skintab");
+  const tab = tabParam == null
+    ? (page === "1" ? 1 : 0)
+    : Number(tabParam);
+  let store = null;
+  try { store = entityScene?.store ?? null; }
+  catch { store = null; }
+  const selfEnt = store?.self ?? null;
+  if (page == null && selfEnt) {
+    const price = configTables
+      ?.rageConf?.()?.RagePrice?.[0]
+      ?? null;
+    const propFor = { 1: 55, 2: 54,
+      3: 56, 4: 57 };
+    const balance = !price ? null
+      : propFor[price.type] != null
+        ? (selfEnt.props
+            ?.get(propFor[price.type])
+            ?? 0)
+        : price.type == 0 ? null : 0;
+    return violentSkinData({
+      tables: configTables, tab,
+      payer: true,
+      violent: selfEnt.props?.get(99) ?? 0,
+      balance,
+      vipState: selfEnt.props?.get(70)
+        ?? 0 });
+  }
+  if (page == null)
+    return violentSkinData({
+      tables: configTables, tab });
+  if (page === "1")
+    return violentSkinData({
+      tables: configTables, tab,
+      payer: true, violent: 1,
+      balance: 200, vipState: 16 });
+  if (page === "2")
+    return violentSkinData({
+      tables: configTables, tab,
+      payer: true, violent: 0,
+      balance: 100, vipState: 0 });
+  return violentSkinData({
+    tables: configTables, tab,
+    payer: true, violent: 0,
+    balance: 200, vipState: 16 });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -2356,7 +2421,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "autorevive"
       || skinKind === "mapmax"
       || skinKind === "mapmini"
-      || skinKind === "call") {
+      || skinKind === "call"
+      || skinKind === "violent") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -2434,6 +2500,8 @@ const checkSkinRebuild = (now) => {
         ? buildMapMiniSkinData()
       : skinKind === "call"
         ? buildCallSkinData()
+      : skinKind === "violent"
+        ? buildViolentSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -2513,6 +2581,8 @@ const checkSkinRebuild = (now) => {
         ? mapMiniSkinSignature(data)
       : skinKind === "call"
         ? callSkinSignature(data)
+      : skinKind === "violent"
+        ? violentSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -2642,6 +2712,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/map/MapMiniSkin.exml"
                   : skinKind === "call"
                     ? "resource/eui_skins/web/map/CallSkin.exml"
+                  : skinKind === "violent"
+                    ? "resource/eui_skins/web/violentState/ViolentStateWinSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -2743,7 +2815,8 @@ if (skinInfo.enabled) {
       || skinKind === "autorevive"
       || skinKind === "mapmax"
       || skinKind === "mapmini"
-      || skinKind === "call") {
+      || skinKind === "call"
+      || skinKind === "violent") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -2822,6 +2895,8 @@ if (skinInfo.enabled) {
           ? buildMapMiniSkinData()
         : skinKind === "call"
           ? buildCallSkinData()
+        : skinKind === "violent"
+          ? buildViolentSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -2904,6 +2979,8 @@ if (skinInfo.enabled) {
           ? mapMiniSkinSignature(listData)
         : skinKind === "call"
           ? callSkinSignature(listData)
+        : skinKind === "violent"
+          ? violentSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -3025,6 +3102,8 @@ if (skinInfo.enabled) {
                     ? mapMiniListItemsFor(data)
                   : skinKind === "call"
                     ? callListItemsFor(data)
+                  : skinKind === "violent"
+                    ? violentListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -3204,6 +3283,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "call"
                     ? applyCallSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "violent"
+                    ? applyViolentSkinData(
                         list, data, { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
@@ -3524,6 +3606,8 @@ if (skinInfo.enabled) {
                       ? "MapMini"
                       : skinKind === "call"
                       ? "Call"
+                      : skinKind === "violent"
+                      ? "Violent"
                       : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
@@ -3742,6 +3826,13 @@ if (skinInfo.enabled) {
             : data.openThrew
             ? "场景缺行抛错"
             : data.title}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "violent" && data
+        ? ` 狂暴页签${data.tab}`
+          + ` 行${data.rows.length}`
+          + ` 状态${data.curstate}`
+          + ` 消耗${data.costMoney}`
+          + `/${data.curMoney}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "cumulativeonline" && data
         ? ` 累计在线${data.loaded

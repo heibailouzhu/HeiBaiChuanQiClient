@@ -4658,3 +4658,61 @@
   无上报/外链。下一步: npc/
   recharge 等子面板 1:1, 或零区
   live 打开 ?skin=call 截图核像素。
+- 狂暴状态面板 1:1 赋值层+切片接线
+  (2026-12-29, 1:1 界面重写第六十一
+  步): ViolentStateWinSkin 912x646
+  (violentState 目录仅 1 皮肤, 为
+  剩余目录最小完整系统窗; npc 5/
+  recharge 8/forge 23 皮肤更大),
+  tabList TradeLineTabSkin+strList
+  ResonateItem2Skin, 状态走属性 99
+  狂暴值+货币属性+VIP 位图 70,
+  配置 RageconstConfig (真实
+  RageCardLv2 绿卡/RagePrice 元宝
+  150/text1 五条规则/text2 六条
+  收益), config_tables 补
+  rageConf/rageConfMissing。引擎
+  新增 src/violent_skin_data.mjs,
+  切片 ?skin=violent (真实实体
+  优先, 无实体 ?skinpage=0/1/2
+  合成样本/?skintab= 定页签, 无
+  参数空态), check violent=
+  sample[0-2|-empty]。怪癖照录:
+  页签0 名开启狂暴显 title1/text1
+  规则、页签1 名狂暴介绍显
+  title2 开启狂暴/text2 收益, 两
+  开启钮分居两页签同 onClick;
+  conf 缺失 setMoneyCost 读
+  undefined.RagePrice 抛错中断
+  open (页签已赋其余未跑),
+  RagePrice 空/无 payer/缺行
+  expendMoney 默认 3758/2000
+  残留 costMoney 旧值判定;
+  sztgR type==0 松比较走装备、
+  只用 RagePrice[0], 会员条件
+  卡名表越界拼 undefined, 消耗
+  色十进制 2682369/15007744;
+  violent 非 1 (含 2) 显未开启
+  但点击走已开启提示, costMoney
+  0 静默, 余额不足提示写死
+  qatYuanbao, payBtn 我要充值
+  开首充窗; 行非字符串 qYVI
+  抛错计数。真实核对: sample
+  节点 54、Image 命中 16/缺失 0、
+  页签 2 行 5、未赋值 0; sample1
+  页签1 节点 57、Image 17/0、
+  行 6、未赋值 0; sample2 余额
+  不足同 sample; sample-empty
+  节点 54 未赋值 2; call=sample
+  回归不变 (节点 16/Image 命中
+  4/未赋值 0)。新增 7 项全套
+  789/789; 未 live 复连, 浏览器
+  真渲染截图仍待 (本机无
+  chromium), 未声称像素对照
+  完成。交互层 (页签点选/开启
+  发 26/64/不足提示/payBtn 开
+  首充窗/post 监听重赋) 未复刻;
+  第三方外报审计: 本窗无上报/
+  外链。下一步: npc/recharge 等
+  子面板 1:1, 或零区 live 打开
+  ?skin=violent 截图核像素。

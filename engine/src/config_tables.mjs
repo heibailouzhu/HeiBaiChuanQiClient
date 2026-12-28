@@ -227,6 +227,22 @@ export class ConfigTables {
        && typeof raw.ReliveConfig
           === "object")
         ? raw.ReliveConfig : null;
+    // 狂暴配置 (ViolentStateWin):
+    // RageconstConfig 扁平对象
+    // {title1,title2,text1[],text2[],
+    // RageCardLv,RagePrice[{type,id,
+    // count}]} (真实 title1 毁灭文案/
+    // title2 开启狂暴, text1 五条规则/
+    // text2 六条收益, RageCardLv2
+    // 绿卡, RagePrice 仅一档 type4
+    // 元宝150)。缺表存 null 与空表
+    // 区分, 核见
+    // violent_skin_data.mjs。
+    this.rageConfRaw =
+      (raw.RageconstConfig
+       && typeof raw.RageconstConfig
+          === "object")
+        ? raw.RageconstConfig : null;
     // 膜拜配置 (WorshipWin): Worship-
     // MainConfig[id] {id,name,back-
     // ground,Reward} (真实 6 行 id
@@ -2688,6 +2704,32 @@ export class ConfigTables {
       ? Object.keys(this.reliveConf)
           .map(Number).sort((a, b) => a - b)
       : null;
+  }
+  // ---- 狂暴 RageconstConfig 视图 ----
+  // 旧 ViolentStateWin 直读
+  // VlaoF.RageconstConfig 本体
+  // (setMoneyCost 读 .RagePrice[0]/
+  // .RageCardLv, updateList 读
+  // .title1/.text1/.title2/.text2);
+  // 字段原样透出 (数组引用不拷,
+  // 旧直接喂 ArrayCollection),
+  // 缺表返 null (rageConfMissing
+  // 区分, 旧 setMoneyCost 读
+  // undefined.RagePrice 抛错)。
+  rageConf() {
+    const c = this.rageConfRaw;
+    if (!c) return null;
+    return {
+      title1: c.title1 ?? null,
+      title2: c.title2 ?? null,
+      text1: c.text1 ?? null,
+      text2: c.text2 ?? null,
+      RageCardLv: c.RageCardLv ?? null,
+      RagePrice: c.RagePrice ?? null,
+    };
+  }
+  rageConfMissing() {
+    return !this.rageConfRaw;
   }
   // 福利页签行 (旧遍历
   // ActivityWelfareConf 按
