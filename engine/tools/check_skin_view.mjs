@@ -43,7 +43,8 @@
 //     mapmax=sample[0-2|-empty] /
 //     mapmini=sample[0-2|-empty] /
 //     call=sample[0-2|-empty] /
-//     violent=sample[0-2|-empty]:
+//     violent=sample[0-2|-empty] /
+//     bossbox=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -233,6 +234,10 @@ import { violentSkinData,
   violentListItemsFor,
   applyViolentSkinData }
   from "../src/violent_skin_data.mjs";
+import { bossBoxSkinData,
+  bossBoxListItemsFor,
+  applyBossBoxSkinData }
+  from "../src/boss_box_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -339,7 +344,11 @@ const callArg = process.argv.find(
   (a) => a.startsWith("call=sample"));
 const violentArg = process.argv.find(
   (a) => a.startsWith("violent=sample"));
-const skinRel = violentArg
+const bossBoxArg = process.argv.find(
+  (a) => a.startsWith("bossbox=sample"));
+const skinRel = bossBoxArg
+  ? "resource/eui_skins/web/useItem/UseBossBoxSkin.exml"
+  : violentArg
   ? "resource/eui_skins/web/violentState/ViolentStateWinSkin.exml"
   : callArg
   ? "resource/eui_skins/web/map/CallSkin.exml"
@@ -1003,6 +1012,19 @@ const violentCase =
   : Number(violentArg?.slice(
       "violent=sample".length)) || 0;
 let violentData = null;
+// bossbox=sample[0-2|-empty]: 真实
+// StdItems 三宝箱行喂
+// UseBossBoxSkin (0=三格都有钥匙3
+// 自动选归属/1=钥匙0手选参与格/
+// 2=全零不选, 数量/钥匙合成),
+// -empty 无 payer 无背包数空态
+const bossBoxSample = !!bossBoxArg;
+const bossBoxCase =
+  bossBoxArg === "bossbox=sample-empty"
+  ? -1
+  : Number(bossBoxArg?.slice(
+      "bossbox=sample".length)) || 0;
+let bossBoxData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1027,7 +1049,7 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || mapMaxSample
   || mapMiniSample
   || callSample
-  || violentSample ? null
+  || violentSample || bossBoxSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1088,7 +1110,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || mapMaxSample
     || mapMiniSample
     || callSample
-    || violentSample)
+    || violentSample || bossBoxSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -3007,6 +3029,43 @@ if (violentSample) {
   effectiveListItemsFor =
     violentListItemsFor(violentData);
 }
+if (bossBoxSample) {
+  if (!configTables) {
+    console.error(
+      "bossbox=sample 需 config.xml");
+    process.exit(2);
+  }
+  bossBoxData = bossBoxCase < 0
+    ? bossBoxSkinData({
+        tables: configTables })
+    : bossBoxCase === 1
+    ? bossBoxSkinData({
+        tables: configTables,
+        payer: true, keyNum: 0,
+        counts: [0, 0, 2], select: 0 })
+    : bossBoxCase === 2
+    ? bossBoxSkinData({
+        tables: configTables,
+        payer: true, keyNum: 5,
+        counts: [0, 0, 0] })
+    : bossBoxSkinData({
+        tables: configTables,
+        payer: true, keyNum: 3,
+        counts: [2, 1, 1] });
+  bossBoxData.sampleConf = {
+    rows: [1087, 1086, 1085].map(
+      (id) => {
+        const r = configTables
+          .stdItemRow(id);
+        return r ? { id: r.id,
+          name: r.name, icon: r.icon,
+          cost: r.cost?.[0] ?? null,
+          iseffect: r.iseffect,
+          itemEff: r.itemEff } : null;
+      }) };
+  effectiveListItemsFor =
+    bossBoxListItemsFor(bossBoxData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -3177,6 +3236,10 @@ if (callData) {
 if (violentData) {
   applyViolentSkinData(probe,
     violentData, { resIndex });
+}
+if (bossBoxData) {
+  applyBossBoxSkinData(probe,
+    bossBoxData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -3379,6 +3442,9 @@ const callStats = callData
 const violentStats = violentData
   ? applyViolentSkinData(list,
       violentData, { resIndex }) : null;
+const bossBoxStats = bossBoxData
+  ? applyBossBoxSkinData(list,
+      bossBoxData, { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -3414,7 +3480,7 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || mapMaxData
   || mapMiniData
   || callData
-  || violentData)
+  || violentData || bossBoxData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -3438,7 +3504,7 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || mapMaxData
   || mapMiniData
   || callData
-  || violentData)
+  || violentData || bossBoxData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -4875,6 +4941,30 @@ if (violentStats) {
     + ` 未赋值 ${violentStats.unassigned}`
     + ` 标题赋值 ${violentStats.titleAssigned}`
     + ` 宿主缺失 ${violentStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (bossBoxStats) {
+  const bd = bossBoxData;
+  console.log(`宝箱样本: case ${bossBoxCase}`
+    + ` 钥匙${bd.keyNum}`
+    + ` 选中${bd.selectIndex}`
+    + ` 自动选${bd.autoSelected}`
+    + ` 按钮${bd.btnText ?? "默认"}`
+    + ` 动作${bd.click.action}`
+    + ` conf ${JSON.stringify(bd.sampleConf)}`);
+  console.log(`宝箱赋值: 格项`
+    + ` ${bossBoxStats.boxItems}`
+    + ` 赋值source命中`
+    + ` ${bossBoxStats.sourceHit}`
+    + ` 未命中 ${bossBoxStats.sourceMissing}`
+    + ` 未赋值 ${bossBoxStats.unassigned}`
+    + ` 宿主缺失 ${bossBoxStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

@@ -4716,3 +4716,63 @@
   外链。下一步: npc/recharge 等
   子面板 1:1, 或零区 live 打开
   ?skin=violent 截图核像素。
+- 次元宝箱面板 1:1 赋值层+切片接线
+  (2026-12-29, 1:1 界面重写第六十二
+  步, useItem 目录收官):
+  UseBossBoxSkin 368x290 (useItem
+  仅 1 皮肤为剩余最小完整系统窗;
+  recycle 空壳页组/kuafu 加载屏/
+  mainServerInfo/caution/gonggao
+  静态文案/microterms 微端不做,
+  npc 5/recharge 8/forge 23 更大),
+  三 ItemBaseSkin 格+次元钥匙数
+  (属性 89)+btnUse, 配置真实
+  StdItems 1087 参与/1086 勇斗/
+  1085 归属 (cost 均次元钥匙x1、
+  icon 13172/13174/13176、
+  iseffect 120、itemEff 2/3/4、
+  无 showQuality 走缺省 0),
+  config_tables 补 stdItemRow/
+  stdItemsMissing。引擎新增
+  src/boss_box_skin_data.mjs, 切片
+  ?skin=bossbox (真实实体钥匙+
+  背包三宝箱数优先, 无实体
+  ?skinpage=0/1/2 合成样本, 无
+  参数空态), check bossbox=
+  sample[0-2|-empty]。怪癖照录:
+  updateItem 逆序 i=2..0 赋值、
+  缺行读 name 抛错截断已赋保留,
+  自动选同逆序归属>勇斗>参与,
+  全零不选残留默认「*2开启」/
+  「:100」且 btnUse 点击读
+  StdItems[undefined] 抛错; 选中
+  格耗尽才重选、减少播 eff_bx
+  特效, itemCount 覆写 a>0 显
+  overLength (1 也显, 与
+  ItemBase count>1 不同),
+  labBox 名前二字换行+GOODS_COLOR
+  色, btnUse 富文本只 *cost
+  着色 (钥匙不足红 15007744/
+  够 15064527)、无 cost 显 *0,
+  close 不清 selectIndex/
+  boxNumObj/keyNum 重开残留。
+  真实核对: sample 节点 45、
+  Image 命中 21/缺失 0、格项 3、
+  赋值 source 命中 9/未命中 0、
+  未赋值 3 (三格 itemEff 特效);
+  sample1 钥匙 0 手选参与同数字
+  动作 tip; sample2 全零未赋值
+  4; sample-empty 格项 0 未赋值
+  5; violent=sample 回归不变
+  (节点 54/Image 命中 16/未赋值
+  0)。新增 8 项全套 797/797; 未
+  live 复连, 浏览器真渲染截图仍
+  待 (本机无 chromium), 未声称
+  像素对照完成。交互层 (点选/
+  确认窗 UseItemConfirmView/数量
+  不足提示/eff_bx 特效/订阅重赋)
+  未复刻; 第三方外报审计: 本窗
+  无上报/外链。下一步: npc/
+  recharge 等子面板 1:1, 或零区
+  live 打开 ?skin=bossbox 截图
+  核像素。

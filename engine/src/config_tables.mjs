@@ -78,6 +78,12 @@ export class ConfigTables {
     for (const row of Object.values(raw.StdItems ?? {})) {
       if (row?.id != null) this.items.set(row.id, row);
     }
+    // StdItems 缺表与空表区分
+    // (UseBossBoxView 读行缺失
+    // 抛错, 第六十二步 stdItemRow)
+    this.stdItemsMissing =
+      !(raw.StdItems
+        && typeof raw.StdItems === "object");
     // 交易配置: taxconfig 扁平对象
     // (私人交易 sys13 用 Jiaodemand/
     // rule2/tax; 交易行 sys27 用
@@ -2730,6 +2736,28 @@ export class ConfigTables {
   }
   rageConfMissing() {
     return !this.rageConfRaw;
+  }
+  // ---- StdItems 原始行视图 ----
+  // 旧 UseBossBoxView 直读
+  // VlaoF.StdItems[id] 的
+  // name/id/showQuality (getter
+  // 缺省 0)/cost/icon/iseffect/
+  // itemEff; 缺行返 null (旧读
+  // .name 抛错), 缺表由
+  // stdItemsMissing 区分空表。
+  stdItemRow(id) {
+    const row = this.items.get(id);
+    if (!row) return null;
+    return {
+      id: row.id,
+      name: row.name ?? null,
+      showQuality: row.showQuality
+        ? row.showQuality : 0,
+      cost: row.cost ?? null,
+      icon: row.icon ?? null,
+      iseffect: row.iseffect ?? null,
+      itemEff: row.itemEff ?? null,
+    };
   }
   // 福利页签行 (旧遍历
   // ActivityWelfareConf 按

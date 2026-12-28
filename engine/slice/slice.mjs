@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -439,6 +439,11 @@ import { violentSkinData,
   applyViolentSkinData,
   violentSkinSignature }
   from "../src/violent_skin_data.mjs";
+import { bossBoxSkinData,
+  bossBoxListItemsFor,
+  applyBossBoxSkinData,
+  bossBoxSkinSignature }
+  from "../src/boss_box_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -604,7 +609,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "firstcharge", "secondcharge",
   "onlinerewards", "secretland",
   "autorevive", "mapmax", "mapmini", "call",
-  "violent"]
+  "violent", "bossbox"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -2379,6 +2384,51 @@ const buildViolentSkinData = () => {
     payer: true, violent: 0,
     balance: 200, vipState: 16 });
 };
+// 次元宝箱覆盖层数据: 真实自己
+// 实体次元钥匙属性 89 + 背包三
+// 宝箱数优先; 无真实实体时
+// ?skinpage=0/1/2 合成样本
+// (0=三格都有钥匙3自动选归属/
+// 1=钥匙0手选参与格提示/
+// 2=全零不选残留默认), 无参数
+// 无实体空态计数显形。
+const buildBossBoxSkinData = () => {
+  const page = params.get("skinpage");
+  let bag = null, self = null;
+  try {
+    bag = currentBag();
+    self = entityScene?.store?.self
+      ?? null;
+  } catch { /* 初始化未完 */ }
+  if (page == null && self) {
+    return bossBoxSkinData({
+      tables: configTables,
+      payer: true,
+      keyNum: self.props?.get(89) ?? 0,
+      counts: bag
+        ? [1087, 1086, 1085].map(
+            (id) => bag.countByItemId
+              .get(id) ?? 0)
+        : null });
+  }
+  if (page == null)
+    return bossBoxSkinData({
+      tables: configTables });
+  if (page === "1")
+    return bossBoxSkinData({
+      tables: configTables,
+      payer: true, keyNum: 0,
+      counts: [0, 0, 2], select: 0 });
+  if (page === "2")
+    return bossBoxSkinData({
+      tables: configTables,
+      payer: true, keyNum: 5,
+      counts: [0, 0, 0] });
+  return bossBoxSkinData({
+    tables: configTables,
+    payer: true, keyNum: 3,
+    counts: [2, 1, 1] });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -2422,7 +2472,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "mapmax"
       || skinKind === "mapmini"
       || skinKind === "call"
-      || skinKind === "violent") {
+      || skinKind === "violent"
+      || skinKind === "bossbox") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -2502,6 +2553,8 @@ const checkSkinRebuild = (now) => {
         ? buildCallSkinData()
       : skinKind === "violent"
         ? buildViolentSkinData()
+      : skinKind === "bossbox"
+        ? buildBossBoxSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -2583,6 +2636,8 @@ const checkSkinRebuild = (now) => {
         ? callSkinSignature(data)
       : skinKind === "violent"
         ? violentSkinSignature(data)
+      : skinKind === "bossbox"
+        ? bossBoxSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -2714,6 +2769,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/map/CallSkin.exml"
                   : skinKind === "violent"
                     ? "resource/eui_skins/web/violentState/ViolentStateWinSkin.exml"
+                  : skinKind === "bossbox"
+                    ? "resource/eui_skins/web/useItem/UseBossBoxSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -2816,7 +2873,8 @@ if (skinInfo.enabled) {
       || skinKind === "mapmax"
       || skinKind === "mapmini"
       || skinKind === "call"
-      || skinKind === "violent") {
+      || skinKind === "violent"
+      || skinKind === "bossbox") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -2897,6 +2955,8 @@ if (skinInfo.enabled) {
           ? buildCallSkinData()
         : skinKind === "violent"
           ? buildViolentSkinData()
+        : skinKind === "bossbox"
+          ? buildBossBoxSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -2981,6 +3041,8 @@ if (skinInfo.enabled) {
           ? callSkinSignature(listData)
         : skinKind === "violent"
           ? violentSkinSignature(listData)
+        : skinKind === "bossbox"
+          ? bossBoxSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -3104,6 +3166,8 @@ if (skinInfo.enabled) {
                     ? callListItemsFor(data)
                   : skinKind === "violent"
                     ? violentListItemsFor(data)
+                  : skinKind === "bossbox"
+                    ? bossBoxListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -3286,6 +3350,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "violent"
                     ? applyViolentSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "bossbox"
+                    ? applyBossBoxSkinData(
                         list, data, { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
@@ -3608,6 +3675,8 @@ if (skinInfo.enabled) {
                       ? "Call"
                       : skinKind === "violent"
                       ? "Violent"
+                      : skinKind === "bossbox"
+                      ? "BossBox"
                       : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
@@ -3833,6 +3902,11 @@ if (skinInfo.enabled) {
           + ` 状态${data.curstate}`
           + ` 消耗${data.costMoney}`
           + `/${data.curMoney}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "bossbox" && data
+        ? ` 宝箱钥匙${data.keyNum}`
+          + ` 选中${data.selectIndex}`
+          + ` 按钮${data.btnText ?? "默认"}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "cumulativeonline" && data
         ? ` 累计在线${data.loaded
