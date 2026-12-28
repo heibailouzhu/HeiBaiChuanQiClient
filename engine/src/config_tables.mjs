@@ -270,6 +270,27 @@ export class ConfigTables {
     this.activityPromptRows = Object.values(
       raw.ActivityPromptConfig ?? {})
       .filter((r) => r && typeof r === "object");
+    // 活动入口页签 (旧 ActivityCopiesMgr.getFbTab 遍历
+    // ActivityAscriptionConf, 整数键序即 for..in 序; 行含
+    // name/sortact/timeType/source/activityid/actdesc/
+    // closelimit) + 活动通知 (旧 ActivityTabView
+    // getStateTxtByType type3 查 ActivityNoticeConfig[1]
+    // [activityid].TimeDetail/isOpenNeed)。缺表 null
+    // 与空表区分 (赋值层计数显形)。
+    this.activityCopiesTabRows =
+      raw.ActivityAscriptionConf
+        && typeof raw.ActivityAscriptionConf
+          === "object"
+        ? Object.values(
+            raw.ActivityAscriptionConf)
+            .filter((r) => r
+              && typeof r === "object")
+        : null;
+    this.activityNoticeRows =
+      raw.ActivityNoticeConfig?.[1]
+        && typeof raw.ActivityNoticeConfig[1]
+          === "object"
+        ? raw.ActivityNoticeConfig[1] : null;
     // 活动配置: 三表按旧 getActivitConf 顺序查 (Activities >
     // PActivities > ActivitiesShow), 行含 Id/ActivityType/
     // description/bg/isClosed; 详情表 Activity<type>Config[id]
@@ -1585,6 +1606,23 @@ export class ConfigTables {
       .get(conf.ActivityType) ?? null;
     if (!table) return null;
     return table[id] ?? table;
+  }
+  // 活动入口页签行 (旧 getFbTab 原始序, closelimit
+  // 过滤与 tabSort 在赋值层): 缺表 null。
+  activityCopiesTabs() {
+    return this.activityCopiesTabRows
+      ? [...this.activityCopiesTabRows] : null;
+  }
+  // 活动通知行 (ActivityNoticeConfig[1][id]):
+  // 缺表/缺行 null。
+  activityNoticeRow(id) {
+    return this.activityNoticeRows?.[id] ?? null;
+  }
+  // 活动详情整表 (旧 Activity<type>Config 本体,
+  // ActivityTabView 红点 0/19 分支遍历用): 缺表 null。
+  activityDetailTable(type) {
+    return this.activityDetailTables.get(type)
+      ?? null;
   }
   // 活动视图: 名取详情表 name (缺失为 "" 由调用方占位),
   // buttoncolor 为红点色 (旧 pActRed/actRed 存此值)。

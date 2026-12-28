@@ -3703,3 +3703,86 @@
   皮肤/activityCopies 中小者),
   或零区 live 打开 ?skin=fuben
   截图核像素。
+- 活动入口 1:1 赋值层+切片接线
+  完成(2026-12-28, 1:1 界面重写
+  第四十六步): ActivityCopies-
+  WinSkin (908x646 单窗,
+  tabList 项 ActivityTabSkin/
+  rewardsList 项 ItemBaseSkin;
+  同目录 Item1/Item2 为别处
+  活动卡片、Material/Defend-
+  Task 子窗、Tips 弹窗不在
+  本窗), 核旧 ActivityCopies-
+  Win initUI/open/setTabArr/
+  tabSort/updateCurInfo/
+  setOpenIndex + ActivityTab-
+  View dataChanged/getState-
+  TxtByType 四型 + Activity-
+  CopiesMgr.getFbTab closelimit
+  剔除 + isCheckOpen/Close +
+  红点 0/19/3 特殊分支 +
+  ItemBase 奖励格。页签真实
+  10 行 (activityid 5/7/8/11/
+  9/4/12/14/35/70, 35 带
+  closelimit openDay1 达标
+  剔除), 排序有 info 在前
+  且 sortact 降序、其余升序,
+  状态 ongoing/open/locked
+  双图双色, type3 通知
+  ActivityNoticeConfig[1]
+  今日/明日时刻, 详情
+  Ntips1-3 qYVI/路径
+  generateTextFlow1/按钮
+  rewardBtn/规则 ruleID,
+  config_tables 补 activity-
+  CopiesTabs/activityNotice-
+  Row/activityDetailTable。
+  怪癖照录计数: 皮肤 tab
+  TabBar 永不赋值恒隐,
+  openActID 无参重开残留、
+  updateCurInfo 重排下标
+  不变, 无 info 无 openParam
+  状态不赋值 (皮肤默认双图
+  皆显), openParam 小写
+  openday 不认 (id11/35),
+  activityids 笔误无影响,
+  详情缺行整段不动, 奖励
+  缺行皮肤默认残留, 红点
+  0/19/3 现行页签不触发
+  (3 水晶鉴定 appraisal
+  未接线注入计数), setRed-
+  Img 非 1/2 不换图。切片
+  ?skin=activitycopies 共用
+  覆盖层+500ms 签名重建
+  (?skinact= 定选中/
+  ?skintab= 下标, vip/官阶/
+  神魔/经脉输入未接线传
+  null), check activity-
+  copies=sample[0-2|-empty]。
+  真实核对: sample 节点
+  374、Image 命中 170/缺失
+  0、页签 9 奖励 28 红点
+  2、赋值 source 命中 68、
+  未赋值 6 (奖励 itemEff
+  特效); sample1 节点 176
+  命中 82、选中 act11 锁定、
+  奖励 6、未赋值 1;
+  sample2 节点 185 命中 87、
+  开服 0 天页签 10 选中
+  act35、未赋值 1;
+  sample-empty 节点 41 命中
+  10、未赋值 2; fuben/
+  chat=sample 回归不变。
+  新增 7 项全套 664/664;
+  未 live 复连, 浏览器真
+  渲染截图仍待 (本机无
+  chromium), 未声称像素
+  对照完成。交互层 (页签
+  点选/enterBtn enter-
+  Activity/路径寻路/规则
+  开窗/奖励悬停) 未复刻。
+  下一步: 下一个系统面板
+  1:1 (forge 23 皮肤/global
+  无单一皮肤中小者), 或零区
+  live 打开 ?skin=activity-
+  copies 截图核像素。

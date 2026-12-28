@@ -27,7 +27,8 @@
 //     rule=sample[0-2|-empty] /
 //     fuli4366=sample[0-2|-empty] /
 //     tradeline=sample[0-3|-empty] /
-//     fuben=sample[0-4|-empty]:
+//     fuben=sample[0-4|-empty] /
+//     activitycopies=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -155,6 +156,10 @@ import { tradeLineSkinData,
 import { fubenSkinData, fubenListItemsFor,
   applyFubenSkinData }
   from "../src/fuben_skin_data.mjs";
+import { activityCopiesSkinData,
+  activityCopiesListItemsFor,
+  applyActivityCopiesSkinData }
+  from "../src/activity_copies_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -217,7 +222,11 @@ const tradeArg = process.argv.find(
   (a) => a.startsWith("tradeline=sample"));
 const fubenArg = process.argv.find(
   (a) => a.startsWith("fuben=sample"));
-const skinRel = fubenArg
+const copiesArg = process.argv.find(
+  (a) => a.startsWith("activitycopies=sample"));
+const skinRel = copiesArg
+  ? "resource/eui_skins/web/activityCopies/ActivityCopiesWinSkin.exml"
+  : fubenArg
   ? "resource/eui_skins/web/fuben/FubenSkin.exml"
   : tradeArg
   ? "resource/eui_skins/web/TradeLine/TradeLineWinSkin.exml"
@@ -619,6 +628,24 @@ const fubenCase = fubenArg
   : Number(fubenArg?.slice(
       "fuben=sample".length)) || 0;
 let fubenData = null;
+// activitycopies=sample[0-2|-empty]:
+// 真实 ActivityAscriptionConf 10 行 +
+// 详情/通知表 + 合成 ActivityStore
+// 状态喂 ActivityCopiesWinSkin
+// (0=80级开服10天膜拜/地下夺宝
+// 进行中红点选地下夺宝奖励28格,
+// 1=10级 openActID11 世界boss
+// 锁定, 2=开服0天 closelimit 行
+// 35 保留 openActID35 选中),
+// -empty 无状态验皮肤默认+计数;
+// 与其余样本互斥优先
+const copiesSample = !!copiesArg;
+const copiesCase = copiesArg
+    === "activitycopies=sample-empty"
+  ? -1
+  : Number(copiesArg?.slice(
+      "activitycopies=sample".length)) || 0;
+let copiesData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -631,7 +658,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || chatSample || bossSample
   || dealsSample || rolePetSample
   || ruleSample || fuliSample
-  || tradeSample || fubenSample ? null
+  || tradeSample || fubenSample
+  || copiesSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -680,7 +708,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || taskSample || settingSample
     || bossSample || dealsSample || rolePetSample
     || ruleSample || fuliSample
-    || tradeSample || fubenSample)
+    || tradeSample || fubenSample
+    || copiesSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -1964,6 +1993,50 @@ if (fubenSample) {
   effectiveListItemsFor =
     fubenListItemsFor(fubenData);
 }
+if (copiesSample) {
+  if (!configTables) {
+    console.error(
+      "activitycopies=sample 需 config.xml");
+    process.exit(2);
+  }
+  const infos = copiesCase === 0 ? {
+    5: { id: 5, redDot: 1,
+      info: { times: 2 } },
+    7: { id: 7, redDot: 1, info: null },
+  } : {};
+  copiesData = copiesCase < 0
+    ? activityCopiesSkinData({})
+    : activityCopiesSkinData({
+        activity: {
+          getActivityInfo: (id) =>
+            infos[id] ?? null },
+        tables: configTables,
+        player: {
+          level: copiesCase === 1 ? 10 : 80,
+          circle: 3,
+          openDay: copiesCase === 2 ? 0 : 10,
+          vip: 0, office: 0,
+          ghostLevel: 0, meridian: 0 },
+        serverTimeMs: new Date(2026, 11, 28,
+          10, 0, 0).getTime(),
+        openActID: copiesCase === 1 ? 11
+          : copiesCase === 2 ? 35 : 0,
+      });
+  copiesData.sampleConf = {
+    tabRows: configTables
+      .activityCopiesTabs()?.length ?? null,
+    notice7: configTables
+      .activityNoticeRow(7)
+      ?.TimeDetail?.length ?? null,
+    detail7Rewards: configTables
+      .activityConfigById(7)
+      ?.rewards?.length ?? null,
+    detail9Btn: configTables
+      .activityConfigById(9)
+      ?.rewardBtn ?? null };
+  effectiveListItemsFor =
+    activityCopiesListItemsFor(copiesData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -2074,6 +2147,10 @@ if (tradeData) {
 if (fubenData) {
   applyFubenSkinData(probe, fubenData,
     { resIndex });
+}
+if (copiesData) {
+  applyActivityCopiesSkinData(probe,
+    copiesData, { resIndex });
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -2224,6 +2301,9 @@ const tradeStats = tradeData
 const fubenStats = fubenData
   ? applyFubenSkinData(list, fubenData,
       { resIndex }) : null;
+const copiesStats = copiesData
+  ? applyActivityCopiesSkinData(list,
+      copiesData, { resIndex }) : null;
 const settingStats = settingData
   ? applySettingSkinData(list, settingData,
       { resIndex,
@@ -2240,7 +2320,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || soulData || taskData || settingData
   || chatData || bossData || dealsData
   || rolePetData || ruleData || fuliData
-  || tradeData || fubenData)
+  || tradeData || fubenData
+  || copiesData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -2252,7 +2333,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || soulData || taskData || settingData
   || chatData || bossData || dealsData
   || rolePetData || ruleData || fuliData
-  || tradeData || fubenData)
+  || tradeData || fubenData
+  || copiesData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -3259,6 +3341,39 @@ if (fubenStats) {
     + ` 未赋值 ${fubenStats.unassigned}`
     + ` 宿主缺失 ${fubenStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter((x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (copiesStats) {
+  const rd = copiesData;
+  console.log(`活动入口样本: case ${copiesCase}`
+    + ` 页签 ${rd.tabCount}`
+    + ` 选中 ${rd.curIndex}`
+    + `/act${rd.selectedActivityId ?? "无"}`
+    + ` 状态[${rd.tabs.map(
+        (t) => t.stateKind).join("/")}]`
+    + ` 文案[${rd.tabs.map(
+        (t) => t.stateText ?? "未赋值")
+        .join("/")}]`
+    + ` conf ${JSON.stringify(rd.sampleConf)}`);
+  console.log(`活动入口赋值: 页签项`
+    + ` ${copiesStats.tabItems}`
+    + ` 奖励项 ${copiesStats.rewardItems}`
+    + ` 红点页签 ${copiesStats.redTabs}`
+    + ` 详情${rd.detail
+        ? `按钮${rd.detail.enterVisible
+            ? rd.detail.enterLabel : "隐"}`
+          + `/规则${rd.detail.ruleId ?? "无"}`
+        : "无"}`
+    + ` 赋值source命中 ${copiesStats.sourceHit}`
+    + ` 未命中 ${copiesStats.sourceMissing}`
+    + ` 未赋值 ${copiesStats.unassigned}`
+    + ` 宿主缺失 ${copiesStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
       + ` visible=${i.visible} eff=${i.effectiveVisible}`
       + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
