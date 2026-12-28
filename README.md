@@ -4617,3 +4617,44 @@
   npc/recharge 子面板 1:1, 或
   零区 live 打开 ?skin=mapmini
   截图核像素。
+- 召集确认面板 1:1 赋值层+切片接线
+  (2026-12-28, 1:1 界面重写第六十
+  步, map 目录收官): CallSkin
+  426x300 (ViewBgWin6Skin 框+
+  descLabel+立即前往/不去两钮),
+  状态走 0/74 callObject (type/
+  scenesId/x/y/name, 50 分钟过期,
+  引擎 session 未解码 0/74 以合成
+  样本直给) + Scenes.scencename。
+  引擎新增 src/call_skin_data.mjs,
+  切片 ?skin=call (?skinpage=0-2
+  队伍/行会/场景缺行, 无参数无
+  obj 关窗空态), check
+  call=sample[0-2|-empty]。
+  怪癖照录: 入口与 open 内重复
+  post_deleteType、obj 假值立即
+  close 残留皮肤默认「是否消耗」、
+  Scenes 缺行删后读 scencename
+  抛错标题描述均不赋值、1==type
+  松比较 ("1" 亦队伍) 其余一切
+  type 走行会、zlkp.replace 名字
+  含 $& 展开 %s 又被下一次填掉
+  参数错位末尾残留 %s、ok 发
+  0/27 writeByte(type) cancel
+  只关窗、close 不清标题/desc。
+  真实核对: sample 节点 16、Image
+  命中 4/缺失 0、未赋值 0、标题
+  赋值 true (scene100 石墓一层);
+  sample1 行会同; sample2 缺行
+  未赋值 1; sample-empty 关窗
+  未赋值 1; mapmini=sample 回归
+  不变 (赋值命中 4/未赋值 0)。
+  新增 6 项全套 782/782; 未 live
+  复连, 浏览器真渲染截图仍待
+  (本机无 chromium), 未声称像素
+  对照完成。交互层 (0/27 发包/
+  图标倒计时删除/新消息提示)
+  未复刻; 第三方外报审计: 本窗
+  无上报/外链。下一步: npc/
+  recharge 等子面板 1:1, 或零区
+  live 打开 ?skin=call 截图核像素。

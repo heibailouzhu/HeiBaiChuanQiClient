@@ -41,7 +41,8 @@
 //     secretland=sample[0-2|-empty] /
 //     autorevive=sample[0-2|-empty] /
 //     mapmax=sample[0-2|-empty] /
-//     mapmini=sample[0-2|-empty]:
+//     mapmini=sample[0-2|-empty] /
+//     call=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -223,6 +224,10 @@ import { mapMiniSkinData,
   mapMiniListItemsFor,
   applyMapMiniSkinData }
   from "../src/map_mini_skin_data.mjs";
+import { callSkinData,
+  callListItemsFor,
+  applyCallSkinData }
+  from "../src/call_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -325,7 +330,11 @@ const mapMaxArg = process.argv.find(
   (a) => a.startsWith("mapmax=sample"));
 const mapMiniArg = process.argv.find(
   (a) => a.startsWith("mapmini=sample"));
-const skinRel = mapMiniArg
+const callArg = process.argv.find(
+  (a) => a.startsWith("call=sample"));
+const skinRel = callArg
+  ? "resource/eui_skins/web/map/CallSkin.exml"
+  : mapMiniArg
   ? "resource/eui_skins/web/map/MapMiniSkin.exml"
   : mapMaxArg
   ? "resource/eui_skins/web/map/MapMaxSkin.exml"
@@ -960,6 +969,17 @@ const mapMiniCase =
   : Number(mapMiniArg?.slice(
       "mapmini=sample".length)) || 0;
 let mapMiniData = null;
+// call=sample[0-2|-empty]: 真实
+// Scenes 喂 CallSkin (0=队伍召集/
+// 1=行会召集/2=Scenes 缺行抛错),
+// -empty 无 obj 立即关窗; 互斥
+const callSample = !!callArg;
+const callCase =
+  callArg === "call=sample-empty"
+  ? -1
+  : Number(callArg?.slice(
+      "call=sample".length)) || 0;
+let callData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -982,7 +1002,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || secretLandSample
   || autoReviveSample
   || mapMaxSample
-  || mapMiniSample ? null
+  || mapMiniSample
+  || callSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1041,7 +1062,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || secretLandSample
     || autoReviveSample
     || mapMaxSample
-    || mapMiniSample)
+    || mapMiniSample
+    || callSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -2896,6 +2918,35 @@ if (mapMiniSample) {
   effectiveListItemsFor =
     mapMiniListItemsFor(mapMiniData);
 }
+if (callSample) {
+  if (!configTables) {
+    console.error(
+      "call=sample 需 config.xml");
+    process.exit(2);
+  }
+  const callObj = { type: 1,
+    scenesId: 100, x: 25, y: 12,
+    name: "样本队长" };
+  callData = callCase < 0
+    ? callSkinData({
+        tables: configTables })
+    : callCase === 1
+    ? callSkinData({ tables: configTables,
+        obj: { ...callObj, type: 2 } })
+    : callCase === 2
+    ? callSkinData({ tables: configTables,
+        obj: { ...callObj,
+          scenesId: 999999 } })
+    : callSkinData(
+        { tables: configTables,
+          obj: callObj });
+  callData.sampleConf = {
+    scene100: configTables
+      .sceneRow(100)?.scencename
+      ?? null };
+  effectiveListItemsFor =
+    callListItemsFor(callData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -3058,6 +3109,10 @@ if (mapMaxData) {
 if (mapMiniData) {
   applyMapMiniSkinData(probe,
     mapMiniData, { resIndex });
+}
+if (callData) {
+  applyCallSkinData(probe,
+    callData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -3254,6 +3309,9 @@ const mapMaxStats = mapMaxData
 const mapMiniStats = mapMiniData
   ? applyMapMiniSkinData(list,
       mapMiniData, { resIndex }) : null;
+const callStats = callData
+  ? applyCallSkinData(list,
+      callData, { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -3287,7 +3345,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || secretLandData
   || autoReviveData
   || mapMaxData
-  || mapMiniData)
+  || mapMiniData
+  || callData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -3309,7 +3368,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || secretLandData
   || autoReviveData
   || mapMaxData
-  || mapMiniData)
+  || mapMiniData
+  || callData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -4698,6 +4758,28 @@ if (mapMiniStats) {
     + ` 合成图${mapMiniStats.synthImages}`
     + `/标签${mapMiniStats.synthLabels}`
     + ` 宿主缺失 ${mapMiniStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (callStats) {
+  const cd = callData;
+  console.log(`召集样本: case ${callCase}`
+    + ` 标题${cd.title}`
+    + ` 队伍${cd.isTeam}`
+    + ` 关窗${cd.closedImmediately}`
+    + ` 抛错${cd.openThrew}`
+    + ` conf ${JSON.stringify(cd.sampleConf)}`);
+  console.log(`召集赋值: 赋值source命中`
+    + ` ${callStats.sourceHit}`
+    + ` 未命中 ${callStats.sourceMissing}`
+    + ` 未赋值 ${callStats.unassigned}`
+    + ` 标题赋值 ${callStats.titleAssigned}`
+    + ` 宿主缺失 ${callStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
