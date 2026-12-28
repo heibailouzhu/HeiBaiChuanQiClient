@@ -304,6 +304,22 @@ export class ConfigTables {
       rawObj(raw.ShowActivityidConfig);
     this.npcTransConf =
       rawObj(raw.NpcTransConf);
+    // 充值主窗配置 (RechargeView):
+    // ProdItemMapConf[pfID] 为档位行
+    // 对象 {ProdId,price,ItemName,
+    // description,ItemId,currency}
+    // (真实 31 组每组 8/10 行);
+    // RechargeConf[ItemId]{Num,ItemId}
+    // (真实 33 行)。缺表存 null 与
+    // 空表区分, 核见
+    // recharge_skin_data.mjs。
+    this.prodItemMapConf =
+      rawObj(raw.ProdItemMapConf);
+    this.rechargeConf =
+      rawObj(raw.RechargeConf);
+    this.rechargeConfigMissing =
+      !this.prodItemMapConf
+      || !this.rechargeConf;
     // 膜拜配置 (WorshipWin): Worship-
     // MainConfig[id] {id,name,back-
     // ground,Reward} (真实 6 行 id
@@ -2899,6 +2915,44 @@ export class ConfigTables {
     if (!row || typeof row !== "object")
       return null;
     return { ...row };
+  }
+  // ---- 充值主窗行视图 ----
+  // 旧 open 直读 ProdItemMapConf
+  // [pfID+""] 后 for..in 逐行 push
+  // (对象值序); 缺表返 null, 组缺失
+  // 返 [] (旧 for..in undefined 不
+  // 抛错), 组缺失另由
+  // prodItemPfMissing 区分空组。
+  prodItemRows(pfID) {
+    if (!this.prodItemMapConf)
+      return null;
+    const grp =
+      this.prodItemMapConf[pfID + ""];
+    if (!grp || typeof grp !== "object")
+      return [];
+    return Object.values(grp)
+      .filter((r) => r
+        && typeof r === "object")
+      .map((r) => ({ ...r }));
+  }
+  prodItemPfMissing(pfID) {
+    if (!this.prodItemMapConf)
+      return true;
+    const grp =
+      this.prodItemMapConf[pfID + ""];
+    return !grp
+      || typeof grp !== "object";
+  }
+  // RechargeConf[ItemId]: 旧 onPay
+  // 直读 .Num 无守卫, 缺行返 null
+  // 由数据层显形抛错。
+  rechargeRow(itemId) {
+    const row =
+      this.rechargeConf?.[itemId] ?? null;
+    if (!row || typeof row !== "object")
+      return null;
+    return { Num: row.Num ?? null,
+      ItemId: row.ItemId ?? null };
   }
   // 福利页签行 (旧遍历
   // ActivityWelfareConf 按

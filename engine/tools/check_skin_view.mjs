@@ -47,7 +47,8 @@
 //     bossbox=sample[0-2|-empty] /
 //     washredname=sample[0-2|-empty] /
 //     shabakrewards=sample[0-2|-empty] /
-//     npc=sample[0-2|-empty]:
+//     npc=sample[0-2|-empty] /
+//     recharge=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -252,6 +253,10 @@ import { shabakRewardsSkinData,
 import { npcSkinData, npcListItemsFor,
   applyNpcSkinData }
   from "../src/npc_skin_data.mjs";
+import { rechargeSkinData,
+  rechargeListItemsFor,
+  applyRechargeSkinData }
+  from "../src/recharge_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -366,7 +371,11 @@ const shabakArg = process.argv.find(
   (a) => a.startsWith("shabakrewards=sample"));
 const npcArg = process.argv.find(
   (a) => a.startsWith("npc=sample"));
-const skinRel = npcArg
+const rechargeArg = process.argv.find(
+  (a) => a.startsWith("recharge=sample"));
+const skinRel = rechargeArg
+  ? "resource/eui_skins/web/recharge/RechargeSkin.exml"
+  : npcArg
   ? "resource/eui_skins/web/npc/NpcSkin.exml"
   : shabakArg
   ? "resource/eui_skins/web/npc/ShabakRewardsWinSkin.exml"
@@ -1090,6 +1099,18 @@ const npcCase =
   : Number(npcArg?.slice(
       "npc=sample".length)) || 0;
 let npcData = null;
+// recharge=sample[0-2|-empty]: 真实
+// ProdItemMapConf 组喂 RechargeSkin
+// (0=pf10001 八档/1=pf10007 十档
+// 溢出抛错/2=pf99999 缺组残留),
+// -empty 未 open 空态
+const rechargeSample = !!rechargeArg;
+const rechargeCase =
+  rechargeArg === "recharge=sample-empty"
+  ? -1
+  : Number(rechargeArg?.slice(
+      "recharge=sample".length)) || 0;
+let rechargeData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1116,7 +1137,7 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || callSample
   || violentSample || bossBoxSample
   || washRedSample || shabakSample
-  || npcSample ? null
+  || npcSample || rechargeSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1179,7 +1200,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || callSample
     || violentSample || bossBoxSample
     || washRedSample || shabakSample
-    || npcSample)
+    || npcSample || rechargeSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -3237,6 +3258,36 @@ if (npcSample) {
   effectiveListItemsFor =
     npcListItemsFor(npcData);
 }
+if (rechargeSample) {
+  if (!configTables) {
+    console.error(
+      "recharge=sample 需 config.xml");
+    process.exit(2);
+  }
+  rechargeData = rechargeCase < 0
+    ? rechargeSkinData({
+        tables: configTables,
+        opened: false })
+    : rechargeCase === 1
+    ? rechargeSkinData({
+        tables: configTables,
+        pfID: 10007 })
+    : rechargeCase === 2
+    ? rechargeSkinData({
+        tables: configTables,
+        pfID: 99999 })
+    : rechargeSkinData({
+        tables: configTables,
+        pfID: 10001 });
+  rechargeData.sampleConf = {
+    pfID: rechargeData.pfID,
+    slots: rechargeData.slots.map(
+      (x) => x.assigned
+        ? `${x.labText}/${x.buttonLabel}`
+        : null) };
+  effectiveListItemsFor =
+    rechargeListItemsFor(rechargeData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -3423,6 +3474,10 @@ if (shabakData) {
 if (npcData) {
   applyNpcSkinData(probe,
     npcData, { resIndex });
+}
+if (rechargeData) {
+  applyRechargeSkinData(probe,
+    rechargeData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -3637,6 +3692,9 @@ const shabakStats = shabakData
 const npcStats = npcData
   ? applyNpcSkinData(list,
       npcData, { resIndex }) : null;
+const rechargeStats = rechargeData
+  ? applyRechargeSkinData(list,
+      rechargeData, { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -3674,7 +3732,7 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || callData
   || violentData || bossBoxData
   || washRedData || shabakData
-  || npcData)
+  || npcData || rechargeData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -3700,7 +3758,7 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || callData
   || violentData || bossBoxData
   || washRedData || shabakData
-  || npcData)
+  || npcData || rechargeData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -5232,6 +5290,29 @@ if (npcStats) {
     + ` 未命中 ${npcStats.sourceMissing}`
     + ` 未赋值 ${npcStats.unassigned}`
     + ` 宿主缺失 ${npcStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (rechargeStats) {
+  const rd = rechargeData;
+  console.log(`充值主窗样本: case ${rechargeCase}`
+    + ` pf${rd.pfID} 行${rd.rowCount}`
+    + ` 档位${rd.assignedCount}/8`
+    + ` 溢出${rd.overflowCount}`
+    + ` pf缺失${rd.pfMissing}`
+    + ` conf ${JSON.stringify(rd.sampleConf)}`);
+  console.log(`充值主窗赋值: 档位`
+    + ` ${rechargeStats.slotsAssigned}`
+    + ` 赋值source命中`
+    + ` ${rechargeStats.sourceHit}`
+    + ` 未命中 ${rechargeStats.sourceMissing}`
+    + ` 未赋值 ${rechargeStats.unassigned}`
+    + ` 宿主缺失 ${rechargeStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

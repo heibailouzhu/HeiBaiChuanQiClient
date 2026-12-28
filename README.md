@@ -4943,3 +4943,58 @@
   上报/外链。下一步: recharge
   等子面板 1:1, 或零区 live 打开
   ?skin=npc 截图核像素。
+- 充值主窗 1:1 赋值层+切片接线
+  (2026-12-29, 1:1 界面重写第六十六
+  步, recharge 子窗首步): RechargeSkin
+  1027x696 (dragDropUI 为整幅背景图
+  apay_bg2_png 非 ViewBg 框, 八格
+  cz_bg1+icon1-8 皮肤默认 cz_icon1-8
+  +lab1-8+buyButton1-8 默认「10 元」),
+  旧类 RechargeView。recharge 共
+  8 皮肤, 本步只做主窗, 4366/F1/QQ/
+  GameCat(+Item)/QRCode/Request
+  七张渠道皮肤后续逐张。配置真实
+  ProdItemMapConf 31 个 pfID 组
+  (每组 8/10 行)、RechargeConf
+  33 行, config_tables 补
+  prodItemRows/prodItemPfMissing/
+  rechargeRow。引擎新增
+  src/recharge_skin_data.mjs, 切片
+  ?skin=recharge (真实 pfID 打开态
+  未接线, ?skinpage=0/1/2 真实
+  config 组样本 pf10001 八档/
+  pf10007 十档溢出/pf99999 缺组,
+  无参数空态), check recharge=
+  sample[0-2|-empty]。怪癖照录:
+  open 按 price 升序逐档赋
+  lab=ItemName、按钮=price/100+
+  「 元」, icon1-8 从不赋值恒皮肤
+  默认与档位无关; 10 行组旧循环
+  r=8 读 this.lab9 抛错截断, 前
+  8 档已赋值余 2 档永不显示
+  (threwStage=slotOverflow); pfID
+  组缺失 for..in 不抛错、少档尾部
+  槽全残留不清空 (close 亦不清);
+  onPay 读 RechargeConf[ItemId].Num
+  缺行旧抛错显形, payFunction 按
+  渠道走 Native/360/官网外部支付
+  只透出 payIntent 不复刻不开通道。
+  真实核对: sample 节点 55、Image
+  命中 27/缺失 0、档位 8/8
+  (100元宝/10 元 至 30000元宝/
+  3000 元)、赋值 source 命中 0/
+  未命中 0 (本窗赋值无换图)、
+  未赋值 0; sample1 十档溢出 2
+  (0.5 元至 30 元); sample2 缺组
+  档位 0/8 未赋值 8; sample-empty
+  同未赋值 8; npc=sample 回归不变
+  (节点 31/Image 命中 4)。新增
+  5 项全套 827/827; 未 live 复连,
+  浏览器真渲染截图仍待 (本机无
+  chromium), 未声称像素对照完成。
+  交互层 (购买支付) 未复刻; 第三方
+  外报审计: payFunction 外部支付
+  通道不复刻。下一步: recharge
+  渠道皮肤 (QQ/F1/GameCat 等) 或
+  forge 子面板 1:1, 或零区 live
+  打开 ?skin=recharge 截图核像素。
