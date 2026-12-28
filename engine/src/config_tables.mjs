@@ -827,6 +827,17 @@ export class ConfigTables {
           ruledisplay: mt.ruledisplay ?? null,
           costdisplay: mt.costdisplay ?? null }
       : null;
+    // 累计在线配置 (CumulativeOnline-
+    // View): OnlineTimeRewardConfig
+    // [type][key] (真实 type1 七行
+    // id1-7/type2 一行 id10), 缺表
+    // 存 null 与空表区分, 核见
+    // cumulative_online_skin_data.mjs。
+    this.onlineTimeConfRaw =
+      (raw.OnlineTimeRewardConfig
+       && typeof raw.OnlineTimeRewardConfig
+          === "object")
+        ? raw.OnlineTimeRewardConfig : null;
     this.onlineTimeConf = new Map(); // type -> Map(id->row)
     for (const [type, byId] of Object.entries(
         raw.OnlineTimeRewardConfig ?? {})) {
@@ -2436,6 +2447,48 @@ export class ConfigTables {
     return {
       monthCard: !this.monthCardConf,
       privilege: !this.privilegeLevelConf,
+    };
+  }
+  // ---- 累计在线 OnlineTimeReward 视图 ----
+  // 旧 CumulativeOnlineView.open
+  // for..in OnlineTimeRewardConfig
+  // [type] 拼行 (整数键升序, 键与
+  // 行 id 分开透出: getCurrTimeData
+  // 用键、红点/领取位用 id);
+  // 缺表/缺型 null
+  // (cumulativeOnlineConfMissing
+  // 区分)。行浅拷字段。
+  cumulativeOnlineRows(type) {
+    const byKey = this.onlineTimeConfRaw
+      ?.[type] ?? this.onlineTimeConfRaw
+      ?.[String(type)] ?? null;
+    if (!byKey || typeof byKey !== "object")
+      return null;
+    return Object.entries(byKey)
+      .filter(([, r]) => r
+        && typeof r === "object")
+      .sort((a, b) =>
+        Number(a[0]) - Number(b[0]))
+      .map(([key, r]) => ({
+        key,
+        type: r.type ?? null,
+        id: r.id ?? null,
+        onlineTimes: r.onlineTimes ?? null,
+        LimitTxt: r.LimitTxt ?? null,
+        reward: Array.isArray(r.reward)
+          ? r.reward.map((a) => ({
+              type: a?.type ?? null,
+              id: a?.id ?? null,
+              count: a?.count ?? null }))
+          : null,
+      }));
+  }
+  cumulativeOnlineConfMissing() {
+    return {
+      type1: !this.onlineTimeConfRaw?.[1]
+        && !this.onlineTimeConfRaw?.["1"],
+      type2: !this.onlineTimeConfRaw?.[2]
+        && !this.onlineTimeConfRaw?.["2"],
     };
   }
   ruleIds() {

@@ -4060,3 +4060,76 @@
   (forge 23 皮肤/recharge/npc/
   map 等中小者), 或零区 live
   打开 ?skin=vip 截图核像素。
+- 累计在线 1:1 赋值层+切片接线
+  完成(2026-12-28, 1:1 界面重写
+  第五十一步): CumulativeOnline-
+  ViewSkin (1027x690, list
+  CumulativeOnlineItemSkin
+  140x300 + list2 Cumulative-
+  OnlineItemSkin2), 核旧
+  CumulativeOnlineView/Item/
+  Item2/edHC getRedCumulative-
+  Online(ById)/RuleIcon。配置
+  OnlineTimeRewardConfig 真实
+  type1 七档 id1-7 在线600-
+  10800秒 + type2 一档 id10
+  次日登录, config_tables 补
+  cumulativeOnlineRows (键/id
+  分开透出)/cumulativeOnline-
+  ConfMissing。状态 26/85
+  {time,day,received 位图}
+  GlobalStore 已解码真实接线,
+  累计秒按 time+流逝推算;
+  Item 三态 (已领隐按钮/灰
+  descGrp/已领取图, 可领绿字
+  lj_jdt3+红点+eff_ljjl, 未达
+  「未达成」灰+lj_jdt4+剩余
+  HH:MM:SS 倒计时), Item2
+  次日档, 主窗 timeLab
+  H小时M分钟S秒/进度段
+  (首段半宽70/其余140)/
+  barMask 插值/箭头 x/滚到首个
+  未领 clamp。怪癖照录计数:
+  type2 红点 day>=2 硬编码不读
+  onlineTimes、Item 已领按钮
+  label 不重置残留且倒计时文本
+  隐藏仍更新、Item2 已领按钮
+  仍显「已领取」与 Item 不一
+  致、恰达末档 mask910 非满格
+  超过才980、段/箭头按配置键
+  非行 id、getCurrTimeId 死
+  代码、close 不摘左右钮监听、
+  状态未到旧 updateInfo 抛错
+  本层未加载态计数、eff_ljjl
+  特效未接线计数。切片
+  ?skin=cumulativeonline
+  (真实状态优先, 无状态时
+  ?skintab=0/1/2 合成样本/
+  ?skinpage= 覆盖累计秒)
+  共用覆盖层+500ms 签名重建,
+  check cumulativeonline=
+  sample[0-2|-empty]。真实核对:
+  sample 节点 209、Image 命中
+  79/缺失 0、赋值 source 命中
+  23、档7+1 状态已领/可领/
+  未达x6、curr3 mask217.8
+  scroll140、未赋值 1 (特效);
+  sample1 次日可领未赋值 5
+  (特效5); sample2 全领
+  mask980 未赋值 0;
+  sample-empty 节点 45 未赋值
+  5; rank=sample 回归不变
+  (节点 188/source 命中 23/
+  未赋值 3)。新增 10 项全套
+  708/708; 未 live 复连, 浏览器
+  真渲染截图仍待 (本机无
+  chromium), 未声称像素对照
+  完成。交互层 (领取 26/71、
+  left/right 滚动 Tween、
+  closeBtn) 未复刻; 第三方
+  外报审计: 本窗无上报/外链。
+  下一步: 下一个系统面板 1:1
+  (forge 23 皮肤/recharge/npc/
+  map 等中小者), 或零区 live
+  打开 ?skin=cumulativeonline
+  截图核像素。

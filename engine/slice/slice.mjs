@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -384,6 +384,11 @@ import { flyShoesSkinData,
   applyFlyShoesSkinData,
   flyShoesSkinSignature }
   from "../src/flyshoes_skin_data.mjs";
+import { cumulativeOnlineSkinData,
+  cumulativeOnlineListItemsFor,
+  applyCumulativeOnlineSkinData,
+  cumulativeOnlineSkinSignature }
+  from "../src/cumulative_online_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -544,7 +549,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "privatedeals", "rolepet", "rule",
   "fuli4366", "tradeline", "fuben",
   "activitycopies", "worship", "rank",
-  "flyshoes", "vip"]
+  "flyshoes", "vip",
+  "cumulativeonline"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -1764,6 +1770,45 @@ const buildVipSkinData = () => {
       : money?.[type] ?? null,
   });
 };
+// 累计在线覆盖层数据: 真实
+// OnlineTimeRewardConfig 配置 +
+// GlobalStore 26/85 状态
+// (cumulativeOnlineData, 已解码
+// 真实接线; 未下发如实未加载态)。
+// 无真实状态时 ?skintab=0/1/2
+// 选合成样本 (0=1900秒已领首档/
+// 1=次日可领/2=全领), ?skinpage=
+// 覆盖样本累计秒; 领取 26/71/
+// 左右滚动属交互层, 覆盖层只读
+// 不发包。currentGlobal 定义在
+// 后, TDZ 同 VIP。
+const buildCumulativeOnlineSkinData = () => {
+  let globalData = null;
+  try {
+    globalData = currentGlobal();
+  } catch { /* 初始化未完 */ }
+  const real = globalData
+    ?.cumulativeOnlineData ?? null;
+  let state = real;
+  if (!state && params.get("skintab") != null) {
+    const tab = params.get("skintab");
+    const secs = Number(
+      params.get("skinpage")) || null;
+    state = tab === "1"
+      ? { time: secs ?? 1900, day: 2,
+          received: 1, time2: Date.now() }
+      : tab === "2"
+        ? { time: secs ?? 12000, day: 2,
+            received: 0b1111111 | (1 << 9),
+            time2: Date.now() }
+        : { time: secs ?? 1900, day: 1,
+            received: 1, time2: Date.now() };
+  }
+  return cumulativeOnlineSkinData({
+    tables: configTables,
+    state, nowMs: Date.now(),
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -1796,7 +1841,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "worship"
       || skinKind === "rank"
       || skinKind === "flyshoes"
-      || skinKind === "vip") {
+      || skinKind === "vip"
+      || skinKind === "cumulativeonline") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -1854,6 +1900,8 @@ const checkSkinRebuild = (now) => {
         ? buildFlyShoesSkinData()
       : skinKind === "vip"
         ? buildVipSkinData()
+      : skinKind === "cumulativeonline"
+        ? buildCumulativeOnlineSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -1913,6 +1961,8 @@ const checkSkinRebuild = (now) => {
         ? flyShoesSkinSignature(data)
       : skinKind === "vip"
         ? vipSkinSignature(data)
+      : skinKind === "cumulativeonline"
+        ? cumulativeOnlineSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -2022,6 +2072,8 @@ if (skinInfo.enabled) {
                     ? (params.get("skintab") === "2"
                       ? "resource/eui_skins/web/vip/VipGaimItemWinSKin.exml"
                       : "resource/eui_skins/web/vip/VipViewSkin.exml")
+                  : skinKind === "cumulativeonline"
+                    ? "resource/eui_skins/web/cumulativeOnline/CumulativeOnlineViewSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -2113,7 +2165,8 @@ if (skinInfo.enabled) {
       || skinKind === "worship"
       || skinKind === "rank"
       || skinKind === "flyshoes"
-      || skinKind === "vip") {
+      || skinKind === "vip"
+      || skinKind === "cumulativeonline") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -2172,6 +2225,8 @@ if (skinInfo.enabled) {
           ? buildFlyShoesSkinData()
         : skinKind === "vip"
           ? buildVipSkinData()
+        : skinKind === "cumulativeonline"
+          ? buildCumulativeOnlineSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -2234,6 +2289,8 @@ if (skinInfo.enabled) {
           ? flyShoesSkinSignature(listData)
         : skinKind === "vip"
           ? vipSkinSignature(listData)
+        : skinKind === "cumulativeonline"
+          ? cumulativeOnlineSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -2335,6 +2392,8 @@ if (skinInfo.enabled) {
                     ? flyShoesListItemsFor(data)
                   : skinKind === "vip"
                     ? vipListItemsFor(data)
+                  : skinKind === "cumulativeonline"
+                    ? cumulativeOnlineListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -2485,6 +2544,9 @@ if (skinInfo.enabled) {
                       : applyVipSkinData(
                           list, data,
                           { resIndex }))
+                  : skinKind === "cumulativeonline"
+                    ? applyCumulativeOnlineSkinData(
+                        list, data, { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
       const probe = buildDrawList(skin,
@@ -2784,6 +2846,8 @@ if (skinInfo.enabled) {
                       ? "FlyShoes"
                       : skinKind === "vip"
                       ? "Vip"
+                      : skinKind === "cumulativeonline"
+                      ? "CumulativeOnline"
                       : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
@@ -2931,6 +2995,15 @@ if (skinInfo.enabled) {
               + ` 组${data.selectedTabIndex ?? "无"}`
               + ` 登录${data.loginItems.length}项`
             : "未加载"}`
+        : skinKind === "cumulativeonline" && data
+        ? ` 累计在线${data.loaded
+            ? `${data.cumulTime}秒`
+              + `/day${data.day}`
+            : "未加载"}`
+          + ` 档${data.items1.length}`
+          + `+${data.items2.length}`
+          + ` 红点${data.redTotal ?? "未知"}`
+          + ` 未赋值${data.unassigned}`
         : skinKind === "vip" && data
         ? ` VIP my${data.myLv ?? "未知"}`
           + ` max${data.maxLv ?? "未知"}`

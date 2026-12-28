@@ -32,7 +32,8 @@
 //     worship=sample[0-2|-empty] /
 //     rank=sample[0-2|-empty] /
 //     flyshoes=sample[0-2|-empty] /
-//     vip=sample[0-2|-empty]:
+//     vip=sample[0-2|-empty] /
+//     cumulativeonline=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -178,6 +179,10 @@ import { flyShoesSkinData,
   flyShoesListItemsFor,
   applyFlyShoesSkinData }
   from "../src/flyshoes_skin_data.mjs";
+import { cumulativeOnlineSkinData,
+  cumulativeOnlineListItemsFor,
+  applyCumulativeOnlineSkinData }
+  from "../src/cumulative_online_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -255,7 +260,12 @@ const flyArg = process.argv.find(
   (a) => a.startsWith("flyshoes=sample"));
 const vipArg = process.argv.find(
   (a) => a.startsWith("vip=sample"));
-const skinRel = vipArg === "vip=sample2"
+const cumulArg = process.argv.find(
+  (a) => a.startsWith(
+    "cumulativeonline=sample"));
+const skinRel = cumulArg
+  ? "resource/eui_skins/web/cumulativeOnline/CumulativeOnlineViewSkin.exml"
+  : vipArg === "vip=sample2"
   ? "resource/eui_skins/web/vip/VipGaimItemWinSKin.exml"
   : vipArg
   ? "resource/eui_skins/web/vip/VipViewSkin.exml"
@@ -745,6 +755,20 @@ const vipCase = vipArg
   : Number(vipArg?.slice(
       "vip=sample".length)) || 0;
 let vipData = null;
+// cumulativeonline=sample[0-2|-empty]:
+// 真实 OnlineTimeRewardConfig 喂
+// CumulativeOnlineViewSkin
+// (0=1900秒day1已领首档/二档可领,
+// 1=7300秒day2次日可领,
+// 2=12000秒全领), -empty 无状态;
+// 与其余样本互斥
+const cumulSample = !!cumulArg;
+const cumulCase = cumulArg
+    === "cumulativeonline=sample-empty"
+  ? -1
+  : Number(cumulArg?.slice(
+      "cumulativeonline=sample".length)) || 0;
+let cumulData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -760,7 +784,7 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || tradeSample || fubenSample
   || copiesSample || worshipSample
   || rankSample || flySample
-  || vipSample ? null
+  || vipSample || cumulSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -812,7 +836,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || tradeSample || fubenSample
     || copiesSample || worshipSample
     || rankSample || flySample
-    || vipSample)
+    || vipSample || cumulSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -2288,6 +2312,42 @@ if (vipSample) {
   effectiveListItemsFor =
     vipListItemsFor(vipData);
 }
+if (cumulSample) {
+  if (!configTables) {
+    console.error(
+      "cumulativeonline=sample 需 config.xml");
+    process.exit(2);
+  }
+  const cumulState = cumulCase === 1
+    ? { time: 7300, day: 2, received: 1,
+        time2: 0 }
+    : cumulCase === 2
+      ? { time: 12000, day: 2,
+          received: 0b1111111 | (1 << 9),
+          time2: 0 }
+      : { time: 1900, day: 1, received: 1,
+          time2: 0 };
+  cumulData = cumulCase < 0
+    ? cumulativeOnlineSkinData({})
+    : cumulativeOnlineSkinData({
+        tables: configTables,
+        state: cumulState, nowMs: 0 });
+  cumulData.sampleConf = {
+    type1: (configTables
+      .cumulativeOnlineRows(1) ?? [])
+      .map((r) => r.id + ":"
+        + r.onlineTimes + ":"
+        + r.LimitTxt),
+    type2: (configTables
+      .cumulativeOnlineRows(2) ?? [])
+      .map((r) => r.id + ":"
+        + r.onlineTimes + ":"
+        + r.LimitTxt),
+    confMissing: configTables
+      .cumulativeOnlineConfMissing() };
+  effectiveListItemsFor =
+    cumulativeOnlineListItemsFor(cumulData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -2414,6 +2474,10 @@ if (rankData) {
 if (flyData) {
   applyFlyShoesSkinData(probe,
     flyData, { resIndex });
+}
+if (cumulData) {
+  applyCumulativeOnlineSkinData(probe,
+    cumulData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -2583,6 +2647,9 @@ const rankStats = rankData
 const flyStats = flyData
   ? applyFlyShoesSkinData(list,
       flyData, { resIndex }) : null;
+const cumulStats = cumulData
+  ? applyCumulativeOnlineSkinData(list,
+      cumulData, { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -2609,7 +2676,7 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || tradeData || fubenData
   || copiesData || worshipData
   || rankData || flyData
-  || vipData)
+  || vipData || cumulData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -2624,7 +2691,7 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || tradeData || fubenData
   || copiesData || worshipData
   || rankData || flyData
-  || vipData)
+  || vipData || cumulData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -3747,6 +3814,37 @@ if (flyStats) {
     + `/规则${fd.ruleUnassigned}`
     + `/cost不一致${fd.costMismatch})`
     + ` 宿主缺失 ${flyStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (cumulStats) {
+  const cd = cumulData;
+  console.log(`累计在线样本: case ${cumulCase}`
+    + ` 累计${cd.cumulTime ?? "未知"}秒`
+    + ` day${cd.day ?? "未知"}`
+    + ` 档${cumulStats.item1Items}`
+    + `+${cumulStats.item2Items}`
+    + ` 状态${[...cd.items1, ...cd.items2]
+        .map((i) => i.state).join("/")}`
+    + ` 红点${cd.redTotal ?? "未知"}`
+    + ` curr${cd.curr?.id ?? "未知"}`
+    + ` mask${cd.curr?.barMaskWidth
+        ?? "未知"}`
+    + ` scroll${cd.scrollTarget ?? "无"}`
+    + ` conf ${JSON.stringify(cd.sampleConf)}`);
+  console.log(`累计在线赋值: 赋值source命中`
+    + ` ${cumulStats.sourceHit}`
+    + ` 未命中 ${cumulStats.sourceMissing}`
+    + ` 未赋值 ${cumulStats.unassigned}`
+    + ` (特效${cd.effUnassigned}`
+    + `/奖励缺行${cd.rewardMissing}`
+    + `/状态缺失${cd.stateMissing})`
+    + ` 宿主缺失 ${cumulStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
