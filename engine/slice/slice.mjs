@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -384,6 +384,12 @@ import { flyShoesSkinData,
   applyFlyShoesSkinData,
   flyShoesSkinSignature }
   from "../src/flyshoes_skin_data.mjs";
+import { vipSkinData,
+  vipListItemsFor,
+  applyVipSkinData,
+  applyVipGaimSkinData,
+  vipSkinSignature }
+  from "../src/vip_skin_data.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -538,7 +544,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "privatedeals", "rolepet", "rule",
   "fuli4366", "tradeline", "fuben",
   "activitycopies", "worship", "rank",
-  "flyshoes"]
+  "flyshoes", "vip"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -1702,6 +1708,62 @@ const buildFlyShoesSkinData = () => {
       PROP.PROP_ACTOR_FLYSHOES) ?? null,
   });
 };
+// VIP 覆盖层数据: 真实 MonthCard-
+// Config/privilegeLevelConfig 配置
+// + 自己 AP_VIP_TYPE 位图/等级/
+// 转生/元宝余额/背包特权令数 +
+// 开服天数; ?skintab=0 福利页
+// (缺省)/1 特权详情/2 获取道具
+// 子窗皮肤, ?skinpage= 浏览档
+// (模拟 prev/next, 旧 open 第一参
+// 被覆写无效); 购买 26/61/充值窗/
+// 获取窗点击属交互层, 覆盖层
+// 只读不发包不打开外链。
+// currentGlobal/currentBag 定义
+// 在后, TDZ 同飞鞋。
+const buildVipSkinData = () => {
+  let globalData = null, self = null,
+    bag = null;
+  try {
+    globalData = currentGlobal();
+    bag = currentBag();
+    self = entityScene?.store?.self
+      ?? null;
+  } catch { /* 初始化未完 */ }
+  const props = self?.props;
+  const money = props ? {
+    1: props.get(PROP.AP_NOT_BIND_COIN)
+      ?? 0,
+    2: props.get(PROP.AP_BIND_COIN) ?? 0,
+    3: props.get(PROP.AP_BIND_YUANBAO)
+      ?? 0,
+    4: props.get(PROP.AP_NOT_BIND_YUANBAO)
+      ?? 0,
+  } : null;
+  const tabParam = params.get("skintab");
+  return vipSkinData({
+    tables: configTables,
+    vipState: props?.get(PROP.AP_VIP_TYPE)
+      ?? null,
+    showLv: Number(
+      params.get("skinpage")) || null,
+    tab: tabParam === "1" ? "tq"
+      : tabParam === "3" ? "advert"
+      : "welfare",
+    sectionOpenDay: globalData?.loaded[28]
+      ? globalData.sectionOpenDay : null,
+    level: props?.get(PROP.AP_LEVEL)
+      ?? null,
+    circle: props?.get(
+      PROP.AP_ACTOR_CIRCLE) ?? null,
+    notBindYuanBao: money?.[4] ?? null,
+    bindYuanBao: money?.[3] ?? null,
+    balanceFor: (type, id) => type === 0
+      ? (bag ? bag.countByItemId.get(id)
+          ?? 0 : null)
+      : money?.[type] ?? null,
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -1733,7 +1795,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "activitycopies"
       || skinKind === "worship"
       || skinKind === "rank"
-      || skinKind === "flyshoes") {
+      || skinKind === "flyshoes"
+      || skinKind === "vip") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -1789,6 +1852,8 @@ const checkSkinRebuild = (now) => {
         ? buildRankSkinData()
       : skinKind === "flyshoes"
         ? buildFlyShoesSkinData()
+      : skinKind === "vip"
+        ? buildVipSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -1846,6 +1911,8 @@ const checkSkinRebuild = (now) => {
         ? rankSkinSignature(data)
       : skinKind === "flyshoes"
         ? flyShoesSkinSignature(data)
+      : skinKind === "vip"
+        ? vipSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -1951,6 +2018,10 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/rank/RankViewSkin.exml"
                   : skinKind === "flyshoes"
                     ? "resource/eui_skins/web/flyshoes/FlyShoesSkin.exml"
+                  : skinKind === "vip"
+                    ? (params.get("skintab") === "2"
+                      ? "resource/eui_skins/web/vip/VipGaimItemWinSKin.exml"
+                      : "resource/eui_skins/web/vip/VipViewSkin.exml")
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -2041,7 +2112,8 @@ if (skinInfo.enabled) {
       || skinKind === "activitycopies"
       || skinKind === "worship"
       || skinKind === "rank"
-      || skinKind === "flyshoes") {
+      || skinKind === "flyshoes"
+      || skinKind === "vip") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -2098,6 +2170,8 @@ if (skinInfo.enabled) {
           ? buildRankSkinData()
         : skinKind === "flyshoes"
           ? buildFlyShoesSkinData()
+        : skinKind === "vip"
+          ? buildVipSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -2158,6 +2232,8 @@ if (skinInfo.enabled) {
           ? rankSkinSignature(listData)
         : skinKind === "flyshoes"
           ? flyShoesSkinSignature(listData)
+        : skinKind === "vip"
+          ? vipSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -2257,6 +2333,8 @@ if (skinInfo.enabled) {
                     ? rankListItemsFor(data)
                   : skinKind === "flyshoes"
                     ? flyShoesListItemsFor(data)
+                  : skinKind === "vip"
+                    ? vipListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -2398,6 +2476,15 @@ if (skinInfo.enabled) {
                   : skinKind === "flyshoes"
                     ? applyFlyShoesSkinData(
                         list, data, { resIndex })
+                  : skinKind === "vip"
+                    ? (params.get("skintab")
+                        === "2"
+                      ? applyVipGaimSkinData(
+                          list, data,
+                          { resIndex })
+                      : applyVipSkinData(
+                          list, data,
+                          { resIndex }))
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
       const probe = buildDrawList(skin,
@@ -2695,6 +2782,8 @@ if (skinInfo.enabled) {
                       ? "Rank"
                       : skinKind === "flyshoes"
                       ? "FlyShoes"
+                      : skinKind === "vip"
+                      ? "Vip"
                       : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
@@ -2842,6 +2931,13 @@ if (skinInfo.enabled) {
               + ` 组${data.selectedTabIndex ?? "无"}`
               + ` 登录${data.loginItems.length}项`
             : "未加载"}`
+        : skinKind === "vip" && data
+        ? ` VIP my${data.myLv ?? "未知"}`
+          + ` max${data.maxLv ?? "未知"}`
+          + ` show${data.showLv}`
+          + ` 奖励${data.goods?.length ?? 0}`
+          + ` 特权行${data.privilegeItems.length}`
+          + ` 未赋值${data.unassigned}`
         : skinKind === "flyshoes" && data
         ? ` 飞鞋页签${data.tabs.length}`
           + ` 选中id${data.selectedId}`

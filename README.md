@@ -3979,3 +3979,84 @@
   皮肤/vip/recharge/npc/map 等
   中小者), 或零区 live 打开
   ?skin=flyshoes 截图核像素。
+- VIP 会员 1:1 赋值层+切片接线
+  完成(2026-12-28, 1:1 界面重写
+  第五十步): VipViewSkin
+  (1027x690, itemList ItemBaseSkin
+  + gList VipItemSkin) 与获取道具
+  子窗 VipGaimItemWinSKin
+  (347x406), 核旧 VipView/
+  VipItemView/VipData/
+  VipGaimItemWin/isCheckOpen/
+  sztgR/MPDpiB。档位折
+  MonthCardConfig (真实 13 行折
+  superRightLV 1-7 七档白/绿/蓝/
+  紫/橙/橙星/橙月, 皆 ViewType2
+  consume 特权令1242 count=
+  2/10/20/70/220/250/350),
+  privilegeLevelConfig 真实 23 行,
+  config_tables 补 vipConfigRows/
+  vipRowByLv/privilegeLevelRows。
+  自己等级 AP_VIP_TYPE 位图
+  s+4 位最高置位, VipView max
+  另按 displaylimit (真实仅 6/7
+  档 openDay1) isCheckOpen 计数;
+  标题档恒下一档 (lbNeedMoney
+  txt147/bar 已有/需/moneyLab
+  已拥有/moneyLab3 红绿/
+  moneyLab4 赞助会员, ViewType1
+  双价 txt53/48 合成覆盖),
+  浏览档 buyAward 奖励格/
+  pictures 三图 _png/iconTitle
+  tq_jlt<档>/已拥有 imgGet;
+  特权详情五卡严格 ===1/2 显
+  flag tq_sf_s/f 其余显字
+  (字符串 "1" 显字照录); 广告页
+  heraldid/页签隐藏; 子窗已有/
+  还差/补齐文案 txt258/单价
+  (真实 route 1242 shop 1/1/93
+  价 88 元宝)。怪癖照录计数:
+  open 第一参被 showCurViplevel
+  覆写无效、档名色表只到 6 档
+  7 档色缺失、ViewType1 bar
+  maximum/value 余额错配、
+  VipItemBigIconSkin 死皮肤从未
+  引用、gList 皮肤内联 11 空行、
+  6/7 档 icon/title MovieClip
+  特效与奖励 itemEff/Tips/
+  VipPrivilegeView 未接线计数。
+  切片 ?skin=vip (?skintab=0
+  福利/1 特权详情/2 获取道具
+  子窗/3 广告页, ?skinpage=
+  浏览档, 位图/等级/转生/元宝/
+  背包特权令数/开服天数走真实
+  实体与 GlobalStore/BagStore)
+  共用覆盖层+500ms 签名重建,
+  check vip=sample[0-2|-empty]。
+  真实核对: sample 节点 178、
+  Image 命中 66/缺失 0、奖励 6
+  bar1/2/未赋值 4 (奖励特效2/
+  Tips/特权窗); sample1 特权
+  详情节点 730 命中 319/0 行
+  23 source 命中 75 未赋值 4;
+  sample2 子窗节点 20 命中 8/0
+  还差 1 未赋值 0; sample-empty
+  节点 124 未赋值 9; rank=sample
+  回归不变 (节点 188/source
+  命中 23/未赋值 3)。新增 10 项
+  全套 698/698; 未 live 复连,
+  浏览器真渲染截图仍待 (本机无
+  chromium), 未声称像素对照
+  完成。交互层 (购买 26/61、
+  btncharge 开充值窗、获取道具
+  窗/子窗商店购买、prev/next、
+  页签/广告页、btnViptq 特权窗、
+  悬停 Tips) 未复刻; 第三方
+  外报审计: 本窗无上报/外链,
+  onPay 内 window.recharge/官网
+  充值分支在 return 后为死代码
+  只透出计数不打开不连接。
+  下一步: 下一个系统面板 1:1
+  (forge 23 皮肤/recharge/npc/
+  map 等中小者), 或零区 live
+  打开 ?skin=vip 截图核像素。

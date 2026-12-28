@@ -277,6 +277,21 @@ export class ConfigTables {
        && typeof raw.FlyLevel
           === "object")
         ? raw.FlyLevel : null;
+    // VIP 特权详情配置 (VipView.
+    // showVipList): privilegeLevel-
+    // Config[idx]{idx,tequan,baika,
+    // lvka,lanka,zika,chengka,tips}
+    // 五卡对照行 (真实 23 行, 值
+    // 数字 1/2 与字符串混排)。
+    // MonthCardConfig 见上 (VipData
+    // 折 superRightLV 1-7 七档)。
+    // 缺表存 null 与空表区分, 核见
+    // vip_skin_data.mjs。
+    this.privilegeLevelConf =
+      (raw.privilegeLevelConfig
+       && typeof raw.privilegeLevelConfig
+          === "object")
+        ? raw.privilegeLevelConfig : null;
     // 4366 福利配置 (FuLi4366Win):
     // Platform4366Config 扁平对象
     // {reward1..4/rewardClient:
@@ -2342,6 +2357,85 @@ export class ConfigTables {
     return {
       table: !this.flyTableConf,
       level: !this.flyLevelConf,
+    };
+  }
+  // ---- VIP MonthCard/privilege 视图 ----
+  // 旧 VipData.getVipConfig 折
+  // MonthCardConfig 中 superRightLV
+  // 真值且 >-1 的行按等级键入表
+  // (同级后行覆盖, 整数键迭代序);
+  // showVipList for..in privilege-
+  // LevelConfig 原序拼行。行浅拷
+  // 字段, 缺表 null/缺行 null
+  // (vipConfMissing 区分缺表)。
+  vipConfigRows() {
+    if (!this.monthCardConf) return null;
+    const byLv = new Map();
+    for (const r of Object.values(
+        this.monthCardConf)) {
+      if (r && typeof r === "object"
+          && r.superRightLV
+          && r.superRightLV > -1)
+        byLv.set(r.superRightLV, r);
+    }
+    return [...byLv.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([, r]) => ({
+        idx: r.idx ?? null,
+        name: r.name ?? null,
+        superRightLV: r.superRightLV,
+        ViewType: r.ViewType ?? null,
+        Ybprice: r.Ybprice ?? null,
+        Ylprice: r.Ylprice ?? null,
+        buyAward: Array.isArray(r.buyAward)
+          ? r.buyAward.map((a) => ({
+              type: a?.type ?? null,
+              id: a?.id ?? null,
+              count: a?.count ?? null }))
+          : null,
+        pictures: Array.isArray(r.pictures)
+          ? [...r.pictures] : null,
+        heraldid: r.heraldid ?? null,
+        displaylimit: r.displaylimit
+          && typeof r.displaylimit
+            === "object"
+          ? { ...r.displaylimit } : null,
+        consume: r.consume
+          && typeof r.consume === "object"
+          ? { type: r.consume.type ?? null,
+              id: r.consume.id ?? null,
+              count: r.consume.count ?? null }
+          : null,
+      }));
+  }
+  vipRowByLv(lv) {
+    const rows = this.vipConfigRows();
+    return rows?.find(
+      (r) => r.superRightLV === lv)
+      ?? null;
+  }
+  privilegeLevelRows() {
+    if (!this.privilegeLevelConf)
+      return null;
+    return Object.values(
+        this.privilegeLevelConf)
+      .filter((r) => r
+        && typeof r === "object")
+      .map((r) => ({
+        idx: r.idx ?? null,
+        tequan: r.tequan ?? null,
+        baika: r.baika ?? null,
+        lvka: r.lvka ?? null,
+        lanka: r.lanka ?? null,
+        zika: r.zika ?? null,
+        chengka: r.chengka ?? null,
+        tips: r.tips ?? null,
+      }));
+  }
+  vipConfMissing() {
+    return {
+      monthCard: !this.monthCardConf,
+      privilege: !this.privilegeLevelConf,
     };
   }
   ruleIds() {

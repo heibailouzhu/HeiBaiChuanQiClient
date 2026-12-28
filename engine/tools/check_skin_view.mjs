@@ -31,7 +31,8 @@
 //     activitycopies=sample[0-2|-empty] /
 //     worship=sample[0-2|-empty] /
 //     rank=sample[0-2|-empty] /
-//     flyshoes=sample[0-2|-empty]:
+//     flyshoes=sample[0-2|-empty] /
+//     vip=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -177,6 +178,11 @@ import { flyShoesSkinData,
   flyShoesListItemsFor,
   applyFlyShoesSkinData }
   from "../src/flyshoes_skin_data.mjs";
+import { vipSkinData,
+  vipListItemsFor,
+  applyVipSkinData,
+  applyVipGaimSkinData }
+  from "../src/vip_skin_data.mjs";
 import { achievementSkinData, achievementListItemsFor,
   applyAchievementSkinData, achievementDetailSkinData,
   achievementDetailListItemsFor, applyAchievementDetailSkinData }
@@ -247,7 +253,13 @@ const rankArg = process.argv.find(
   (a) => a.startsWith("rank=sample"));
 const flyArg = process.argv.find(
   (a) => a.startsWith("flyshoes=sample"));
-const skinRel = flyArg
+const vipArg = process.argv.find(
+  (a) => a.startsWith("vip=sample"));
+const skinRel = vipArg === "vip=sample2"
+  ? "resource/eui_skins/web/vip/VipGaimItemWinSKin.exml"
+  : vipArg
+  ? "resource/eui_skins/web/vip/VipViewSkin.exml"
+  : flyArg
   ? "resource/eui_skins/web/flyshoes/FlyShoesSkin.exml"
   : rankArg
   ? "resource/eui_skins/web/rank/RankViewSkin.exml"
@@ -719,6 +731,20 @@ const flyCase = flyArg
   : Number(flyArg?.slice(
       "flyshoes=sample".length)) || 0;
 let flyData = null;
+// vip=sample[0-2|-empty]: 真实
+// MonthCardConfig/privilegeLevel-
+// Config 喂 VipViewSkin (0=0 档
+// 白卡福利页特权令已有1/2,
+// 1=特权详情 23 行, 2=获取道具
+// 子窗 VipGaimItemWinSKin 还差1),
+// -empty 无状态; 与其余样本互斥
+const vipSample = !!vipArg;
+const vipCase = vipArg
+    === "vip=sample-empty"
+  ? -1
+  : Number(vipArg?.slice(
+      "vip=sample".length)) || 0;
+let vipData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -733,7 +759,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || ruleSample || fuliSample
   || tradeSample || fubenSample
   || copiesSample || worshipSample
-  || rankSample || flySample ? null
+  || rankSample || flySample
+  || vipSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -784,7 +811,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || ruleSample || fuliSample
     || tradeSample || fubenSample
     || copiesSample || worshipSample
-    || rankSample || flySample)
+    || rankSample || flySample
+    || vipSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -2229,6 +2257,37 @@ if (flySample) {
   effectiveListItemsFor =
     flyShoesListItemsFor(flyData);
 }
+if (vipSample) {
+  if (!configTables) {
+    console.error(
+      "vip=sample 需 config.xml");
+    process.exit(2);
+  }
+  vipData = vipCase < 0
+    ? vipSkinData({})
+    : vipSkinData({
+        tables: configTables,
+        vipState: 0,
+        tab: vipCase === 1 ? "tq"
+          : "welfare",
+        sectionOpenDay: 10,
+        balanceFor: (type, id) =>
+          type === 0 && id === 1242
+            ? 1 : null,
+      });
+  vipData.sampleConf = {
+    vipRows: (configTables
+      .vipConfigRows() ?? [])
+      .map((r) => r.superRightLV + ":"
+        + r.name + ":idx" + r.idx),
+    privilegeRows: configTables
+      .privilegeLevelRows()?.length
+      ?? null,
+    confMissing:
+      configTables.vipConfMissing() };
+  effectiveListItemsFor =
+    vipListItemsFor(vipData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -2355,6 +2414,13 @@ if (rankData) {
 if (flyData) {
   applyFlyShoesSkinData(probe,
     flyData, { resIndex });
+}
+if (vipData) {
+  if (vipCase === 2)
+    applyVipGaimSkinData(probe,
+      vipData, { resIndex });
+  else applyVipSkinData(probe,
+    vipData, { resIndex });
 }
 
 // 先无 intrinsic 展开一遍收集用到的图集, 再读 sheet JSON 帧尺寸
@@ -2517,6 +2583,13 @@ const rankStats = rankData
 const flyStats = flyData
   ? applyFlyShoesSkinData(list,
       flyData, { resIndex }) : null;
+const vipStats = vipData
+  ? (vipCase === 2
+      ? applyVipGaimSkinData(list,
+          vipData, { resIndex })
+      : applyVipSkinData(list,
+          vipData, { resIndex }))
+  : null;
 const settingStats = settingData
   ? applySettingSkinData(list, settingData,
       { resIndex,
@@ -2535,7 +2608,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || rolePetData || ruleData || fuliData
   || tradeData || fubenData
   || copiesData || worshipData
-  || rankData || flyData)
+  || rankData || flyData
+  || vipData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -2549,7 +2623,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || rolePetData || ruleData || fuliData
   || tradeData || fubenData
   || copiesData || worshipData
-  || rankData || flyData)
+  || rankData || flyData
+  || vipData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -3672,6 +3747,36 @@ if (flyStats) {
     + `/规则${fd.ruleUnassigned}`
     + `/cost不一致${fd.costMismatch})`
     + ` 宿主缺失 ${flyStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (vipStats) {
+  const vd = vipData;
+  console.log(`VIP样本: case ${vipCase}`
+    + ` myLv${vd.myLv ?? "未知"}`
+    + ` max${vd.maxLv ?? "未知"}`
+    + ` show${vd.showLv} title${vd.titleLv ?? "未知"}`
+    + ` 奖励${vipStats.awardItems}`
+    + ` 特权行${vipStats.privilegeItems}`
+    + ` need「${vd.needMoney?.text ?? "未赋值"}」`
+    + ` bar${vd.barLabel ?? "未赋值"}`
+    + ` gaim差${vd.gaim?.buyNum ?? "未赋值"}`
+    + ` conf ${JSON.stringify(vd.sampleConf)}`);
+  console.log(`VIP赋值: 赋值source命中`
+    + ` ${vipStats.sourceHit}`
+    + ` 未命中 ${vipStats.sourceMissing}`
+    + ` 未赋值 ${vipStats.unassigned}`
+    + ` (特效${vd.effUnassigned}`
+    + `/奖励缺行${vd.awardMissing}`
+    + `/Tips${vd.tipsUnassigned}`
+    + `/特权窗${vd.privilegeViewUnassigned}`
+    + `/色缺失${vd.colorMissing})`
+    + ` 宿主缺失 ${vipStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
