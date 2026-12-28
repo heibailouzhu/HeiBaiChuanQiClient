@@ -44,7 +44,8 @@
 //     mapmini=sample[0-2|-empty] /
 //     call=sample[0-2|-empty] /
 //     violent=sample[0-2|-empty] /
-//     bossbox=sample[0-2|-empty]:
+//     bossbox=sample[0-2|-empty] /
+//     washredname=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -238,6 +239,10 @@ import { bossBoxSkinData,
   bossBoxListItemsFor,
   applyBossBoxSkinData }
   from "../src/boss_box_skin_data.mjs";
+import { washRedNameSkinData,
+  washRedNameListItemsFor,
+  applyWashRedNameSkinData }
+  from "../src/wash_red_name_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -346,7 +351,11 @@ const violentArg = process.argv.find(
   (a) => a.startsWith("violent=sample"));
 const bossBoxArg = process.argv.find(
   (a) => a.startsWith("bossbox=sample"));
-const skinRel = bossBoxArg
+const washRedArg = process.argv.find(
+  (a) => a.startsWith("washredname=sample"));
+const skinRel = washRedArg
+  ? "resource/eui_skins/web/npc/WashRedNameViewSkin.exml"
+  : bossBoxArg
   ? "resource/eui_skins/web/useItem/UseBossBoxSkin.exml"
   : violentArg
   ? "resource/eui_skins/web/violentState/ViolentStateWinSkin.exml"
@@ -1025,6 +1034,20 @@ const bossBoxCase =
   : Number(bossBoxArg?.slice(
       "bossbox=sample".length)) || 0;
 let bossBoxData = null;
+// washredname=sample[0-2|-empty]:
+// 真实 NpcFunctions[15] 两档 +
+// NumericalIcon 喂 WashRedName-
+// ViewSkin (0=今日次数1/2+无限/
+// 1=26/78 未下发 undefined 拼文案/
+// 2=缺 NPC 行抛错截断, 计数合成),
+// -empty 未 open 空态
+const washRedSample = !!washRedArg;
+const washRedCase =
+  washRedArg === "washredname=sample-empty"
+  ? -1
+  : Number(washRedArg?.slice(
+      "washredname=sample".length)) || 0;
+let washRedData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1049,7 +1072,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || mapMaxSample
   || mapMiniSample
   || callSample
-  || violentSample || bossBoxSample ? null
+  || violentSample || bossBoxSample
+  || washRedSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1110,7 +1134,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || mapMaxSample
     || mapMiniSample
     || callSample
-    || violentSample || bossBoxSample)
+    || violentSample || bossBoxSample
+    || washRedSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -3066,6 +3091,41 @@ if (bossBoxSample) {
   effectiveListItemsFor =
     bossBoxListItemsFor(bossBoxData);
 }
+if (washRedSample) {
+  if (!configTables) {
+    console.error(
+      "washredname=sample 需 config.xml");
+    process.exit(2);
+  }
+  washRedData = washRedCase < 0
+    ? washRedNameSkinData({
+        tables: configTables,
+        opened: false })
+    : washRedCase === 1
+    ? washRedNameSkinData({
+        tables: configTables,
+        recog: 1, npcId: 15 })
+    : washRedCase === 2
+    ? washRedNameSkinData({
+        tables: configTables,
+        recog: 1, npcId: 99999,
+        washCount: 0 })
+    : washRedNameSkinData({
+        tables: configTables,
+        recog: 1, npcId: 15,
+        washCount: 1 });
+  washRedData.sampleConf = {
+    npc: configTables.npcFunctionRow(15),
+    icons: [2, 4].map((t) => {
+      const r = configTables
+        .numericalIcon(t);
+      return r ? { type: t,
+        name: r.name, icon: r.icon }
+        : null;
+    }) };
+  effectiveListItemsFor =
+    washRedNameListItemsFor(washRedData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -3240,6 +3300,10 @@ if (violentData) {
 if (bossBoxData) {
   applyBossBoxSkinData(probe,
     bossBoxData, { resIndex });
+}
+if (washRedData) {
+  applyWashRedNameSkinData(probe,
+    washRedData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -3445,6 +3509,9 @@ const violentStats = violentData
 const bossBoxStats = bossBoxData
   ? applyBossBoxSkinData(list,
       bossBoxData, { resIndex }) : null;
+const washRedStats = washRedData
+  ? applyWashRedNameSkinData(list,
+      washRedData, { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -3480,7 +3547,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || mapMaxData
   || mapMiniData
   || callData
-  || violentData || bossBoxData)
+  || violentData || bossBoxData
+  || washRedData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -3504,7 +3572,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || mapMaxData
   || mapMiniData
   || callData
-  || violentData || bossBoxData)
+  || violentData || bossBoxData
+  || washRedData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -4965,6 +5034,29 @@ if (bossBoxStats) {
     + ` 未命中 ${bossBoxStats.sourceMissing}`
     + ` 未赋值 ${bossBoxStats.unassigned}`
     + ` 宿主缺失 ${bossBoxStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (washRedStats) {
+  const wd = washRedData;
+  console.log(`洗红名样本: case ${washRedCase}`
+    + ` npcId${wd.npcId}`
+    + ` 今日次数${wd.washCount}`
+    + ` 抛错${wd.threwStage}`
+    + ` conf ${JSON.stringify(wd.sampleConf)}`);
+  console.log(`洗红名赋值: 档项`
+    + ` ${washRedStats.rowItems}`
+    + ` 赋值source命中`
+    + ` ${washRedStats.sourceHit}`
+    + ` 未命中 ${washRedStats.sourceMissing}`
+    + ` 未赋值 ${washRedStats.unassigned}`
+    + ` 标题赋值 ${washRedStats.titleAssigned}`
+    + ` 宿主缺失 ${washRedStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

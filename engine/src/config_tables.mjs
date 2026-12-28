@@ -249,6 +249,20 @@ export class ConfigTables {
        && typeof raw.RageconstConfig
           === "object")
         ? raw.RageconstConfig : null;
+    // NPC 功能配置 (WashRedNameView):
+    // NpcFunctions[id] {id,funcType,
+    // param1,param2,param3} (真实
+    // 139 行, 仅 id15 param3 为洗红名
+    // 两档 pkval/consume/limitday)。
+    // 缺表存 null 与空表区分, 核见
+    // wash_red_name_skin_data.mjs。
+    this.npcFunctionsRaw =
+      (raw.NpcFunctions
+       && typeof raw.NpcFunctions
+          === "object")
+        ? raw.NpcFunctions : null;
+    this.npcFunctionsMissing =
+      !this.npcFunctionsRaw;
     // 膜拜配置 (WorshipWin): Worship-
     // MainConfig[id] {id,name,back-
     // ground,Reward} (真实 6 行 id
@@ -2757,6 +2771,26 @@ export class ConfigTables {
       icon: row.icon ?? null,
       iseffect: row.iseffect ?? null,
       itemEff: row.itemEff ?? null,
+    };
+  }
+  // ---- NpcFunctions 行视图 ----
+  // 旧 WashRedNameView 直读
+  // VlaoF.NpcFunctions[npcId]
+  // .param3 数组 (引用不拷, 旧
+  // 顺序迭代); 缺行返 null (旧读
+  // .param3 抛错), 缺表由
+  // npcFunctionsMissing 区分。
+  npcFunctionRow(id) {
+    const row = this.npcFunctionsRaw?.[id]
+      ?? null;
+    if (!row || typeof row !== "object")
+      return null;
+    return {
+      id: row.id ?? null,
+      funcType: row.funcType ?? null,
+      param1: row.param1 ?? null,
+      param2: row.param2 ?? null,
+      param3: row.param3 ?? null,
     };
   }
   // 福利页签行 (旧遍历

@@ -4776,3 +4776,57 @@
   recharge 等子面板 1:1, 或零区
   live 打开 ?skin=bossbox 截图
   核像素。
+- 洗红名面板 1:1 赋值层+切片接线
+  (2026-12-29, 1:1 界面重写第六十三
+  步, npc 子窗): WashRedNameViewSkin
+  (ViewBgWin4Skin 框 431x478+上下
+  两组, npc 5 皮肤中列表项 2/
+  NpcSkin 主窗/ShabakRewardsWin
+  另窗, 本步取完整单窗), 状态走
+  open 入参 [recog,npcId]+26/78
+  washRedNameCount, 配置真实
+  NpcFunctions 139 行仅 id15 带
+  pkval param3 两档 (30PK 绑金
+  100000 今日2次/100PK 元宝20
+  无限)+NumericalIcon 2 绑定金币
+  13009/4 元宝13123, config_tables
+  补 npcFunctionRow/
+  npcFunctionsMissing。引擎新增
+  src/wash_red_name_skin_data.mjs,
+  切片 ?skin=washredname (真实
+  26/78 次数优先+npcId15, 无真实
+  次数 ?skinpage=0/1/2 合成样本,
+  无参数空态), check washredname=
+  sample[0-2|-empty]。怪癖照录:
+  setText 恒费用/洗红名与档数无关,
+  26/78 未下发 undefined 拼今日
+  次数文案, 两档共用同一计数;
+  缺 NPC 行/param3/consume/
+  NumericalIcon 行抛错截断已赋
+  保留, icon 缺失前三项已赋后
+  抛错, param3 超2档第三档无
+  宿主抛错, 不足2档余组残留
+  默认/上次值 (close 不清),
+  limitday 缺失显无限, bg0/bg1
+  恒隐, count 数字直赋 text,
+  btn0 发 0/5 index0 其余一切
+  target 发 index1。真实核对:
+  sample 节点 38、Image 命中
+  14/缺失 0、档项 2、赋值 source
+  命中 2/未命中 0、未赋值 0、
+  标题赋值 true; sample1
+  undefined 文案同数字; sample2
+  缺行未赋值 2; sample-empty
+  未赋值 3; bossbox=sample 回归
+  不变 (节点 45/Image 命中 21/
+  未赋值 3)。新增 8 项全套
+  805/805; 未 live 复连, 浏览器
+  真渲染截图仍待 (本机无
+  chromium), 未声称像素对照
+  完成。交互层 (点击发 0/5/
+  26/78 订阅重赋) 未复刻; 第三方
+  外报审计: 本窗无上报/外链。
+  下一步: npc 余窗 (NpcSkin/
+  ShabakRewardsWin) 或 recharge
+  等子面板 1:1, 或零区 live 打开
+  ?skin=washredname 截图核像素。
