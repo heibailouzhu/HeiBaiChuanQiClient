@@ -38,7 +38,8 @@
 //     firstcharge=sample[0-2|-empty] /
 //     secondcharge=sample[0-2|-empty] /
 //     onlinerewards=sample[0-2|-empty] /
-//     secretland=sample[0-2|-empty]:
+//     secretland=sample[0-2|-empty] /
+//     autorevive=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -208,6 +209,10 @@ import { secretLandSkinData,
   secretLandListItemsFor,
   applySecretLandSkinData }
   from "../src/secret_land_skin_data.mjs";
+import { autoReviveSkinData,
+  autoReviveListItemsFor,
+  applyAutoReviveSkinData }
+  from "../src/auto_revive_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -303,7 +308,12 @@ const onlineRewardsArg = process.argv.find(
 const secretLandArg = process.argv.find(
   (a) => a.startsWith(
     "secretland=sample"));
-const skinRel = secretLandArg
+const autoReviveArg = process.argv.find(
+  (a) => a.startsWith(
+    "autorevive=sample"));
+const skinRel = autoReviveArg
+  ? "resource/eui_skins/web/autoRevive/AutoReviveWinSkin.exml"
+  : secretLandArg
   ? "resource/eui_skins/web/secretLandTreasure/SecretLandTreasureViewSkin.exml"
   : onlineRewardsArg
   ? "resource/eui_skins/web/onlineRewards/OnlineRewardsViewSkin.exml"
@@ -891,6 +901,22 @@ const secretLandCase =
   : Number(secretLandArg?.slice(
       "secretland=sample".length)) || 0;
 let secretLandData = null;
+// autorevive=sample[0-2|-empty]:
+// 真实 ReliveConfig 喂
+// AutoReviveWinSkin (0=id4 消耗
+// 原地复活图标单字符, 1=id1
+// 回城+回城变强特权等值不
+// 加速, 2=id2 特权加速无
+// 按钮), -empty 无 info 首次
+// 开窗 cd 显 9; 与其余互斥
+const autoReviveSample = !!autoReviveArg;
+const autoReviveCase =
+  autoReviveArg
+    === "autorevive=sample-empty"
+  ? -1
+  : Number(autoReviveArg?.slice(
+      "autorevive=sample".length)) || 0;
+let autoReviveData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -910,7 +936,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || donationSample || firstChargeSample
   || secondChargeSample
   || onlineRewardsSample
-  || secretLandSample ? null
+  || secretLandSample
+  || autoReviveSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -966,7 +993,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || donationSample || firstChargeSample
     || secondChargeSample
     || onlineRewardsSample
-    || secretLandSample)
+    || secretLandSample
+    || autoReviveSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -2677,6 +2705,47 @@ if (secretLandSample) {
     secretLandListItemsFor(
       secretLandData);
 }
+if (autoReviveSample) {
+  if (!configTables) {
+    console.error(
+      "autorevive=sample 需 config.xml");
+    process.exit(2);
+  }
+  autoReviveData = autoReviveCase < 0
+    ? autoReviveSkinData({
+        tables: configTables })
+    : autoReviveCase === 1
+    ? autoReviveSkinData({
+        tables: configTables,
+        resurrection: 1,
+        info: { id: 1,
+          fubenReviveCount: -1,
+          reviveArr: [4, 6],
+          name: "样本怪" } })
+    : autoReviveCase === 2
+    ? autoReviveSkinData({
+        tables: configTables,
+        resurrection: 1,
+        info: { id: 2,
+          fubenReviveCount: 2,
+          reviveArr: [],
+          name: "样本怪" } })
+    : autoReviveSkinData({
+        tables: configTables,
+        resurrection: 0,
+        info: { id: 4,
+          fubenReviveCount: 3,
+          reviveArr: [1],
+          name: "样本怪" } });
+  autoReviveData.sampleConf = {
+    ids: configTables
+      .autoReviveConfIds(),
+    confMissing: autoReviveData
+      .confMissing };
+  effectiveListItemsFor =
+    autoReviveListItemsFor(
+      autoReviveData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -2827,6 +2896,10 @@ if (onlineRewardsData) {
 if (secretLandData) {
   applySecretLandSkinData(probe,
     secretLandData, { resIndex });
+}
+if (autoReviveData) {
+  applyAutoReviveSkinData(probe,
+    autoReviveData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -3014,6 +3087,9 @@ const onlineRewardsStats = onlineRewardsData
 const secretLandStats = secretLandData
   ? applySecretLandSkinData(list,
       secretLandData, { resIndex }) : null;
+const autoReviveStats = autoReviveData
+  ? applyAutoReviveSkinData(list,
+      autoReviveData, { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -3044,7 +3120,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || donationData || firstChargeData
   || secondChargeData
   || onlineRewardsData
-  || secretLandData)
+  || secretLandData
+  || autoReviveData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -3063,7 +3140,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || donationData || firstChargeData
   || secondChargeData
   || onlineRewardsData
-  || secretLandData)
+  || secretLandData
+  || autoReviveData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -4373,6 +4451,34 @@ if (secretLandStats) {
     + `/倒计时未赋值${sd.timeUnassigned}`
     + `/特效${sd.itemEffCount})`
     + ` 宿主缺失 ${secretLandStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (autoReviveStats) {
+  const ad = autoReviveData;
+  console.log(`自动复活样本: case ${autoReviveCase}`
+    + ` id${ad.reviveID}`
+    + ` cd=${ad.cdTimeText}`
+    + ` 特权加速${ad.vipAccelerated}`
+    + ` 按钮${ad.buttons.map(
+        (b) => b.label).join("/") || "无"}`
+    + ` money=${ad.moneyImgSource}`
+    + `/${ad.moneyNumText}`
+    + ` conf ${JSON.stringify(ad.sampleConf)}`);
+  console.log(`自动复活赋值: 赋值source命中`
+    + ` ${autoReviveStats.sourceHit}`
+    + ` 未命中 ${autoReviveStats.sourceMissing}`
+    + ` 未赋值 ${autoReviveStats.unassigned}`
+    + ` (配置缺失${ad.confMissing}`
+    + `/图标缺失${ad.moneyIconMissing}`
+    + `/截断${ad.selectTruncated})`
+    + ` 按钮${autoReviveStats.buttons}`
+    + ` 宿主缺失 ${autoReviveStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

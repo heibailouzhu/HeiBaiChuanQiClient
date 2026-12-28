@@ -4432,3 +4432,71 @@
   皮肤/recharge/npc/map 等中小
   者), 或零区 live 打开
   ?skin=secretland 截图核像素。
+- 自动复活 1:1 赋值层+切片接线
+  完成(2026-12-28, 1:1 界面重写
+  第五十七步): AutoReviveWin-
+  Skin (全屏四边0无设计尺寸,
+  btnGrp 动态按钮), 核旧
+  AutoReviveWin+post_0_72/
+  send_0_22+getMoneyIcon。
+  下发 0/72 id/fubenRevive-
+  Count/reviveArr/name, 配置
+  ReliveConfig 真实 19 行
+  idx1-19, config_tables 补
+  autoReviveConf/ConfMissing/
+  ConfIds; 引擎 session 尚未
+  解码 0/72, 无真实状态优先
+  可接, 切片 ?skin=autorevive
+  ?skinpage=0/1/2 合成样本
+  (id4 消耗原地/id1 回城+回城
+  变强/id2 特权加速) 倒计时
+  走秒+500ms 签名重建, 无
+  参数首次无 info 开窗态,
+  check autorevive=
+  sample[0-2|-empty]。怪癖
+  照录: reviveArr 视图从不
+  读按钮只按 selectInfo 建、
+  消耗图标 getMoneyIcon 返
+  字符串却取 [1] 单字符
+  (元宝 icon_yuanbao->"c"
+  必缺失)、未知按钮 type
+  标签残留上一项、description
+  非 1-3 残留旧串且特权后缀
+  累加、VipRevive==expire
+  不加速、open 立即 -1 首显
+  恰 expire 秒、close 置
+  _cdTime=null 关后无配置
+  重开立即关窗、无参重开
+  复用旧 info、btnGrp0-2/
+  reviveCountLab/powerFul
+  死节点从不赋值、backCity
+  onClick 与 reviveBtnClick
+  空死方法、selectInfo 空项
+  抛错截断倒计时不启动。
+  真实核对: sample 节点 35、
+  Image 命中 9/缺失 1 (即
+  source="c")、赋值 source
+  命中 1/未命中 1/未赋值 0;
+  sample1 节点 37、Image
+  命中 11/缺失 0、赋值命中
+  2/未赋值 0; sample2 与
+  sample-empty 节点 33、
+  Image 命中 9/缺失 0、
+  未赋值 0 (empty cd 显 9);
+  secretland=sample 回归不变
+  (节点 37/赋值命中 6/
+  未赋值 3)。新增 9 项全套
+  760/760; 未 live 复连, 浏览器
+  真渲染截图仍待 (本机无
+  chromium), 未声称像素对照
+  完成。交互层 (0/72 解码与
+  自动开窗、btnClick 发 0/22
+  +禁点2秒+type6 开变强窗、
+  血量>0 关窗、bgImg 红闪
+  Tween、地图灰化) 未复刻;
+  第三方外报审计: 本窗无
+  上报/外链。下一步: 下一个
+  系统面板 1:1 (forge 23
+  皮肤/recharge/npc/map 等
+  中小者), 或补 0/72 解码后
+  零区 live 死亡开窗核像素。

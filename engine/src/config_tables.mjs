@@ -213,6 +213,20 @@ export class ConfigTables {
       (raw.RuleConf
        && typeof raw.RuleConf === "object")
         ? raw.RuleConf : null;
+    // 自动复活配置 (AutoReviveWin):
+    // ReliveConfig[idx] {idx,autoType,
+    // limit,description,VipRevive,
+    // expire,RecoverRatio,selectInfo
+    // [{type,consume?{type,id,count},
+    // hp,mp,limit}]} (真实 19 行
+    // idx1-19)。缺表存 null 与空表
+    // 区分, 核见
+    // auto_revive_skin_data.mjs。
+    this.reliveConf =
+      (raw.ReliveConfig
+       && typeof raw.ReliveConfig
+          === "object")
+        ? raw.ReliveConfig : null;
     // 膜拜配置 (WorshipWin): Worship-
     // MainConfig[id] {id,name,back-
     // ground,Reward} (真实 6 行 id
@@ -2642,6 +2656,29 @@ export class ConfigTables {
   }
   secretLandConfMissing() {
     return !this.secretLandConf();
+  }
+  // ---- 自动复活 ReliveConfig 视图 ----
+  // 旧 AutoReviveWin.open 直读
+  // VlaoF.ReliveConfig[reviveID]
+  // (0/72 下发 id:u8); 行原样透出
+  // (selectInfo 数组引用不拷, 旧
+  // for..in 迭代), 缺表/缺行返
+  // null (autoReviveConfMissing
+  // 区分, 旧 n 真值守卫不赋值)。
+  autoReviveConf(id) {
+    const row = this.reliveConf?.[id]
+      ?? null;
+    return (row && typeof row === "object")
+      ? row : null;
+  }
+  autoReviveConfMissing(id) {
+    return !this.autoReviveConf(id);
+  }
+  autoReviveConfIds() {
+    return this.reliveConf
+      ? Object.keys(this.reliveConf)
+          .map(Number).sort((a, b) => a - b)
+      : null;
   }
   // 福利页签行 (旧遍历
   // ActivityWelfareConf 按
