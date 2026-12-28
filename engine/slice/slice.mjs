@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -394,6 +394,11 @@ import { donationRankSkinData,
   applyDonationRankSkinData,
   donationRankSkinSignature }
   from "../src/donation_rank_skin_data.mjs";
+import { firstChargeSkinData,
+  firstChargeListItemsFor,
+  applyFirstChargeSkinData,
+  firstChargeSkinSignature }
+  from "../src/first_charge_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -555,7 +560,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "fuli4366", "tradeline", "fuben",
   "activitycopies", "worship", "rank",
   "flyshoes", "vip",
-  "cumulativeonline", "donationrank"]
+  "cumulativeonline", "donationrank",
+  "firstcharge"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -1863,6 +1869,47 @@ const buildDonationRankSkinData = () => {
     donateOpen, curInputNum,
   });
 };
+// 首充覆盖层数据: 真实 ActivityStore
+// sys25 活动10003 info {sum,state}+
+// redDot (已解码真实接线; 未下发如实
+// 未加载态) + 自己职业; ?skintab=1-3
+// 点选天 (缺省旧 open 红点选天逻辑);
+// 无真实 info 时 ?skinpage=0/1/2 合成
+// 样本 (0=红点第二天可领/1=三天已领
+// 第一天/2=sum0 未达充值钮, 职业缺省
+// 1); btnCharge 充值/btnGetGfit 发
+// 25_1 属交互层, 覆盖层只读不发包。
+const buildFirstChargeSkinData = () => {
+  let activity = null, self = null;
+  try {
+    activity = currentActivity();
+    wireActivityTables();
+    self = entityScene?.store?.self ?? null;
+  } catch { /* 初始化未完 */ }
+  const real = activity
+    ?.getActivityInfo?.(10003) ?? null;
+  let info = real;
+  let job = self?.props?.get(PROP.AP_JOB)
+    ?? null;
+  if (!real && params.get("skinpage") != null) {
+    const page = params.get("skinpage");
+    job = job ?? 1;
+    info = page === "1"
+      ? { info: { sum: 10, state: 0b111 },
+          redDot: 0 }
+      : page === "2"
+      ? { info: { sum: 0, state: 0 },
+          redDot: 0 }
+      : { info: { sum: 10, state: 0 },
+          redDot: 0b010 };
+  }
+  const tab = Number(params.get("skintab"));
+  return firstChargeSkinData({
+    tables: configTables,
+    info, job,
+    curDay: tab >= 1 && tab <= 3 ? tab : null,
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -1897,7 +1944,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "flyshoes"
       || skinKind === "vip"
       || skinKind === "cumulativeonline"
-      || skinKind === "donationrank") {
+      || skinKind === "donationrank"
+      || skinKind === "firstcharge") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -1959,6 +2007,8 @@ const checkSkinRebuild = (now) => {
         ? buildCumulativeOnlineSkinData()
       : skinKind === "donationrank"
         ? buildDonationRankSkinData()
+      : skinKind === "firstcharge"
+        ? buildFirstChargeSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -2022,6 +2072,8 @@ const checkSkinRebuild = (now) => {
         ? cumulativeOnlineSkinSignature(data)
       : skinKind === "donationrank"
         ? donationRankSkinSignature(data)
+      : skinKind === "firstcharge"
+        ? firstChargeSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -2135,6 +2187,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/cumulativeOnline/CumulativeOnlineViewSkin.exml"
                   : skinKind === "donationrank"
                     ? "resource/eui_skins/web/donationRank/DonationRankWinSkin.exml"
+                  : skinKind === "firstcharge"
+                    ? "resource/eui_skins/web/activityFirstCharge/ActivityFirstChargeViewSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -2228,7 +2282,8 @@ if (skinInfo.enabled) {
       || skinKind === "flyshoes"
       || skinKind === "vip"
       || skinKind === "cumulativeonline"
-      || skinKind === "donationrank") {
+      || skinKind === "donationrank"
+      || skinKind === "firstcharge") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -2291,6 +2346,8 @@ if (skinInfo.enabled) {
           ? buildCumulativeOnlineSkinData()
         : skinKind === "donationrank"
           ? buildDonationRankSkinData()
+        : skinKind === "firstcharge"
+          ? buildFirstChargeSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -2357,6 +2414,8 @@ if (skinInfo.enabled) {
           ? cumulativeOnlineSkinSignature(listData)
         : skinKind === "donationrank"
           ? donationRankSkinSignature(listData)
+        : skinKind === "firstcharge"
+          ? firstChargeSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -2462,6 +2521,8 @@ if (skinInfo.enabled) {
                     ? cumulativeOnlineListItemsFor(data)
                   : skinKind === "donationrank"
                     ? donationRankListItemsFor(data)
+                  : skinKind === "firstcharge"
+                    ? firstChargeListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -2617,6 +2678,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "donationrank"
                     ? applyDonationRankSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "firstcharge"
+                    ? applyFirstChargeSkinData(
                         list, data, { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
@@ -2921,6 +2985,8 @@ if (skinInfo.enabled) {
                       ? "CumulativeOnline"
                       : skinKind === "donationrank"
                       ? "DonationRank"
+                      : skinKind === "firstcharge"
+                      ? "FirstCharge"
                       : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
@@ -3076,6 +3142,17 @@ if (skinInfo.enabled) {
               + `/名次${data.myRanking ?? "未知"}`
             : "未加载"}`
           + ` min${data.minNum ?? "未知"}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "firstcharge" && data
+        ? ` 首充${data.loaded
+            ? `第${data.day}天`
+              + ` sum${data.sum ?? "未知"}`
+              + `/${data.chargeCount ?? "未知"}`
+              + (data.claimed ? " 已领"
+                : data.sumReached ? " 可领"
+                : " 未达")
+            : "未加载"}`
+          + ` 礼包${data.items.length}项`
           + ` 未赋值${data.unassigned}`
         : skinKind === "cumulativeonline" && data
         ? ` 累计在线${data.loaded

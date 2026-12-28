@@ -2523,6 +2523,27 @@ export class ConfigTables {
   donationConfMissing(actId = 20) {
     return !this.activityConfigById(actId);
   }
+  // ---- 首充 Activity10003 视图 ----
+  // 旧 ActvityFirstChargeView 直读
+  // VlaoF.Activity10003Config
+  // [10003][职业1-3][天1-3]
+  // {Id,name,Count,GiftTable
+  // [{type,id,count}],weaponeff,
+  // Description 仅 [1][1]} (真实
+  // 三职业三天各 4 项, Count 恒 1);
+  // 缺表/缺 [10003] 返 null
+  // (firstChargeConfMissing 区分)。
+  firstChargeConf() {
+    const table = this.activityDetailTables
+      .get(10003) ?? null;
+    const byJob = table?.[10003] ?? null;
+    if (!byJob || typeof byJob !== "object")
+      return null;
+    return byJob;
+  }
+  firstChargeConfMissing() {
+    return !this.firstChargeConf();
+  }
   ruleIds() {
     return this.ruleConf
       ? Object.keys(this.ruleConf)

@@ -4198,3 +4198,60 @@
   recharge/npc/map 等中小者),
   或零区 live 打开
   ?skin=donationrank 截图核像素。
+- 首充 1:1 赋值层+切片接线
+  完成(2026-12-28, 1:1 界面重写
+  第五十三步): ActivityFirstCharge-
+  ViewSkin (846x439, itemList
+  ItemBaseSkin), 核旧 ActvityFirst-
+  ChargeView (类名拼写照录)。
+  配置 Activity10003Config
+  [10003][职业1-3][天1-3]
+  Count 恒1/每档礼包4项,
+  config_tables 补 firstCharge-
+  Conf/ConfMissing; imgDesc 恒取
+  [1][1].Description=fc_t4 不随
+  职业/天变。状态 sys25 活动
+  10003 info {sum,state}+redDot
+  位图 ActivityStore 已解码真实
+  接线; open 红点首置位选天,
+  0==o 死分支 (state 回退永不
+  执行, sum 真值无红点恒第一天),
+  btnDay 选中不复位残留透出,
+  sum>=Count label 显+已领
+  receiveGroup 显两钮皆隐/未领
+  btnGetGfit 显, 未达 btnCharge
+  显, 无 info 红点/两钮未赋值
+  皮肤默认残留, chargeCount 只
+  存不显, effGrp/itemEffGrp
+  动态特效子件不在皮肤树计数
+  透出 (bottomBG close 只置
+  null 不 removeChild)。切片
+  ?skin=firstcharge (真实状态
+  优先, ?skintab=1-3 点选天,
+  无真实 info 时 ?skinpage=0/1/2
+  合成样本) 共用覆盖层+500ms
+  签名重建, check firstcharge=
+  sample[0-2|-empty]。真实核对:
+  sample 节点 91、Image 命中
+  26/缺失 0、赋值 source 命中
+  9、第二天可领未赋值 0;
+  sample1 三天已领第一天未赋值
+  0; sample2 sum0 充值钮未赋值
+  0; sample-empty 节点 91 未赋值
+  5; donationrank=sample 回归
+  不变 (节点 95/source 命中
+  6/未赋值 0)。新增 8 项全套
+  727/727; 未 live 复连, 浏览器
+  真渲染截图仍待 (本机无
+  chromium), 未声称像素对照
+  完成。交互层 (btnCharge 调
+  RechargeMgr.onPay、btnGetGfit
+  发 25_1(10003,12,[day])、天
+  钮切换、入口 RuleIcon) 未
+  复刻; 第三方外报审计: 本窗无
+  上报/外链 (onPay 渠道支付属
+  交互层未复刻只透出)。下一步:
+  下一个系统面板 1:1 (forge 23
+  皮肤/recharge/npc/map 等中小
+  者), 或零区 live 打开
+  ?skin=firstcharge 截图核像素。
