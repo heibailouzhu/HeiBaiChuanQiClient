@@ -3914,3 +3914,68 @@
   23 皮肤/global 其余中小者),
   或零区 live 打开 ?skin=rank
   截图核像素。
+- 飞鞋 1:1 赋值层+切片接线
+  完成(2026-12-28, 1:1 界面重写
+  第四十九步): FlyShoesSkin
+  (419x469, btn_list
+  TradeLineTabSkin + list
+  FlyShoesListItemSkin/BtnItem
+  Btn15Skin), 核旧 FlyShoesView/
+  FlyShoesBtnListView/
+  FlyShoesListView/
+  FlyShoesListItemView/BtnItem/
+  FlyShoesData/TradeLineTabView。
+  数据纯配置 FlyTable (真实 7 行
+  页签, 5 通用/7 夺宝 hidden 不显,
+  可见 5 页签)/FlyLevel (真实
+  82 行, 页签引用 37), config_
+  tables 补 flyTableRows/Row/
+  flyLevelRow。页签 for..in 跳
+  hidden, 目的地按 map 顺序查行,
+  显示门槛 level/circle/day 未达
+  不入列表, 解锁门槛 openlevel/
+  opencircle/openday 定锁图与字色
+  (15779990/8420211), 预选
+  select 框; 底部当前飞鞋
+  (PROP_ACTOR_FLYSHOES)/传送
+  一次消耗 (FlyTable[id].cost)。
+  怪癖照录计数: FlyShoesBtnItem-
+  View/Skin 从未实例化死代码
+  (实际 TradeLineTabView)、open
+  页签下标=tabid-1 被 hidden 行
+  错位 (沙城 id6 可见下标 4/旧
+  5 越界)、消耗文案读页签 cost
+  与目的地行 cost (真实 1/2 两档)
+  可不一致、皮肤两张边框图
+  visible=false 从不显示; ruleBtn
+  (ruleId73) 规则 Tips 未接线
+  计数。切片 ?skin=flyshoes
+  (?skintab= 页签 id/?skinpage=
+  目的地预选, 等级/转生/开服
+  天数/飞鞋数走真实实体与
+  GlobalStore) 共用覆盖层+500ms
+  签名重建, check
+  flyshoes=sample[0-2|-empty]。
+  真实核对: sample 节点 58、
+  Image 命中 21/缺失 0、页签 5
+  目的地 2 (盟重锁定)/未赋值 1
+  (规则); sample1 沙城下标
+  4/旧 5 节点 58 命中 21/0
+  未赋值 1; sample2 天空之城
+  节点 106 命中 45/0 目的地 10
+  过滤 6 未赋值 1; sample-empty
+  节点 26 未赋值 6; rank=sample
+  回归不变 (节点 188/source
+  命中 23/未赋值 3)。新增 7 项
+  全套 688/688; 未 live 复连,
+  浏览器真渲染截图仍待 (本机无
+  chromium), 未声称像素对照
+  完成。交互层 (点目的地 1 秒
+  CD 校验死亡/门槛/飞鞋/充值
+  后发 1/6 关窗、点页签、规则
+  Tips) 未复刻; 第三方外报
+  审计无上报/外链。下一步:
+  下一个系统面板 1:1 (forge 23
+  皮肤/vip/recharge/npc/map 等
+  中小者), 或零区 live 打开
+  ?skin=flyshoes 截图核像素。

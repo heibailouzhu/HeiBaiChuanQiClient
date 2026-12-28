@@ -255,6 +255,28 @@ export class ConfigTables {
        && typeof raw.MonthCardConfig
           === "object")
         ? raw.MonthCardConfig : null;
+    // 飞鞋配置 (FlyShoesView):
+    // FlyTable[id]{id,name,cost,
+    // hidden?,map:[{id}]} 页签
+    // (真实 7 行, 5/7 hidden);
+    // FlyLevel[id]{id,name,cost,
+    // level/circle/day 显示门槛,
+    // openlevel/opencircle/openday
+    // 解锁门槛, yuanbao 充值门槛,
+    // destination} 目的地 (真实
+    // 82 行, 页签引用 37)。缺表
+    // 存 null 与空表区分, 核见
+    // flyshoes_skin_data.mjs。
+    this.flyTableConf =
+      (raw.FlyTable
+       && typeof raw.FlyTable
+          === "object")
+        ? raw.FlyTable : null;
+    this.flyLevelConf =
+      (raw.FlyLevel
+       && typeof raw.FlyLevel
+          === "object")
+        ? raw.FlyLevel : null;
     // 4366 福利配置 (FuLi4366Win):
     // Platform4366Config 扁平对象
     // {reward1..4/rewardClient:
@@ -2258,6 +2280,68 @@ export class ConfigTables {
       rank: !this.rankConfRaw,
       title: !this.rankTitleConf,
       monthCard: !this.monthCardConf,
+    };
+  }
+  // ---- 飞鞋 FlyTable/FlyLevel 视图 ----
+  // 旧 FlyShoesBtnListView.creatItem
+  // for..in FlyTable (整数键升序)
+  // 跳过 hidden 拼页签; getDataById
+  // 按 map[].id 查 FlyLevel 行;
+  // setBottom 直查 FlyTable[id].cost。
+  // 行原样浅拷, 缺表 null/缺行 null
+  // (flyConfMissing 区分缺表)。
+  flyTableRows() {
+    if (!this.flyTableConf) return null;
+    return Object.values(this.flyTableConf)
+      .filter((r) => r
+        && typeof r === "object")
+      .map((r) => ({
+        id: r.id ?? null,
+        name: r.name ?? null,
+        cost: r.cost ?? null,
+        hidden: r.hidden ?? null,
+        map: Array.isArray(r.map)
+          ? r.map.map((m) => ({
+              id: m?.id ?? null }))
+          : null,
+      }));
+  }
+  flyTableRow(id) {
+    const r = this.flyTableConf?.[id];
+    if (!r || typeof r !== "object")
+      return null;
+    return {
+      id: r.id ?? null,
+      name: r.name ?? null,
+      cost: r.cost ?? null,
+      hidden: r.hidden ?? null,
+      map: Array.isArray(r.map)
+        ? r.map.map((m) => ({
+            id: m?.id ?? null }))
+        : null,
+    };
+  }
+  flyLevelRow(id) {
+    const r = this.flyLevelConf?.[id];
+    if (!r || typeof r !== "object")
+      return null;
+    return {
+      id: r.id ?? null,
+      name: r.name ?? null,
+      cost: r.cost ?? null,
+      level: r.level ?? null,
+      circle: r.circle ?? null,
+      day: r.day ?? null,
+      openlevel: r.openlevel ?? null,
+      opencircle: r.opencircle ?? null,
+      openday: r.openday ?? null,
+      yuanbao: r.yuanbao ?? null,
+    };
+  }
+  flyConfMissing() {
+    return {
+      table: !this.flyTableConf,
+      level: !this.flyLevelConf,
     };
   }
   ruleIds() {

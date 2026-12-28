@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -379,6 +379,11 @@ import { rankSkinData,
   from "../src/rank_skin_data.mjs";
 import { rankTypeForBtn }
   from "../src/rank.mjs";
+import { flyShoesSkinData,
+  flyShoesListItemsFor,
+  applyFlyShoesSkinData,
+  flyShoesSkinSignature }
+  from "../src/flyshoes_skin_data.mjs";
 import { TitleStore } from "../src/title.mjs";
 import { titlePanelStateFor } from "../src/title_panel.mjs";
 import { FashionStore } from "../src/fashion.mjs";
@@ -532,7 +537,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "task", "setting", "chat", "boss",
   "privatedeals", "rolepet", "rule",
   "fuli4366", "tradeline", "fuben",
-  "activitycopies", "worship", "rank"]
+  "activitycopies", "worship", "rank",
+  "flyshoes"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -1663,6 +1669,39 @@ const buildRankSkinData = () => {
       ? globalData.sectionOpenDay : null,
   });
 };
+// 飞鞋覆盖层数据: 真实 FlyTable/
+// FlyLevel 配置 + 自己等级/转生/
+// 开服天数/飞鞋数 (PROP_ACTOR_
+// FLYSHOES); ?skintab= 页签 id
+// (旧 open 第一参, 缺省 1),
+// ?skinpage= 目的地预选 id (旧
+// open 第二参); 点目的地发 1/6
+// 属交互层, 覆盖层只读不发包。
+// currentGlobal 定义在后, TDZ
+// 同排行榜。
+const buildFlyShoesSkinData = () => {
+  let globalData = null, self = null;
+  try {
+    globalData = currentGlobal();
+    self = entityScene?.store?.self
+      ?? null;
+  } catch { /* 初始化未完 */ }
+  return flyShoesSkinData({
+    tables: configTables,
+    selectedId: Number(
+      params.get("skintab")) || null,
+    selectedFlyId: Number(
+      params.get("skinpage")) || null,
+    level: self?.props.get(PROP.AP_LEVEL)
+      ?? null,
+    circle: self?.props.get(
+      PROP.AP_ACTOR_CIRCLE) ?? null,
+    sectionOpenDay: globalData?.loaded[28]
+      ? globalData.sectionOpenDay : null,
+    flyshoesCount: self?.props.get(
+      PROP.PROP_ACTOR_FLYSHOES) ?? null,
+  });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -1693,7 +1732,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "fuben"
       || skinKind === "activitycopies"
       || skinKind === "worship"
-      || skinKind === "rank") {
+      || skinKind === "rank"
+      || skinKind === "flyshoes") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -1747,6 +1787,8 @@ const checkSkinRebuild = (now) => {
         ? buildWorshipSkinData()
       : skinKind === "rank"
         ? buildRankSkinData()
+      : skinKind === "flyshoes"
+        ? buildFlyShoesSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -1802,6 +1844,8 @@ const checkSkinRebuild = (now) => {
         ? worshipSkinSignature(data)
       : skinKind === "rank"
         ? rankSkinSignature(data)
+      : skinKind === "flyshoes"
+        ? flyShoesSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -1905,6 +1949,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/worship/WorshipWinSkin.exml"
                   : skinKind === "rank"
                     ? "resource/eui_skins/web/rank/RankViewSkin.exml"
+                  : skinKind === "flyshoes"
+                    ? "resource/eui_skins/web/flyshoes/FlyShoesSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -1994,7 +2040,8 @@ if (skinInfo.enabled) {
         || skinKind === "fuben"
       || skinKind === "activitycopies"
       || skinKind === "worship"
-      || skinKind === "rank") {
+      || skinKind === "rank"
+      || skinKind === "flyshoes") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -2049,6 +2096,8 @@ if (skinInfo.enabled) {
           ? buildWorshipSkinData()
         : skinKind === "rank"
           ? buildRankSkinData()
+        : skinKind === "flyshoes"
+          ? buildFlyShoesSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -2107,6 +2156,8 @@ if (skinInfo.enabled) {
           ? worshipSkinSignature(listData)
         : skinKind === "rank"
           ? rankSkinSignature(listData)
+        : skinKind === "flyshoes"
+          ? flyShoesSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -2204,6 +2255,8 @@ if (skinInfo.enabled) {
                     ? worshipListItemsFor(data)
                   : skinKind === "rank"
                     ? rankListItemsFor(data)
+                  : skinKind === "flyshoes"
+                    ? flyShoesListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -2341,6 +2394,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "rank"
                     ? applyRankSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "flyshoes"
+                    ? applyFlyShoesSkinData(
                         list, data, { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
@@ -2637,6 +2693,8 @@ if (skinInfo.enabled) {
                       ? "Worship"
                       : skinKind === "rank"
                       ? "Rank"
+                      : skinKind === "flyshoes"
+                      ? "FlyShoes"
                       : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
@@ -2784,6 +2842,12 @@ if (skinInfo.enabled) {
               + ` 组${data.selectedTabIndex ?? "无"}`
               + ` 登录${data.loginItems.length}项`
             : "未加载"}`
+        : skinKind === "flyshoes" && data
+        ? ` 飞鞋页签${data.tabs.length}`
+          + ` 选中id${data.selectedId}`
+          + ` 目的地${data.dests.length}`
+          + ` 过滤${data.filteredOut}`
+          + ` 未赋值${data.unassigned}`
         : skinKind === "rank" && data
         ? ` 排行榜type${data.type}`
           + ` 按钮${data.btns.length}`
