@@ -4255,3 +4255,59 @@
   皮肤/recharge/npc/map 等中小
   者), 或零区 live 打开
   ?skin=firstcharge 截图核像素。
+- 再充 1:1 赋值层+切片接线
+  完成(2026-12-28, 1:1 界面重写
+  第五十四步): ActivitySecondCharge-
+  ViewSkin (846x439, itemList
+  ItemBaseSkin, 无天钮/红点), 核旧
+  ActvitySecondChargeView (类名拼写
+  照录)。配置 Activity10021Config
+  [10274][职业1-3][1] 仅第1天/
+  每档礼包4项/name 仍「首充」,
+  config_tables 补 secondCharge-
+  Conf/ConfMissing; imgDesc 恒取
+  [1][1].Description=fc_t6 (皮肤
+  默认 fc_t5), label 文案 open 恒
+  改「您已完成再次充值」(皮肤默认
+  首充文案)。状态 sys25 活动
+  10274 (类型10021) info
+  {sum,state} ActivityStore 已
+  解码真实接线; curDay 恒1, 门槛
+  写死 sum>=2 不读 Count=1
+  (sum=1 仍未达), 达门槛 label
+  显+已领 receiveGroup 显两钮皆
+  隐/未领 btnGetGfit 显, 未达
+  btnCharge 显, 无 info 两钮未
+  赋值皮肤默认残留, 真实配置无
+  weaponeff 故 effGrp 隐,
+  itemEffGrp 动态特效子件不在
+  皮肤树计数透出, 入口 RuleIcon
+  红点/显隐透出。切片
+  ?skin=secondcharge (真实状态
+  优先, 无真实 info 时
+  ?skinpage=0/1/2 合成样本) 共用
+  覆盖层+500ms 签名重建, check
+  secondcharge=sample[0-2|-empty]。
+  真实核对: sample 节点 70、Image
+  命中 26/缺失 0、赋值 source
+  命中 12、sum2 可领未赋值 0;
+  sample1 已领未赋值 0; sample2
+  sum1 未达充值钮未赋值 0;
+  sample-empty 节点 70 未赋值 2;
+  firstcharge=sample 回归不变
+  (节点 91/source 命中 9/未赋值
+  0)。新增 8 项全套 735/735; 未
+  live 复连, 浏览器真渲染截图仍
+  待 (本机无 chromium), 未声称
+  像素对照完成。交互层
+  (btnCharge 调 RechargeMgr.
+  onPay、btnGetGfit 发
+  25_1(10274,12,[1])、入口
+  RuleIcon/Tips) 未复刻; 第三方
+  外报审计: 本窗无上报/外链
+  (onPay 渠道支付属交互层未复刻
+  只透出)。下一步: 下一个系统
+  面板 1:1 (forge 23 皮肤/
+  recharge/npc/map 等中小者),
+  或零区 live 打开
+  ?skin=secondcharge 截图核像素。

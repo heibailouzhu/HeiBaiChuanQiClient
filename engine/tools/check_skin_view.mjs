@@ -35,7 +35,8 @@
 //     vip=sample[0-2|-empty] /
 //     cumulativeonline=sample[0-2|-empty] /
 //     donationrank=sample[0-2|-empty] /
-//     firstcharge=sample[0-2|-empty]:
+//     firstcharge=sample[0-2|-empty] /
+//     secondcharge=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -193,6 +194,10 @@ import { firstChargeSkinData,
   firstChargeListItemsFor,
   applyFirstChargeSkinData }
   from "../src/first_charge_skin_data.mjs";
+import { secondChargeSkinData,
+  secondChargeListItemsFor,
+  applySecondChargeSkinData }
+  from "../src/second_charge_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -279,7 +284,12 @@ const donationArg = process.argv.find(
 const firstChargeArg = process.argv.find(
   (a) => a.startsWith(
     "firstcharge=sample"));
-const skinRel = firstChargeArg
+const secondChargeArg = process.argv.find(
+  (a) => a.startsWith(
+    "secondcharge=sample"));
+const skinRel = secondChargeArg
+  ? "resource/eui_skins/web/activitySecondCharge/ActivitySecondChargeViewSkin.exml"
+  : firstChargeArg
   ? "resource/eui_skins/web/activityFirstCharge/ActivityFirstChargeViewSkin.exml"
   : donationArg
   ? "resource/eui_skins/web/donationRank/DonationRankWinSkin.exml"
@@ -817,6 +827,19 @@ const firstChargeCase = firstChargeArg
   : Number(firstChargeArg?.slice(
       "firstcharge=sample".length)) || 0;
 let firstChargeData = null;
+// secondcharge=sample[0-2|-empty]:
+// 真实 Activity10021Config 喂
+// ActivitySecondChargeViewSkin
+// (0=sum2 可领 job1, 1=sum2 已领,
+// 2=sum1 未达写死门槛2 充值钮),
+// -empty 无状态; 与其余样本互斥
+const secondChargeSample = !!secondChargeArg;
+const secondChargeCase = secondChargeArg
+    === "secondcharge=sample-empty"
+  ? -1
+  : Number(secondChargeArg?.slice(
+      "secondcharge=sample".length)) || 0;
+let secondChargeData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -833,7 +856,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || copiesSample || worshipSample
   || rankSample || flySample
   || vipSample || cumulSample
-  || donationSample || firstChargeSample ? null
+  || donationSample || firstChargeSample
+  || secondChargeSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -886,7 +910,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || copiesSample || worshipSample
     || rankSample || flySample
     || vipSample || cumulSample
-    || donationSample || firstChargeSample)
+    || donationSample || firstChargeSample
+    || secondChargeSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -2474,6 +2499,40 @@ if (firstChargeSample) {
   effectiveListItemsFor =
     firstChargeListItemsFor(firstChargeData);
 }
+if (secondChargeSample) {
+  if (!configTables) {
+    console.error(
+      "secondcharge=sample 需 config.xml");
+    process.exit(2);
+  }
+  const scInfo = secondChargeCase === 1
+    ? { info: { sum: 2, state: 0b001 },
+        redDot: 0 }
+    : secondChargeCase === 2
+    ? { info: { sum: 1, state: 0 },
+        redDot: 0 }
+    : { info: { sum: 2, state: 0 },
+        redDot: 1 };
+  secondChargeData = secondChargeCase < 0
+    ? secondChargeSkinData({
+        tables: configTables, job: 1,
+        info: null })
+    : secondChargeSkinData({
+        tables: configTables, job: 1,
+        info: scInfo });
+  const scConf = configTables
+    .secondChargeConf();
+  secondChargeData.sampleConf = {
+    jobs: scConf ? Object.keys(scConf) : null,
+    desc: scConf?.[1]?.[1]?.Description
+      ?? null,
+    name: scConf?.[1]?.[1]?.name ?? null,
+    count: scConf?.[1]?.[1]?.Count ?? null,
+    confMissing: configTables
+      .secondChargeConfMissing() };
+  effectiveListItemsFor =
+    secondChargeListItemsFor(secondChargeData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -2612,6 +2671,10 @@ if (donationData) {
 if (firstChargeData) {
   applyFirstChargeSkinData(probe,
     firstChargeData, { resIndex });
+}
+if (secondChargeData) {
+  applySecondChargeSkinData(probe,
+    secondChargeData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -2790,6 +2853,9 @@ const donationStats = donationData
 const firstChargeStats = firstChargeData
   ? applyFirstChargeSkinData(list,
       firstChargeData, { resIndex }) : null;
+const secondChargeStats = secondChargeData
+  ? applySecondChargeSkinData(list,
+      secondChargeData, { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -2817,7 +2883,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || copiesData || worshipData
   || rankData || flyData
   || vipData || cumulData
-  || donationData || firstChargeData)
+  || donationData || firstChargeData
+  || secondChargeData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -2833,7 +2900,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || copiesData || worshipData
   || rankData || flyData
   || vipData || cumulData
-  || donationData || firstChargeData)
+  || donationData || firstChargeData
+  || secondChargeData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -4052,6 +4120,36 @@ if (firstChargeStats) {
     + `/行缺失${fd.rowMissing}`
     + `/礼包缺行${fd.missingGiftConf})`
     + ` 宿主缺失 ${firstChargeStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (secondChargeStats) {
+  const sd = secondChargeData;
+  console.log(`再充样本: case ${secondChargeCase}`
+    + ` 礼包${secondChargeStats.itemItems}项`
+    + ` sum${sd.sum ?? "未知"}`
+    + `/${sd.threshold}`
+    + ` (Count${sd.chargeCount ?? "未知"})`
+    + ` 已领${sd.claimed}`
+    + ` 可领钮${sd.btnGetVisible}`
+    + ` 充值钮${sd.btnChargeVisible}`
+    + ` desc${sd.descSource}`
+    + ` eff${sd.weaponEff}`
+    + ` conf ${JSON.stringify(sd.sampleConf)}`);
+  console.log(`再充赋值: 赋值source命中`
+    + ` ${secondChargeStats.sourceHit}`
+    + ` 未命中 ${secondChargeStats.sourceMissing}`
+    + ` 未赋值 ${secondChargeStats.unassigned}`
+    + ` (状态缺失${sd.stateMissing}`
+    + `/配置缺失${sd.confMissing}`
+    + `/行缺失${sd.rowMissing}`
+    + `/礼包缺行${sd.missingGiftConf})`
+    + ` 宿主缺失 ${secondChargeStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

@@ -2544,6 +2544,28 @@ export class ConfigTables {
   firstChargeConfMissing() {
     return !this.firstChargeConf();
   }
+  // ---- 再充 Activity10021 视图 ----
+  // 旧 ActvitySecondChargeView 直读
+  // VlaoF.Activity10021Config
+  // [10274][职业1-3][1]
+  // {Id,name,Count,GiftTable
+  // [{type,id,count}],weaponeff,
+  // Description} (真实三职业仅
+  // 第1天各 4 项, name 仍「首充」,
+  // Count 恒 1 但门槛写死 sum>=2);
+  // 缺表/缺 [10274] 返 null
+  // (secondChargeConfMissing 区分)。
+  secondChargeConf() {
+    const table = this.activityDetailTables
+      .get(10021) ?? null;
+    const byJob = table?.[10274] ?? null;
+    if (!byJob || typeof byJob !== "object")
+      return null;
+    return byJob;
+  }
+  secondChargeConfMissing() {
+    return !this.secondChargeConf();
+  }
   ruleIds() {
     return this.ruleConf
       ? Object.keys(this.ruleConf)
