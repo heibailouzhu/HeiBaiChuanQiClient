@@ -46,7 +46,8 @@
 //     violent=sample[0-2|-empty] /
 //     bossbox=sample[0-2|-empty] /
 //     washredname=sample[0-2|-empty] /
-//     shabakrewards=sample[0-2|-empty]:
+//     shabakrewards=sample[0-2|-empty] /
+//     npc=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -248,6 +249,9 @@ import { shabakRewardsSkinData,
   shabakRewardsListItemsFor,
   applyShabakRewardsSkinData }
   from "../src/shabak_rewards_skin_data.mjs";
+import { npcSkinData, npcListItemsFor,
+  applyNpcSkinData }
+  from "../src/npc_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -360,7 +364,11 @@ const washRedArg = process.argv.find(
   (a) => a.startsWith("washredname=sample"));
 const shabakArg = process.argv.find(
   (a) => a.startsWith("shabakrewards=sample"));
-const skinRel = shabakArg
+const npcArg = process.argv.find(
+  (a) => a.startsWith("npc=sample"));
+const skinRel = npcArg
+  ? "resource/eui_skins/web/npc/NpcSkin.exml"
+  : shabakArg
   ? "resource/eui_skins/web/npc/ShabakRewardsWinSkin.exml"
   : washRedArg
   ? "resource/eui_skins/web/npc/WashRedNameViewSkin.exml"
@@ -1070,6 +1078,18 @@ const shabakCase =
   : Number(shabakArg?.slice(
       "shabakrewards=sample".length)) || 0;
 let shabakData = null;
+// npc=sample[0-2|-empty]: 真实
+// Npc 行喂 NpcSkin (0=101 安家布衣
+// 商店+传送/1=185 空名+查看掉落/
+// 2=227 寻宝秘境传送态三项),
+// -empty 未 open 空态
+const npcSample = !!npcArg;
+const npcCase =
+  npcArg === "npc=sample-empty"
+  ? -1
+  : Number(npcArg?.slice(
+      "npc=sample".length)) || 0;
+let npcData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1095,7 +1115,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || mapMiniSample
   || callSample
   || violentSample || bossBoxSample
-  || washRedSample || shabakSample ? null
+  || washRedSample || shabakSample
+  || npcSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1157,7 +1178,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || mapMiniSample
     || callSample
     || violentSample || bossBoxSample
-    || washRedSample || shabakSample)
+    || washRedSample || shabakSample
+    || npcSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -3183,6 +3205,38 @@ if (shabakSample) {
   effectiveListItemsFor =
     shabakRewardsListItemsFor(shabakData);
 }
+if (npcSample) {
+  if (!configTables) {
+    console.error("npc=sample 需 config.xml");
+    process.exit(2);
+  }
+  npcData = npcCase < 0
+    ? npcSkinData({
+        tables: configTables,
+        opened: false })
+    : npcCase === 1
+    ? npcSkinData({
+        tables: configTables,
+        npcId: 185, level: 30 })
+    : npcCase === 2
+    ? npcSkinData({
+        tables: configTables,
+        npcId: 227, level: 30,
+        transFuncId: 143 })
+    : npcSkinData({
+        tables: configTables,
+        npcId: 101, level: 30 });
+  npcData.sampleConf = {
+    npc: configTables.npcRow(
+      npcData.npcId),
+    items: npcData.items.map(
+      (i) => ({ sName: i.sName,
+        funcType: i.funcType })),
+    trans: npcData.transItems.map(
+      (i) => i.sName) };
+  effectiveListItemsFor =
+    npcListItemsFor(npcData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -3365,6 +3419,10 @@ if (washRedData) {
 if (shabakData) {
   applyShabakRewardsSkinData(probe,
     shabakData, { resIndex });
+}
+if (npcData) {
+  applyNpcSkinData(probe,
+    npcData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -3576,6 +3634,9 @@ const washRedStats = washRedData
 const shabakStats = shabakData
   ? applyShabakRewardsSkinData(list,
       shabakData, { resIndex }) : null;
+const npcStats = npcData
+  ? applyNpcSkinData(list,
+      npcData, { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -3612,7 +3673,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || mapMiniData
   || callData
   || violentData || bossBoxData
-  || washRedData || shabakData)
+  || washRedData || shabakData
+  || npcData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -3637,7 +3699,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || mapMiniData
   || callData
   || violentData || bossBoxData
-  || washRedData || shabakData)
+  || washRedData || shabakData
+  || npcData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -5145,6 +5208,30 @@ if (shabakStats) {
     + ` 未赋值 ${shabakStats.unassigned}`
     + ` 名单赋值 ${shabakStats.namesAssigned}`
     + ` 宿主缺失 ${shabakStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (npcStats) {
+  const nd = npcData;
+  console.log(`NPC主窗样本: case ${npcCase}`
+    + ` npc${nd.npcId}「${nd.npcName}」`
+    + ` 功能${nd.items.length}项`
+    + ` 传送${nd.transItems.length}项`
+    + ` look${nd.lookVisible}`
+    + ` conf ${JSON.stringify(nd.sampleConf)}`);
+  console.log(`NPC主窗赋值: 功能项`
+    + ` ${npcStats.funcItems}`
+    + ` 传送项 ${npcStats.transItems}`
+    + ` 赋值source命中`
+    + ` ${npcStats.sourceHit}`
+    + ` 未命中 ${npcStats.sourceMissing}`
+    + ` 未赋值 ${npcStats.unassigned}`
+    + ` 宿主缺失 ${npcStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

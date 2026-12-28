@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -454,6 +454,9 @@ import { shabakRewardsSkinData,
   applyShabakRewardsSkinData,
   shabakRewardsSkinSignature }
   from "../src/shabak_rewards_skin_data.mjs";
+import { npcSkinData, npcListItemsFor,
+  applyNpcSkinData, npcSkinSignature }
+  from "../src/npc_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -620,7 +623,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "onlinerewards", "secretland",
   "autorevive", "mapmax", "mapmini", "call",
   "violent", "bossbox",
-  "washredname", "shabakrewards"]
+  "washredname", "shabakrewards", "npc"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -2522,6 +2525,33 @@ const buildShabakRewardsSkinData = () => {
     pair26: { a: "样本城主",
       b: "样本行会" } });
 };
+// NPC 主窗覆盖层数据: 真实 NPC
+// 打开态 (recog/propSet) 未接线,
+// ?skinpage=0/1/2 真实 config 行
+// 样本 (0=101 安家布衣商店+传送/
+// 1=185 空名+查看掉落/2=227 寻宝
+// 秘境传送态), 无参数未 open
+// 空态计数显形。点击分发属交互
+// 层, 覆盖层只读不发包。
+const buildNpcSkinData = () => {
+  const page = params.get("skinpage");
+  if (page == null)
+    return npcSkinData({
+      tables: configTables,
+      opened: false });
+  if (page === "1")
+    return npcSkinData({
+      tables: configTables,
+      npcId: 185, level: 30 });
+  if (page === "2")
+    return npcSkinData({
+      tables: configTables,
+      npcId: 227, level: 30,
+      transFuncId: 143 });
+  return npcSkinData({
+    tables: configTables,
+    npcId: 101, level: 30 });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -2568,7 +2598,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "violent"
       || skinKind === "bossbox"
       || skinKind === "washredname"
-      || skinKind === "shabakrewards") {
+      || skinKind === "shabakrewards"
+      || skinKind === "npc") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -2654,6 +2685,8 @@ const checkSkinRebuild = (now) => {
         ? buildWashRedNameSkinData()
       : skinKind === "shabakrewards"
         ? buildShabakRewardsSkinData()
+      : skinKind === "npc"
+        ? buildNpcSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -2741,6 +2774,8 @@ const checkSkinRebuild = (now) => {
         ? washRedNameSkinSignature(data)
       : skinKind === "shabakrewards"
         ? shabakRewardsSkinSignature(data)
+      : skinKind === "npc"
+        ? npcSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -2878,6 +2913,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/npc/WashRedNameViewSkin.exml"
                   : skinKind === "shabakrewards"
                     ? "resource/eui_skins/web/npc/ShabakRewardsWinSkin.exml"
+                  : skinKind === "npc"
+                    ? "resource/eui_skins/web/npc/NpcSkin.exml"
             : "resource/eui_skins/web/main/MainBottomSkin.exml"));
     const resIndex = parseResIndex(JSON.parse(await fetchText(
       "resource_Publish/default.res.json")));
@@ -2983,7 +3020,8 @@ if (skinInfo.enabled) {
       || skinKind === "violent"
       || skinKind === "bossbox"
       || skinKind === "washredname"
-      || skinKind === "shabakrewards") {
+      || skinKind === "shabakrewards"
+      || skinKind === "npc") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -3070,6 +3108,8 @@ if (skinInfo.enabled) {
           ? buildWashRedNameSkinData()
         : skinKind === "shabakrewards"
           ? buildShabakRewardsSkinData()
+        : skinKind === "npc"
+          ? buildNpcSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -3160,6 +3200,8 @@ if (skinInfo.enabled) {
           ? washRedNameSkinSignature(listData)
         : skinKind === "shabakrewards"
           ? shabakRewardsSkinSignature(listData)
+        : skinKind === "npc"
+          ? npcSkinSignature(listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
     } else if (params.get("skinbuff") || params.get("skinattack")) {
@@ -3289,6 +3331,8 @@ if (skinInfo.enabled) {
                     ? washRedNameListItemsFor(data)
                   : skinKind === "shabakrewards"
                     ? shabakRewardsListItemsFor(data)
+                  : skinKind === "npc"
+                    ? npcListItemsFor(data)
             : mainBottomListItemsFor(data);
     const applyData = (list, data) => !data ? null
       : skinKind === "achievement"
@@ -3480,6 +3524,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "shabakrewards"
                     ? applyShabakRewardsSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "npc"
+                    ? applyNpcSkinData(
                         list, data, { resIndex })
             : applyMainBottomListData(list, { ...data, resIndex });
     const ensureAtlases = async (data) => {
@@ -3808,6 +3855,8 @@ if (skinInfo.enabled) {
                       ? "WashRedName"
                       : skinKind === "shabakrewards"
                       ? "ShabakRewards"
+                      : skinKind === "npc"
+                      ? "Npc"
                       : "MainBottom"}`
       + ` ${list.design.width}x${list.design.height}`
       + ` 节点 ${s.nodes} 已渲染 ${rendered} source缺失 ${s.sourceMissing}`
@@ -4048,6 +4097,11 @@ if (skinInfo.enabled) {
         ? ` 沙巴克城主${data.playerName}`
           + ` 行会${data.guildName}`
           + ` 奖励${data.rewards.length}件`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "npc" && data
+        ? ` NPC${data.npcId}「${data.npcName}」`
+          + ` 功能${data.items.length}项`
+          + ` 传送${data.transItems.length}项`
           + ` 未赋值${data.unassigned}`
         : skinKind === "cumulativeonline" && data
         ? ` 累计在线${data.loaded

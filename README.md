@@ -4883,3 +4883,63 @@
   NpcSkin 主窗或 recharge 子面板
   1:1, 或零区 live 打开
   ?skin=shabakrewards 截图核像素。
+- NPC 主窗 1:1 赋值层+切片接线
+  (2026-12-29, 1:1 界面重写第六十五
+  步, npc 子窗收官): NpcSkin 642
+  宽 (dragDropUI=ViewBgWin3Skin
+  背景+关闭钮 txt_name 恒隐,
+  npc 5 皮肤至此全覆盖), 旧类
+  NpcView+NpcItemRender (两列表
+  同渲染类不同皮肤, mfLabel 下划线
+  sName, effGrp 从不赋值)。配置
+  真实 Npc 227 行 (talk138/
+  lookReward30/funcGroup113)、
+  NpcFunctions 139 (funcType
+  1:29/2:2/3:65/4:27/5:6/6:10)、
+  FunExhibition 28、ShowActivityid
+  6、NpcTransConf 238,
+  config_tables 补 npcRow/
+  funExhibitionRow/showActivityRow/
+  npcTransRow。引擎新增
+  src/npc_skin_data.mjs, 切片
+  ?skin=npc (真实 NPC 打开态未
+  接线, ?skinpage=0/1/2 真实
+  config 行样本 101/185/227 传送
+  态, 无参数空态), check npc=
+  sample[0-2|-empty]。怪癖照录:
+  无 talk 时 descLabel 被 Naoc
+  摘除父节点且永不加回 (后续赋值
+  落脱离树不可见), lookReward
+  30 行 29 行 name 为空串、
+  refresh 不隐藏 look 残留,
+  <25 级有任务只列任务项,
+  funcType4 任务显示缺行 (真实
+  param1 10003+ 多不在
+  TaskDisplayConfig) 旧抛错截断
+  整表残留, funcType5 actIDArr
+  [0]==12 另发 25/1 查奖励数只
+  透出, 传送 random 行旧直接改
+  配置 nX/nY 累加漂移本层只计数,
+  缺 NPC 行整窗残留、open 不清
+  名/话/列表。真实核对: sample
+  节点 31、Image 命中 4/缺失 0、
+  功能项 2 (战令商店/移动传送)、
+  赋值 source 命中 0/未命中 0
+  (本窗赋值无换图)、未赋值 2
+  (effGrp×2); sample1 空名节点
+  27/Image 命中 3/功能项 1/
+  未赋值 1; sample2 传送态节点
+  35/Image 命中 2/传送项 3/
+  未赋值 0; sample-empty 节点
+  23 未赋值 2; shabakrewards=
+  sample 回归不变 (节点 48/Image
+  命中 16/未赋值 1)。新增 9 项
+  全套 822/822; 未 live 复连,
+  浏览器真渲染截图仍待 (本机无
+  chromium), 未声称像素对照
+  完成。交互层 (点击分发商店/
+  传送发 1/7/任务窗/活动) 未
+  复刻; 第三方外报审计: 本窗无
+  上报/外链。下一步: recharge
+  等子面板 1:1, 或零区 live 打开
+  ?skin=npc 截图核像素。

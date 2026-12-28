@@ -277,6 +277,33 @@ export class ConfigTables {
         ? raw.NoticeConfig : null;
     this.noticeConfigMissing =
       !this.noticeConfRaw;
+    // NPC 主窗配置 (NpcView): Npc[id]
+    // {name,talk,lookRewardStr,
+    // lookRewardDesc,funcGroup[]}
+    // (真实 227 行, talk138/look30/
+    // funcGroup113, look 行 name 多
+    // 为空串); FunExhibitionConfig
+    // [id]{funName,view} (真实 28);
+    // ShowActivityidConfig[id]
+    // {btnName,actIDArr} (真实 6);
+    // NpcTransConf[id]{sName,nLevel,
+    // zsLevel,openDay,displayLevel,
+    // displayZsLevel,displayDay,
+    // random,Consumelist} (真实 238)。
+    // 缺表存 null 与空表区分, 核见
+    // npc_skin_data.mjs。
+    const rawObj = (v) =>
+      (v && typeof v === "object")
+        ? v : null;
+    this.npcConfRaw = rawObj(raw.Npc);
+    this.npcConfigMissing =
+      !this.npcConfRaw;
+    this.funExhibitionConf =
+      rawObj(raw.FunExhibitionConfig);
+    this.showActivityConf =
+      rawObj(raw.ShowActivityidConfig);
+    this.npcTransConf =
+      rawObj(raw.NpcTransConf);
     // 膜拜配置 (WorshipWin): Worship-
     // MainConfig[id] {id,name,back-
     // ground,Reward} (真实 6 行 id
@@ -2826,6 +2853,52 @@ export class ConfigTables {
       position: row.position ?? null,
       noticetips: row.noticetips ?? null,
     };
+  }
+  // ---- NPC 主窗行视图 ----
+  // 旧 NpcView 直读 VlaoF.Npc[actorId]
+  // 守卫 if(e) 才赋值, 缺行返 null
+  // (整窗残留); funcGroup/talk 等
+  // 原样透出不拷。
+  npcRow(id) {
+    const row = this.npcConfRaw?.[id]
+      ?? null;
+    if (!row || typeof row !== "object")
+      return null;
+    return {
+      id: row.id ?? null,
+      name: row.name ?? null,
+      talk: row.talk ?? null,
+      lookRewardStr:
+        row.lookRewardStr ?? null,
+      lookRewardDesc:
+        row.lookRewardDesc ?? null,
+      funcGroup: row.funcGroup ?? null,
+    };
+  }
+  funExhibitionRow(id) {
+    const row =
+      this.funExhibitionConf?.[id] ?? null;
+    if (!row || typeof row !== "object")
+      return null;
+    return { id: row.id ?? null,
+      funName: row.funName ?? null,
+      view: row.view ?? null };
+  }
+  showActivityRow(id) {
+    const row =
+      this.showActivityConf?.[id] ?? null;
+    if (!row || typeof row !== "object")
+      return null;
+    return { actID: row.actID ?? null,
+      btnName: row.btnName ?? null,
+      actIDArr: row.actIDArr ?? null };
+  }
+  npcTransRow(id) {
+    const row =
+      this.npcTransConf?.[id] ?? null;
+    if (!row || typeof row !== "object")
+      return null;
+    return { ...row };
   }
   // 福利页签行 (旧遍历
   // ActivityWelfareConf 按
