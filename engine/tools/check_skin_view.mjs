@@ -63,7 +63,8 @@
 //     forgesynthesis=sample[0-2|-empty] /
 //     forgewin=sample[0-2|-empty] /
 //     baptismwin=sample[0-2|-empty] /
-//     recyclewin=sample[0-2|-empty]:
+//     recyclewin=sample[0-2|-empty] /
+//     tipsskilldesc=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -328,6 +329,10 @@ import { recycleWinSkinData,
   recycleWinListItemsFor,
   applyRecycleWinSkinData }
   from "../src/recycle_win_skin_data.mjs";
+import { tipsSkillDescSkinData,
+  tipsSkillDescListItemsFor,
+  applyTipsSkillDescSkinData }
+  from "../src/tips_skill_desc_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -492,7 +497,12 @@ const baptismWinArg = process.argv.find(
 const recycleWinArg = process.argv.find(
   (a) => a.startsWith(
     "recyclewin=sample"));
-const skinRel = recycleWinArg
+const tipsSkillDescArg = process.argv.find(
+  (a) => a.startsWith(
+    "tipsskilldesc=sample"));
+const skinRel = tipsSkillDescArg
+  ? "resource/eui_skins/web/tips/TipsSkillDescSKin.exml"
+  : recycleWinArg
   ? "resource/eui_skins/web/recycle/RecycleWinSkin.exml"
   : baptismWinArg
   ? "resource/eui_skins/web/forge/ForgeWinSkin.exml"
@@ -1464,6 +1474,23 @@ const recycleWinCase = recycleWinArg
   : Number(recycleWinArg?.slice(
       "recyclewin=sample".length)) || 0;
 let recycleWinData = null;
+// tipsskilldesc=sample[0-2|-empty]:
+// 真实 config 样本 (0=全 conds
+// 合成入参+真实 StdItems 829 名,
+// 1=真实调用形状 {conds:null,desc}
+// desc 取真实 SkillsLevelConf
+// skillDesc, 2=updateStr 后
+// close 清文案 xy 残留),
+// -empty 未 updateStr 空态
+const tipsSkillDescSample =
+  !!tipsSkillDescArg;
+const tipsSkillDescCase =
+  tipsSkillDescArg
+    === "tipsskilldesc=sample-empty"
+  ? -1
+  : Number(tipsSkillDescArg?.slice(
+      "tipsskilldesc=sample".length)) || 0;
+let tipsSkillDescData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1505,7 +1532,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || forgeSynthesisSample
   || forgeWinSample
   || baptismWinSample
-  || recycleWinSample ? null
+  || recycleWinSample
+  || tipsSkillDescSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1580,7 +1608,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || forgeSynthesisSample
         || forgeWinSample
         || baptismWinSample
-        || recycleWinSample)
+        || recycleWinSample
+        || tipsSkillDescSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4184,6 +4213,60 @@ if (recycleWinSample) {
   effectiveListItemsFor =
     recycleWinListItemsFor(recycleWinData);
 }
+if (tipsSkillDescSample) {
+  if (!configTables) {
+    console.error(
+      "tipsskilldesc=sample 需 config.xml");
+    process.exit(2);
+  }
+  let realDesc = null;
+  for (const byLevel of
+      configTables.skillLevels.values()) {
+    for (const row of byLevel.values())
+      if (row.skillDesc) {
+        realDesc = row.skillDesc;
+        break;
+      }
+    if (realDesc) break;
+  }
+  const fullInput = {
+    name: "烈火剑法", level: 3,
+    desc: "造成伤害",
+    conds: [
+      { cond: 6, value: 10 },
+      { cond: 3, value: 829,
+        count: 2, consume: 1 },
+      { cond: 1, value: 35 },
+      { cond: 2, value: 500,
+        consume: 1 },
+      { cond: 4, value: 2 } ] };
+  tipsSkillDescData =
+    tipsSkillDescCase < 0
+    ? tipsSkillDescSkinData({
+        tables: configTables,
+        opened: false })
+    : tipsSkillDescCase === 1
+    ? tipsSkillDescSkinData({
+        tables: configTables,
+        input: { conds: null,
+          desc: realDesc },
+        xy: { x: 100, y: 50 } })
+    : tipsSkillDescCase === 2
+    ? tipsSkillDescSkinData({
+        tables: configTables,
+        input: fullInput,
+        xy: { x: 1200, y: 700 },
+        size: { width: 335,
+          height: 100 },
+        closed: true })
+    : tipsSkillDescSkinData({
+        tables: configTables,
+        input: fullInput,
+        xy: { x: 100, y: 50 } });
+  effectiveListItemsFor =
+    tipsSkillDescListItemsFor(
+      tipsSkillDescData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -4494,6 +4577,10 @@ if (baptismWinData) {
     { resIndex,
       subList: buildBaptismWinSub() });
 }
+if (tipsSkillDescData) {
+  applyTipsSkillDescSkinData(probe,
+    tipsSkillDescData, { resIndex });
+}
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
     recycleWinData,
@@ -4783,6 +4870,11 @@ const baptismWinStats = baptismWinData
           (node, resolved) =>
             intrinsicOf(resolved)) })
   : null;
+const tipsSkillDescStats =
+  tipsSkillDescData
+  ? applyTipsSkillDescSkinData(list,
+      tipsSkillDescData, { resIndex })
+  : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
       recycleWinData,
@@ -4843,7 +4935,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || forgeSynthesisData
   || forgeWinData
   || baptismWinData
-  || recycleWinData)
+  || recycleWinData
+  || tipsSkillDescData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -4882,7 +4975,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || forgeSynthesisData
   || forgeWinData
   || baptismWinData
-  || recycleWinData)
+  || recycleWinData
+  || tipsSkillDescData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -6849,6 +6943,33 @@ if (baptismWinStats) {
     + ` 未赋值`
     + ` ${baptismWinStats.unassigned}`
     + ` 宿主缺失 ${baptismWinStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (tipsSkillDescStats) {
+  const fd = tipsSkillDescData;
+  console.log(`技能tip样本: case`
+    + ` ${tipsSkillDescCase}`
+    + ` cond行${fd.condLines.length}`
+    + ` 槽${fd.condSlots}`
+    + ` 位置${fd.x},${fd.y}`
+    + ` 关闭${fd.closed}`
+    + ` 抛错${fd.threw}`
+    + ` 文案${JSON.stringify(fd.text)}`);
+  console.log(`技能tip赋值: 文案赋值`
+    + ` ${tipsSkillDescStats.textAssigned}`
+    + ` source命中`
+    + ` ${tipsSkillDescStats.sourceHit}`
+    + ` 缺失`
+    + ` ${tipsSkillDescStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${tipsSkillDescStats.unassigned}`
+    + ` 宿主缺失 ${tipsSkillDescStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

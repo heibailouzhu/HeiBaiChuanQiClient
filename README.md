@@ -5841,3 +5841,70 @@
   复连, 像素对照仍待 (无 chromium)。
   forge 三父壳至此全做完; 下一步:
   tips/common 系统 1:1。
+- 技能描述 tip TipsSkillDescView 1:1
+  赋值层+切片接线 (2026-12-29 第八十二步,
+  tips/common 系统第一步): 选窗理由——
+  通用 TipsSkin 在 main.min.js 无任何
+  引用 (孤儿皮肤 bg/lab/pic 无驱动类),
+  TipsEquipView 全类约 18KB 十二方法
+  过重; 本窗 TipsType.TIPS_SKILL_DESC=4
+  通用描述 tip 范围适中。
+  TipsSkillDescSKin (strGrp width=335
+  无高 + 9s_bg_2 scale9Grid 3,3,24,24
+  全铺 + descLab x=17 y=14 width=294
+  size=20 lineSpacing=3 stroke=2)。
+  核旧 TipsSkillDescView 全四方法
+  (构造/inItFunction 空/updateStr/close)
+  + 基类 TipsBase (构造 touch 全关
+  xy=null/$onAddToStage 挂 RESIZE/
+  onResizeUI/$onRemoveFromStage
+  xy=null/close 空)。怪癖照录:
+  拼串固定序 name+level+「级」→
+  conds 槽位 h[0..4] 固定序 (1 需要
+  等级/4 需要转生/2 消耗绑金/3 消耗
+  StdItems 名：count/6 需要内功等级,
+  与入参顺序无关同槽后写覆盖, 松散
+  ==, h=new Array(4) 写 h[4] 扩 5 槽,
+  cond2/3 无 consume、cond3 物品缺行、
+  未知 cond 静默无行); name 真值
+  desc 缺失读 .length 抛错且抛在定位/
+  赋值之前旧文案位置残留, name 假值
+  desc 缺失拼字面 "undefined"; 整串
+  trim 后先 onResizeUI 定位 (旧尺寸
+  钳制) 再补尾 "\n" 赋 descLab.text
+  纯 text 非 textFlow; 定位仅右/下
+  钳制无左/上, xy 存未钳制副本;
+  close 只清 descLab.text xy 残留靠
+  移出舞台, 对象池复用。真实调用方
+  三处只传 {conds:null,desc}/{desc}/
+  {desc:"【名】"+desc} (name/level/
+  conds 分支当前死分支), 另有一处
+  直传 desc 字符串拼出 "undefined\n";
+  本窗无按钮/红点/第三方上报/外链,
+  touch 全关点击只透出无意图。未核清
+  显形: descLab 自动高度/strGrp 高度
+  (皮肤无高靠 Egret 布局)、舞台尺寸
+  真实来源。新增
+  tips_skill_desc_skin_data +7 项测试,
+  切片 ?skin=tipsskilldesc (无参数未
+  updateStr 空态, ?skinpage=0/1/2
+  样本=全 conds 合成入参+真实
+  StdItems 829 名/真实调用形状 desc
+  取真实 SkillsLevelConf skillDesc/
+  updateStr 后 close 残留), check
+  tipsskilldesc=sample[0-2|-empty]。
+  真实核对: sample 节点3/Image命中1
+  缺失0/cond行5 槽5/source命中1/
+  未赋值0/宿主缺失无, sample1 节点3/
+  cond行0/真实 desc「永久增加战士
+  物攻属性1-1」/未赋值0, sample2
+  节点3/close 清文案位置钳 945,620
+  xy 残留 1200,700/未赋值0,
+  sample-empty 节点3/未赋值1;
+  recyclewin/baptismwin/forgewin
+  sample 回归不变 (266, 210, 182)。
+  全套 932/932, 未 live 复连, 像素
+  对照仍待 (无 chromium)。下一步:
+  tips 其余窗 (TipsMoneyView/
+  TipsBuffView 小窗或 TipsEquipView
+  物品 tip 大窗) 或 common 系统 1:1。
