@@ -5784,3 +5784,60 @@
   chromium)。forge 两父壳至此全做完;
   下一步: RecycleWin 父壳或
   tips/common 系统 1:1。
+- 回收父壳 RecycleWin 1:1 赋值层+切片接线
+  (2026-12-29 第八十一步, forge 父壳第三步
+  ): RecycleWinSkin 909x645 (dragDropUI
+  UIViewFrame ViewBgWin1Skin 无尺寸 +
+  tab TabBar x=908 y=50 VerticalLayout
+  gap=-11 itemRendererSkinName=
+  CommonTarBtnWinSkin2 39x111 up/down +
+  pageGroup 869x558 x=22 y=57)。核旧
+  RecycleWin 全七方法 (构造/initUI/open/
+  onTabTouch/onTabTouching/setOpenIndex/
+  checkIsOpen/close)。与 ForgeWin/
+  BaptismWin 单子面板壳不同, 本壳双页签
+  双子面板懒创建: 页签数据
+  ["hc_tab_hs","hc_tab_hc"] 经
+  CommonTabBarWin 赋 txtIcon1=data+"1"/
+  txtIcon2=data+"2", idx0 子
+  ForgeRecycleView 标题
+  language_Omission_txt55「金币回收」,
+  idx1 子 SynthesisView open(
+  recycleTabIdx,recycleTabIdx2) 标题
+  language_System32「合成坊」。怪癖照录:
+  构造 dragDropUI.setParent 在构造里调
+  (另两壳在 initUI)、name 从不赋值,
+  open 入参先解包嵌套数组再真值才赋
+  (传 0 不能复位 idx), idx 非 0/1 无
+  case 标题/子全不动, 已建子切回只
+  visible=true 不重 open 数据可陈旧,
+  checkIsOpen 0-3 恒 true (2/3 死分支),
+  close 从 this 按原 handler 摘 tab 上
+  的包装监听是空摘、dragDropUI 不
+  destroy 不置 null (与另两壳相反)、
+  两子/tab/pageGroup 引用全残留同实例
+  可再 open; 本窗无红点/无第三方上报/
+  外链。新增 recycle_win_skin_data
+  +7 项测试, 切片 ?skin=recyclewin
+  (子回收真实 ForgeStore recycleInfo
+  优先默认回收页, 两子皮肤不在 EXML
+  闭包内另拉 ForgeRecycleViewSkin+
+  SynthesisViewSkin 合并进 pageGroup
+  非当前页子根隐藏, ?skinpage=0/1/2
+  样本=回收页/合成页回收子已建隐藏/
+  open 双子后 close 帧不销毁残留,
+  无参数回收未加载未 open 空态),
+  check recyclewin=sample[0-2|-empty]。
+  真实核对: sample 节点266 (壳27+子
+  239)/Image命中81缺失0/回收条目8/
+  source命中34/未赋值0/宿主缺失无,
+  sample1 节点965/合成页签7/source
+  命中74/未赋值0, sample2 节点965/
+  close 帧不销毁, sample-empty 节点27/
+  页签项2/未赋值1; forge/forgerecycle/
+  forgesynthesis/forgewin/baptismwin
+  sample 回归不变 (206, 238, 698,
+  182, 210)。全套 925/925, 未 live
+  复连, 像素对照仍待 (无 chromium)。
+  forge 三父壳至此全做完; 下一步:
+  tips/common 系统 1:1。

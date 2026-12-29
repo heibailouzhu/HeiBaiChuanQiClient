@@ -62,7 +62,8 @@
 //     forgeupstar=sample[0-2|-empty] /
 //     forgesynthesis=sample[0-2|-empty] /
 //     forgewin=sample[0-2|-empty] /
-//     baptismwin=sample[0-2|-empty]:
+//     baptismwin=sample[0-2|-empty] /
+//     recyclewin=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -323,6 +324,10 @@ import { baptismWinSkinData,
   baptismWinListItemsFor,
   applyBaptismWinSkinData }
   from "../src/baptism_win_skin_data.mjs";
+import { recycleWinSkinData,
+  recycleWinListItemsFor,
+  applyRecycleWinSkinData }
+  from "../src/recycle_win_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -484,7 +489,12 @@ const forgeWinArg = process.argv.find(
 const baptismWinArg = process.argv.find(
   (a) => a.startsWith(
     "baptismwin=sample"));
-const skinRel = baptismWinArg
+const recycleWinArg = process.argv.find(
+  (a) => a.startsWith(
+    "recyclewin=sample"));
+const skinRel = recycleWinArg
+  ? "resource/eui_skins/web/recycle/RecycleWinSkin.exml"
+  : baptismWinArg
   ? "resource/eui_skins/web/forge/ForgeWinSkin.exml"
   : forgeWinArg
   ? "resource/eui_skins/web/forge/ForgeWinSkin.exml"
@@ -1440,6 +1450,20 @@ const baptismWinCase = baptismWinArg
   : Number(baptismWinArg?.slice(
       "baptismwin=sample".length)) || 0;
 let baptismWinData = null;
+// recyclewin=sample[0-2|-empty]:
+// 真实 config 样本 (0=回收页
+// 子 forgerecycle sample0,
+// 1=合成页子 forgesynthesis
+// sample0 且回收子已建隐藏,
+// 2=open 双子后 close 帧不
+// 销毁残留), -empty 未 open
+const recycleWinSample = !!recycleWinArg;
+const recycleWinCase = recycleWinArg
+    === "recyclewin=sample-empty"
+  ? -1
+  : Number(recycleWinArg?.slice(
+      "recyclewin=sample".length)) || 0;
+let recycleWinData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1480,7 +1504,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || forgeUpStarSample
   || forgeSynthesisSample
   || forgeWinSample
-  || baptismWinSample ? null
+  || baptismWinSample
+  || recycleWinSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1554,7 +1579,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || forgeUpStarSample
         || forgeSynthesisSample
         || forgeWinSample
-        || baptismWinSample)
+        || baptismWinSample
+        || recycleWinSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4117,6 +4143,47 @@ if (baptismWinSample) {
   effectiveListItemsFor =
     baptismWinListItemsFor(baptismWinData);
 }
+if (recycleWinSample) {
+  if (!configTables) {
+    console.error(
+      "recyclewin=sample 需 config.xml");
+    process.exit(2);
+  }
+  const recycleInput = {
+    recycleLoaded: true,
+    checkOpen: () => true,
+    vipLv: 1,
+    recycleInfo: {
+      1: { cd: 90061, num: 1 },
+      2: { cd: 1800, num: 0 },
+      3: { cd: 0, num: 5 },
+      11: { cd: 3600, num: -1 } } };
+  const synthesisInput = {
+    level: 99, circle: 6, openDay: 99,
+    gameMode: 0,
+    ownedCount: (type) =>
+      type === 2 ? 60000 : 2,
+    checkOpen: () => true };
+  recycleWinData = recycleWinCase < 0
+    ? recycleWinSkinData({
+        tables: configTables,
+        opened: false })
+    : recycleWinCase === 1
+    ? recycleWinSkinData({
+        tables: configTables, idx: 1,
+        visited: [0],
+        recycleInput, synthesisInput })
+    : recycleWinCase === 2
+    ? recycleWinSkinData({
+        tables: configTables,
+        closed: true, visited: [1],
+        recycleInput, synthesisInput })
+    : recycleWinSkinData({
+        tables: configTables,
+        recycleInput, synthesisInput });
+  effectiveListItemsFor =
+    recycleWinListItemsFor(recycleWinData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -4151,6 +4218,31 @@ const buildBaptismWinSub = (
         ...(intrinsicFor
           ? { intrinsicFor } : {}),
       }) : null;
+// 回收父壳两子面板皮肤
+// (RecycleWinSkin EXML 不
+// 引用, 按 viewSkinClasses
+// 另建清单合并进 pageGroup)
+const buildRecycleWinSubs = (
+    intrinsicFor = null) => {
+  const build = (cls) => {
+    const sub = cls ? skinFor(cls) : null;
+    return sub
+      ? buildDrawList(sub, {
+          resIndex, skinFor,
+          listItemsFor:
+            effectiveListItemsFor,
+          ...(intrinsicFor
+            ? { intrinsicFor } : {}),
+        }) : null;
+  };
+  return {
+    recycle: build(
+      recycleWinData
+        ?.viewSkinClasses?.[0]),
+    synthesis: build(
+      recycleWinData
+        ?.viewSkinClasses?.[1]) };
+};
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -4401,6 +4493,12 @@ if (baptismWinData) {
     baptismWinData,
     { resIndex,
       subList: buildBaptismWinSub() });
+}
+if (recycleWinData) {
+  applyRecycleWinSkinData(probe,
+    recycleWinData,
+    { resIndex,
+      subLists: buildRecycleWinSubs() });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -4685,6 +4783,14 @@ const baptismWinStats = baptismWinData
           (node, resolved) =>
             intrinsicOf(resolved)) })
   : null;
+const recycleWinStats = recycleWinData
+  ? applyRecycleWinSkinData(list,
+      recycleWinData,
+      { resIndex,
+        subLists: buildRecycleWinSubs(
+          (node, resolved) =>
+            intrinsicOf(resolved)) })
+  : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -4736,7 +4842,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || forgeUpStarData
   || forgeSynthesisData
   || forgeWinData
-  || baptismWinData)
+  || baptismWinData
+  || recycleWinData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -4774,7 +4881,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || forgeUpStarData
   || forgeSynthesisData
   || forgeWinData
-  || baptismWinData)
+  || baptismWinData
+  || recycleWinData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -6741,6 +6849,47 @@ if (baptismWinStats) {
     + ` 未赋值`
     + ` ${baptismWinStats.unassigned}`
     + ` 宿主缺失 ${baptismWinStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (recycleWinStats) {
+  const fd = recycleWinData;
+  console.log(`回收父壳样本: case`
+    + ` ${recycleWinCase}`
+    + ` 标题${fd.title}`
+    + ` idx${fd.idx}`
+    + ` 页签${fd.tabs.map(
+        (t) => t.data).join(",")}`
+    + ` 回收子建${fd.recycleCreated}`
+    + `/显${fd.recycleVisible}`
+    + ` 合成子建${fd.synthesisCreated}`
+    + `/显${fd.synthesisVisible}`
+    + ` 关闭${fd.closed}`
+    + ` 帧销毁${fd.frameDestroyed}`);
+  console.log(`回收父壳赋值: 子节点`
+    + ` ${recycleWinStats.subNodes}`
+    + ` 页签项`
+    + ` ${recycleWinStats.tabItems}`
+    + ` 回收条目`
+    + ` ${recycleWinStats.recycleItems}`
+    + ` 合成页签`
+    + ` ${recycleWinStats.synthesisTabs}`
+    + ` source命中`
+    + ` ${recycleWinStats.sourceHit}`
+    + ` 缺失`
+    + ` ${recycleWinStats.sourceMissing}`
+    + ` 壳未赋值`
+    + ` ${recycleWinStats.shellUnassigned}`
+    + ` 子未赋值`
+    + ` ${recycleWinStats.childUnassigned}`
+    + ` 未赋值`
+    + ` ${recycleWinStats.unassigned}`
+    + ` 宿主缺失 ${recycleWinStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
