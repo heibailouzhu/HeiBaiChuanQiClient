@@ -5908,3 +5908,69 @@
   tips 其余窗 (TipsMoneyView/
   TipsBuffView 小窗或 TipsEquipView
   物品 tip 大窗) 或 common 系统 1:1。
+- 货币描述 tip TipsMoneyView 1:1
+  赋值层+切片接线 (2026-12-30
+  第八十三步, tips/common 系统
+  第二步): 选窗理由——
+  TipsBuffView 仅纯 text 字符串
+  小窗, 本窗走 textFlow 富文本
+  解析且入参源于真实
+  NumericalIcon description,
+  范围适中可核全。TipsMoneySKin
+  (strGrp width=335 无高 +
+  9s_bg_2 scale9Grid 3,3,24,24
+  全铺 + descLab y=14 left=8
+  width=312 size=20 lineSpacing=2
+  stroke=2)。核旧 TipsMoneyView
+  全四方法 (构造/inItFunction
+  空/updateStr/close) + 基类
+  TipsBase。怪癖照录: 构造只设
+  skinName, touch 全关/xy=null
+  均来自基类不重设; updateStr
+  入参真值才跑, 先 onResizeUI
+  (null,xy) 定位 (旧尺寸右/下
+  钳制无左/上, xy 存未钳制副本)
+  再 descLab.textFlow=qYVI
+  (入参+"\n") 无条件补尾换行
+  不 trim, 非字符串真值拼串;
+  入参假值整段空跑旧文案/位置
+  残留, xy 缺失读 .x 抛错在赋值
+  前同残留; qYVI 富文本 | 分段
+  C/S/U 样式键 (E 事件等其余键
+  忽略), 真实 NumericalIcon
+  29 行 description 全平文无
+  标记富文本分支当前死分支;
+  调用方 TIPS_MONEY=8 经
+  sztgR(type,id)[2] (type=0 走
+  StdItems desc, 其余
+  NumericalIcon[type] 忽略 id)
+  且全有真值守卫; close 只清
+  descLab.text, 不清 xy/位置,
+  本类从不赋 data, 对象池复用;
+  本窗无按钮/红点/第三方上报/
+  外链。未核清显形: descLab
+  自动高度/strGrp 高度、舞台
+  尺寸来源、text="" 是否连带
+  清 textFlow。新增
+  tips_money_skin_data +8 项测试,
+  切片 ?skin=tipsmoney (无参数
+  未 updateStr 空态, ?skinpage=
+  0/1/2 样本=真实 NumericalIcon
+  [1] 金币 description/富文本
+  合成入参+右下钳制/updateStr
+  后 close 残留), check
+  tipsmoney=sample[0-2|-empty]。
+  真实核对: sample 节点3/Image
+  命中1缺失0/段1/source命中1/
+  未赋值0/宿主缺失无, sample1
+  节点3/段3/位置钳945,620/
+  未赋值0, sample2 节点3/close
+  清文案位置钳945,620/未赋值0,
+  sample-empty 节点3/未赋值1;
+  tipsskilldesc sample 回归不变
+  (节点3/cond行5/source命中1/
+  未赋值0)。全套 940/940, 未
+  live 复连, 像素对照仍待 (无
+  chromium)。下一步: TipsBuffView
+  小窗或 TipsEquipView 物品 tip
+  大窗拆步, 或 common 系统 1:1。
