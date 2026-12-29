@@ -5387,3 +5387,92 @@
   (无 chromium)。下一步:
   forge 下一子面板 (回收/
   精炼/升星/合成) 1:1。
+
+- 锻造回收窗 1:1 赋值层
+  (2026-12-29 第七十五步, forge
+  子面板第三步):
+  ForgeRecycleViewSkin
+  (869x558, bgImg
+  recovery_banner+
+  recycleScroller 869x427>
+  recycleList TileLayout
+  ForgeRecycleItemViewSkin
+  212x288 (recovery_bg+title+
+  item ItemBase+txtGrp 回收
+  可得/moneyImg/recycleMoney/
+  cdTime/recycleNum+
+  recycleBtn「回 收」+rect
+  遮罩+angleImg 角标)),
+  `src/forge_recycle_skin_data.mjs`
+  把旧 ForgeRecycleView/
+  ForgeRecycleItemView 赋值
+  喂入, 切片
+  `?skin=forgerecycle`
+  (真实 ForgeStore.recycleInfo
+  +recycleArr 优先,
+  ?skinpage=0/1/2 样本全行
+  vip1/openDay1 行 vip0/
+  缺行999+遮罩, 无参数且
+  19/7 未到未 open 空态),
+  check
+  `forgerecycle=sample[0-2|-empty]`。
+  规则: name/父标题
+  language_Omission_txt55
+  「金币回收」, open 空
+  ArrayCollection 喂 provider
+  +发 19/7+观察 19/7/VIP
+  变化 updateList、19/6
+  postItemUpdated 单行刷新;
+  getRecycleArr displaylimit
+  过 isCheckOpen 且 cd==0
+  行反而消失 (真实 9 行
+  id1-6,11-13); 条目首句
+  `"" == moneyImg.source`
+  比较无操作不预清 (查不到
+  残留 icon_yuanbao), 缺行/
+  data 假残留皮肤默认
+  (逆魔王布鞋/*20/30小时/
+  剩余10/recovery_zs_1);
+  angleImg privilegelimit
+  0 空串否则 recovery_zs_N,
+  item=item[0] ItemBase
+  (真实全 type2 绑定金币
+  count overLength 折万),
+  title sztgR 名 (真实全
+  绑定金币, 查不到残留),
+  moneyImg displayaward
+  type0 StdItems icon/非0
+  NumericalIcon icon (银两
+  13131/小金块13014 等),
+  recycleMoney「*count」;
+  num=-1 赋「任意回收」又
+  隐藏, 否则「剩余次数：N」,
+  cd>0 cdTime 入 txtGrp
+  第1位显「倒计时：floor
+  (cd/3600)小时」(不足1h
+  显0小时) 到期重拉 19/7,
+  无状态/cd<=0 cdTime 移出;
+  rect 先显, recoverlimit
+  过且 vip 够才藏 (vipLv
+  未接线未知计数), 按钮
+  无前置直发 19/6 只透出
+  意图; 本窗无第三方上报/
+  外链。真实核对: sample
+  节点 238/Image 命中 71
+  缺失 0/条目 8 (id3 cd0
+  过滤)/遮罩 3/倒计时 3/
+  source 命中 30/未赋值 0/
+  宿主缺失无; sample1 节点
+  151/条目 5/遮罩 4/Image
+  命中 45; sample2 节点 64/
+  条目 2/缺行 1/未赋值 1;
+  sample-empty 节点 6/未赋值
+  2; forge=sample 与
+  forgerecord=sample 回归
+  不变 (206/展示19/未赋值1,
+  28/条目3/未赋值0)。新增
+  7 项全套 883/883; 未
+  live 复连, 像素对照仍待
+  (无 chromium)。下一步:
+  forge 下一子面板 (精炼/
+  升星/合成) 1:1。

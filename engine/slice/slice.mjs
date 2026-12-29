@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -497,6 +497,11 @@ import { forgeSkinData,
   applyForgeSkinData,
   forgeSkinSignature }
   from "../src/forge_skin_data.mjs";
+import { forgeRecycleSkinData,
+  forgeRecycleListItemsFor,
+  applyForgeRecycleSkinData,
+  forgeRecycleSkinSignature }
+  from "../src/forge_recycle_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -674,7 +679,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "rechargerequest", "recharge4366",
   "rechargeqrcode", "rechargeqq",
   "rechargef1", "forge",
-  "forgerecord"]
+  "forgerecord", "forgerecycle"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -2840,6 +2845,87 @@ const buildForgeRecordSkinData = () => {
   return forgeRecordSkinData(
     { history: sample(3) });
 };
+// 锻造回收窗覆盖层数据:
+// 真实 ForgeStore.recycleInfo
+// (19/7) + recycleArr 优先
+// (checkOpen 经 currentGlobal,
+// vipLv 未接线 null 遮罩未知
+// 计数); ?skinpage=0/1/2
+// 真实 config 样本 (0=全行
+// vip1 含 cd/任意回收/cd0
+// 过滤/1=openDay1 行 vip0/
+// 2=缺行999+recover 关遮罩),
+// 无参数且 19/7 未到未 open
+// 空态。
+const buildForgeRecycleSkinData = () => {
+  const page = params.get("skinpage");
+  let forgeData = null;
+  let globalData = null;
+  let self = null;
+  try {
+    forgeData = currentForge();
+    globalData = currentGlobal();
+    self = entityScene?.store?.self
+      ?? null;
+  } catch { /* 初始化未完 */ }
+  const level = self?.props
+    .get(PROP.AP_LEVEL) ?? null;
+  const circle = self?.props
+    .get(PROP.AP_ACTOR_CIRCLE) ?? null;
+  const realCheckOpen = (cond) => {
+    if (!cond) return true;
+    if (!globalData) return null;
+    return globalData.checkOpen(cond, {
+      level, zsLevel: circle,
+      sectionOpenDay: globalData.loaded[28]
+        ? globalData.sectionOpenDay
+        : null });
+  };
+  if (page == null
+      && forgeData?.recycleLoaded
+      && configTables) {
+    let ids = null;
+    try {
+      ids = forgeData.recycleArr();
+    } catch { ids = null; }
+    return forgeRecycleSkinData({
+      tables: configTables,
+      recycleInfo: forgeData.recycleInfo,
+      recycleLoaded: true,
+      ids,
+      checkOpen: realCheckOpen,
+      vipLv: null });
+  }
+  if (page == null)
+    return forgeRecycleSkinData({
+      tables: configTables,
+      opened: false });
+  if (page === "1")
+    return forgeRecycleSkinData({
+      tables: configTables,
+      recycleLoaded: true,
+      recycleInfo: {},
+      checkOpen: (c) =>
+        (c?.openDay ?? 1) <= 1,
+      vipLv: 0 });
+  if (page === "2")
+    return forgeRecycleSkinData({
+      tables: configTables,
+      ids: [1, 999],
+      recycleInfo: {},
+      checkOpen: () => false,
+      vipLv: 9 });
+  return forgeRecycleSkinData({
+    tables: configTables,
+    recycleLoaded: true,
+    checkOpen: () => true,
+    vipLv: 1,
+    recycleInfo: {
+      1: { cd: 90061, num: 1 },
+      2: { cd: 1800, num: 0 },
+      3: { cd: 0, num: 5 },
+      11: { cd: 3600, num: -1 } } });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -2896,7 +2982,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "rechargeqq"
       || skinKind === "rechargef1"
       || skinKind === "forge"
-      || skinKind === "forgerecord") {
+      || skinKind === "forgerecord"
+      || skinKind === "forgerecycle") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -3000,6 +3087,8 @@ const checkSkinRebuild = (now) => {
         ? buildForgeSkinData()
       : skinKind === "forgerecord"
         ? buildForgeRecordSkinData()
+      : skinKind === "forgerecycle"
+        ? buildForgeRecycleSkinData()
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -3107,6 +3196,8 @@ const checkSkinRebuild = (now) => {
         ? forgeSkinSignature(data)
       : skinKind === "forgerecord"
         ? forgeRecordSkinSignature(data)
+      : skinKind === "forgerecycle"
+        ? forgeRecycleSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -3260,6 +3351,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/forge/ForgeViewSkin.exml"
                   : skinKind === "forgerecord"
                     ? "resource/eui_skins/web/forge/ForgeRecordSkin.exml"
+                  : skinKind === "forgerecycle"
+                    ? "resource/eui_skins/web/forge/ForgeRecycleViewSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -3381,7 +3474,8 @@ if (skinInfo.enabled) {
       || skinKind === "rechargeqq"
       || skinKind === "rechargef1"
       || skinKind === "forge"
-      || skinKind === "forgerecord") {
+      || skinKind === "forgerecord"
+      || skinKind === "forgerecycle") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -3486,6 +3580,8 @@ if (skinInfo.enabled) {
           ? buildForgeSkinData()
         : skinKind === "forgerecord"
           ? buildForgeRecordSkinData()
+        : skinKind === "forgerecycle"
+          ? buildForgeRecycleSkinData()
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
         : buildAchievementDetailSkinData();
@@ -3602,6 +3698,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "forgerecord"
           ? forgeRecordSkinSignature(
+              listData)
+        : skinKind === "forgerecycle"
+          ? forgeRecycleSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -3757,6 +3856,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "forgerecord"
                     ? forgeRecordListItemsFor(
+                        data)
+                  : skinKind === "forgerecycle"
+                    ? forgeRecycleListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -3975,6 +4077,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "forgerecord"
                     ? applyForgeRecordSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "forgerecycle"
+                    ? applyForgeRecycleSkinData(
                         list, data, { resIndex })
                   : skinKind === "rechargef1"
                     ? applyRechargeF1SkinData(
@@ -4328,6 +4433,8 @@ if (skinInfo.enabled) {
                       ? "Forge"
                       : skinKind === "forgerecord"
                       ? "ForgeRecord"
+                      : skinKind === "forgerecycle"
+                      ? "ForgeRecycle"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -4616,6 +4723,11 @@ if (skinInfo.enabled) {
         : skinKind === "forgerecord" && data
         ? ` 锻造历史记录${data.items.length}条`
           + ` 残留${data.residual}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "forgerecycle" && data
+        ? ` 锻造回收${data.items.length}项`
+          + ` 遮罩${data.masked}`
+          + ` 倒计时${data.cdCount}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "rechargerequest" && data
         ? ` 充值Request`
