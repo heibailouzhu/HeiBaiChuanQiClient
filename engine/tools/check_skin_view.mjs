@@ -55,7 +55,8 @@
 //     rechargeqrcode=sample[0-2|-empty] /
 //     rechargeqq=sample[0-2|-empty] /
 //     rechargef1=sample[0-2|-empty] /
-//     forge=sample[0-2|-empty]:
+//     forge=sample[0-2|-empty] /
+//     forgerecord=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -292,6 +293,11 @@ import { forgeSkinData,
   forgeListItemsFor,
   applyForgeSkinData }
   from "../src/forge_skin_data.mjs";
+import { forgeRecordSkinData,
+  forgeRecordListItemsFor,
+  applyForgeRecordSkinData,
+  forgeRecordDesc }
+  from "../src/forge_record_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -428,7 +434,12 @@ const rechargeF1Arg = process.argv.find(
     "rechargef1=sample"));
 const forgeArg = process.argv.find(
   (a) => a.startsWith("forge=sample"));
-const skinRel = forgeArg
+const forgeRecordArg = process.argv.find(
+  (a) => a.startsWith(
+    "forgerecord=sample"));
+const skinRel = forgeRecordArg
+  ? "resource/eui_skins/web/forge/ForgeRecordSkin.exml"
+  : forgeArg
   ? "resource/eui_skins/web/forge/ForgeViewSkin.exml"
   : rechargeF1Arg
   ? "resource/eui_skins/web/recharge/RechargeF1Skin.exml"
@@ -1271,6 +1282,20 @@ const forgeCase = forgeArg
   : Number(forgeArg?.slice(
       "forge=sample".length)) || 0;
 let forgeData = null;
+// forgerecord=sample[0-2|-empty]:
+// 真实 config 样本 (0=3条/
+// 1=12条滚动/2=空历史 prev
+// 残留2条), -empty 未 open
+// 空态; 条目名取 ForgeConfig[1]
+// .showRewards 真实 StdItems 名
+const forgeRecordSample =
+  !!forgeRecordArg;
+const forgeRecordCase = forgeRecordArg
+    === "forgerecord=sample-empty"
+  ? -1
+  : Number(forgeRecordArg?.slice(
+      "forgerecord=sample".length)) || 0;
+let forgeRecordData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1304,7 +1329,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || rechargeQrCodeSample
   || rechargeQqSample
   || rechargeF1Sample
-  || forgeSample ? null
+  || forgeSample
+  || forgeRecordSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1371,7 +1397,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || rechargeGameCatSample
         || rechargeQqSample
         || rechargeF1Sample
-        || forgeSample)
+        || forgeSample
+        || forgeRecordSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -3619,6 +3646,43 @@ if (forgeSample) {
   effectiveListItemsFor =
     forgeListItemsFor(forgeData);
 }
+if (forgeRecordSample) {
+  if (!configTables) {
+    console.error(
+      "forgerecord=sample 需 config.xml");
+    process.exit(2);
+  }
+  const show1 = configTables
+    .forgeConfigRow(1)?.showRewards ?? [];
+  const sample = (n, startIdx = 0) =>
+    Array.from({ length: n }, (_, i) => {
+      const row = configTables
+        .stdItemRow(show1[i % show1.length]
+          ?.id);
+      return {
+        desc: forgeRecordDesc(
+          new Date(2026, 11, 29, 14, i)
+            .getTime(),
+          row?.name ?? `物品${i}`),
+        idx: startIdx + i };
+    });
+  forgeRecordData = forgeRecordCase < 0
+    ? forgeRecordSkinData(
+        { opened: false })
+    : forgeRecordCase === 1
+    ? forgeRecordSkinData(
+        { history: sample(12) })
+    : forgeRecordCase === 2
+    ? forgeRecordSkinData({
+        history: [],
+        prev: forgeRecordSkinData(
+          { history: sample(2) }) })
+    : forgeRecordSkinData(
+        { history: sample(3) });
+  effectiveListItemsFor =
+    forgeRecordListItemsFor(
+      forgeRecordData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -3837,6 +3901,10 @@ if (rechargeF1Data) {
 if (forgeData) {
   applyForgeSkinData(probe,
     forgeData, { resIndex });
+}
+if (forgeRecordData) {
+  applyForgeRecordSkinData(probe,
+    forgeRecordData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -4085,6 +4153,10 @@ const rechargeF1Stats = rechargeF1Data
 const forgeStats = forgeData
   ? applyForgeSkinData(list,
       forgeData, { resIndex }) : null;
+const forgeRecordStats = forgeRecordData
+  ? applyForgeRecordSkinData(list,
+      forgeRecordData,
+      { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -4129,7 +4201,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || rechargeQrCodeData
   || rechargeQqData
   || rechargeF1Data
-  || forgeData)
+  || forgeData
+  || forgeRecordData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -4160,7 +4233,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || rechargeRequestData
   || recharge4366Data
   || rechargeQrCodeData
-  || forgeData)
+  || forgeData
+  || forgeRecordData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -5887,6 +5961,33 @@ if (forgeStats) {
     + ` 缺失 ${forgeStats.sourceMissing}`
     + ` 未赋值 ${forgeStats.unassigned}`
     + ` 宿主缺失 ${forgeStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (forgeRecordStats) {
+  const fd = forgeRecordData;
+  console.log(`锻造历史记录样本: case`
+    + ` ${forgeRecordCase}`
+    + ` 标题${fd.title}`
+    + ` 条目${fd.items.length}`
+    + ` 历史长${fd.historyLength}`
+    + ` provider${fd.providerAssigned}`
+    + ` 残留${fd.residual}`
+    + ` 滚动条显${fd.scrollBarVisible}`);
+  console.log(`锻造历史记录赋值: 条目`
+    + ` ${forgeRecordStats.recordItems}`
+    + ` source命中`
+    + ` ${forgeRecordStats.sourceHit}`
+    + ` 缺失`
+    + ` ${forgeRecordStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${forgeRecordStats.unassigned}`
+    + ` 宿主缺失 ${forgeRecordStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

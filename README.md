@@ -5327,3 +5327,63 @@
   (无 chromium)。下一步:
   forge 下一子面板 (历史记录/
   回收/精炼/升星/合成) 1:1。
+
+- 锻造历史记录窗 1:1 赋值层
+  (2026-12-29 第七十四步, forge
+  子面板第二步):
+  ForgeRecordSkin (478x340,
+  dragDropUI ViewBgWin5Skin+
+  隐藏底图 chat_bg_bg2 死节点+
+  msgScroller 435x211>msgList
+  ForgeRecordItemSkin 435x30
+  (bg+desc)+sure「确 定」),
+  `src/forge_record_skin_data.mjs`
+  把旧 ForgeRecordView/
+  ForgeRecordItemView 赋值喂入,
+  切片 `?skin=forgerecord`
+  (真实 ForgeStore.history
+  优先, ?skinpage=0/1/2 样本
+  3条/12条滚动/空历史 prev
+  残留2条, 无参数且无真实
+  历史未 open 空态), check
+  `forgerecord=sample[0-2|-empty]`。
+  规则: initUI 标题
+  language_System34「历史记录」
+  落 txt_name, open 滚动条
+  autoVisibility/visible 恒
+  false (列表仍可滚)、观察
+  post_19_2 updateHistory;
+  updateHistory 空历史不动
+  dataProvider (新窗无空态
+  文案、重开残留不清);
+  history 由 19/2 生成 (首条
+  idx=0、上限 200 满后 idx
+  照涨不入列), desc=
+  TIME_FORMAT_8「Y-M-D H:mm」
+  (仅分补零)+「获得 |C:
+  0x2eb52d&T:名|」,
+  forgeRecordDesc 按旧公式
+  提供 (forge.mjs Store 现存
+  desc 占位拼法未改);
+  条目 bg 按 idx 奇偶
+  bg_quyu_1/2 (idx 缺失
+  NaN 走 _2), desc 富文本
+  原文透出; sure 只透出关窗
+  意图, close 置 null 含皮肤
+  无的 maxHight 照录; 本窗
+  无第三方上报/外链。
+  真实核对: sample 节点 28/
+  Image 命中 7 缺失 0/条目
+  3/source 命中 3/未赋值 0/
+  宿主缺失无; sample1 节点
+  55/条目 12/Image 命中 16;
+  sample2 节点 25/残留 2/
+  未赋值 1; sample-empty
+  节点 19/未赋值 2;
+  forge=sample 回归不变
+  (节点 206/展示 19/未赋值
+  1)。新增 7 项全套 876/876;
+  未 live 复连, 像素对照仍待
+  (无 chromium)。下一步:
+  forge 下一子面板 (回收/
+  精炼/升星/合成) 1:1。
