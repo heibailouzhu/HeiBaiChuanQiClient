@@ -6031,3 +6031,69 @@
   大窗拆步或其余 tips 小窗
   (TipsDropView 等), 或
   common 系统 1:1。
+- 掉落名 tip TipsDropView 1:1
+  赋值层+切片接线 (2026-12-30
+  第八十五步, tips/common 系统
+  第四步): 选窗核过候选——
+  TipsStarLevel 非 TipsBase 子件,
+  BossRefresh/OfflineReward/
+  InsuffResources 为带按钮弹窗,
+  LookRewards/SoldierSoul/Actor/
+  EquipFashion 类体均大于本窗,
+  本窗为 TipsBase 小窗最小,
+  TipsEquipView 大窗留待拆步。
+  TipsDropSkin (根 height30 +
+  Group width125 + 底图
+  com_bg_kuang_xian3 scale9
+  5,5,34,34 + txt size14
+  lineSpacing3)。核旧全四方法+
+  基类 TipsBase: 构造建
+  htmlParser+skinName,
+  inItFunction 再关 touch;
+  无 updateStr, 管理器
+  TIPS_DROP=6 对象池 pop 后
+  直调覆写 onResizeUI: 先
+  无条件 super 定位 (xy 缺失
+  抛错在赋值前全残留, 仅右/下
+  钳制), 再 input&&xy 守卫赋
+  data/xy=原引用/txt.textFlow=
+  htmlParser.parser(input+"")
+  (font/u/b/i/br, 不 trim),
+  最后 x-=txt.textWidth/2
+  居中 (钳制后再左移不再钳);
+  假值只定位残留无居中, RESIZE
+  (null,xy) 重定位丢居中;
+  唯一业务调用 showDrop 拼
+  掉落名多行 (65534 金币/
+  65535 元宝/StdItems name,
+  空串 return, xy=目标+(20,-25)),
+  真实入参无 HTML 标记;
+  close 空函数全残留 (与
+  buff/money 不同), 对象池复用;
+  无按钮/红点/第三方上报/外链。
+  新增 tips_drop_skin_data
+  +9 项测试, 切片 ?skin=tipsdrop
+  (无参数空态, ?skinpage=0/1/2
+  样本=金币+真实 StdItems 首行
+  name「木剑」多行/假值只定位
+  残留/close 全残留), check
+  tipsdrop=sample[0-2|-empty]。
+  真实核对: sample 节点3/Image
+  命中1缺失0/文案「金币\n木剑」
+  位置186,100 居中14/未赋值0/
+  宿主缺失无, sample1 位置
+  500,500 文案残留/未赋值1,
+  sample2 close 全残留位置
+  1141,690/未赋值0, sample-empty
+  节点3/未赋值1; tipsbuff
+  sample 回归不变 (节点2/文案
+  「减速」/未赋值0)。全套
+  956/956, 未 live 复连, 像素
+  对照仍待 (无 chromium)。
+  未核清: Group 高度/txt 换行与
+  textWidth 真测 (本层估算标
+  estimated)/舞台尺寸来源。
+  下一步: TipsLookRewardsView
+  等其余 tips 小窗或
+  TipsEquipView 大窗拆步, 或
+  common 系统 1:1。
