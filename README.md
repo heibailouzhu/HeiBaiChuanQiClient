@@ -5082,3 +5082,43 @@
   下一步: recharge 余渠道皮肤
   (4366/F1/QQ/QRCode) 或 forge
   子面板 1:1。
+
+- 充值 4366 渠道窗 1:1 赋值层
+  (2026-12-29 第六十九步, recharge
+  子窗第四步): 余下四张渠道皮肤
+  (4366/F1/QQ/QRCode) 中选最小的
+  Recharge4366Skin (468B/4 节点
+  458x573, 背景+closeBtn+img
+  二维码位+linkLabel), `src/
+  recharge_4366_skin_data.mjs` 把旧
+  Recharge4366View 赋值喂入, 切片
+  `?skin=recharge4366` (?skinpage=
+  0/1/2 open pending/loaded/close
+  残留, 无参数未 open 空态), check
+  `recharge4366=sample[0-2|-empty]`。
+  规则: initUI 无赋值; open 赋
+  linkLabel textFlow="<u>前往官网
+  充值<u>" (闭合误写第二个 <u>
+  畸形照录, 与皮肤默认同文),
+  img 先隐藏后 GET webUrl/qrcode
+  (带 server/uname/role_id) 拉图,
+  complete 空响应/error/图载入
+  失败 img 恒隐藏, onload 才显+
+  texture; linkClick window.open
+  webUrl/pay 外链、pf10004 暴露
+  window["4366Pay"] 回调均只透出
+  意图不复刻; close 不清 texture/
+  显隐/linkLabel 残留照录, 未 open
+  先 close 读 httpReq 抛错显形。
+  真实核对: sample 节点 4/Image
+  命中 2 缺失 0 (img 空 source
+  占位 1)/赋值 2/未赋值 0/img
+  142,337 174x174 隐藏, sample1
+  loaded img 显, sample2 残留
+  true, sample-empty 未赋值 2;
+  rechargerequest=sample 回归不变
+  (节点 2/赋值 1)。新增 4 项全套
+  840/840; 未 live 复连, 像素对照
+  仍待 (无 chromium)。下一步:
+  recharge 余渠道皮肤 (F1/QQ/
+  QRCode) 或 forge 子面板 1:1。
