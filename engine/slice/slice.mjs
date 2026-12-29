@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -567,6 +567,11 @@ import { tipsActorSkinData,
   applyTipsActorSkinData,
   tipsActorSkinSignature }
   from "../src/tips_actor_skin_data.mjs";
+import { tipsBossRefreshSkinData,
+  tipsBossRefreshListItemsFor,
+  applyTipsBossRefreshSkinData,
+  tipsBossRefreshSkinSignature }
+  from "../src/tips_boss_refresh_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -751,7 +756,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "tipsskilldesc", "tipsmoney",
   "tipsbuff", "tipsdrop",
   "tipslookrewards",
-  "tipssoldiersoul", "tipsactor"]
+  "tipssoldiersoul", "tipsactor",
+  "tipsbossrefresh"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -3684,6 +3690,73 @@ const buildTipsActorSkinData =
       ...base, closed: true });
   return tipsActorSkinData(base);
 };
+// Boss 刷新提示窗
+// TipsBossRefreshView 覆盖层
+// 数据: 无参数未 setData
+// 空态; ?skinpage=0/1/2 样本
+// (0=真实 BossConfig 行1
+// 沃玛教主 showwindow1,
+// 1=entityid 不存在残留
+// 上次图标/名, 2=勾选不再
+// 提示后重复 setData 行12
+// showwindow2 再 hide 残留)。
+const buildTipsBossRefreshSkinData =
+  () => {
+  const page = params.get("skinpage");
+  if (page == null)
+    return tipsBossRefreshSkinData({
+      opened: false });
+  const entry1 = { bossId: 1,
+    entityid: 92, showwindow: 1,
+    mold: 2 };
+  const prevOf = (d) => ({
+    iconSource: d.iconSource,
+    itemName: d.itemName,
+    checkBoxSelected:
+      d.checkBoxSelected,
+    checkBindCount: d.checkBindCount,
+    initUICount: d.initUICount,
+    listenerAdds: d.listenerAdds,
+    listenerRemoves:
+      d.listenerRemoves,
+    isShowTip: d.isShowTip,
+    data: d.data,
+    bossTipsIndex: d.bossTipsIndex,
+    right: d.right,
+    bottom: d.bottom,
+    alpha: d.alpha });
+  if (page === "1") {
+    const prev =
+      tipsBossRefreshSkinData({
+        entry: entry1,
+        tables: configTables });
+    return tipsBossRefreshSkinData({
+      entry: { bossId: 99,
+        entityid: 999999,
+        showwindow: 1, mold: 2 },
+      tables: configTables,
+      prev: prevOf(prev) });
+  }
+  if (page === "2") {
+    const shown =
+      tipsBossRefreshSkinData({
+        entry: entry1,
+        tables: configTables,
+        checkBoxSelected: true,
+        clickCheck: true });
+    return tipsBossRefreshSkinData({
+      entry: { bossId: 12,
+        entityid: 146,
+        showwindow: 2, mold: 3 },
+      tables: configTables,
+      prev: { ...prevOf(shown),
+        bottom: 350, alpha: 0 },
+      closed: true });
+  }
+  return tipsBossRefreshSkinData({
+    entry: entry1,
+    tables: configTables });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -3754,7 +3827,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "tipsdrop"
       || skinKind === "tipslookrewards"
       || skinKind === "tipssoldiersoul"
-      || skinKind === "tipsactor") {
+      || skinKind === "tipsactor"
+      || skinKind === "tipsbossrefresh") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -3886,6 +3960,8 @@ const checkSkinRebuild = (now) => {
         ? buildTipsSoldierSoulSkinData()
       : skinKind === "tipsactor"
         ? buildTipsActorSkinData()
+      : skinKind === "tipsbossrefresh"
+        ? buildTipsBossRefreshSkinData()
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -4021,6 +4097,8 @@ const checkSkinRebuild = (now) => {
         ? tipsSoldierSoulSkinSignature(data)
       : skinKind === "tipsactor"
         ? tipsActorSkinSignature(data)
+      : skinKind === "tipsbossrefresh"
+        ? tipsBossRefreshSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -4202,6 +4280,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/tips/TipsSoldierSoulSkin.exml"
                   : skinKind === "tipsactor"
                     ? "resource/eui_skins/web/tips/TipsActorSkin.exml"
+                  : skinKind === "tipsbossrefresh"
+                    ? "resource/eui_skins/web/tips/TipsBossRefreshSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -4348,7 +4428,8 @@ if (skinInfo.enabled) {
       || skinKind === "tipsdrop"
       || skinKind === "tipslookrewards"
       || skinKind === "tipssoldiersoul"
-      || skinKind === "tipsactor") {
+      || skinKind === "tipsactor"
+      || skinKind === "tipsbossrefresh") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -4481,6 +4562,8 @@ if (skinInfo.enabled) {
           ? buildTipsSoldierSoulSkinData()
         : skinKind === "tipsactor"
           ? buildTipsActorSkinData()
+        : skinKind === "tipsbossrefresh"
+          ? buildTipsBossRefreshSkinData()
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
         : buildAchievementDetailSkinData();
@@ -4639,6 +4722,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "tipsactor"
           ? tipsActorSkinSignature(
+              listData)
+        : skinKind === "tipsbossrefresh"
+          ? tipsBossRefreshSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -4836,6 +4922,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "tipsactor"
                     ? tipsActorListItemsFor(
+                        data)
+                  : skinKind === "tipsbossrefresh"
+                    ? tipsBossRefreshListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -5125,6 +5214,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "tipsactor"
                     ? applyTipsActorSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "tipsbossrefresh"
+                    ? applyTipsBossRefreshSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -5542,6 +5634,8 @@ if (skinInfo.enabled) {
                       ? "TipsSoldierSoul"
                       : skinKind === "tipsactor"
                       ? "TipsActor"
+                      : skinKind === "tipsbossrefresh"
+                      ? "TipsBossRefresh"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -5898,6 +5992,13 @@ if (skinInfo.enabled) {
         ? ` actorTip 数字${data.digitCount}`
           + ` 图${data.jobSource}`
           + ` tween${data.tweenTotalMs}ms`
+          + ` 关闭${data.closed}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "tipsbossrefresh" && data
+        ? ` bossRefreshTip ${data.itemName}`
+          + ` 图${data.iconSource}`
+          + ` 勾选${data.checkBoxSelected}`
+          + ` 提示${data.isShowTip}`
           + ` 关闭${data.closed}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "recyclewin" && data

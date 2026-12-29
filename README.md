@@ -6352,3 +6352,122 @@
   等) 或 TipsEquipView
   大窗拆步, 或 common
   系统 1:1。
+- Boss 刷新提示窗
+  TipsBossRefreshView 1:1
+  赋值层+切片接线
+  (2026-12-30 第八十九步,
+  tips/common 系统第八步):
+  选窗为上一步其余 tips
+  小窗之一, Monster 配置
+  一行+show/hide/tween
+  时序; TipsEquipView 大窗
+  仍留拆步。
+  TipsBossRefreshSkin
+  156x250 (bg_bosstips1/2,
+  btn_close 60x60 x139 y-9
+  btn_guanbi3/4, labTitle
+  size20 0xeee104 y18,
+  itemIcon source11000
+  vc-28.5, itemName size18
+  0xc9a87b bold vc22,
+  btn_go"前  往"113x44
+  vc59 tips_btn, checkLabel
+  x54 y213 size19 0x28ee01,
+  checkBox SetUpCheckBoxEui
+  x22 y208 scale0.8)。
+  核旧全类 (基类 BaseView):
+  构造 btn 名 closeBtn/
+  goBtn, checkBox.selected
+  =false, labTitle 覆盖为
+  language_Common_209
+  "BOSS已刷新" (皮肤"更好
+  的装备"), checkLabel=
+  210"不再提示"; data
+  setter _data 先赋,
+  Monster[entityid] 真才
+  itemIcon="monhead"+
+  modelid/itemName=name,
+  缺失残留皮肤默认
+  11000/"手戳"或上次残留,
+  e 缺失 entityid 处抛错
+  且 checkBox 未重绑,
+  无论真假 setCallback+
+  initUI 重绑计数,
+  selected 构造后不重置
+  单例残留; clickCheck
+  isShowTip=!selected
+  (静态默认 true,
+  bossSouce 拼写照录);
+  上游 addBoss showwindow
+  真+showlimit 门控+
+  showwindow2 防重后入
+  bossSouce; showBossTip
+  isShowTip 假清源/
+  isBossWait 等待/for..in
+  取第一条, 单例复用
+  right=getRightMiddlePos
+  .x+30 bottom0 alpha1,
+  Tween bottom350 120ms+
+  wait10000+alpha0
+  1000ms 后 hide+show
+  递归, 再判 AutoFly=1 且
+  mapID150 自动 goBtn
+  (data 可能已换下一条
+  顺序照录), TOUCH_TAP
+  每次 show 都 add 计数;
+  hideBossTip 删条目/清
+  右中槽/摘监听一次/摘
+  显示, data/图标/名/
+  selected/位置 alpha 全
+  残留; bossClick 仅
+  Button: closeBtn hide+
+  show, goBtn showwindow1
+  发 send_49_2/2 开
+  BossView[mold,bossId]/
+  其余不发仍 hide+show,
+  intent 只透出不真发;
+  getRightMiddlePos 双槽
+  累加怪癖纯逻辑复刻;
+  无红点/第三方上报/外链。
+  新增 tips_boss_refresh_
+  skin_data+12 项测试,
+  切片 ?skin=tipsbossrefresh
+  (无参数空态,
+  ?skinpage=0/1/2 样本=
+  真实 BossConfig 行1
+  沃玛教主 showwindow1/
+  entityid 不存在残留/
+  勾选后重复 setData 行12
+  暗之双头血魔
+  showwindow2 再 hide),
+  check tipsbossrefresh=
+  sample[0-2|-empty]。
+  真实核对: sample 节点21/
+  Image 命中6缺失0/
+  沃玛教主 monhead30098
+  图标命中/重绑1 监听1/0/
+  tween11120ms/未赋值0/
+  宿主缺失无, sample1
+  图标名残留沃玛教主
+  未赋2 重绑2 监听2/0,
+  sample2 暗之双头血魔
+  monhead30100 勾选true
+  提示false 关闭true
+  重绑2 监听2/1 未赋值0,
+  sample-empty 节点21/
+  手戳 11000/未赋值2;
+  tipsactor sample 回归
+  不变 (节点9/Image 命中1
+  缺失0)。全套 996/996,
+  未 live 复连, 像素对照
+  仍待 (无 chromium)。
+  未核清: monhead 图标
+  图集尺寸/SetUpCheckBox
+  勾选图与 initUI 内部/
+  TOUCH_TAP 重复 add 去重/
+  Naoc 后 checkBox 回调
+  残留。下一步: 其余 tips
+  小窗 (EquipFashion/
+  UseItem/StarLevel 等) 或
+  TipsEquipView 大窗拆步,
+  或 common 系统 1:1。

@@ -70,7 +70,8 @@
 //     tipsdrop=sample[0-2|-empty] /
 //     tipslookrewards=sample[0-2|-empty] /
 //     tipssoldiersoul=sample[0-2|-empty] /
-//     tipsactor=sample[0-2|-empty]:
+//     tipsactor=sample[0-2|-empty] /
+//     tipsbossrefresh=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -363,6 +364,10 @@ import { tipsActorSkinData,
   tipsActorListItemsFor,
   applyTipsActorSkinData }
   from "../src/tips_actor_skin_data.mjs";
+import { tipsBossRefreshSkinData,
+  tipsBossRefreshListItemsFor,
+  applyTipsBossRefreshSkinData }
+  from "../src/tips_boss_refresh_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -551,7 +556,13 @@ const tipsActorArg =
   process.argv.find(
   (a) => a.startsWith(
     "tipsactor=sample"));
-const skinRel = tipsActorArg
+const tipsBossRefreshArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "tipsbossrefresh=sample"));
+const skinRel = tipsBossRefreshArg
+  ? "resource/eui_skins/web/tips/TipsBossRefreshSkin.exml"
+  : tipsActorArg
   ? "resource/eui_skins/web/tips/TipsActorSkin.exml"
   : tipsSoldierSoulArg
   ? "resource/eui_skins/web/tips/TipsSoldierSoulSkin.exml"
@@ -1649,6 +1660,25 @@ const tipsActorCase =
       "tipsactor=sample".length))
     || 0;
 let tipsActorData = null;
+// tipsbossrefresh=sample[0-2|-empty]:
+// 真实 config Monster 样本
+// (0=BossConfig 行1 沃玛教主
+// showwindow1, 1=entityid
+// 不存在残留上次图标/名,
+// 2=勾选不再提示后重复
+// setData 行12 showwindow2
+// 再 hide 残留), -empty 未
+// setData 空态
+const tipsBossRefreshSample =
+  !!tipsBossRefreshArg;
+const tipsBossRefreshCase =
+  tipsBossRefreshArg
+    === "tipsbossrefresh=sample-empty"
+  ? -1
+  : Number(tipsBossRefreshArg?.slice(
+      "tipsbossrefresh=sample".length))
+    || 0;
+let tipsBossRefreshData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1697,7 +1727,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || tipsDropSample
   || tipsLookRewardsSample
   || tipsSoldierSoulSample
-  || tipsActorSample ? null
+  || tipsActorSample
+  || tipsBossRefreshSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1778,7 +1809,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || tipsBuffSample
         || tipsDropSample
         || tipsLookRewardsSample
-        || tipsSoldierSoulSample)
+        || tipsSoldierSoulSample
+        || tipsBossRefreshSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4653,6 +4685,73 @@ if (tipsActorSample) {
     tipsActorListItemsFor(
       tipsActorData);
 }
+if (tipsBossRefreshSample) {
+  if (!configTables
+      && tipsBossRefreshCase >= 0) {
+    console.error(
+      "tipsbossrefresh=sample 需 config.xml");
+    process.exit(2);
+  }
+  const entry1 = { bossId: 1,
+    entityid: 92, showwindow: 1,
+    mold: 2 };
+  const prevOf = (d) => ({
+    iconSource: d.iconSource,
+    itemName: d.itemName,
+    checkBoxSelected:
+      d.checkBoxSelected,
+    checkBindCount: d.checkBindCount,
+    initUICount: d.initUICount,
+    listenerAdds: d.listenerAdds,
+    listenerRemoves:
+      d.listenerRemoves,
+    isShowTip: d.isShowTip,
+    data: d.data,
+    bossTipsIndex: d.bossTipsIndex,
+    right: d.right,
+    bottom: d.bottom,
+    alpha: d.alpha });
+  if (tipsBossRefreshCase < 0)
+    tipsBossRefreshData =
+      tipsBossRefreshSkinData({
+        opened: false });
+  else if (tipsBossRefreshCase === 1) {
+    const prev =
+      tipsBossRefreshSkinData({
+        entry: entry1,
+        tables: configTables });
+    tipsBossRefreshData =
+      tipsBossRefreshSkinData({
+        entry: { bossId: 99,
+          entityid: 999999,
+          showwindow: 1, mold: 2 },
+        tables: configTables,
+        prev: prevOf(prev) });
+  } else if (tipsBossRefreshCase === 2) {
+    const shown =
+      tipsBossRefreshSkinData({
+        entry: entry1,
+        tables: configTables,
+        checkBoxSelected: true,
+        clickCheck: true });
+    tipsBossRefreshData =
+      tipsBossRefreshSkinData({
+        entry: { bossId: 12,
+          entityid: 146,
+          showwindow: 2, mold: 3 },
+        tables: configTables,
+        prev: { ...prevOf(shown),
+          bottom: 350, alpha: 0 },
+        closed: true });
+  } else
+    tipsBossRefreshData =
+      tipsBossRefreshSkinData({
+        entry: entry1,
+        tables: configTables });
+  effectiveListItemsFor =
+    tipsBossRefreshListItemsFor(
+      tipsBossRefreshData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -4991,6 +5090,10 @@ if (tipsActorData) {
   applyTipsActorSkinData(probe,
     tipsActorData, { resIndex });
 }
+if (tipsBossRefreshData) {
+  applyTipsBossRefreshSkinData(probe,
+    tipsBossRefreshData, { resIndex });
+}
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
     recycleWinData,
@@ -5311,6 +5414,11 @@ const tipsActorStats =
   tipsActorData
   ? applyTipsActorSkinData(list,
       tipsActorData, { resIndex })
+  : null;
+const tipsBossRefreshStats =
+  tipsBossRefreshData
+  ? applyTipsBossRefreshSkinData(list,
+      tipsBossRefreshData, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -7589,6 +7697,44 @@ if (tipsActorStats) {
     + ` 未赋值`
     + ` ${tipsActorStats.unassigned}`
     + ` 宿主缺失 ${tipsActorStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (tipsBossRefreshStats) {
+  const fd = tipsBossRefreshData;
+  console.log(`bossRefreshTip样本: case`
+    + ` ${tipsBossRefreshCase}`
+    + ` ${fd.itemName}`
+    + ` 图${fd.iconSource}`
+    + ` 标题${fd.labTitle}`
+    + ` 勾选${fd.checkBoxSelected}`
+    + ` 提示${fd.isShowTip}`
+    + ` tween${fd.tweenTotalMs}ms`
+    + ` 关闭${fd.closed}`
+    + ` 抛错${fd.threw}`);
+  console.log(`bossRefreshTip赋值: 图标赋`
+    + ` ${tipsBossRefreshStats.iconAssigned}`
+    + ` 名赋`
+    + ` ${tipsBossRefreshStats.nameAssigned}`
+    + ` 图标命中`
+    + ` ${tipsBossRefreshStats.iconHit}`
+    + ` 重绑`
+    + ` ${tipsBossRefreshStats.checkBindCount}`
+    + ` 监听`
+    + ` ${tipsBossRefreshStats.listenerAdds}`
+    + `/${tipsBossRefreshStats.listenerRemoves}`
+    + ` source命中`
+    + ` ${tipsBossRefreshStats.sourceHit}`
+    + ` 缺失`
+    + ` ${tipsBossRefreshStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${tipsBossRefreshStats.unassigned}`
+    + ` 宿主缺失 ${tipsBossRefreshStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
