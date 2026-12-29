@@ -54,7 +54,8 @@
 //     recharge4366=sample[0-2|-empty] /
 //     rechargeqrcode=sample[0-2|-empty] /
 //     rechargeqq=sample[0-2|-empty] /
-//     rechargef1=sample[0-2|-empty]:
+//     rechargef1=sample[0-2|-empty] /
+//     forge=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -287,6 +288,10 @@ import { rechargeF1SkinData,
   rechargeF1ListItemsFor,
   applyRechargeF1SkinData }
   from "../src/recharge_f1_skin_data.mjs";
+import { forgeSkinData,
+  forgeListItemsFor,
+  applyForgeSkinData }
+  from "../src/forge_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -421,7 +426,11 @@ const rechargeQqArg = process.argv.find(
 const rechargeF1Arg = process.argv.find(
   (a) => a.startsWith(
     "rechargef1=sample"));
-const skinRel = rechargeF1Arg
+const forgeArg = process.argv.find(
+  (a) => a.startsWith("forge=sample"));
+const skinRel = forgeArg
+  ? "resource/eui_skins/web/forge/ForgeViewSkin.exml"
+  : rechargeF1Arg
   ? "resource/eui_skins/web/recharge/RechargeF1Skin.exml"
   : rechargeQqArg
   ? "resource/eui_skins/web/recharge/RechargeQQSkin.exml"
@@ -1249,6 +1258,19 @@ const rechargeF1Case = rechargeF1Arg
   : Number(rechargeF1Arg?.slice(
       "rechargef1=sample".length)) || 0;
 let rechargeF1Data = null;
+// forge=sample[0-2|-empty]: 真实
+// config 样本 (0=概率档1 展示19件/
+// 1=概率档3 展示25件+十件奖励/
+// 2=概率档99 缺行+单件奖励),
+// -empty 未 open 空态; 材料拥有量
+// 合成 25, 六钮只透出意图
+const forgeSample = !!forgeArg;
+const forgeCase = forgeArg
+    === "forge=sample-empty"
+  ? -1
+  : Number(forgeArg?.slice(
+      "forge=sample".length)) || 0;
+let forgeData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1281,7 +1303,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || recharge4366Sample
   || rechargeQrCodeSample
   || rechargeQqSample
-  || rechargeF1Sample ? null
+  || rechargeF1Sample
+  || forgeSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1347,7 +1370,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || npcSample || rechargeSample
         || rechargeGameCatSample
         || rechargeQqSample
-        || rechargeF1Sample)
+        || rechargeF1Sample
+        || forgeSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -3567,6 +3591,34 @@ if (rechargeF1Sample) {
     rechargeF1ListItemsFor(
       rechargeF1Data);
 }
+if (forgeSample) {
+  if (!configTables) {
+    console.error(
+      "forge=sample 需 config.xml");
+    process.exit(2);
+  }
+  const show3 = configTables
+    .forgeConfigRow(3)?.showRewards ?? [];
+  forgeData = forgeCase < 0
+    ? forgeSkinData({
+        tables: configTables,
+        opened: false })
+    : forgeCase === 1
+    ? forgeSkinData({
+        tables: configTables,
+        probabilityID: 3, itemCount: 25,
+        rewards: show3.slice(0, 10) })
+    : forgeCase === 2
+    ? forgeSkinData({
+        tables: configTables,
+        probabilityID: 99, itemCount: 25,
+        rewards: show3.slice(0, 1) })
+    : forgeSkinData({
+        tables: configTables,
+        probabilityID: 1, itemCount: 25 });
+  effectiveListItemsFor =
+    forgeListItemsFor(forgeData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -3781,6 +3833,10 @@ if (rechargeQqData) {
 if (rechargeF1Data) {
   applyRechargeF1SkinData(probe,
     rechargeF1Data, { resIndex });
+}
+if (forgeData) {
+  applyForgeSkinData(probe,
+    forgeData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -4026,6 +4082,9 @@ const rechargeF1Stats = rechargeF1Data
   ? applyRechargeF1SkinData(list,
       rechargeF1Data,
       { resIndex }) : null;
+const forgeStats = forgeData
+  ? applyForgeSkinData(list,
+      forgeData, { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -4069,7 +4128,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || recharge4366Data
   || rechargeQrCodeData
   || rechargeQqData
-  || rechargeF1Data)
+  || rechargeF1Data
+  || forgeData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -4099,7 +4159,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || rechargeGameCatData
   || rechargeRequestData
   || recharge4366Data
-  || rechargeQrCodeData)
+  || rechargeQrCodeData
+  || forgeData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -5799,6 +5860,33 @@ if (rechargeF1Stats) {
     + ` ${rechargeF1Stats.slotsAssigned}`
     + ` 未赋值 ${rechargeF1Stats.unassigned}`
     + ` 宿主缺失 ${rechargeF1Stats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (forgeStats) {
+  const fd = forgeData;
+  console.log(`锻造样本: case`
+    + ` ${forgeCase}`
+    + ` 概率档${fd.probabilityID}`
+    + ` 展示${fd.showItems.length}`
+    + ` 奖励${fd.rewardState}`
+    + `/${fd.rewardItems.length}`
+    + ` 材料${fd.useMaterialText}`
+    + ` 拥有${fd.curHaveText}`
+    + ` txt_get显${fd.txtGetVisible}`
+    + ` ruleId${fd.ruleId}`);
+  console.log(`锻造赋值: 展示项`
+    + ` ${forgeStats.showItems}`
+    + ` 奖励项 ${forgeStats.rewardItems}`
+    + ` source命中 ${forgeStats.sourceHit}`
+    + ` 缺失 ${forgeStats.sourceMissing}`
+    + ` 未赋值 ${forgeStats.unassigned}`
+    + ` 宿主缺失 ${forgeStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

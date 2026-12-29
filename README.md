@@ -5273,3 +5273,57 @@
   复连, 像素对照仍待 (无
   chromium)。下一步: forge 子面板
   1:1 (recharge 皮肤已全做完)。
+
+- 锻造主窗 1:1 赋值层
+  (2026-12-29 第七十三步, forge
+  子面板第一步): ForgeViewSkin
+  (2098B/869x558, forgeList 三列
+  ItemBase+rewardList 五列
+  ForgeRewardItem+oneGrp 单件+
+  obtain+txt_get+底部六钮),
+  `src/forge_skin_data.mjs` 把旧
+  ForgeView 赋值喂入, 切片
+  `?skin=forge` (?skinpage=0/1/2
+  概率档1展示19件/概率档3展示
+  25件+十件奖励/概率档99缺行+
+  单件奖励, 无参数未 open 空态),
+  check `forge=sample[0-2|-empty]`。
+  规则: childrenCreated 隐
+  obtain/itemQua/itemIcon/
+  rewardList/txt_get, 动态双
+  QuickLabel useMaterial=
+  「锻造一次消耗10个金刚石」
+  (itemID263/one10) +
+  curHave=「您当前拥有N颗」
+  (单位恒颗), GetItemRoute
+  [263] 无行 txt_get 恒隐;
+  refeshReward 按 ForgeConfig
+  [概率档].showRewards 喂
+  forgeList (1/2/3 档 19/22/25
+  件, 缺行空数组, ruleArr=
+  [24,25,26] 越界 ruleId 空);
+  updaView 空数组不动、单件显
+  oneGrp 赋 quality/icon、多件
+  显 rewardList; ItemBase
+  type0 赋品质/图标/count>1
+  才显数/yan 特效, 缺行残留
+  默认, type 非0 货币分支只
+  透出; 六钮只透出意图,
+  forge/forgeTen 门槛链照录
+  (等级门槛 999 照实、材料
+  不足单锻带 getProps)。
+  真实核对: sample 节点 206/
+  Image 命中 89 缺失 0/展示
+  19/未赋值 1/宿主缺失无;
+  sample1 节点 300/展示 25/
+  奖励 10/source 命中 72;
+  sample2 缺行展示 0/单件
+  itemIcon 10029 (id30);
+  sample-empty 节点 35/未赋值
+  5; rechargef1=sample 回归
+  不变 (槽 10/未赋值 0)。
+  新增 7 项全套 869/869; 未
+  live 复连, 像素对照仍待
+  (无 chromium)。下一步:
+  forge 下一子面板 (历史记录/
+  回收/精炼/升星/合成) 1:1。
