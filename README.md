@@ -6253,3 +6253,102 @@
   BossRefresh 等) 或
   TipsEquipView 大窗拆步, 或
   common 系统 1:1。
+- 战力滚动数字窗
+  TipsActorView 1:1 赋值层+
+  切片接线 (2026-12-30
+  第八十八步, tips/common
+  系统第七步): 选窗为上一步
+  首选, 无配置表依赖纯
+  cur/tar/type+Tween 时序;
+  TipsEquipView 大窗仍留拆步。
+  TipsActorSkin 422x59
+  (effGrp x181 y58 touch 全关
+  + Group 224x58 x190 y14 内
+  Scroller h29>attrStrGrp +
+  sx_num_p x66 y7 + Scroller
+  h24 visible=false>
+  tarNumGrp, HorizontalLayout
+  middle gap=-6; jobImg/
+  fightnum_bg 皮肤注释掉
+  运行时新建)。核旧全类
+  (基类 BaseView 非
+  TipsBase): 构造四数组空+
+  关 touch; setData fireMc
+  不存在才 pop MovieClip
+  (scale1/ADD/effGrp), 每次
+  新建 jobImg (y25 left65
+  addChildAt0)+bg
+  (fightnum_bg) 旧件不移除
+  累积, cur/tar 缺失
+  toString 抛错在已建件后
+  (bg.source 已赋/jobImg.
+  source 未赋), (tar-cur)
+  算完丢弃死代码, type1
+  fightnum_z/2 fightnum_m/
+  其余 fightnum_d 松散比较,
+  数组重置但 attrStrGrp 旧
+  数字位不清累积, 逐位
+  BitmapLabel width22
+  num_5_fnt x20r y 按位数
+  增长取 s[r-1]/否则 s[r]
+  (暴涨越界/负数小数 NaN
+  照录), tarPos=-28*+a[r];
+  playEffMc eff_shuxing
+  回调 destroy 置 null;
+  playTween 末尾 pop 最右
+  先滚, 相等跳过 (NaN 照滚),
+  其余 150+600 串行, 滚完
+  !addToEvent 才排 3000ms
+  Naoc 只排一次, 数据层给
+  tweenPlan 不真跑 Tween;
+  playAddTween/addNumArr/
+  tarNumGrp 全仓无人填充
+  死代码核实; Naoc 清两
+  数字组只摘最新 jobImg/bg
+  (旧累积残留), fireMc/
+  位置/alpha 不清入池;
+  调用方 showJobAttrTips
+  horizontalCenter=-250
+  bottom330/430 alpha1,
+  堆叠 bottom 递增 59,
+  职业主攻增长才触发;
+  无按钮/红点/第三方上报/
+  外链。新增 tips_actor_
+  skin_data+10 项测试, 切片
+  ?skin=tipsactor (无参数
+  空态, ?skinpage=0/1/2
+  样本=999->1000 type2
+  位数增长/重复 setData
+  累积后缩位 1000->99
+  type3/Naoc 关闭), check
+  tipsactor=sample[0-2|
+  -empty]。真实核对: sample
+  节点9/Image 命中1缺失0/
+  数字4/fightnum_m/tween
+  3000ms/关闭定时3000/
+  未赋值0/宿主缺失无,
+  sample1 数字6 (累积4+新2)/
+  jobImg2 bg2/fightnum_d/
+  tween1500ms/关闭定时null
+  (addToEvent 已 true)/
+  未赋值0, sample2 Naoc
+  数字0 jobImg0 bg0 fireMc
+  残留/未赋值0, sample-
+  empty 节点9/未赋值2;
+  tipssoldiersoul sample
+  回归不变 (节点4/命中1/
+  星7/星组y164/段15/
+  未赋值0)。全套 984/984,
+  未 live 复连, 像素对照
+  仍待 (无 chromium)。
+  未核清: num_5_fnt 字形
+  尺寸/Scroller 裁剪实测/
+  RES_DIR_EFF 路径与
+  eff_shuxing 时长/
+  HorizontalLayout gap=-6
+  实际排布/iFbP 判定来源。
+  下一步: 其余 tips 小窗
+  (EquipFashion/BossRefresh
+  等) 或 TipsEquipView
+  大窗拆步, 或 common
+  系统 1:1。
