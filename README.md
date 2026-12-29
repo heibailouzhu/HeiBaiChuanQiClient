@@ -5974,3 +5974,60 @@
   chromium)。下一步: TipsBuffView
   小窗或 TipsEquipView 物品 tip
   大窗拆步, 或 common 系统 1:1。
+- Buff/通用文本 tip
+  TipsBuffView 1:1 赋值层+
+  切片接线 (2026-12-30
+  第八十四步, tips/common
+  系统第三步): TipsBuffSkin
+  (9s_bg_2 scale9 四边全铺 +
+  txt 四边各6 size20
+  lineSpacing3, 皮肤无宽高
+  靠 txt 度量)。核旧全四
+  方法+基类 TipsBase: 构造
+  只设 skinName, inItFunction
+  再关一遍 touch (与基类
+  重复); 无 updateStr, 管理器
+  TIPS_BUFF=1 对象池 pop 后
+  直调覆写 onResizeUI: 先
+  无条件 super 定位 (xy 缺失
+  读 .x 抛错在赋值前全残留,
+  仅右/下钳制), 再 input&&xy
+  守卫赋 data=input/xy=原引用
+  (覆盖基类副本)/txt.text=
+  input+"" 纯 text 不 trim
+  不补尾换行; input 假值 xy
+  有效时只定位、data/txt
+  旧值残留 (与货币 tip 假值
+  整段空跑不同); 舞台 RESIZE
+  基类以 (null,xy) 调覆写只
+  重定位; 调用方入参多为
+  i.str/data.tips/data.name/
+  语言表串且全有真值守卫;
+  close 清 data/txt 不清
+  xy/位置, 对象池复用; 无
+  按钮/红点/第三方上报/外链。
+  新增 tips_buff_skin_data
+  +7 项测试, 切片
+  ?skin=tipsbuff (无参数未
+  onResizeUI 空态, ?skinpage=
+  0/1/2 样本=真实 BuffConf
+  首行 name「减速」/假值只
+  定位残留/close 残留),
+  check tipsbuff=
+  sample[0-2|-empty]。真实
+  核对: sample 节点2/Image
+  命中1缺失0/文案「减速」/
+  未赋值0/宿主缺失无,
+  sample1 位置500,500 文案
+  残留/未赋值1, sample2
+  close 清文案位置钳
+  1080,620/未赋值0,
+  sample-empty 节点2/未赋值1;
+  tipsmoney sample 回归不变。
+  全套 947/947, 未 live
+  复连, 像素对照仍待 (无
+  chromium)。下一步:
+  TipsEquipView 物品 tip
+  大窗拆步或其余 tips 小窗
+  (TipsDropView 等), 或
+  common 系统 1:1。

@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -542,6 +542,11 @@ import { tipsMoneySkinData,
   applyTipsMoneySkinData,
   tipsMoneySkinSignature }
   from "../src/tips_money_skin_data.mjs";
+import { tipsBuffSkinData,
+  tipsBuffListItemsFor,
+  applyTipsBuffSkinData,
+  tipsBuffSkinSignature }
+  from "../src/tips_buff_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -723,7 +728,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "forgerefining", "forgeupstar",
   "forgesynthesis", "forgewin",
   "baptismwin", "recyclewin",
-  "tipsskilldesc", "tipsmoney"]
+  "tipsskilldesc", "tipsmoney",
+  "tipsbuff"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -3460,6 +3466,42 @@ const buildTipsMoneySkinData = () => {
     input: realDesc,
     xy: { x: 100, y: 50 } });
 };
+// Buff/通用文本 tip
+// TipsBuffView 覆盖层数据:
+// 无参数未 onResizeUI 空态;
+// ?skinpage=0/1/2 真实
+// config 样本 (0=真实
+// BuffConf 首行 name, 1=假值
+// 入参只定位旧文案残留,
+// 2=onResizeUI 后 close 清
+// data/txt xy 残留)。
+const buildTipsBuffSkinData = () => {
+  const page = params.get("skinpage");
+  if (page == null)
+    return tipsBuffSkinData({
+      opened: false });
+  const realName = configTables
+    ? [...configTables.buffs.values()]
+        .find((r) => r.name)?.name
+        ?? null
+    : null;
+  if (page === "1")
+    return tipsBuffSkinData({
+      input: "",
+      xy: { x: 500, y: 500 },
+      prevData: realName,
+      prevText: realName,
+      prevXy: { x: 10, y: 20 } });
+  if (page === "2")
+    return tipsBuffSkinData({
+      input: realName,
+      xy: { x: 1200, y: 700 },
+      size: { width: 200, height: 100 },
+      closed: true });
+  return tipsBuffSkinData({
+    input: realName,
+    xy: { x: 100, y: 50 } });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -3525,7 +3567,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "baptismwin"
       || skinKind === "recyclewin"
       || skinKind === "tipsskilldesc"
-      || skinKind === "tipsmoney") {
+      || skinKind === "tipsmoney"
+      || skinKind === "tipsbuff") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -3647,6 +3690,8 @@ const checkSkinRebuild = (now) => {
         ? buildTipsSkillDescSkinData()
       : skinKind === "tipsmoney"
         ? buildTipsMoneySkinData()
+      : skinKind === "tipsbuff"
+        ? buildTipsBuffSkinData()
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -3772,6 +3817,8 @@ const checkSkinRebuild = (now) => {
         ? tipsSkillDescSkinSignature(data)
       : skinKind === "tipsmoney"
         ? tipsMoneySkinSignature(data)
+      : skinKind === "tipsbuff"
+        ? tipsBuffSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -3943,6 +3990,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/tips/TipsSkillDescSKin.exml"
                   : skinKind === "tipsmoney"
                     ? "resource/eui_skins/web/tips/TipsMoneySKin.exml"
+                  : skinKind === "tipsbuff"
+                    ? "resource/eui_skins/web/tips/TipsBuffSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -4084,7 +4133,8 @@ if (skinInfo.enabled) {
       || skinKind === "baptismwin"
       || skinKind === "recyclewin"
       || skinKind === "tipsskilldesc"
-      || skinKind === "tipsmoney") {
+      || skinKind === "tipsmoney"
+      || skinKind === "tipsbuff") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -4207,6 +4257,8 @@ if (skinInfo.enabled) {
           ? buildTipsSkillDescSkinData()
         : skinKind === "tipsmoney"
           ? buildTipsMoneySkinData()
+        : skinKind === "tipsbuff"
+          ? buildTipsBuffSkinData()
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
         : buildAchievementDetailSkinData();
@@ -4350,6 +4402,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "tipsmoney"
           ? tipsMoneySkinSignature(
+              listData)
+        : skinKind === "tipsbuff"
+          ? tipsBuffSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -4532,6 +4587,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "tipsmoney"
                     ? tipsMoneyListItemsFor(
+                        data)
+                  : skinKind === "tipsbuff"
+                    ? tipsBuffListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -4806,6 +4864,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "tipsmoney"
                     ? applyTipsMoneySkinData(
+                        list, data, { resIndex })
+                  : skinKind === "tipsbuff"
+                    ? applyTipsBuffSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -5213,6 +5274,8 @@ if (skinInfo.enabled) {
                       ? "TipsSkillDesc"
                       : skinKind === "tipsmoney"
                       ? "TipsMoney"
+                      : skinKind === "tipsbuff"
+                      ? "TipsBuff"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -5540,6 +5603,11 @@ if (skinInfo.enabled) {
           + ` 未赋值${data.unassigned}`
         : skinKind === "tipsmoney" && data
         ? ` 货币tip 段${data.segments.length}`
+          + ` 位置${data.x},${data.y}`
+          + ` 关闭${data.closed}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "tipsbuff" && data
+        ? ` buffTip 文案${data.text}`
           + ` 位置${data.x},${data.y}`
           + ` 关闭${data.closed}`
           + ` 未赋值${data.unassigned}`

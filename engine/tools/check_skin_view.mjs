@@ -65,7 +65,8 @@
 //     baptismwin=sample[0-2|-empty] /
 //     recyclewin=sample[0-2|-empty] /
 //     tipsskilldesc=sample[0-2|-empty] /
-//     tipsmoney=sample[0-2|-empty]:
+//     tipsmoney=sample[0-2|-empty] /
+//     tipsbuff=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -338,6 +339,10 @@ import { tipsMoneySkinData,
   tipsMoneyListItemsFor,
   applyTipsMoneySkinData }
   from "../src/tips_money_skin_data.mjs";
+import { tipsBuffSkinData,
+  tipsBuffListItemsFor,
+  applyTipsBuffSkinData }
+  from "../src/tips_buff_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -508,7 +513,12 @@ const tipsSkillDescArg = process.argv.find(
 const tipsMoneyArg = process.argv.find(
   (a) => a.startsWith(
     "tipsmoney=sample"));
-const skinRel = tipsMoneyArg
+const tipsBuffArg = process.argv.find(
+  (a) => a.startsWith(
+    "tipsbuff=sample"));
+const skinRel = tipsBuffArg
+  ? "resource/eui_skins/web/tips/TipsBuffSkin.exml"
+  : tipsMoneyArg
   ? "resource/eui_skins/web/tips/TipsMoneySKin.exml"
   : tipsSkillDescArg
   ? "resource/eui_skins/web/tips/TipsSkillDescSKin.exml"
@@ -1515,6 +1525,20 @@ const tipsMoneyCase =
   : Number(tipsMoneyArg?.slice(
       "tipsmoney=sample".length)) || 0;
 let tipsMoneyData = null;
+// tipsbuff=sample[0-2|-empty]:
+// 真实 config 样本 (0=真实
+// BuffConf 首行 name, 1=假值
+// 入参只定位旧文案残留,
+// 2=onResizeUI 后 close 清
+// data/txt xy 残留),
+// -empty 未 onResizeUI 空态
+const tipsBuffSample = !!tipsBuffArg;
+const tipsBuffCase =
+  tipsBuffArg === "tipsbuff=sample-empty"
+  ? -1
+  : Number(tipsBuffArg?.slice(
+      "tipsbuff=sample".length)) || 0;
+let tipsBuffData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1558,7 +1582,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || baptismWinSample
   || recycleWinSample
   || tipsSkillDescSample
-  || tipsMoneySample ? null
+  || tipsMoneySample
+  || tipsBuffSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1635,7 +1660,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || baptismWinSample
         || recycleWinSample
         || tipsSkillDescSample
-        || tipsMoneySample)
+        || tipsMoneySample
+        || tipsBuffSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4326,6 +4352,39 @@ if (tipsMoneySample) {
   effectiveListItemsFor =
     tipsMoneyListItemsFor(tipsMoneyData);
 }
+if (tipsBuffSample) {
+  if (!configTables) {
+    console.error(
+      "tipsbuff=sample 需 config.xml");
+    process.exit(2);
+  }
+  const realName = [...configTables
+    .buffs.values()]
+    .find((r) => r.name)?.name ?? null;
+  tipsBuffData =
+    tipsBuffCase < 0
+    ? tipsBuffSkinData({
+        opened: false })
+    : tipsBuffCase === 1
+    ? tipsBuffSkinData({
+        input: "",
+        xy: { x: 500, y: 500 },
+        prevData: realName,
+        prevText: realName,
+        prevXy: { x: 10, y: 20 } })
+    : tipsBuffCase === 2
+    ? tipsBuffSkinData({
+        input: realName,
+        xy: { x: 1200, y: 700 },
+        size: { width: 200,
+          height: 100 },
+        closed: true })
+    : tipsBuffSkinData({
+        input: realName,
+        xy: { x: 100, y: 50 } });
+  effectiveListItemsFor =
+    tipsBuffListItemsFor(tipsBuffData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -4644,6 +4703,10 @@ if (tipsMoneyData) {
   applyTipsMoneySkinData(probe,
     tipsMoneyData, { resIndex });
 }
+if (tipsBuffData) {
+  applyTipsBuffSkinData(probe,
+    tipsBuffData, { resIndex });
+}
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
     recycleWinData,
@@ -4942,6 +5005,10 @@ const tipsMoneyStats = tipsMoneyData
   ? applyTipsMoneySkinData(list,
       tipsMoneyData, { resIndex })
   : null;
+const tipsBuffStats = tipsBuffData
+  ? applyTipsBuffSkinData(list,
+      tipsBuffData, { resIndex })
+  : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
       recycleWinData,
@@ -5004,7 +5071,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || baptismWinData
   || recycleWinData
   || tipsSkillDescData
-  || tipsMoneyData)
+  || tipsMoneyData
+  || tipsBuffData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -5045,7 +5113,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || baptismWinData
   || recycleWinData
   || tipsSkillDescData
-  || tipsMoneyData)
+  || tipsMoneyData
+  || tipsBuffData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -7065,6 +7134,31 @@ if (tipsMoneyStats) {
     + ` 未赋值`
     + ` ${tipsMoneyStats.unassigned}`
     + ` 宿主缺失 ${tipsMoneyStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (tipsBuffStats) {
+  const fd = tipsBuffData;
+  console.log(`buffTip样本: case`
+    + ` ${tipsBuffCase}`
+    + ` 位置${fd.x},${fd.y}`
+    + ` 关闭${fd.closed}`
+    + ` 抛错${fd.threw}`
+    + ` 文案${JSON.stringify(fd.text)}`);
+  console.log(`buffTip赋值: 文案赋值`
+    + ` ${tipsBuffStats.textAssigned}`
+    + ` source命中`
+    + ` ${tipsBuffStats.sourceHit}`
+    + ` 缺失`
+    + ` ${tipsBuffStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${tipsBuffStats.unassigned}`
+    + ` 宿主缺失 ${tipsBuffStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
