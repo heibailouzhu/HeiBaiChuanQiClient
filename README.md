@@ -5178,3 +5178,48 @@
   chromium)。下一步: recharge 余
   F1/QQ 渠道皮肤或 forge 子面板
   1:1。
+
+- 充值 QQ 渠道窗 1:1 赋值层
+  (2026-12-29 第七十一步, recharge
+  子窗第六步): RechargeQQSkin
+  (6380B/74 节点 1027x696, 背景+
+  banner/标题+八格 cz_bg1+icon1-8+
+  lab1-8+buyButton1-8+closeBtn+
+  discountGrp/Lab1-8 隐藏+
+  openBlue 蓝钻按钮),
+  `src/recharge_qq_skin_data.mjs`
+  把旧 RechargeQQView 赋值喂入,
+  切片 `?skin=rechargeqq`
+  (?skinpage=0/1/2 pf10006 QQ
+  八档/pf10007 十档溢出/pf99999
+  缺组残留, 无参数未 open 空态),
+  check `rechargeqq=sample
+  [0-2|-empty]`。规则: open 按
+  ProdItemMapConf[pfID] price 升序
+  逐档赋 lab=ItemName、buyButton
+  label="￥"+price/10 (非主窗
+  /100, QQ 组 price 以角计
+  100..50000->￥10..￥5000)、
+  labelDisplay.textColor=15655172
+  (0xeee104); blueDiamond.
+  is_blue_vip 算 r=1 全程未用
+  (死变量透出); icon1-8 恒皮肤
+  默认, discountGrp/Lab1-8 恒
+  未赋值隐藏计未赋值 16; 十行组
+  lab9 溢出抛错截断, 缺组/少档
+  残留不清空; onPay 仅 pfID==
+  QQGame(10006) 调 qqPayFun、
+  openBlue 调全局 openBlueFunction,
+  均只透出意图不复刻。真实核对:
+  sample 节点 74/Image 命中 28
+  缺失 0 (空 source 占位 1)/槽 8/
+  未赋值 16/宿主缺失无, 首档￥10
+  末档￥5000; sample1 档 8/10
+  溢出 2 首档￥5; sample2 缺组
+  档 0 未赋值 24; sample-empty
+  同; rechargeqrcode=sample 回归
+  不变 (赋值 4/未赋值 3)。新增
+  8 项全套 854/854; 未 live 复连,
+  像素对照仍待 (无 chromium)。
+  下一步: recharge 余 F1 渠道皮肤
+  或 forge 子面板 1:1。

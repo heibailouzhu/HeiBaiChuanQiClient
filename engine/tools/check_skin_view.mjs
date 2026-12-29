@@ -52,7 +52,8 @@
 //     rechargegamecat=sample[0-2|-empty] /
 //     rechargerequest=sample[0-2|-empty] /
 //     recharge4366=sample[0-2|-empty] /
-//     rechargeqrcode=sample[0-2|-empty]:
+//     rechargeqrcode=sample[0-2|-empty] /
+//     rechargeqq=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -277,6 +278,10 @@ import { rechargeQrCodeSkinData,
   rechargeQrCodeListItemsFor,
   applyRechargeQrCodeSkinData }
   from "../src/recharge_qrcode_skin_data.mjs";
+import { rechargeQqSkinData,
+  rechargeQqListItemsFor,
+  applyRechargeQqSkinData }
+  from "../src/recharge_qq_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -405,7 +410,12 @@ const recharge4366Arg = process.argv.find(
 const rechargeQrCodeArg = process.argv.find(
   (a) => a.startsWith(
     "rechargeqrcode=sample"));
-const skinRel = rechargeQrCodeArg
+const rechargeQqArg = process.argv.find(
+  (a) => a.startsWith(
+    "rechargeqq=sample"));
+const skinRel = rechargeQqArg
+  ? "resource/eui_skins/web/recharge/RechargeQQSkin.exml"
+  : rechargeQrCodeArg
   ? "resource/eui_skins/web/recharge/RechargeQRCodeSkin.exml"
   : recharge4366Arg
   ? "resource/eui_skins/web/recharge/Recharge4366Skin.exml"
@@ -1204,6 +1214,18 @@ const rechargeQrCodeCase =
   : Number(rechargeQrCodeArg?.slice(
       "rechargeqrcode=sample".length)) || 0;
 let rechargeQrCodeData = null;
+// rechargeqq=sample[0-2|-empty]:
+// 真实 config 组样本 (0=pf10006 QQ
+// 八档/1=pf10007 十档溢出/2=
+// pf99999 缺组残留), -empty 未
+// open 空态; qqPay/openBlue 不复刻
+const rechargeQqSample = !!rechargeQqArg;
+const rechargeQqCase = rechargeQqArg
+    === "rechargeqq=sample-empty"
+  ? -1
+  : Number(rechargeQqArg?.slice(
+      "rechargeqq=sample".length)) || 0;
+let rechargeQqData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1234,7 +1256,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || rechargeGameCatSample
   || rechargeRequestSample
   || recharge4366Sample
-  || rechargeQrCodeSample ? null
+  || rechargeQrCodeSample
+  || rechargeQqSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1298,7 +1321,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || violentSample || bossBoxSample
     || washRedSample || shabakSample
     || npcSample || rechargeSample
-        || rechargeGameCatSample)
+        || rechargeGameCatSample
+        || rechargeQqSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -3468,6 +3492,31 @@ if (rechargeQrCodeSample) {
     rechargeQrCodeListItemsFor(
       rechargeQrCodeData);
 }
+if (rechargeQqSample) {
+  if (!configTables) {
+    console.error(
+      "rechargeqq=sample 需 config.xml");
+    process.exit(2);
+  }
+  rechargeQqData = rechargeQqCase < 0
+    ? rechargeQqSkinData({
+        tables: configTables,
+        opened: false })
+    : rechargeQqCase === 1
+    ? rechargeQqSkinData({
+        tables: configTables,
+        pfID: 10007 })
+    : rechargeQqCase === 2
+    ? rechargeQqSkinData({
+        tables: configTables,
+        pfID: 99999 })
+    : rechargeQqSkinData({
+        tables: configTables,
+        pfID: 10006 });
+  effectiveListItemsFor =
+    rechargeQqListItemsFor(
+      rechargeQqData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -3674,6 +3723,10 @@ if (recharge4366Data) {
 if (rechargeQrCodeData) {
   applyRechargeQrCodeSkinData(probe,
     rechargeQrCodeData, { resIndex });
+}
+if (rechargeQqData) {
+  applyRechargeQqSkinData(probe,
+    rechargeQqData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -3911,6 +3964,10 @@ const rechargeQrCodeStats =
   ? applyRechargeQrCodeSkinData(list,
       rechargeQrCodeData,
       { resIndex }) : null;
+const rechargeQqStats = rechargeQqData
+  ? applyRechargeQqSkinData(list,
+      rechargeQqData,
+      { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -3952,7 +4009,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || rechargeGameCatData
   || rechargeRequestData
   || recharge4366Data
-  || rechargeQrCodeData)
+  || rechargeQrCodeData
+  || rechargeQqData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -5637,6 +5695,28 @@ if (rechargeQrCodeStats) {
     + ` ${rechargeQrCodeStats.sourceMissing}`
     + ` 未赋值 ${rechargeQrCodeStats.unassigned}`
     + ` 宿主缺失 ${rechargeQrCodeStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (rechargeQqStats) {
+  const rd = rechargeQqData;
+  console.log(`充值QQ样本: case`
+    + ` ${rechargeQqCase}`
+    + ` pf${rd.pfID}`
+    + ` 档${rd.assignedCount}/${rd.rowCount}`
+    + ` 缺组${rd.pfMissing}`
+    + ` 溢出${rd.overflowCount}`
+    + ` 首档${rd.slots[0].buttonLabel}`
+    + ` 末档${rd.slots[7].buttonLabel}`);
+  console.log(`充值QQ赋值: 槽`
+    + ` ${rechargeQqStats.slotsAssigned}`
+    + ` 未赋值 ${rechargeQqStats.unassigned}`
+    + ` 宿主缺失 ${rechargeQqStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
