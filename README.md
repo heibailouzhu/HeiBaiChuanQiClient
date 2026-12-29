@@ -5607,3 +5607,73 @@
   连, 像素对照仍待 (无
   chromium)。下一步: forge
   下一子面板 (合成) 1:1。
+- 锻造合成窗 1:1 赋值层+切片接线 (2026-
+  12-29 第七十八步, forge 子面板第六步
+  ): SynthesisViewSkin 869x558 (左
+  TabList SynthesisTabSkin 页签+展开
+  SynthesisTab2Skin 子页签 + 右
+  itemList1 两列 SynthesisItem2Skin
+  338x183 卡片/costList 材料行 与
+  itemList2 一列 SynthesisItemSkin
+  700x119 横条 item1-4 状态 +
+  isVisible 即将开放), 父壳
+  RecycleWin RecycleWinSkin 909x645
+  tab 回收/合成标题「合成坊」切回
+  不重 open。核旧 SynthesisView 全
+  方法+Tab/Tab2/Item/Item2/Item2Item
+  五条目类+SynthesisItemBase+
+  ForgeMgr 菜单/红点/确认文。怪癖
+  照录: selectList id 找不到兜底
+  首个页签、子菜单过滤变短选中
+  落空 updateView 不调双 scroller
+  双显空列, onClickMenu tadIdx 赋
+  下标非菜单 id 且不刷右列, 子项
+  点击只滚 itemScroller2, Item2
+  三钮先全隐 mergelimit 不过全隐
+  limitLab 显 limitTips/材料不足
+  钮暗但 enabled 恒 true 照样可点
+  弹材料不足, Item sure 先无条件
+  赋值 alpha 不复位/无 id 隐钮
+  「合  成」死节点计未赋值,
+  (3!=type||4!=type) 死条件 count
+  恒折算, 材料行 type2 名恒绑金/
+  type0 拥有 overLength 非 Change,
+  ItemBase itemCount 赋值恒隐/
+  compareImg/bestEquip/starLabel
+  恒隐, clicklimit 直发 19/1 否则
+  确认框, 背包 BagRemain[6|19]
+  缺行静默, close itemList1 不置
+  null; 清单状态恒 clickUp/item4
+  赋值层按旧 currentState 显隐,
+  展开页签高度清单未撑开与子列
+  重叠待像素对照; 本窗无第三方
+  上报/外链。新增
+  forge_synthesis_skin_data+7 项
+  测试, 切片 ?skin=forgesynthesis
+  (真实等级/转生/开服天数优先,
+  gameMode/ownedCount 未接线未知
+  计数, ?skinpage=0/1/2 样本, 无
+  参数未 open 空态), check
+  forgesynthesis=sample[0-2|-empty]。
+  真实核对: sample 节点698/Image
+  命中179缺失0/页签7/子页签31/
+  卡片10/材料行20/红点11/source
+  命中40/未赋值0/宿主缺失无,
+  sample1 节点644/横条6/Image命中
+  268/未赋值6 (死钮), sample2
+  节点92/页签4/选中落空双显/
+  未赋值0, sample-empty 节点14/
+  未赋值3; forge/forgerecord/
+  forgerecycle/forgerefining/
+  forgeupstar sample 回归不变
+  (206/展示19/未赋值1, 28/条目3/
+  未赋值0, 238/条目8/未赋值0,
+  199/装备4/未赋值2, 171/装备4/
+  未赋值4)。全套 904/904, 未
+  live 复连, 像素对照仍待 (无
+  chromium)。forge 子面板至此
+  全做完 (主窗/记录/回收/洗炼/
+  升星/合成), 剩 ForgeWin/
+  RecycleWin 两父壳未单独做;
+  下一步: 父壳或 tips/common
+  系统 1:1。

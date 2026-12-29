@@ -59,7 +59,8 @@
 //     forgerecord=sample[0-2|-empty] /
 //     forgerecycle=sample[0-2|-empty] /
 //     forgerefining=sample[0-2|-empty] /
-//     forgeupstar=sample[0-2|-empty]:
+//     forgeupstar=sample[0-2|-empty] /
+//     forgesynthesis=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -308,6 +309,10 @@ import { forgeUpStarSkinData,
   forgeUpStarListItemsFor,
   applyForgeUpStarSkinData }
   from "../src/forge_upstar_skin_data.mjs";
+import { forgeSynthesisSkinData,
+  forgeSynthesisListItemsFor,
+  applyForgeSynthesisSkinData }
+  from "../src/forge_synthesis_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -461,7 +466,12 @@ const forgeRefiningArg = process.argv.find(
 const forgeUpStarArg = process.argv.find(
   (a) => a.startsWith(
     "forgeupstar=sample"));
-const skinRel = forgeUpStarArg
+const forgeSynthesisArg = process.argv.find(
+  (a) => a.startsWith(
+    "forgesynthesis=sample"));
+const skinRel = forgeSynthesisArg
+  ? "resource/eui_skins/web/forge/SynthesisViewSkin.exml"
+  : forgeUpStarArg
   ? "resource/eui_skins/web/forge/ForgeUpStarSkin.exml"
   : forgeRefiningArg
   ? "resource/eui_skins/web/forge/ForgeRefiningSkin.exml"
@@ -1369,6 +1379,20 @@ const forgeUpStarCase = forgeUpStarArg
   : Number(forgeUpStarArg?.slice(
       "forgeupstar=sample".length)) || 0;
 let forgeUpStarData = null;
+// forgesynthesis=sample[0-2|-empty]:
+// 真实 config 样本 (0=合成装备/魂玉
+// Uitype1 十次钮 10 行, 1=材料/特权
+// Uitype2 横条 mergelimit, 2=子菜单
+// 过滤变短选中落空双 scroller 双显),
+// -empty 未 open 空态
+const forgeSynthesisSample =
+  !!forgeSynthesisArg;
+const forgeSynthesisCase = forgeSynthesisArg
+    === "forgesynthesis=sample-empty"
+  ? -1
+  : Number(forgeSynthesisArg?.slice(
+      "forgesynthesis=sample".length)) || 0;
+let forgeSynthesisData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1406,7 +1430,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || forgeRecordSample
   || forgeRecycleSample
   || forgeRefiningSample
-  || forgeUpStarSample ? null
+  || forgeUpStarSample
+  || forgeSynthesisSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1477,7 +1502,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || forgeRecordSample
         || forgeRecycleSample
         || forgeRefiningSample
-        || forgeUpStarSample)
+        || forgeUpStarSample
+        || forgeSynthesisSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -3913,6 +3939,46 @@ if (forgeUpStarSample) {
     forgeUpStarListItemsFor(
       forgeUpStarData);
 }
+if (forgeSynthesisSample) {
+  if (!configTables) {
+    console.error(
+      "forgesynthesis=sample 需 config.xml");
+    process.exit(2);
+  }
+  forgeSynthesisData = forgeSynthesisCase < 0
+    ? forgeSynthesisSkinData({
+        tables: configTables,
+        opened: false })
+    : forgeSynthesisCase === 1
+    ? forgeSynthesisSkinData({
+        tables: configTables,
+        level: 99, circle: 6, openDay: 99,
+        gameMode: 0, tadIdx: 2,
+        tabListIdx: 1,
+        ownedCount: (type) =>
+          type === 2 ? 60000
+          : type === 4 ? 100 : 5,
+        checkOpen: (c) => !c?.vip })
+    : forgeSynthesisCase === 2
+    ? forgeSynthesisSkinData({
+        tables: configTables,
+        level: 1, circle: 0, openDay: 1,
+        gameMode: 0, tadIdx: 1,
+        tabListIdx: 9,
+        ownedCount: (type) =>
+          type === 2 ? 60000 : 2,
+        checkOpen: () => true })
+    : forgeSynthesisSkinData({
+        tables: configTables,
+        level: 99, circle: 6, openDay: 99,
+        gameMode: 0,
+        ownedCount: (type) =>
+          type === 2 ? 60000 : 2,
+        checkOpen: () => true });
+  effectiveListItemsFor =
+    forgeSynthesisListItemsFor(
+      forgeSynthesisData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -4147,6 +4213,10 @@ if (forgeRefiningData) {
 if (forgeUpStarData) {
   applyForgeUpStarSkinData(probe,
     forgeUpStarData, { resIndex });
+}
+if (forgeSynthesisData) {
+  applyForgeSynthesisSkinData(probe,
+    forgeSynthesisData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -4411,6 +4481,10 @@ const forgeUpStarStats = forgeUpStarData
   ? applyForgeUpStarSkinData(list,
       forgeUpStarData,
       { resIndex }) : null;
+const forgeSynthesisStats = forgeSynthesisData
+  ? applyForgeSynthesisSkinData(list,
+      forgeSynthesisData,
+      { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -4459,7 +4533,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || forgeRecordData
   || forgeRecycleData
   || forgeRefiningData
-  || forgeUpStarData)
+  || forgeUpStarData
+  || forgeSynthesisData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -4494,7 +4569,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || forgeRecordData
   || forgeRecycleData
   || forgeRefiningData
-  || forgeUpStarData)
+  || forgeUpStarData
+  || forgeSynthesisData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -6350,6 +6426,46 @@ if (forgeUpStarStats) {
     + ` 未赋值`
     + ` ${forgeUpStarStats.unassigned}`
     + ` 宿主缺失 ${forgeUpStarStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (forgeSynthesisStats) {
+  const fd = forgeSynthesisData;
+  console.log(`锻造合成样本: case`
+    + ` ${forgeSynthesisCase}`
+    + ` 标题${fd.title}`
+    + ` 页签${fd.tabs.length}`
+    + ` 选中${fd.selectedTabId}`
+    + `/${fd.selectedSec?.index ?? "落空"}`
+    + ` Uitype${fd.uiType}`
+    + ` 条目${fd.items.length}`
+    + ` scroller1${fd.itemScroller1Visible}`
+    + ` scroller2${fd.itemScroller2Visible}`
+    + ` isVisible${fd.isVisibleVisible}`);
+  console.log(`锻造合成赋值: 页签`
+    + ` ${forgeSynthesisStats.tabItems}`
+    + ` 子页签`
+    + ` ${forgeSynthesisStats.secItems}`
+    + ` 卡片`
+    + ` ${forgeSynthesisStats.item2Items}`
+    + ` 横条`
+    + ` ${forgeSynthesisStats.itemItems}`
+    + ` 材料行`
+    + ` ${forgeSynthesisStats.costItems}`
+    + ` 红点`
+    + ` ${forgeSynthesisStats.redDots}`
+    + ` source命中`
+    + ` ${forgeSynthesisStats.sourceHit}`
+    + ` 缺失`
+    + ` ${forgeSynthesisStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${forgeSynthesisStats.unassigned}`
+    + ` 宿主缺失 ${forgeSynthesisStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

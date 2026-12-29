@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -512,6 +512,11 @@ import { forgeUpStarSkinData,
   applyForgeUpStarSkinData,
   forgeUpStarSkinSignature }
   from "../src/forge_upstar_skin_data.mjs";
+import { forgeSynthesisSkinData,
+  forgeSynthesisListItemsFor,
+  applyForgeSynthesisSkinData,
+  forgeSynthesisSkinSignature }
+  from "../src/forge_synthesis_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -690,7 +695,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "rechargeqrcode", "rechargeqq",
   "rechargef1", "forge",
   "forgerecord", "forgerecycle",
-  "forgerefining", "forgeupstar"]
+  "forgerefining", "forgeupstar",
+  "forgesynthesis"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -3113,6 +3119,78 @@ const buildForgeUpStarSkinData = () => {
     checkedItemIds: [954],
     sectionOpenDay: 99 });
 };
+// 锻造合成窗覆盖层数据:
+// 真实等级/转生 (self props)
+// + sectionOpenDay 优先
+// (gameMode/ownedCount 未接线
+// 未知计数, checkOpen 经
+// currentGlobal); ?skinpage
+// =0/1/2 真实 config 样本
+// (0=合成装备/魂玉 Uitype1
+// 十次钮, 1=材料/特权
+// Uitype2 横条 mergelimit,
+// 2=子菜单过滤变短选中落空),
+// 无参数且等级未加载未 open
+// 空态。
+const buildForgeSynthesisSkinData = () => {
+  const page = params.get("skinpage");
+  let globalData = null;
+  let self = null;
+  try {
+    globalData = currentGlobal();
+    self = entityScene?.store?.self
+      ?? null;
+  } catch { /* 初始化未完 */ }
+  const level = self?.props
+    .get(PROP.AP_LEVEL) ?? null;
+  const circle = self?.props
+    .get(PROP.AP_ACTOR_CIRCLE) ?? null;
+  const openDay = globalData?.loaded[28]
+    ? globalData.sectionOpenDay : null;
+  const realCheckOpen = (cond) => {
+    if (!cond) return true;
+    if (!globalData) return null;
+    return globalData.checkOpen(cond, {
+      level, zsLevel: circle,
+      sectionOpenDay: openDay });
+  };
+  if (page == null && level != null
+      && configTables)
+    return forgeSynthesisSkinData({
+      tables: configTables,
+      level, circle, openDay,
+      checkOpen: realCheckOpen });
+  if (page == null)
+    return forgeSynthesisSkinData({
+      tables: configTables,
+      opened: false });
+  if (page === "1")
+    return forgeSynthesisSkinData({
+      tables: configTables,
+      level: 99, circle: 6, openDay: 99,
+      gameMode: 0, tadIdx: 2,
+      tabListIdx: 1,
+      ownedCount: (type) =>
+        type === 2 ? 60000
+        : type === 4 ? 100 : 5,
+      checkOpen: (c) => !c?.vip });
+  if (page === "2")
+    return forgeSynthesisSkinData({
+      tables: configTables,
+      level: 1, circle: 0, openDay: 1,
+      gameMode: 0, tadIdx: 1,
+      tabListIdx: 9,
+      ownedCount: (type) =>
+        type === 2 ? 60000 : 2,
+      checkOpen: () => true });
+  return forgeSynthesisSkinData({
+    tables: configTables,
+    level: 99, circle: 6, openDay: 99,
+    gameMode: 0,
+    ownedCount: (type) =>
+      type === 2 ? 60000 : 2,
+    checkOpen: () => true });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -3172,7 +3250,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "forgerecord"
       || skinKind === "forgerecycle"
       || skinKind === "forgerefining"
-      || skinKind === "forgeupstar") {
+      || skinKind === "forgeupstar"
+      || skinKind === "forgesynthesis") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -3282,6 +3361,8 @@ const checkSkinRebuild = (now) => {
         ? buildForgeRefiningSkinData()
       : skinKind === "forgeupstar"
         ? buildForgeUpStarSkinData()
+      : skinKind === "forgesynthesis"
+        ? buildForgeSynthesisSkinData()
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -3395,6 +3476,8 @@ const checkSkinRebuild = (now) => {
         ? forgeRefiningSkinSignature(data)
       : skinKind === "forgeupstar"
         ? forgeUpStarSkinSignature(data)
+      : skinKind === "forgesynthesis"
+        ? forgeSynthesisSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -3554,6 +3637,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/forge/ForgeRefiningSkin.exml"
                   : skinKind === "forgeupstar"
                     ? "resource/eui_skins/web/forge/ForgeUpStarSkin.exml"
+                  : skinKind === "forgesynthesis"
+                    ? "resource/eui_skins/web/forge/SynthesisViewSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -3678,7 +3763,8 @@ if (skinInfo.enabled) {
       || skinKind === "forgerecord"
       || skinKind === "forgerecycle"
       || skinKind === "forgerefining"
-      || skinKind === "forgeupstar") {
+      || skinKind === "forgeupstar"
+      || skinKind === "forgesynthesis") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -3789,6 +3875,8 @@ if (skinInfo.enabled) {
           ? buildForgeRefiningSkinData()
         : skinKind === "forgeupstar"
           ? buildForgeUpStarSkinData()
+        : skinKind === "forgesynthesis"
+          ? buildForgeSynthesisSkinData()
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
         : buildAchievementDetailSkinData();
@@ -3914,6 +4002,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "forgeupstar"
           ? forgeUpStarSkinSignature(
+              listData)
+        : skinKind === "forgesynthesis"
+          ? forgeSynthesisSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -4078,6 +4169,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "forgeupstar"
                     ? forgeUpStarListItemsFor(
+                        data)
+                  : skinKind === "forgesynthesis"
+                    ? forgeSynthesisListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -4305,6 +4399,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "forgeupstar"
                     ? applyForgeUpStarSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "forgesynthesis"
+                    ? applyForgeSynthesisSkinData(
                         list, data, { resIndex })
                   : skinKind === "rechargef1"
                     ? applyRechargeF1SkinData(
@@ -4664,6 +4761,8 @@ if (skinInfo.enabled) {
                       ? "ForgeRefining"
                       : skinKind === "forgeupstar"
                       ? "ForgeUpStar"
+                      : skinKind === "forgesynthesis"
+                      ? "ForgeSynthesis"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -4971,6 +5070,12 @@ if (skinInfo.enabled) {
           + ` 下一属性${data.nextAttrItems.length}`
           + ` 材料${data.costItems.length}`
           + ` 付费${data.moneyItems.length}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "forgesynthesis" && data
+        ? ` 锻造合成页签${data.tabs.length}`
+          + ` 选中${data.selectedTabId}`
+          + `/${data.selectedSec?.index ?? "落空"}`
+          + ` 条目${data.items.length}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "rechargerequest" && data
         ? ` 充值Request`
