@@ -5677,3 +5677,56 @@
   RecycleWin 两父壳未单独做;
   下一步: 父壳或 tips/common
   系统 1:1。
+- 锻造父壳 ForgeWin 1:1 赋值层+切片接线
+  (2026-12-29 第七十九步, forge 父壳第一步
+  ): ForgeWinSkin 919x644 (dragDropUI
+  UIViewFrame ViewBgWin1Skin 912x646
+  width=921 底+txt_name+btn_close +
+  viewStack 869x558 居中 + ruleTips
+  RuleTipsButton label="Button"
+  ruleId=23)。核旧 ForgeWin 全四方法
+  (构造/initUI/open/close)+UIViewFrame
+  setTitle/destroy/onClickHandler+
+  RuleTipsButton+PlayFunConfig[73]
+  入口。关键更正: 本壳无页签/无红点,
+  唯一子面板 ForgeUpStarView 填满
+  viewStack; 洗炼是同皮肤另一壳
+  BaptismWin (标题 language_System88
+  「洗炼」), 锻造主窗另行打开。怪癖
+  照录: name/标题/子名全字面量「升星」
+  非语言表, open 入参全忽略只隐
+  ruleTips (ruleId=23 锻造武器说明
+  与升星无关、子自带 80, label/ruleId
+  从不赋值计壳未赋值 1)+setTitle+
+  子 open 无参转发, close 子 close+
+  帧 destroy 后 dragDropUI/ruleTips
+  置 null 但 forgeUpStar/viewStack
+  引用不置 null, 同实例 close 后再
+  open 首句 ruleTips.visible 对 null
+  抛错标题/子都不跑; 本窗无第三方
+  上报/外链。新增 forge_win_skin_data
+  +7 项测试, 切片 ?skin=forgewin
+  (子升星真实 EquipStore+lastUpStar
+  优先, 子皮肤不在 EXML 闭包内另拉
+  ForgeUpStarSkin 合并进 viewStack,
+  ?skinpage=0/1/2 样本=open/close
+  残留/同实例重开抛错, 无参数装备
+  未加载未 open 空态), check
+  forgewin=sample[0-2|-empty]。真实
+  核对: sample 节点182 (壳11+子171)/
+  Image命中67缺失0/装备4/source命中
+  26/壳未赋值1/子未赋值4/未赋值5/
+  宿主缺失无, sample1 节点182/close
+  帧销毁, sample2 节点182/重开抛错,
+  sample-empty 节点78 (壳11+子67)/
+  ruleTips 可见/未赋值10; forge/
+  forgerecord/forgerecycle/
+  forgerefining/forgeupstar/
+  forgesynthesis sample 回归不变
+  (206/展示19/未赋值1, 28/条目3/未
+  赋值0, 238/条目8/未赋值0, 199/装备
+  4/未赋值2, 171/装备4/未赋值4,
+  698/页签7/未赋值0)。全套 911/911,
+  未 live 复连, 像素对照仍待 (无
+  chromium)。下一步: RecycleWin
+  父壳或 tips/common 系统 1:1。
