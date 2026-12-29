@@ -5122,3 +5122,59 @@
   仍待 (无 chromium)。下一步:
   recharge 余渠道皮肤 (F1/QQ/
   QRCode) 或 forge 子面板 1:1。
+
+- 充值 QRCode 渠道窗 1:1 赋值层
+  (2026-12-29 第七十步, recharge
+  子窗第五步): RechargeQRCodeSkin
+  (1110B/11 节点 458x573, 背景+
+  closeBtn+rect 白底+img 二维码位+
+  pf37+linkLabel+unusualGroup),
+  `src/recharge_qrcode_skin_data.mjs`
+  把旧 RechargeQRCodeView 六渠道
+  (ludashi/sougou/aqiyi/pf2144/
+  shunwang/other) 赋值喂入, 切片
+  `?skin=rechargeqrcode` (?skinpage=
+  0/1/2 open pending/loaded/close
+  残留, ?skinchannel= 选渠道默认
+  sougou, 无参数未 open 空态),
+  check `rechargeqrcode=sample
+  [0-2|-empty]` (sougou 样本)。
+  规则: initUI 无赋值; open 先
+  rect 显/img 隐/link 隐 x311,
+  sougou 换背景 saomachongzhi3_png
+  (其它渠道不恢复默认残留照录)+
+  link「前往官网充值」x311,
+  aqiyi/pf2144/shunwang link
+  「更多充值」x192, textFlow 闭合
+  误写第二个 <u> 畸形照录,
+  shunwang rect 隐走订单号请求链,
+  aqiyi 暴露 window.iqiyiPay 回调+
+  RechargeMgr.recharge, ludashi/
+  sougou 无参 open 读 n.price 抛错
+  显形 (missingArg, 基础赋值已
+  生效); complete 空响应/error/
+  支付错误/订单错误/图载入失败
+  img 恒隐藏, onload 才显+texture;
+  外部请求/外链/全局回调只透出
+  意图不复刻, 标识不入层; pf37/
+  unusualGroup/unusualLabel 是
+  37 窗的本窗恒不赋值计未赋值 3
+  (drag 未赋再 +1, 未 open 空态
+  合计 7); close 不清 texture/
+  显隐/link/背景/rect 残留照录,
+  未 open 先 close 读 httpReq
+  抛错显形。真实核对: sample
+  节点 11/Image 命中 5 缺失 0
+  (img 空 source 占位 1)/赋值 4/
+  赋值 source 命中 1/未赋值 3/
+  img 142,317 174x174 隐藏 link
+  311,528 显, sample1 loaded img
+  显, sample2 残留 true, sample-
+  empty 赋值 0 未赋值 7;
+  recharge4366=sample 回归不变
+  (节点 4/赋值 2/未赋值 0)。
+  新增 6 项全套 846/846; 未 live
+  复连, 像素对照仍待 (无
+  chromium)。下一步: recharge 余
+  F1/QQ 渠道皮肤或 forge 子面板
+  1:1。
