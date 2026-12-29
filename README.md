@@ -5533,3 +5533,77 @@
    890/890, 未 live 复连, 像素对照
   仍待 (无 chromium)。下一步: forg
   e 下一子面板 (升星/合成) 1:1。
+- 锻造升星窗 1:1 赋值层+切片接线 (2026-
+  12-29 第七十七步, forge 子面板第五步
+  ): ForgeUpStarSkin 875x
+  558 (左 tabEq 装备列 ForgeRef
+  iningButtonSkin + 中 item/
+  lbTitle/group_star 星图/
+  listCurAttr + 右 listNext
+  Attr/lbMax/rateLabel + 下
+  listMoney/listGoods +
+  btnUpStar/txt_get0-2/
+  ruleTips ruleId80), 父壳
+  ForgeWin ForgeWinSkin 标题
+  「升星」壳 ruleTips 恒隐。核旧
+  ForgeUpStarView 全方法+
+  NextAttrItem+复用洗炼四条目
+  类+ItemBase+getItemAttStr
+  ByType/formatDoubleAttr+
+  sortEquip/getStarPosList/
+  getPropsTxt。怪癖照录: tab
+  Item 无 provider 全类不赋值
+  恒隐 (与洗炼窗不同), btn
+  Replace/iconNo/lbFail 全类
+  不赋值恒隐 (lbFail 还是洗炼
+  失败文案残留), txt_get0-2
+  真调用 getPropsTxt (852获取
+  宝石/932获取绑金/954获取碎
+  片, close 不解绑点击), 无
+  选中不清 seleteItem/属性/
+  星图/rate 残留 (点升星仍按
+  旧装备), 星图颜色按总星数
+  判 (<7 xx1 否则 xx2 全同
+  色), 材料取当前星行
+  consume 成功率取下一星行
+  rate, 双属性只有上限
+  type 出行纯文本无色下限/
+  倍率被过滤, 满星 lbMax 显/
+  money 隐但 btnUpStar 不隐
+  且满星行无 consume 点击照
+  样发 19/8, 缺口开获取窗传
+  整个 gap 对象, 付费行全行
+  不过 showlimit/open 重置
+  seletePos 勾选残留, close
+  moneyArr 不置 null 且
+  nextAttrArr 重复置 null;
+  点击门槛链 getItemIDByCost2
+  (绑金缺口报 932/勾选跳过)
+  只透出意图; 本窗无第三方
+  上报/外链。新增 forge_
+  upstar_skin_data+7 项测试,
+  切片 ?skin=forgeupstar
+  (真实 EquipStore+
+  lastUpStar 优先, ?skinpage
+  =0/1/2 样本, 无参数未
+  open 空态), check forge
+  upstar=sample[0-2|-empty]。
+  真实核对: sample 节点171/
+  Image命中65缺失0/装备4/
+  当前属性3/下一属性3/材料
+  2/付费2/source命中26/未
+  赋值4/宿主缺失无, sample1
+  节点98/满星/当前属性4/
+  Image命中38, sample2 节点
+  120/19/8失败/Image命中
+  47, sample-empty 节点67/
+  未赋值8; forge/forgerecord/
+  forgerecycle/forgerefining
+  sample 回归不变 (206/展示
+  19/未赋值1, 28/条目3/未
+  赋值0, 238/条目8/未赋值
+  0, 199/装备4/未赋值2)。
+  全套 897/897, 未 live 复
+  连, 像素对照仍待 (无
+  chromium)。下一步: forge
+  下一子面板 (合成) 1:1。

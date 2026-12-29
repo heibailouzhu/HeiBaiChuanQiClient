@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -507,6 +507,11 @@ import { forgeRefiningSkinData,
   applyForgeRefiningSkinData,
   forgeRefiningSkinSignature }
   from "../src/forge_refining_skin_data.mjs";
+import { forgeUpStarSkinData,
+  forgeUpStarListItemsFor,
+  applyForgeUpStarSkinData,
+  forgeUpStarSkinSignature }
+  from "../src/forge_upstar_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -685,7 +690,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "rechargeqrcode", "rechargeqq",
   "rechargef1", "forge",
   "forgerecord", "forgerecycle",
-  "forgerefining"]
+  "forgerefining", "forgeupstar"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -3031,6 +3036,83 @@ const buildForgeRefiningSkinData = () => {
     ownedCount: owned,
     checkedItemIds: [838] });
 };
+// 锻造升星窗覆盖层数据:
+// 真实 EquipStore.equips/
+// suitEquips + ForgeStore
+// .lastUpStar (19/8) 优先
+// (sectionOpenDay 经
+// currentGlobal, ownedCount
+// 未接线未知计数);
+// ?skinpage=0/1/2 真实 config
+// 样本 (0=身上含 suit/3星/
+// 勾选954, 1=12星满星,
+// 2=6星+19/8 失败), 无参数
+// 且装备未加载未 open 空态。
+const buildForgeUpStarSkinData = () => {
+  const page = params.get("skinpage");
+  let forgeData = null;
+  let equipData = null;
+  let globalData = null;
+  try {
+    forgeData = currentForge();
+    equipData = currentEquip();
+    globalData = currentGlobal();
+  } catch { /* 初始化未完 */ }
+  const sectionOpenDay =
+    globalData?.loaded[28]
+      ? globalData.sectionOpenDay
+      : null;
+  if (page == null && equipData?.loaded
+      && configTables)
+    return forgeUpStarSkinData({
+      tables: configTables,
+      equips: equipData.equips,
+      suitEquips: equipData.suitEquips,
+      sectionOpenDay,
+      result: forgeData?.lastUpStar
+        ?? null });
+  if (page == null)
+    return forgeUpStarSkinData({
+      tables: configTables,
+      opened: false });
+  const owned = (type, id) =>
+    type === 2 ? 60000 : 1;
+  const equips = [
+    { wItemId: 647, series: 11,
+      wStar: 0, btCount: 1, topLine: "" },
+    { wItemId: 659, series: 22,
+      wStar: 3, btCount: 1, topLine: "" },
+    { wItemId: 656, series: 33,
+      wStar: 7, btCount: 1, topLine: "" }];
+  if (page === "1")
+    return forgeUpStarSkinData({
+      tables: configTables,
+      equips: [{ wItemId: 659,
+        series: 22, wStar: 12,
+        btCount: 1, topLine: "" }],
+      ownedCount: owned,
+      sectionOpenDay: 99 });
+  if (page === "2")
+    return forgeUpStarSkinData({
+      tables: configTables,
+      equips: [{ wItemId: 647,
+        series: 11, wStar: 6,
+        btCount: 1, topLine: "" }],
+      ownedCount: owned,
+      checkedItemIds: [852],
+      sectionOpenDay: 99,
+      result: { errcode: 4 } });
+  return forgeUpStarSkinData({
+    tables: configTables,
+    equips,
+    suitEquips: [
+      { wItemId: 859, series: 44,
+        wStar: 0, btCount: 1,
+        topLine: "" }],
+    ownedCount: owned,
+    checkedItemIds: [954],
+    sectionOpenDay: 99 });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -3089,7 +3171,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "forge"
       || skinKind === "forgerecord"
       || skinKind === "forgerecycle"
-      || skinKind === "forgerefining") {
+      || skinKind === "forgerefining"
+      || skinKind === "forgeupstar") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -3197,6 +3280,8 @@ const checkSkinRebuild = (now) => {
         ? buildForgeRecycleSkinData()
       : skinKind === "forgerefining"
         ? buildForgeRefiningSkinData()
+      : skinKind === "forgeupstar"
+        ? buildForgeUpStarSkinData()
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -3308,6 +3393,8 @@ const checkSkinRebuild = (now) => {
         ? forgeRecycleSkinSignature(data)
       : skinKind === "forgerefining"
         ? forgeRefiningSkinSignature(data)
+      : skinKind === "forgeupstar"
+        ? forgeUpStarSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -3465,6 +3552,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/forge/ForgeRecycleViewSkin.exml"
                   : skinKind === "forgerefining"
                     ? "resource/eui_skins/web/forge/ForgeRefiningSkin.exml"
+                  : skinKind === "forgeupstar"
+                    ? "resource/eui_skins/web/forge/ForgeUpStarSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -3588,7 +3677,8 @@ if (skinInfo.enabled) {
       || skinKind === "forge"
       || skinKind === "forgerecord"
       || skinKind === "forgerecycle"
-      || skinKind === "forgerefining") {
+      || skinKind === "forgerefining"
+      || skinKind === "forgeupstar") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -3697,6 +3787,8 @@ if (skinInfo.enabled) {
           ? buildForgeRecycleSkinData()
         : skinKind === "forgerefining"
           ? buildForgeRefiningSkinData()
+        : skinKind === "forgeupstar"
+          ? buildForgeUpStarSkinData()
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
         : buildAchievementDetailSkinData();
@@ -3819,6 +3911,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "forgerefining"
           ? forgeRefiningSkinSignature(
+              listData)
+        : skinKind === "forgeupstar"
+          ? forgeUpStarSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -3980,6 +4075,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "forgerefining"
                     ? forgeRefiningListItemsFor(
+                        data)
+                  : skinKind === "forgeupstar"
+                    ? forgeUpStarListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -4204,6 +4302,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "forgerefining"
                     ? applyForgeRefiningSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "forgeupstar"
+                    ? applyForgeUpStarSkinData(
                         list, data, { resIndex })
                   : skinKind === "rechargef1"
                     ? applyRechargeF1SkinData(
@@ -4561,6 +4662,8 @@ if (skinInfo.enabled) {
                       ? "ForgeRecycle"
                       : skinKind === "forgerefining"
                       ? "ForgeRefining"
+                      : skinKind === "forgeupstar"
+                      ? "ForgeUpStar"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -4859,6 +4962,13 @@ if (skinInfo.enabled) {
         ? ` 锻造洗炼装备${data.equipItems.length}`
           + ` 当前属性${data.currAttrItems.length}`
           + ` 新属性${data.newAttrItems.length}`
+          + ` 材料${data.costItems.length}`
+          + ` 付费${data.moneyItems.length}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "forgeupstar" && data
+        ? ` 锻造升星装备${data.equipItems.length}`
+          + ` 当前属性${data.currAttrItems.length}`
+          + ` 下一属性${data.nextAttrItems.length}`
           + ` 材料${data.costItems.length}`
           + ` 付费${data.moneyItems.length}`
           + ` 未赋值${data.unassigned}`
