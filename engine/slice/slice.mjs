@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -522,6 +522,11 @@ import { forgeWinSkinData,
   applyForgeWinSkinData,
   forgeWinSkinSignature }
   from "../src/forge_win_skin_data.mjs";
+import { baptismWinSkinData,
+  baptismWinListItemsFor,
+  applyBaptismWinSkinData,
+  baptismWinSkinSignature }
+  from "../src/baptism_win_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -701,7 +706,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "rechargef1", "forge",
   "forgerecord", "forgerecycle",
   "forgerefining", "forgeupstar",
-  "forgesynthesis", "forgewin"]
+  "forgesynthesis", "forgewin",
+  "baptismwin"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -3247,6 +3253,60 @@ const buildForgeWinSkinData = () => {
     tables: configTables,
     childInput });
 };
+// 洗炼父壳 BaptismWin 覆盖层
+// 数据: 子洗炼真实数据优先
+// (经 buildForgeRefiningSkinData,
+// 无参数且装备未加载未 open
+// 空态); ?skinpage=0/1/2
+// 真实 config 样本 (子洗炼
+// sample0 装备, 0=open 标题
+// 洗炼, 1=close 帧销毁残留,
+// 2=同实例重开抛错)。
+const buildBaptismWinSkinData = () => {
+  const page = params.get("skinpage");
+  if (page == null) {
+    const childData =
+      buildForgeRefiningSkinData();
+    return baptismWinSkinData({
+      tables: configTables,
+      opened: childData.opened,
+      childData });
+  }
+  const childInput = {
+    equips: [
+      { wItemId: 647, series: 11,
+        wStar: 0, btCount: 1,
+        topLine: "", refining: "" },
+      { wItemId: 659, series: 22,
+        wStar: 3, btCount: 1,
+        topLine: "11,2|23,1",
+        refining: "11,3|23,1|29,1" },
+      { wItemId: 656, series: 33,
+        wStar: 0, btCount: 1,
+        topLine: "5,10",
+        refining: "" }],
+    suitEquips: [
+      { wItemId: 859, series: 44,
+        wStar: 0, btCount: 1,
+        topLine: "", refining: "" }],
+    checkOpen: (c) =>
+      (c?.openDay ?? 1) <= 85,
+    ownedCount: (type, id) =>
+      type === 2 ? 60000
+      : id === 480 ? 0 : 1,
+    checkedItemIds: [838] };
+  if (page === "1")
+    return baptismWinSkinData({
+      tables: configTables,
+      closed: true, childInput });
+  if (page === "2")
+    return baptismWinSkinData({
+      tables: configTables,
+      reopen: true, childInput });
+  return baptismWinSkinData({
+    tables: configTables,
+    childInput });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -3308,7 +3368,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "forgerefining"
       || skinKind === "forgeupstar"
       || skinKind === "forgesynthesis"
-      || skinKind === "forgewin") {
+      || skinKind === "forgewin"
+      || skinKind === "baptismwin") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -3422,6 +3483,8 @@ const checkSkinRebuild = (now) => {
         ? buildForgeSynthesisSkinData()
       : skinKind === "forgewin"
         ? buildForgeWinSkinData()
+      : skinKind === "baptismwin"
+        ? buildBaptismWinSkinData()
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -3539,6 +3602,8 @@ const checkSkinRebuild = (now) => {
         ? forgeSynthesisSkinSignature(data)
       : skinKind === "forgewin"
         ? forgeWinSkinSignature(data)
+      : skinKind === "baptismwin"
+        ? baptismWinSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -3702,6 +3767,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/forge/SynthesisViewSkin.exml"
                   : skinKind === "forgewin"
                     ? "resource/eui_skins/web/forge/ForgeWinSkin.exml"
+                  : skinKind === "baptismwin"
+                    ? "resource/eui_skins/web/forge/ForgeWinSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -3723,7 +3790,8 @@ if (skinInfo.enabled) {
       if (skinKind === "soldiersoul"
           || skinKind === "setting"
           || skinKind === "tradeline"
-          || skinKind === "forgewin") {
+          || skinKind === "forgewin"
+          || skinKind === "baptismwin") {
         // 子视图皮肤不在主皮肤引用闭包内
         // (旧代码动态创建子 view): 兵魂四
         // 子视图/设置七子页/交易行四子
@@ -3736,6 +3804,8 @@ if (skinInfo.enabled) {
               ? TRADE_LINE_VIEW_SKIN_RELS
             : skinKind === "forgewin"
               ? ["resource/eui_skins/web/forge/ForgeUpStarSkin.exml"]
+            : skinKind === "baptismwin"
+              ? ["resource/eui_skins/web/forge/ForgeRefiningSkin.exml"]
               : Object.values(
                   SOUL_VIEW_SKIN_RELS))) {
           const subSkin = parseExmlSkin(
@@ -3832,7 +3902,8 @@ if (skinInfo.enabled) {
       || skinKind === "forgerefining"
       || skinKind === "forgeupstar"
       || skinKind === "forgesynthesis"
-      || skinKind === "forgewin") {
+      || skinKind === "forgewin"
+      || skinKind === "baptismwin") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -3947,6 +4018,8 @@ if (skinInfo.enabled) {
           ? buildForgeSynthesisSkinData()
         : skinKind === "forgewin"
           ? buildForgeWinSkinData()
+        : skinKind === "baptismwin"
+          ? buildBaptismWinSkinData()
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
         : buildAchievementDetailSkinData();
@@ -4078,6 +4151,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "forgewin"
           ? forgeWinSkinSignature(
+              listData)
+        : skinKind === "baptismwin"
+          ? baptismWinSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -4248,6 +4324,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "forgewin"
                     ? forgeWinListItemsFor(
+                        data)
+                  : skinKind === "baptismwin"
+                    ? baptismWinListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -4481,6 +4560,25 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "forgewin"
                     ? applyForgeWinSkinData(
+                        list, data, { resIndex,
+                          subList: data.viewSkinClass
+                            && skinFor?.(
+                              data.viewSkinClass)
+                            ? buildDrawList(
+                                skinFor(
+                                  data.viewSkinClass),
+                                { resIndex, skinFor,
+                                  measureText,
+                                  listItemsFor:
+                                    listItemsForData(
+                                      data),
+                                  intrinsicFor:
+                                    (node, resolved) =>
+                                      intrinsicOf(
+                                        resolved) })
+                            : null })
+                  : skinKind === "baptismwin"
+                    ? applyBaptismWinSkinData(
                         list, data, { resIndex,
                           subList: data.viewSkinClass
                             && skinFor?.(
@@ -4860,6 +4958,8 @@ if (skinInfo.enabled) {
                       ? "ForgeSynthesis"
                       : skinKind === "forgewin"
                       ? "ForgeWin"
+                      : skinKind === "baptismwin"
+                      ? "BaptismWin"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -5173,6 +5273,12 @@ if (skinInfo.enabled) {
           + ` 选中${data.selectedTabId}`
           + `/${data.selectedSec?.index ?? "落空"}`
           + ` 条目${data.items.length}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "baptismwin" && data
+        ? ` 洗炼父壳标题${data.title}`
+          + ` 子装备${data.child.equipItems.length}`
+          + ` 关闭${data.closed}`
+          + ` 重开抛错${data.reopenThrew}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "forgewin" && data
         ? ` 锻造父壳标题${data.title}`

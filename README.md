@@ -5730,3 +5730,57 @@
   未 live 复连, 像素对照仍待 (无
   chromium)。下一步: RecycleWin
   父壳或 tips/common 系统 1:1。
+- 洗炼父壳 BaptismWin 1:1 赋值层+切片接线
+  (2026-12-29 第八十步, forge 父壳第二步
+  ): 与 ForgeWin 同皮肤 ForgeWinSkin
+  919x644 (dragDropUI UIViewFrame
+  ViewBgWin1Skin 912x646 width=921
+  底+txt_name+btn_close + viewStack
+  869x558 居中 + ruleTips
+  RuleTipsButton label="Button"
+  ruleId=23)。核旧 BaptismWin 全四方法
+  (构造/initUI/open/close)。怪癖照录:
+  构造 name="ForgeWin" 字面量与
+  ForgeWin 逐字相同 (复制粘贴, 非
+  "BaptismWin"), 标题/子名走
+  language_System88「洗炼」非字面量,
+  唯一子面板 ForgeRefiningView
+  (ForgeRefiningSkin 875x558) initUI
+  全 0 填满 viewStack, 无页签/无红点,
+  入口 PlayFunConfig[72] icon_xilian
+  4 转门槛; open 入参全忽略只隐
+  ruleTips (ruleId=23 锻造武器说明
+  与洗炼无关、子自带 78, label/ruleId
+  从不赋值计壳未赋值 1)+setTitle+
+  子 open 无参转发, close 子 close+
+  帧 destroy 后 dragDropUI/ruleTips
+  置 null 但 forgeRefining/viewStack
+  引用不置 null, 同实例 close 后再
+  open 首句 ruleTips.visible 对 null
+  抛错标题/子都不跑; 本窗无第三方
+  上报/外链。新增 baptism_win_skin_data
+  +7 项测试, 切片 ?skin=baptismwin
+  (子洗炼真实 EquipStore+
+  refiningResult 优先, 子皮肤不在
+  EXML 闭包内另拉 ForgeRefiningSkin
+  合并进 viewStack, ?skinpage=0/1/2
+  样本=open/close 残留/同实例重开
+  抛错, 无参数装备未加载未 open
+  空态), check
+  baptismwin=sample[0-2|-empty]。真实
+  核对: sample 节点210 (壳11+子199)/
+  Image命中77缺失0/装备4/source命中
+  16/壳未赋值1/子未赋值2/未赋值3/
+  宿主缺失无, sample1 节点210/close
+  帧销毁, sample2 节点210/重开抛错,
+  sample-empty 节点59 (壳11+子48)/
+  ruleTips 可见/未赋值7; forge/
+  forgerefining/forgewin/
+  forgesynthesis sample 回归不变
+  (206/展示19/未赋值1, 199/装备4/
+  未赋值2, 182/装备4/未赋值5,
+  698/页签7/未赋值0)。全套 918/918,
+  未 live 复连, 像素对照仍待 (无
+  chromium)。forge 两父壳至此全做完;
+  下一步: RecycleWin 父壳或
+  tips/common 系统 1:1。
