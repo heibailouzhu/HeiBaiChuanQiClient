@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -487,6 +487,11 @@ import { rechargeQqSkinData,
   applyRechargeQqSkinData,
   rechargeQqSkinSignature }
   from "../src/recharge_qq_skin_data.mjs";
+import { rechargeF1SkinData,
+  rechargeF1ListItemsFor,
+  applyRechargeF1SkinData,
+  rechargeF1SkinSignature }
+  from "../src/recharge_f1_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -656,7 +661,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "washredname", "shabakrewards", "npc",
   "recharge", "rechargegamecat",
   "rechargerequest", "recharge4366",
-  "rechargeqrcode", "rechargeqq"]
+  "rechargeqrcode", "rechargeqq",
+  "rechargef1"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -2717,6 +2723,31 @@ const buildRechargeQqSkinData = () => {
     tables: configTables,
     pfID: 10006 });
 };
+// 充值 F1 渠道窗覆盖层数据:
+// ?skinpage=0/1/2 真实 config 组
+// 样本 (0=pf10007 F1 十档/1=
+// pf10008 Comi 同皮肤十档/2=
+// pf99999 缺组残留), 无参数未
+// open 空态。9/10 死按钮照录,
+// 签名请求/支付回调不复刻。
+const buildRechargeF1SkinData = () => {
+  const page = params.get("skinpage");
+  if (page == null)
+    return rechargeF1SkinData({
+      tables: configTables,
+      opened: false });
+  if (page === "1")
+    return rechargeF1SkinData({
+      tables: configTables,
+      pfID: 10008, view: "comi" });
+  if (page === "2")
+    return rechargeF1SkinData({
+      tables: configTables,
+      pfID: 99999 });
+  return rechargeF1SkinData({
+    tables: configTables,
+    pfID: 10007 });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -2770,7 +2801,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "rechargerequest"
       || skinKind === "recharge4366"
       || skinKind === "rechargeqrcode"
-      || skinKind === "rechargeqq") {
+      || skinKind === "rechargeqq"
+      || skinKind === "rechargef1") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -2868,6 +2900,8 @@ const checkSkinRebuild = (now) => {
         ? buildRechargeQrCodeSkinData()
       : skinKind === "rechargeqq"
         ? buildRechargeQqSkinData()
+      : skinKind === "rechargef1"
+        ? buildRechargeF1SkinData()
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -2969,6 +3003,8 @@ const checkSkinRebuild = (now) => {
         ? rechargeQrCodeSkinSignature(data)
       : skinKind === "rechargeqq"
         ? rechargeQqSkinSignature(data)
+      : skinKind === "rechargef1"
+        ? rechargeF1SkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -3116,6 +3152,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/recharge/RechargeQRCodeSkin.exml"
                   : skinKind === "rechargeqq"
                     ? "resource/eui_skins/web/recharge/RechargeQQSkin.exml"
+                  : skinKind === "rechargef1"
+                    ? "resource/eui_skins/web/recharge/RechargeF1Skin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -3234,7 +3272,8 @@ if (skinInfo.enabled) {
       || skinKind === "rechargerequest"
       || skinKind === "recharge4366"
       || skinKind === "rechargeqrcode"
-      || skinKind === "rechargeqq") {
+      || skinKind === "rechargeqq"
+      || skinKind === "rechargef1") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -3333,6 +3372,8 @@ if (skinInfo.enabled) {
           ? buildRechargeQrCodeSkinData()
         : skinKind === "rechargeqq"
           ? buildRechargeQqSkinData()
+        : skinKind === "rechargef1"
+          ? buildRechargeF1SkinData()
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
         : buildAchievementDetailSkinData();
@@ -3440,6 +3481,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "rechargeqq"
           ? rechargeQqSkinSignature(
+              listData)
+        : skinKind === "rechargef1"
+          ? rechargeF1SkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -3586,6 +3630,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "rechargeqq"
                     ? rechargeQqListItemsFor(
+                        data)
+                  : skinKind === "rechargef1"
+                    ? rechargeF1ListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -3798,6 +3845,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "rechargeqq"
                     ? applyRechargeQqSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "rechargef1"
+                    ? applyRechargeF1SkinData(
                         list, data, { resIndex })
                   : skinKind === "rechargerequest"
                     ? applyRechargeRequestSkinData(
@@ -4142,6 +4192,8 @@ if (skinInfo.enabled) {
                       ? "RechargeQRCode"
                       : skinKind === "rechargeqq"
                       ? "RechargeQQ"
+                      : skinKind === "rechargef1"
+                      ? "RechargeF1"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -4413,6 +4465,13 @@ if (skinInfo.enabled) {
           + ` 档${data.assignedCount}/${data.rowCount}`
           + ` 缺组${data.pfMissing}`
           + ` 溢出${data.overflowCount}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "rechargef1" && data
+        ? ` 充值F1 pf${data.pfID}`
+          + ` 档${data.assignedCount}/${data.rowCount}`
+          + ` 显${data.visibleCount}`
+          + ` 死按钮${data.deadButtonCount}`
+          + ` 缺组${data.pfMissing}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "rechargerequest" && data
         ? ` 充值Request`

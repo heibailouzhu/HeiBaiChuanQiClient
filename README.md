@@ -5223,3 +5223,53 @@
   像素对照仍待 (无 chromium)。
   下一步: recharge 余 F1 渠道皮肤
   或 forge 子面板 1:1。
+
+- 充值 F1 渠道窗 1:1 赋值层
+  (2026-12-29 第七十二步, recharge
+  子窗第七步, recharge 8 皮肤收官):
+  RechargeF1Skin (7329B/79 节点
+  1027x696, 背景+biaoti_cz 标题+
+  Scroller 865x540 内十格 grp1-10
+  visible=false (cz_bg1+lab1-10+
+  icon1-10 默认 cz_icon1-8/9-10 同
+  cz_icon8+buyButton1-10 Btn32Skin
+  默认「10 元」)+closeBtn),
+  `src/recharge_f1_skin_data.mjs`
+  把旧 RechargeF1View 赋值喂入
+  (同皮肤 RechargeComiView pf10008
+  共用, open/onClick/close 逐字
+  相同仅 onPay 渠道参数不同,
+  view 参数区分意图), 切片
+  `?skin=rechargef1` (?skinpage=
+  0/1/2 pf10007 F1 十档/pf10008
+  Comi 十档/pf99999 缺组残留,
+  无参数未 open 空态), check
+  `rechargef1=sample[0-2|-empty]`。
+  规则: open 按 ProdItemMapConf
+  [pfID] price 升序逐档赋 grp
+  visible=true、lab=ItemName、
+  buyButton label=price+"元"
+  (无空格, 非主窗 /100、非 QQ
+  ￥/10; pf10007 十行 50..10000
+  ->50元..10000元); 怪癖: 皮肤
+  十格但只绑 buyButton1-8,
+  grp9/10 点亮赋值可滚见却恒
+  死按钮 (deadButton 2, payIntent
+  恒 null); icon1-10 恒皮肤默认;
+  >10 行 grp11 溢出抛错截断,
+  缺组/少档残留且 grp 显隐不
+  复位; onPay 签名请求+
+  window.recharge/Native 回调
+  只透出意图不复刻, 标识不入层。
+  真实核对: sample 节点 79/Image
+  命中 33 缺失 0/槽 10/显 10/
+  死按钮 2/未赋值 0/宿主缺失无,
+  首档 50元末档 10000元; sample1
+  Comi 同数; sample2 缺组档 0
+  显 0 未赋值 10; sample-empty 同
+  (缺组 false); rechargeqq=sample
+  回归不变 (槽 8/未赋值 16)。
+  新增 8 项全套 862/862; 未 live
+  复连, 像素对照仍待 (无
+  chromium)。下一步: forge 子面板
+  1:1 (recharge 皮肤已全做完)。
