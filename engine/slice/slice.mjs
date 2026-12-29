@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -552,6 +552,11 @@ import { tipsDropSkinData,
   applyTipsDropSkinData,
   tipsDropSkinSignature }
   from "../src/tips_drop_skin_data.mjs";
+import { tipsLookRewardsSkinData,
+  tipsLookRewardsListItemsFor,
+  applyTipsLookRewardsSkinData,
+  tipsLookRewardsSkinSignature }
+  from "../src/tips_look_rewards_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -734,7 +739,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "forgesynthesis", "forgewin",
   "baptismwin", "recyclewin",
   "tipsskilldesc", "tipsmoney",
-  "tipsbuff", "tipsdrop"]
+  "tipsbuff", "tipsdrop",
+  "tipslookrewards"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -3543,6 +3549,46 @@ const buildTipsDropSkinData = () => {
     input: dropText,
     xy: { x: 200, y: 100 } });
 };
+// NPC 查看掉落 tip
+// TipsLookRewardsView 覆盖层
+// 数据: 无参数未 updateStr
+// 空态; ?skinpage=0/1/2 样本
+// (0=真实 Npc 首行
+// lookRewardDesc 富文本,
+// 1=假值入参整段空跑旧文案
+// 位置全残留, 2=updateStr
+// 后 close 清文案 xy 残留)。
+const buildTipsLookRewardsSkinData =
+  () => {
+  const page = params.get("skinpage");
+  if (page == null)
+    return tipsLookRewardsSkinData({
+      opened: false });
+  const realDesc = configTables
+    ? Object.values(
+        configTables.npcConfRaw ?? {})
+        .find((r) => r.lookRewardStr
+          && r.lookRewardDesc)
+        ?.lookRewardDesc ?? null
+    : null;
+  if (page === "1")
+    return tipsLookRewardsSkinData({
+      input: "",
+      xy: { x: 500, y: 500 },
+      prevText: tipsLookRewardsSkinData({
+        input: realDesc,
+        xy: { x: 10, y: 20 } }).text,
+      prevXy: { x: 10, y: 20 } });
+  if (page === "2")
+    return tipsLookRewardsSkinData({
+      input: realDesc,
+      xy: { x: 1200, y: 700 },
+      size: { width: 254, height: 100 },
+      closed: true });
+  return tipsLookRewardsSkinData({
+    input: realDesc,
+    xy: { x: 100, y: 50 } });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -3610,7 +3656,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "tipsskilldesc"
       || skinKind === "tipsmoney"
       || skinKind === "tipsbuff"
-      || skinKind === "tipsdrop") {
+      || skinKind === "tipsdrop"
+      || skinKind === "tipslookrewards") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -3736,6 +3783,8 @@ const checkSkinRebuild = (now) => {
         ? buildTipsBuffSkinData()
       : skinKind === "tipsdrop"
         ? buildTipsDropSkinData()
+      : skinKind === "tipslookrewards"
+        ? buildTipsLookRewardsSkinData()
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -3865,6 +3914,8 @@ const checkSkinRebuild = (now) => {
         ? tipsBuffSkinSignature(data)
       : skinKind === "tipsdrop"
         ? tipsDropSkinSignature(data)
+      : skinKind === "tipslookrewards"
+        ? tipsLookRewardsSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -4040,6 +4091,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/tips/TipsBuffSkin.exml"
                   : skinKind === "tipsdrop"
                     ? "resource/eui_skins/web/tips/TipsDropSkin.exml"
+                  : skinKind === "tipslookrewards"
+                    ? "resource/eui_skins/web/tips/TipsLookRewardsSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -4183,7 +4236,8 @@ if (skinInfo.enabled) {
       || skinKind === "tipsskilldesc"
       || skinKind === "tipsmoney"
       || skinKind === "tipsbuff"
-      || skinKind === "tipsdrop") {
+      || skinKind === "tipsdrop"
+      || skinKind === "tipslookrewards") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -4310,6 +4364,8 @@ if (skinInfo.enabled) {
           ? buildTipsBuffSkinData()
         : skinKind === "tipsdrop"
           ? buildTipsDropSkinData()
+        : skinKind === "tipslookrewards"
+          ? buildTipsLookRewardsSkinData()
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
         : buildAchievementDetailSkinData();
@@ -4459,6 +4515,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "tipsdrop"
           ? tipsDropSkinSignature(
+              listData)
+        : skinKind === "tipslookrewards"
+          ? tipsLookRewardsSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -4647,6 +4706,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "tipsdrop"
                     ? tipsDropListItemsFor(
+                        data)
+                  : skinKind === "tipslookrewards"
+                    ? tipsLookRewardsListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -4927,6 +4989,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "tipsdrop"
                     ? applyTipsDropSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "tipslookrewards"
+                    ? applyTipsLookRewardsSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -5338,6 +5403,8 @@ if (skinInfo.enabled) {
                       ? "TipsBuff"
                       : skinKind === "tipsdrop"
                       ? "TipsDrop"
+                      : skinKind === "tipslookrewards"
+                      ? "TipsLookRewards"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -5677,6 +5744,11 @@ if (skinInfo.enabled) {
         ? ` dropTip 文案${data.text}`
           + ` 位置${data.x},${data.y}`
           + ` 居中${data.centerOffset}`
+          + ` 关闭${data.closed}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "tipslookrewards" && data
+        ? ` lookRewardsTip 段${data.segments.length}`
+          + ` 位置${data.x},${data.y}`
           + ` 关闭${data.closed}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "recyclewin" && data

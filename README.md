@@ -6097,3 +6097,77 @@
   等其余 tips 小窗或
   TipsEquipView 大窗拆步, 或
   common 系统 1:1。
+- NPC 查看掉落 tip
+  TipsLookRewardsView 1:1
+  赋值层+切片接线 (2026-12-30
+  第八十六步, tips/common 系统
+  第五步): 选窗为上一步首选,
+  核旧类体四方法、皮肤三节点,
+  依赖仅 qYVI 与基类, 不过大;
+  TipsEquipView 大窗仍留拆步。
+  TipsLookRewardsSkin (皮肤
+  class 名同为
+  TipsLookRewardsView, strGrp
+  width254 + 底图 9s_bg_2
+  scale9 3,3,24,24 + descLab
+  x17 y14 width213 size20
+  lineSpacing3 stroke2)。核旧
+  全四方法+基类 TipsBase:
+  构造再关 touch (基类已关
+  重复)+skinName 同类名,
+  inItFunction 空函数;
+  updateStr 真值才跑且顺序与
+  货币 tip 相反——先 descLab.
+  textFlow=qYVI(input) 原样
+  直传 (不拼串/不补尾换行/
+  不 trim), 后基类 onResizeUI
+  定位 (仅右/下钳制, xy 存
+  未钳副本); xy 缺失抛错在
+  赋值后新文案已上屏、xy/位置
+  残留, 假值整段空跑全残留
+  (位置也不动), 非字符串真值
+  qYVI 内 indexOf 抛错全残留;
+  不覆写 onResizeUI, RESIZE
+  基类 xy 真值才重定位不重赋;
+  管理器 TIPS_NPCLOOKREWARDS
+  =11 对象池 pop 后 updateStr,
+  唯一业务调用 NpcView.
+  openRewardTips (desc 非空才
+  开, 源 Npc lookRewardDesc+"",
+  xy=标签中心); 真实 Npc 227
+  行 lookRewardStr 真值 30 行
+  desc 全字符串全含 |C:&T:|
+  标记自带尾换行; close 只清
+  descLab.text xy/位置残留,
+  对象池复用; 无按钮/红点/
+  第三方上报/外链。新增
+  tips_look_rewards_skin_data
+  +8 项测试, 切片
+  ?skin=tipslookrewards (无参数
+  空态, ?skinpage=0/1/2 样本=
+  真实 Npc 首行 lookRewardDesc
+  /假值空跑全残留/close 残留),
+  check tipslookrewards=
+  sample[0-2|-empty]。真实
+  核对: sample 节点3/Image
+  命中1缺失0/段2/文案「炎之
+  祖玛级装备…初阶勋章魂玉
+  治疗玉\n」位置100,50/未赋值0/
+  宿主缺失无, sample1 位置
+  10,20 文案残留/未赋值1,
+  sample2 close 清文案位置
+  1026,620/未赋值0,
+  sample-empty 节点3/未赋值1;
+  tipsdrop sample 回归不变
+  (节点3/文案「金币\n木剑」/
+  位置186,100/未赋值0)。全套
+  964/964, 未 live 复连, 像素
+  对照仍待 (无 chromium)。
+  未核清: descLab/strGrp 高度
+  (皮肤无高靠布局)/舞台尺寸
+  来源/text="" 是否连带清
+  textFlow。下一步: 其余 tips
+  小窗 (SoldierSoul/Actor/
+  EquipFashion 等) 或
+  TipsEquipView 大窗拆步, 或
+  common 系统 1:1。

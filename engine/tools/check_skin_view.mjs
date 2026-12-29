@@ -67,7 +67,8 @@
 //     tipsskilldesc=sample[0-2|-empty] /
 //     tipsmoney=sample[0-2|-empty] /
 //     tipsbuff=sample[0-2|-empty] /
-//     tipsdrop=sample[0-2|-empty]:
+//     tipsdrop=sample[0-2|-empty] /
+//     tipslookrewards=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -348,6 +349,10 @@ import { tipsDropSkinData,
   tipsDropListItemsFor,
   applyTipsDropSkinData }
   from "../src/tips_drop_skin_data.mjs";
+import { tipsLookRewardsSkinData,
+  tipsLookRewardsListItemsFor,
+  applyTipsLookRewardsSkinData }
+  from "../src/tips_look_rewards_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -524,7 +529,13 @@ const tipsBuffArg = process.argv.find(
 const tipsDropArg = process.argv.find(
   (a) => a.startsWith(
     "tipsdrop=sample"));
-const skinRel = tipsDropArg
+const tipsLookRewardsArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "tipslookrewards=sample"));
+const skinRel = tipsLookRewardsArg
+  ? "resource/eui_skins/web/tips/TipsLookRewardsSkin.exml"
+  : tipsDropArg
   ? "resource/eui_skins/web/tips/TipsDropSkin.exml"
   : tipsBuffArg
   ? "resource/eui_skins/web/tips/TipsBuffSkin.exml"
@@ -1564,6 +1575,24 @@ const tipsDropCase =
   : Number(tipsDropArg?.slice(
       "tipsdrop=sample".length)) || 0;
 let tipsDropData = null;
+// tipslookrewards=sample
+// [0-2|-empty]: 真实 config
+// 样本 (0=真实 Npc 首行
+// lookRewardDesc 富文本,
+// 1=假值入参整段空跑旧文案
+// 位置全残留, 2=updateStr
+// 后 close 清文案 xy 残留),
+// -empty 未 updateStr 空态
+const tipsLookRewardsSample =
+  !!tipsLookRewardsArg;
+const tipsLookRewardsCase =
+  tipsLookRewardsArg
+    === "tipslookrewards=sample-empty"
+  ? -1
+  : Number(tipsLookRewardsArg?.slice(
+      "tipslookrewards=sample".length))
+    || 0;
+let tipsLookRewardsData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1609,7 +1638,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || tipsSkillDescSample
   || tipsMoneySample
   || tipsBuffSample
-  || tipsDropSample ? null
+  || tipsDropSample
+  || tipsLookRewardsSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1688,7 +1718,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || tipsSkillDescSample
         || tipsMoneySample
         || tipsBuffSample
-        || tipsDropSample)
+        || tipsDropSample
+        || tipsLookRewardsSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4445,6 +4476,43 @@ if (tipsDropSample) {
   effectiveListItemsFor =
     tipsDropListItemsFor(tipsDropData);
 }
+if (tipsLookRewardsSample) {
+  if (!configTables) {
+    console.error(
+      "tipslookrewards=sample 需 config.xml");
+    process.exit(2);
+  }
+  const realDesc = Object.values(
+    configTables.npcConfRaw ?? {})
+    .find((r) => r.lookRewardStr
+      && r.lookRewardDesc)
+    ?.lookRewardDesc ?? null;
+  tipsLookRewardsData =
+    tipsLookRewardsCase < 0
+    ? tipsLookRewardsSkinData({
+        opened: false })
+    : tipsLookRewardsCase === 1
+    ? tipsLookRewardsSkinData({
+        input: "",
+        xy: { x: 500, y: 500 },
+        prevText: tipsLookRewardsSkinData({
+          input: realDesc,
+          xy: { x: 10, y: 20 } }).text,
+        prevXy: { x: 10, y: 20 } })
+    : tipsLookRewardsCase === 2
+    ? tipsLookRewardsSkinData({
+        input: realDesc,
+        xy: { x: 1200, y: 700 },
+        size: { width: 254,
+          height: 100 },
+        closed: true })
+    : tipsLookRewardsSkinData({
+        input: realDesc,
+        xy: { x: 100, y: 50 } });
+  effectiveListItemsFor =
+    tipsLookRewardsListItemsFor(
+      tipsLookRewardsData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -4771,6 +4839,10 @@ if (tipsDropData) {
   applyTipsDropSkinData(probe,
     tipsDropData, { resIndex });
 }
+if (tipsLookRewardsData) {
+  applyTipsLookRewardsSkinData(probe,
+    tipsLookRewardsData, { resIndex });
+}
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
     recycleWinData,
@@ -5077,6 +5149,11 @@ const tipsDropStats = tipsDropData
   ? applyTipsDropSkinData(list,
       tipsDropData, { resIndex })
   : null;
+const tipsLookRewardsStats =
+  tipsLookRewardsData
+  ? applyTipsLookRewardsSkinData(list,
+      tipsLookRewardsData, { resIndex })
+  : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
       recycleWinData,
@@ -5141,7 +5218,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || tipsSkillDescData
   || tipsMoneyData
   || tipsBuffData
-  || tipsDropData)
+  || tipsDropData
+  || tipsLookRewardsData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -5184,7 +5262,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || tipsSkillDescData
   || tipsMoneyData
   || tipsBuffData
-  || tipsDropData)
+  || tipsDropData
+  || tipsLookRewardsData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -7256,6 +7335,32 @@ if (tipsDropStats) {
     + ` 未赋值`
     + ` ${tipsDropStats.unassigned}`
     + ` 宿主缺失 ${tipsDropStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (tipsLookRewardsStats) {
+  const fd = tipsLookRewardsData;
+  console.log(`lookRewardsTip样本: case`
+    + ` ${tipsLookRewardsCase}`
+    + ` 位置${fd.x},${fd.y}`
+    + ` 关闭${fd.closed}`
+    + ` 抛错${fd.threw}`
+    + ` 文案${JSON.stringify(fd.text)}`);
+  console.log(`lookRewardsTip赋值: 文案赋值`
+    + ` ${tipsLookRewardsStats.textAssigned}`
+    + ` 段${tipsLookRewardsStats.segmentCount}`
+    + ` source命中`
+    + ` ${tipsLookRewardsStats.sourceHit}`
+    + ` 缺失`
+    + ` ${tipsLookRewardsStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${tipsLookRewardsStats.unassigned}`
+    + ` 宿主缺失 ${tipsLookRewardsStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
