@@ -6171,3 +6171,85 @@
   EquipFashion 等) 或
   TipsEquipView 大窗拆步, 或
   common 系统 1:1。
+- 兵魂 tip TipsSoldierSoulView
+  1:1 赋值层+切片接线
+  (2026-12-30 第八十七步,
+  tips/common 系统第六步):
+  选窗为上一步首选, 依赖兵魂
+  三表与 getItemAttStrByType
+  带色变体均已在 soldier_soul
+  层核过 (soulAttrLine);
+  TipsEquipView 大窗仍留拆步。
+  TipsSoldierSoulSkin (strGrp
+  width311 + 底图 9s_bg_2
+  scale9 3,3,24,24 + nameLab
+  y10 left15 size22 0xF0B500
+  默认「霜只哀伤 [9阶]」错字
+  照录 + bindLab y43 left15
+  width281 size20 lineSpacing4)。
+  核旧全类+基类 TipsBase:
+  构造 weaponID/type=0 再关
+  touch, 无 inItFunction;
+  updateStr input 缺失读 .ID
+  抛错全残留, type1 取自己
+  weaponInfo/type2 取他人
+  weaponSoulInfo/其余 s 恒
+  undefined, s 缺失仍无条件
+  onResizeUI 定位旧文案星组
+  全残留; 名称 language_
+  SoldierSoul_Text{id}+" ["+
+  soulOrder+"阶]" 表外拼
+  undefined; 阶属性+洗炼
+  soulTopLine 松散比较合并
+  (getTotalAttrs splice 互删/
+  value2=洗炼值/type 升序,
+  坏段 NaN 保留); soulLv>0
+  升级段 0xeee104 标题+
+  0x1affff 属性; soulStar>0
+  升星标题无尾换行先赋
+  bindLab 后建星组 (y=bindLab
+  高+44 只创建时定, 每调新加
+  一行星+粉段标签, 不 close
+  重复调星行累积, <=6 星
+  forge_xx1/>6 common_xx,
+  vis 恒 true 死分支照录),
+  星行缺失回空/attribute 缺失
+  抛错在星行上屏后; close 清
+  两文案+移除星组置 null,
+  xy/位置/weaponID 残留;
+  管理器 TIPS_SOLDIERSOUL=13
+  对象池, 唯一调用兵魂图标
+  MOUSE_OVER 传 {ID,TYPE};
+  无按钮/红点/第三方上报/外链。
+  新增 tips_soldier_soul_skin_
+  data+10 项测试, 切片
+  ?skin=tipssoldiersoul (无参数
+  空态, ?skinpage=0/1/2 样本=
+  真实三表 3号9阶/10级/7星+
+  洗炼"91,10"/type9 s缺失只
+  定位残留/close 清文案星组),
+  check tipssoldiersoul=
+  sample[0-2|-empty]。真实
+  核对: sample 节点4/Image
+  命中1缺失0/名称「霜之哀伤
+  [9阶]」/星7/星组y164/段15/
+  bind「冰冻：+100(10)\n\n
+  [升级属性]：10级…[升星
+  属性]」/位置100,50/未赋值0/
+  宿主缺失无, sample1 位置
+  969,520 文案星组残留/未赋值2,
+  sample2 close 清文案星0
+  位置969,520/未赋值0,
+  sample-empty 节点4/未赋值2;
+  tipslookrewards sample 回归
+  不变。全套 974/974, 未 live
+  复连, 像素对照仍待 (无
+  chromium)。未核清: bindLab
+  自动高度 (星组 y 依赖)/
+  strGrp 高度/舞台尺寸来源/
+  text="" 是否连带清 textFlow。
+  下一步: 其余 tips 小窗
+  (Actor/EquipFashion/
+  BossRefresh 等) 或
+  TipsEquipView 大窗拆步, 或
+  common 系统 1:1。

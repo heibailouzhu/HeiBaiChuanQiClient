@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -557,6 +557,11 @@ import { tipsLookRewardsSkinData,
   applyTipsLookRewardsSkinData,
   tipsLookRewardsSkinSignature }
   from "../src/tips_look_rewards_skin_data.mjs";
+import { tipsSoldierSoulSkinData,
+  tipsSoldierSoulListItemsFor,
+  applyTipsSoldierSoulSkinData,
+  tipsSoldierSoulSkinSignature }
+  from "../src/tips_soldier_soul_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -740,7 +745,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "baptismwin", "recyclewin",
   "tipsskilldesc", "tipsmoney",
   "tipsbuff", "tipsdrop",
-  "tipslookrewards"]
+  "tipslookrewards",
+  "tipssoldiersoul"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -3589,6 +3595,52 @@ const buildTipsLookRewardsSkinData =
     input: realDesc,
     xy: { x: 100, y: 50 } });
 };
+// 兵魂 tip TipsSoldierSoulView
+// 覆盖层数据: 无参数未
+// updateStr 空态; ?skinpage=
+// 0/1/2 样本 (0=真实三表
+// 3号9阶/10级/7星+洗炼
+// "91,10", 1=type9 s缺失只
+// 定位旧文案星组残留,
+// 2=updateStr 后 close 清
+// 文案星组 xy 残留)。
+const buildTipsSoldierSoulSkinData =
+  () => {
+  const page = params.get("skinpage");
+  if (page == null)
+    return tipsSoldierSoulSkinData({
+      opened: false });
+  const info = { soulOrder: 9,
+    soulLv: 10, soulStar: 7,
+    soulTopLine: "91,10" };
+  const base = {
+    input: { ID: 3, TYPE: 1 },
+    xy: { x: 100, y: 50 },
+    ownWeaponInfo: { 3: info },
+    tables: configTables,
+    bindLabHeight: 120 };
+  if (page === "1") {
+    const prev =
+      tipsSoldierSoulSkinData(base);
+    return tipsSoldierSoulSkinData({
+      ...base,
+      input: { ID: 3, TYPE: 9 },
+      xy: { x: 1200, y: 700 },
+      size: { width: 311, height: 200 },
+      prev: { nameText: prev.nameText,
+        bindText: prev.bindText,
+        xy: prev.xy,
+        starRows: prev.starRows,
+        starGrpY: prev.starGrpY } });
+  }
+  if (page === "2")
+    return tipsSoldierSoulSkinData({
+      ...base,
+      xy: { x: 1200, y: 700 },
+      size: { width: 311, height: 200 },
+      closed: true });
+  return tipsSoldierSoulSkinData(base);
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -3657,7 +3709,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "tipsmoney"
       || skinKind === "tipsbuff"
       || skinKind === "tipsdrop"
-      || skinKind === "tipslookrewards") {
+      || skinKind === "tipslookrewards"
+      || skinKind === "tipssoldiersoul") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -3785,6 +3838,8 @@ const checkSkinRebuild = (now) => {
         ? buildTipsDropSkinData()
       : skinKind === "tipslookrewards"
         ? buildTipsLookRewardsSkinData()
+      : skinKind === "tipssoldiersoul"
+        ? buildTipsSoldierSoulSkinData()
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -3916,6 +3971,8 @@ const checkSkinRebuild = (now) => {
         ? tipsDropSkinSignature(data)
       : skinKind === "tipslookrewards"
         ? tipsLookRewardsSkinSignature(data)
+      : skinKind === "tipssoldiersoul"
+        ? tipsSoldierSoulSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -4093,6 +4150,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/tips/TipsDropSkin.exml"
                   : skinKind === "tipslookrewards"
                     ? "resource/eui_skins/web/tips/TipsLookRewardsSkin.exml"
+                  : skinKind === "tipssoldiersoul"
+                    ? "resource/eui_skins/web/tips/TipsSoldierSoulSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -4237,7 +4296,8 @@ if (skinInfo.enabled) {
       || skinKind === "tipsmoney"
       || skinKind === "tipsbuff"
       || skinKind === "tipsdrop"
-      || skinKind === "tipslookrewards") {
+      || skinKind === "tipslookrewards"
+      || skinKind === "tipssoldiersoul") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -4366,6 +4426,8 @@ if (skinInfo.enabled) {
           ? buildTipsDropSkinData()
         : skinKind === "tipslookrewards"
           ? buildTipsLookRewardsSkinData()
+        : skinKind === "tipssoldiersoul"
+          ? buildTipsSoldierSoulSkinData()
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
         : buildAchievementDetailSkinData();
@@ -4518,6 +4580,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "tipslookrewards"
           ? tipsLookRewardsSkinSignature(
+              listData)
+        : skinKind === "tipssoldiersoul"
+          ? tipsSoldierSoulSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -4709,6 +4774,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "tipslookrewards"
                     ? tipsLookRewardsListItemsFor(
+                        data)
+                  : skinKind === "tipssoldiersoul"
+                    ? tipsSoldierSoulListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -4992,6 +5060,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "tipslookrewards"
                     ? applyTipsLookRewardsSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "tipssoldiersoul"
+                    ? applyTipsSoldierSoulSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -5405,6 +5476,8 @@ if (skinInfo.enabled) {
                       ? "TipsDrop"
                       : skinKind === "tipslookrewards"
                       ? "TipsLookRewards"
+                      : skinKind === "tipssoldiersoul"
+                      ? "TipsSoldierSoul"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -5748,6 +5821,12 @@ if (skinInfo.enabled) {
           + ` 未赋值${data.unassigned}`
         : skinKind === "tipslookrewards" && data
         ? ` lookRewardsTip 段${data.segments.length}`
+          + ` 位置${data.x},${data.y}`
+          + ` 关闭${data.closed}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "tipssoldiersoul" && data
+        ? ` soldierSoulTip 名称${data.nameText}`
+          + ` 星${data.starCount}`
           + ` 位置${data.x},${data.y}`
           + ` 关闭${data.closed}`
           + ` 未赋值${data.unassigned}`

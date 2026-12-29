@@ -68,7 +68,8 @@
 //     tipsmoney=sample[0-2|-empty] /
 //     tipsbuff=sample[0-2|-empty] /
 //     tipsdrop=sample[0-2|-empty] /
-//     tipslookrewards=sample[0-2|-empty]:
+//     tipslookrewards=sample[0-2|-empty] /
+//     tipssoldiersoul=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -353,6 +354,10 @@ import { tipsLookRewardsSkinData,
   tipsLookRewardsListItemsFor,
   applyTipsLookRewardsSkinData }
   from "../src/tips_look_rewards_skin_data.mjs";
+import { tipsSoldierSoulSkinData,
+  tipsSoldierSoulListItemsFor,
+  applyTipsSoldierSoulSkinData }
+  from "../src/tips_soldier_soul_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -533,7 +538,13 @@ const tipsLookRewardsArg =
   process.argv.find(
   (a) => a.startsWith(
     "tipslookrewards=sample"));
-const skinRel = tipsLookRewardsArg
+const tipsSoldierSoulArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "tipssoldiersoul=sample"));
+const skinRel = tipsSoldierSoulArg
+  ? "resource/eui_skins/web/tips/TipsSoldierSoulSkin.exml"
+  : tipsLookRewardsArg
   ? "resource/eui_skins/web/tips/TipsLookRewardsSkin.exml"
   : tipsDropArg
   ? "resource/eui_skins/web/tips/TipsDropSkin.exml"
@@ -1593,6 +1604,23 @@ const tipsLookRewardsCase =
       "tipslookrewards=sample".length))
     || 0;
 let tipsLookRewardsData = null;
+// tipssoldiersoul=sample
+// [0-2|-empty]: 真实 config
+// 三表样本 (0=3号9阶/10级/
+// 7星+洗炼"91,10", 1=type9
+// s缺失只定位残留,
+// 2=updateStr 后 close),
+// -empty 未 updateStr 空态
+const tipsSoldierSoulSample =
+  !!tipsSoldierSoulArg;
+const tipsSoldierSoulCase =
+  tipsSoldierSoulArg
+    === "tipssoldiersoul=sample-empty"
+  ? -1
+  : Number(tipsSoldierSoulArg?.slice(
+      "tipssoldiersoul=sample".length))
+    || 0;
+let tipsSoldierSoulData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1639,7 +1667,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || tipsMoneySample
   || tipsBuffSample
   || tipsDropSample
-  || tipsLookRewardsSample ? null
+  || tipsLookRewardsSample
+  || tipsSoldierSoulSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1719,7 +1748,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || tipsMoneySample
         || tipsBuffSample
         || tipsDropSample
-        || tipsLookRewardsSample)
+        || tipsLookRewardsSample
+        || tipsSoldierSoulSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4513,6 +4543,53 @@ if (tipsLookRewardsSample) {
     tipsLookRewardsListItemsFor(
       tipsLookRewardsData);
 }
+if (tipsSoldierSoulSample) {
+  if (!configTables) {
+    console.error(
+      "tipssoldiersoul=sample 需 config.xml");
+    process.exit(2);
+  }
+  const info = { soulOrder: 9,
+    soulLv: 10, soulStar: 7,
+    soulTopLine: "91,10" };
+  const base = {
+    input: { ID: 3, TYPE: 1 },
+    xy: { x: 100, y: 50 },
+    ownWeaponInfo: { 3: info },
+    tables: configTables,
+    bindLabHeight: 120 };
+  if (tipsSoldierSoulCase < 0)
+    tipsSoldierSoulData =
+      tipsSoldierSoulSkinData({
+        opened: false });
+  else if (tipsSoldierSoulCase === 1) {
+    const prev =
+      tipsSoldierSoulSkinData(base);
+    tipsSoldierSoulData =
+      tipsSoldierSoulSkinData({
+        ...base,
+        input: { ID: 3, TYPE: 9 },
+        xy: { x: 1200, y: 700 },
+        size: { width: 311, height: 200 },
+        prev: { nameText: prev.nameText,
+          bindText: prev.bindText,
+          xy: prev.xy,
+          starRows: prev.starRows,
+          starGrpY: prev.starGrpY } });
+  } else if (tipsSoldierSoulCase === 2)
+    tipsSoldierSoulData =
+      tipsSoldierSoulSkinData({
+        ...base,
+        xy: { x: 1200, y: 700 },
+        size: { width: 311, height: 200 },
+        closed: true });
+  else
+    tipsSoldierSoulData =
+      tipsSoldierSoulSkinData(base);
+  effectiveListItemsFor =
+    tipsSoldierSoulListItemsFor(
+      tipsSoldierSoulData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -4843,6 +4920,10 @@ if (tipsLookRewardsData) {
   applyTipsLookRewardsSkinData(probe,
     tipsLookRewardsData, { resIndex });
 }
+if (tipsSoldierSoulData) {
+  applyTipsSoldierSoulSkinData(probe,
+    tipsSoldierSoulData, { resIndex });
+}
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
     recycleWinData,
@@ -5154,6 +5235,11 @@ const tipsLookRewardsStats =
   ? applyTipsLookRewardsSkinData(list,
       tipsLookRewardsData, { resIndex })
   : null;
+const tipsSoldierSoulStats =
+  tipsSoldierSoulData
+  ? applyTipsSoldierSoulSkinData(list,
+      tipsSoldierSoulData, { resIndex })
+  : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
       recycleWinData,
@@ -5219,7 +5305,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || tipsMoneyData
   || tipsBuffData
   || tipsDropData
-  || tipsLookRewardsData)
+  || tipsLookRewardsData
+  || tipsSoldierSoulData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -5263,7 +5350,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || tipsMoneyData
   || tipsBuffData
   || tipsDropData
-  || tipsLookRewardsData)
+  || tipsLookRewardsData
+  || tipsSoldierSoulData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -7361,6 +7449,38 @@ if (tipsLookRewardsStats) {
     + ` 未赋值`
     + ` ${tipsLookRewardsStats.unassigned}`
     + ` 宿主缺失 ${tipsLookRewardsStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (tipsSoldierSoulStats) {
+  const fd = tipsSoldierSoulData;
+  console.log(`soldierSoulTip样本: case`
+    + ` ${tipsSoldierSoulCase}`
+    + ` 名称${JSON.stringify(fd.nameText)}`
+    + ` 星${fd.starCount}`
+    + ` 星组y${fd.starGrpY}`
+    + ` 位置${fd.x},${fd.y}`
+    + ` 关闭${fd.closed}`
+    + ` 抛错${fd.threw}`
+    + ` bind文案${JSON.stringify(fd.bindText)}`);
+  console.log(`soldierSoulTip赋值: 名称赋值`
+    + ` ${tipsSoldierSoulStats.nameAssigned}`
+    + ` bind赋值`
+    + ` ${tipsSoldierSoulStats.bindAssigned}`
+    + ` 段${tipsSoldierSoulStats.segmentCount}`
+    + ` 星行${tipsSoldierSoulStats.starRowCount}`
+    + ` source命中`
+    + ` ${tipsSoldierSoulStats.sourceHit}`
+    + ` 缺失`
+    + ` ${tipsSoldierSoulStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${tipsSoldierSoulStats.unassigned}`
+    + ` 宿主缺失 ${tipsSoldierSoulStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
