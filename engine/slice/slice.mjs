@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -502,6 +502,11 @@ import { forgeRecycleSkinData,
   applyForgeRecycleSkinData,
   forgeRecycleSkinSignature }
   from "../src/forge_recycle_skin_data.mjs";
+import { forgeRefiningSkinData,
+  forgeRefiningListItemsFor,
+  applyForgeRefiningSkinData,
+  forgeRefiningSkinSignature }
+  from "../src/forge_refining_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -679,7 +684,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "rechargerequest", "recharge4366",
   "rechargeqrcode", "rechargeqq",
   "rechargef1", "forge",
-  "forgerecord", "forgerecycle"]
+  "forgerecord", "forgerecycle",
+  "forgerefining"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -2926,6 +2932,105 @@ const buildForgeRecycleSkinData = () => {
       3: { cd: 0, num: 5 },
       11: { cd: 3600, num: -1 } } });
 };
+// 锻造洗炼窗覆盖层数据:
+// 真实 EquipStore.equips/
+// suitEquips + ForgeStore
+// .refiningResult (19/4) 优先
+// (checkOpen 经 currentGlobal,
+// ownedCount 未接线未知计数);
+// ?skinpage=0/1/2 真实 config
+// 样本 (0=身上含 suit/待替换/
+// 付费全行/勾选838, 1=背包
+// 页签+已替换, 2=失败),
+// 无参数且装备未加载未 open
+// 空态。
+const buildForgeRefiningSkinData = () => {
+  const page = params.get("skinpage");
+  let forgeData = null;
+  let equipData = null;
+  let globalData = null;
+  let self = null;
+  try {
+    forgeData = currentForge();
+    equipData = currentEquip();
+    globalData = currentGlobal();
+    self = entityScene?.store?.self
+      ?? null;
+  } catch { /* 初始化未完 */ }
+  const level = self?.props
+    .get(PROP.AP_LEVEL) ?? null;
+  const circle = self?.props
+    .get(PROP.AP_ACTOR_CIRCLE) ?? null;
+  const realCheckOpen = (cond) => {
+    if (!cond) return true;
+    if (!globalData) return null;
+    return globalData.checkOpen(cond, {
+      level, zsLevel: circle,
+      sectionOpenDay: globalData.loaded[28]
+        ? globalData.sectionOpenDay
+        : null });
+  };
+  if (page == null && equipData?.loaded
+      && configTables)
+    return forgeRefiningSkinData({
+      tables: configTables,
+      equips: equipData.equips,
+      suitEquips: equipData.suitEquips,
+      checkOpen: realCheckOpen,
+      result: forgeData?.refiningResult
+        ?? null });
+  if (page == null)
+    return forgeRefiningSkinData({
+      tables: configTables,
+      opened: false });
+  const owned = (type, id) =>
+    type === 2 ? 60000
+    : id === 480 ? 0 : 1;
+  const equips = [
+    { wItemId: 647, series: 11,
+      wStar: 0, btCount: 1,
+      topLine: "", refining: "" },
+    { wItemId: 659, series: 22,
+      wStar: 3, btCount: 1,
+      topLine: "11,2|23,1",
+      refining: "11,3|23,1|29,1" },
+    { wItemId: 656, series: 33,
+      wStar: 0, btCount: 1,
+      topLine: "5,10", refining: "" }];
+  if (page === "1")
+    return forgeRefiningSkinData({
+      tables: configTables,
+      tabIndex: 1,
+      bagEquips: equips.slice(0, 2),
+      checkOpen: (c) =>
+        (c?.openDay ?? 1) <= 1,
+      ownedCount: owned,
+      result: { errcode: 0,
+        replace: 1,
+        currAttr: "11,3|5,10",
+        newAttr: "" } });
+  if (page === "2")
+    return forgeRefiningSkinData({
+      tables: configTables,
+      equips,
+      checkOpen: () => false,
+      ownedCount: owned,
+      result: { errcode: 0,
+        replace: 0,
+        currAttr: "11,2|23,1",
+        newAttr: "" } });
+  return forgeRefiningSkinData({
+    tables: configTables,
+    equips,
+    suitEquips: [
+      { wItemId: 859, series: 44,
+        wStar: 0, btCount: 1,
+        topLine: "", refining: "" }],
+    checkOpen: (c) =>
+      (c?.openDay ?? 1) <= 85,
+    ownedCount: owned,
+    checkedItemIds: [838] });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -2983,7 +3088,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "rechargef1"
       || skinKind === "forge"
       || skinKind === "forgerecord"
-      || skinKind === "forgerecycle") {
+      || skinKind === "forgerecycle"
+      || skinKind === "forgerefining") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -3089,6 +3195,8 @@ const checkSkinRebuild = (now) => {
         ? buildForgeRecordSkinData()
       : skinKind === "forgerecycle"
         ? buildForgeRecycleSkinData()
+      : skinKind === "forgerefining"
+        ? buildForgeRefiningSkinData()
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -3198,6 +3306,8 @@ const checkSkinRebuild = (now) => {
         ? forgeRecordSkinSignature(data)
       : skinKind === "forgerecycle"
         ? forgeRecycleSkinSignature(data)
+      : skinKind === "forgerefining"
+        ? forgeRefiningSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -3353,6 +3463,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/forge/ForgeRecordSkin.exml"
                   : skinKind === "forgerecycle"
                     ? "resource/eui_skins/web/forge/ForgeRecycleViewSkin.exml"
+                  : skinKind === "forgerefining"
+                    ? "resource/eui_skins/web/forge/ForgeRefiningSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -3475,7 +3587,8 @@ if (skinInfo.enabled) {
       || skinKind === "rechargef1"
       || skinKind === "forge"
       || skinKind === "forgerecord"
-      || skinKind === "forgerecycle") {
+      || skinKind === "forgerecycle"
+      || skinKind === "forgerefining") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -3582,6 +3695,8 @@ if (skinInfo.enabled) {
           ? buildForgeRecordSkinData()
         : skinKind === "forgerecycle"
           ? buildForgeRecycleSkinData()
+        : skinKind === "forgerefining"
+          ? buildForgeRefiningSkinData()
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
         : buildAchievementDetailSkinData();
@@ -3701,6 +3816,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "forgerecycle"
           ? forgeRecycleSkinSignature(
+              listData)
+        : skinKind === "forgerefining"
+          ? forgeRefiningSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -3859,6 +3977,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "forgerecycle"
                     ? forgeRecycleListItemsFor(
+                        data)
+                  : skinKind === "forgerefining"
+                    ? forgeRefiningListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -4080,6 +4201,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "forgerecycle"
                     ? applyForgeRecycleSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "forgerefining"
+                    ? applyForgeRefiningSkinData(
                         list, data, { resIndex })
                   : skinKind === "rechargef1"
                     ? applyRechargeF1SkinData(
@@ -4435,6 +4559,8 @@ if (skinInfo.enabled) {
                       ? "ForgeRecord"
                       : skinKind === "forgerecycle"
                       ? "ForgeRecycle"
+                      : skinKind === "forgerefining"
+                      ? "ForgeRefining"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -4728,6 +4854,13 @@ if (skinInfo.enabled) {
         ? ` 锻造回收${data.items.length}项`
           + ` 遮罩${data.masked}`
           + ` 倒计时${data.cdCount}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "forgerefining" && data
+        ? ` 锻造洗炼装备${data.equipItems.length}`
+          + ` 当前属性${data.currAttrItems.length}`
+          + ` 新属性${data.newAttrItems.length}`
+          + ` 材料${data.costItems.length}`
+          + ` 付费${data.moneyItems.length}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "rechargerequest" && data
         ? ` 充值Request`

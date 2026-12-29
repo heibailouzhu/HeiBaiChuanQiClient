@@ -5476,3 +5476,60 @@
   (无 chromium)。下一步:
   forge 下一子面板 (精炼/
   升星/合成) 1:1。
+- 锻造洗炼窗 1:1 赋值层+切片接线 (2026-
+  12-29 第七十六步, forge 子面板第四步
+  ): ForgeRefiningSkin 875x
+  558 (左 tabEq 装备列 ForgeRef
+  iningButtonSkin 229x81 + 
+  中 item/listCurAttr + 右 li
+  stNewAttr + 下 listMoney/l
+  istGoods + btnRefining/bt
+  nReplace/lbShowDesc/ruleT
+  ips ruleId78), 父壳 Baptism
+  Win ForgeWinSkin 标题「洗炼」壳 
+  ruleTips 恒隐。核旧 ForgeRefin
+  ingView 全方法+六条目类+AttrShow
+  View+ItemBase+getRiningIt
+  emAttStrByType。怪癖照录: tabI
+  tem 皮肤 visible=false 全类不置
+   true (已装备/背包页签恒不可见照样决定发包
+   tab+1), showGetPropsView
+   定义从未调用 txt_get0/1 死赋值恒隐 
+  (itemCosts 932/951), refr
+  esh/setReplace 空函数 lbIsMo
+  ney「元宝替换」恒隐, topLine==ref
+  ining 清 refining, 无选中不清 m
+  oney/btnReplace/lbFail 残留
+  , 材料行缺失在 item/btnReplace 
+  已赋后才清四列, attrColor 只 10 t
+  ype 有色余无色多一空格/百分比 type 走 
+  GetPercent/未知 type 名拼 nul
+  l, 新属性 sort 初值 1 (旧串无此 ty
+  pe 显升), 19/4 errcode 非零无动
+  作/replace 全平+已自动替换/失败 lbF
+  ail, 材料 type>0 只显需量 type0
+   显拥有/需, 付费行 checkYes 不重置/
+  open 重置 seletePos 与勾选可脱节,
+   open 不重拉装备列; 点击门槛链 getIt
+  emIDByCost2 (绑金缺口报 932/勾选
+  跳过/无路由弹材料不足) 只透出意图; 本窗无第三
+  方上报/外链。新增 forge_refining_
+  skin_data+7 项测试, 切片 ?skin
+  =forgerefining (真实 EquipS
+  tore+refiningResult 优先, ?
+  skinpage=0/1/2 样本, 无参数未 o
+  pen 空态), check forgerefin
+  ing=sample[0-2|-empty]。真实
+  核对: sample 节点199/Image命中7
+  5缺失0/装备4/当前属性2/新属性3/材料3/付
+  费6/source命中16/未赋值2/宿主缺失无,
+   sample1 节点156/装备2/付费4/Im
+  age命中58, sample2 节点145/新属
+  性0/付费0/未赋值2, sample-empty
+   节点48/未赋值5; forge/forgere
+  cord/forgerecycle sample 
+  回归不变 (206/展示19/未赋值1, 28/条
+  目3/未赋值0, 238/条目8/未赋值0)。全套
+   890/890, 未 live 复连, 像素对照
+  仍待 (无 chromium)。下一步: forg
+  e 下一子面板 (升星/合成) 1:1。
