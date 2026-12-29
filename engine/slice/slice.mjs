@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -467,6 +467,11 @@ import { rechargeGameCatSkinData,
   applyRechargeGameCatSkinData,
   rechargeGameCatSkinSignature }
   from "../src/recharge_gamecat_skin_data.mjs";
+import { rechargeRequestSkinData,
+  rechargeRequestListItemsFor,
+  applyRechargeRequestSkinData,
+  rechargeRequestSkinSignature }
+  from "../src/recharge_request_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -634,7 +639,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "autorevive", "mapmax", "mapmini", "call",
   "violent", "bossbox",
   "washredname", "shabakrewards", "npc",
-  "recharge", "rechargegamecat"]
+  "recharge", "rechargegamecat",
+  "rechargerequest"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -2611,6 +2617,24 @@ const buildRechargeGameCatSkinData = () => {
     tables: configTables,
     pfID: 10001 });
 };
+// 充值 Request 等待窗覆盖层数据:
+// ?skinpage=0/1/2 样本 (0=initUI
+// 赋值/1=close 残留/2=重开残留),
+// 无参数未 init 空态。
+const buildRechargeRequestSkinData = () => {
+  const page = params.get("skinpage");
+  if (page == null)
+    return rechargeRequestSkinData({
+      inited: false });
+  const first = rechargeRequestSkinData({});
+  if (page === "1")
+    return rechargeRequestSkinData({
+      inited: false, prev: first });
+  if (page === "2")
+    return rechargeRequestSkinData({
+      inited: true, prev: first });
+  return first;
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -2660,7 +2684,8 @@ const checkSkinRebuild = (now) => {
       || skinKind === "shabakrewards"
       || skinKind === "npc"
       || skinKind === "recharge"
-      || skinKind === "rechargegamecat") {
+      || skinKind === "rechargegamecat"
+      || skinKind === "rechargerequest") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -2752,6 +2777,8 @@ const checkSkinRebuild = (now) => {
         ? buildRechargeSkinData()
       : skinKind === "rechargegamecat"
         ? buildRechargeGameCatSkinData()
+      : skinKind === "rechargerequest"
+        ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
     const sig = `${skinKind === "achievement"
       ? achievementSkinSignature(data)
@@ -2845,6 +2872,8 @@ const checkSkinRebuild = (now) => {
         ? rechargeSkinSignature(data)
       : skinKind === "rechargegamecat"
         ? rechargeGameCatSkinSignature(data)
+      : skinKind === "rechargerequest"
+        ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
       + `|${configTables ? 1 : 0}`;
     if (sig === skinLive.lastSig) return;
@@ -2984,6 +3013,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/npc/ShabakRewardsWinSkin.exml"
                   : skinKind === "npc"
                     ? "resource/eui_skins/web/npc/NpcSkin.exml"
+                  : skinKind === "rechargerequest"
+                    ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
                     ? "resource/eui_skins/web/recharge/RechargeGameCatSkin.exml"
                   : skinKind === "recharge"
@@ -3096,7 +3127,8 @@ if (skinInfo.enabled) {
       || skinKind === "shabakrewards"
       || skinKind === "npc"
       || skinKind === "recharge"
-      || skinKind === "rechargegamecat") {
+      || skinKind === "rechargegamecat"
+      || skinKind === "rechargerequest") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -3189,6 +3221,8 @@ if (skinInfo.enabled) {
           ? buildRechargeSkinData()
         : skinKind === "rechargegamecat"
           ? buildRechargeGameCatSkinData()
+        : skinKind === "rechargerequest"
+          ? buildRechargeRequestSkinData()
         : buildAchievementDetailSkinData();
       skinLive.lastSig = `${skinKind === "achievement"
         ? achievementSkinSignature(listData)
@@ -3285,6 +3319,9 @@ if (skinInfo.enabled) {
           ? rechargeSkinSignature(listData)
         : skinKind === "rechargegamecat"
           ? rechargeGameCatSkinSignature(
+              listData)
+        : skinKind === "rechargerequest"
+          ? rechargeRequestSkinSignature(
               listData)
         : achievementDetailSkinSignature(listData)}`
         + `|${configTables ? 1 : 0}`;
@@ -3419,6 +3456,9 @@ if (skinInfo.enabled) {
                     ? npcListItemsFor(data)
                   : skinKind === "rechargegamecat"
                     ? rechargeGameCatListItemsFor(
+                        data)
+                  : skinKind === "rechargerequest"
+                    ? rechargeRequestListItemsFor(
                         data)
                   : skinKind === "recharge"
                     ? rechargeListItemsFor(data)
@@ -3619,6 +3659,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "rechargegamecat"
                     ? applyRechargeGameCatSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "rechargerequest"
+                    ? applyRechargeRequestSkinData(
                         list, data, { resIndex })
                   : skinKind === "recharge"
                     ? applyRechargeSkinData(
@@ -3954,6 +3997,8 @@ if (skinInfo.enabled) {
                       ? "Npc"
                       : skinKind === "rechargegamecat"
                       ? "RechargeGameCat"
+                      : skinKind === "rechargerequest"
+                      ? "RechargeRequest"
                       : skinKind === "recharge"
                       ? "Recharge"
                       : "MainBottom"}`
@@ -4206,6 +4251,10 @@ if (skinInfo.enabled) {
         ? ` 充值GameCat pf${data.pfID}`
           + ` 档位${data.itemCount}`
           + ` 返利${data.rebateTxtVisible}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "rechargerequest" && data
+        ? ` 充值Request`
+          + ` 残留${data.residual}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "recharge" && data
         ? ` 充值pf${data.pfID}`

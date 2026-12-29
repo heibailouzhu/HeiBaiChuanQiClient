@@ -49,7 +49,8 @@
 //     shabakrewards=sample[0-2|-empty] /
 //     npc=sample[0-2|-empty] /
 //     recharge=sample[0-2|-empty] /
-//     rechargegamecat=sample[0-2|-empty]:
+//     rechargegamecat=sample[0-2|-empty] /
+//     rechargerequest=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -262,6 +263,10 @@ import { rechargeGameCatSkinData,
   rechargeGameCatListItemsFor,
   applyRechargeGameCatSkinData }
   from "../src/recharge_gamecat_skin_data.mjs";
+import { rechargeRequestSkinData,
+  rechargeRequestListItemsFor,
+  applyRechargeRequestSkinData }
+  from "../src/recharge_request_skin_data.mjs";
 import { vipSkinData,
   vipListItemsFor,
   applyVipSkinData,
@@ -381,7 +386,12 @@ const rechargeArg = process.argv.find(
 const rechargeGameCatArg = process.argv.find(
   (a) => a.startsWith(
     "rechargegamecat=sample"));
-const skinRel = rechargeGameCatArg
+const rechargeRequestArg = process.argv.find(
+  (a) => a.startsWith(
+    "rechargerequest=sample"));
+const skinRel = rechargeRequestArg
+  ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
+  : rechargeGameCatArg
   ? "resource/eui_skins/web/recharge/RechargeGameCatSkin.exml"
   : rechargeArg
   ? "resource/eui_skins/web/recharge/RechargeSkin.exml"
@@ -1135,6 +1145,19 @@ const rechargeGameCatCase =
   : Number(rechargeGameCatArg?.slice(
       "rechargegamecat=sample".length)) || 0;
 let rechargeGameCatData = null;
+// rechargerequest=sample[0-2|-empty]:
+// 文案在 main.min.js 语言表不需
+// config (0=initUI 赋值/1=close
+// 残留/2=重开残留), -empty 未 init
+const rechargeRequestSample =
+  !!rechargeRequestArg;
+const rechargeRequestCase =
+  rechargeRequestArg
+    === "rechargerequest=sample-empty"
+  ? -1
+  : Number(rechargeRequestArg?.slice(
+      "rechargerequest=sample".length)) || 0;
+let rechargeRequestData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1162,7 +1185,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || violentSample || bossBoxSample
   || washRedSample || shabakSample
   || npcSample || rechargeSample
-  || rechargeGameCatSample ? null
+  || rechargeGameCatSample
+  || rechargeRequestSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -3345,6 +3369,23 @@ if (rechargeGameCatSample) {
     rechargeGameCatListItemsFor(
       rechargeGameCatData);
 }
+if (rechargeRequestSample) {
+  const first = rechargeRequestSkinData({});
+  rechargeRequestData =
+    rechargeRequestCase < 0
+    ? rechargeRequestSkinData({
+        inited: false })
+    : rechargeRequestCase === 1
+    ? rechargeRequestSkinData({
+        inited: false, prev: first })
+    : rechargeRequestCase === 2
+    ? rechargeRequestSkinData({
+        inited: true, prev: first })
+    : first;
+  effectiveListItemsFor =
+    rechargeRequestListItemsFor(
+      rechargeRequestData);
+}
 // 设置子页皮肤 (SetUpSkin EXML 不引用, 按
 // viewSkinClass 从类名索引另建清单合并)
 const settingSubSkin = settingData?.viewSkinClass
@@ -3539,6 +3580,10 @@ if (rechargeData) {
 if (rechargeGameCatData) {
   applyRechargeGameCatSkinData(probe,
     rechargeGameCatData, { resIndex });
+}
+if (rechargeRequestData) {
+  applyRechargeRequestSkinData(probe,
+    rechargeRequestData, { resIndex });
 }
 if (vipData) {
   if (vipCase === 2)
@@ -3761,6 +3806,11 @@ const rechargeGameCatStats =
   ? applyRechargeGameCatSkinData(list,
       rechargeGameCatData,
       { resIndex }) : null;
+const rechargeRequestStats =
+  rechargeRequestData
+  ? applyRechargeRequestSkinData(list,
+      rechargeRequestData,
+      { resIndex }) : null;
 const vipStats = vipData
   ? (vipCase === 2
       ? applyVipGaimSkinData(list,
@@ -3799,7 +3849,8 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || violentData || bossBoxData
   || washRedData || shabakData
   || npcData || rechargeData
-  || rechargeGameCatData)
+  || rechargeGameCatData
+  || rechargeRequestData)
   ? remeasureAssignedLabels(list, {}) : null;
 // 赋值换图后 Image 重测 (与切片覆盖层同口径)
 const imageRemeasure = (sampleData || achieveData || detailData
@@ -3826,7 +3877,8 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || violentData || bossBoxData
   || washRedData || shabakData
   || npcData || rechargeData
-  || rechargeGameCatData)
+  || rechargeGameCatData
+  || rechargeRequestData)
   ? remeasureAssignedImages(list, {
       intrinsicFor: (source, resolved) => intrinsicOf(resolved),
     }) : null;
@@ -5406,6 +5458,30 @@ if (rechargeGameCatStats) {
     + ` ${rechargeGameCatStats.sourceMissing}`
     + ` 未赋值 ${rechargeGameCatStats.unassigned}`
     + ` 宿主缺失 ${rechargeGameCatStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (rechargeRequestStats) {
+  const rd = rechargeRequestData;
+  console.log(`充值Request样本: case`
+    + ` ${rechargeRequestCase}`
+    + ` tips「${rd.tipsText ?? "未赋值"}」`
+    + ` 残留${rd.residual}`
+    + ` percent${rd.percentWidth}x`
+    + `${rd.percentHeight}`);
+  console.log(`充值Request赋值: tips`
+    + ` ${rechargeRequestStats.itemsAssigned}`
+    + ` 赋值source命中`
+    + ` ${rechargeRequestStats.sourceHit}`
+    + ` 未命中`
+    + ` ${rechargeRequestStats.sourceMissing}`
+    + ` 未赋值 ${rechargeRequestStats.unassigned}`
+    + ` 宿主缺失 ${rechargeRequestStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

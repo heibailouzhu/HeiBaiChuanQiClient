@@ -5043,3 +5043,42 @@
   下一步: recharge 余渠道皮肤
   (4366/F1/QQ/QRCode/Request) 或
   forge 子面板 1:1。
+
+- 充值 Request 等待窗 1:1 赋值层
+  (2026-12-29 第六十八步, recharge
+  子窗第三步): 余下五张渠道皮肤
+  (4366/F1/QQ/QRCode/Request) 中
+  选最小最独立的 RechargeRequestSkin
+  (329B/2 节点, 400x300 Rect 半透明
+  遮罩+tipsLabel), `src/recharge_
+  request_skin_data.mjs` 把旧
+  RechargeRequestView 赋值喂入,
+  切片 `?skin=rechargerequest`
+  (?skinpage=0/1/2 initUI 赋值/
+  close 残留/重开残留, 无参数未
+  init 空态), check
+  `rechargerequest=sample[0-2|-empty]`
+  (文案在 main.min.js 语言表不需
+  config)。规则: 构造 percentWidth/
+  Height=100 覆盖皮肤 400x300 撑满;
+  initUI 唯一赋值 tipsLabel=
+  language_Error_101「正在拉起
+  支付...」两行; 无 open 覆写/
+  closeBtn/点击, close 不清文案、
+  重开 initUI 不重跑残留照录
+  (residual 显形); 本窗由
+  RechargeMgr 拉订单 HttpRequest 前
+  open、complete/error/10 秒超时
+  close, 订单与支付只透出意图
+  不复刻不发请求。真实核对:
+  sample 节点 2/Image 0 命中 0
+  缺失 0/tips 赋值 1/未赋值 0/
+  rect 0,124 400x52, sample1/2
+  残留 true 同值, sample-empty
+  未赋值 1; rechargegamecat=sample
+  回归不变 (节点 76/Image 命中 35)。
+  新增 3 项全套 836/836; 未 live
+  复连, 像素对照仍待 (无 chromium)。
+  下一步: recharge 余渠道皮肤
+  (4366/F1/QQ/QRCode) 或 forge
+  子面板 1:1。
