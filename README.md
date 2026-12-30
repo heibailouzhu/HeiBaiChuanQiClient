@@ -7316,3 +7316,77 @@
   双套/网页版去留等楼主
   拍板项不擅自决定、
   不重复催问。
+- 装备提示窗 TipsEquipView
+  1:1 赋值层拆步一
+  (2026-12-30 第九十八步,
+  tips/common 第十七步):
+  大窗拆步, 本步只做构造/
+  inItFunction 空方法/
+  updateSurplusUseCount/
+  updateStr 入口分流与头部
+  (splitData/itemId/imgBg/
+  itemMc/useCountLab+监听+
+  send_8_13 意图)/close
+  清理残留/split-use 意图;
+  正文 nameLab/bindLab 富
+  文本/starGrp 星行/拆分
+  使用按钮/getAllAttrs 等
+  留后续步显形未赋值。
+  核旧全类: 构造 iFbP 真
+  touch 双开, 假双关且
+  tipsScroller.maxHeight=
+  1e4; i falsy 直接返回连
+  onResizeUI 不调, s 不匹配
+  TIPS_EQUIP=2/ROLE=5 静默
+  无赋值仍 onResizeUI,
+  StdItems 查不到 splitData
+  已赋残留; imgBg 先隐
+  showQuality>0 才显+换图
+  (<=0 source 残留),
+  type<100 且 showQuality>1
+  才建/复用 itemMc 播
+  eff_kuang, 不满足旧特效
+  不停播残留; useCount 先
+  清 text, UseLimit 真才
+  绿色剩余次数 (缺失回退
+  CanUseCount) +每次
+  addListener+send_8_13;
+  StdItems 分支不设
+  splitData 残留、非
+  packageType imgBg 全残留;
+  updateSurplus 宽松相等
+  不回退拼 undefined;
+  close 清 split/itemMc/
+  星行按钮, 不清 itemId/
+  imgBg/useCountLab。
+  无第三方上报/外链。
+  新增 tips_equip_skin_
+  data+13 项测试, 切片
+  ?skin=tipsequip (无参
+  空态, skinpage0/1/2=
+  头部全赋/StdItems 残留/
+  close 残留), check
+  tipsequip=sample[0-2|
+  -empty]。真实核对:
+  四样本节点12/Image 命中3
+  缺失0/宿主缺失无,
+  sample/sample1/sample2
+  未赋值4 (正文待做),
+  sample-empty 未赋值7;
+  tipsattritem 回归不变
+  (节点11/Image 命中3
+  缺失0/未赋值0)。
+  全套 1106/1106,
+  未 live 复连, 像素对照
+  仍待 (无 chromium)。
+  未核清: iFbP 语义/构造期
+  tipsScroller 就绪/监听
+  去重/textFlow 残留/
+  onResizeUI/正文全部。
+  下一步: TipsEquipView
+  拆步二 (nameLab/bindLab
+  正文与 getAllAttrs) 或
+  其余 tips/common 面板;
+  分发签名/UI 双套/网页版
+  去留等楼主拍板项不擅自
+  决定、不重复催问。
