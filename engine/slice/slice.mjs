@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -622,6 +622,11 @@ import { getPropsSkinData,
   applyGetPropsSkinData,
   getPropsSkinSignature }
   from "../src/get_props_skin_data.mjs";
+import { gaimItemSkinData,
+  gaimItemListItemsFor,
+  applyGaimItemSkinData,
+  gaimItemSkinSignature }
+  from "../src/gaim_item_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -814,7 +819,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "tipsequipcontrast",
   "tipsstarlevel",
   "tipsattritem",
-  "tipsequip", "getprops"]
+  "tipsequip", "getprops", "gaimitem"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -4467,6 +4472,92 @@ const buildGetPropsSkinData =
     })[id] ?? null,
     checkAllOpen: () => false });
 };
+// 获得道具购买窗 GaimItemWin
+// 覆盖层数据: 无参数未赋值
+// 空态 (皮肤默认图/价格);
+// ?skinpage=0/1/2 样本
+// (0=途径3+购买组单价,
+// 1=无 shopid 隐购买组+
+// openParam 未开途径空,
+// 2=ShopConfig 中间层缺
+// 抛错 buyGrp 已显价格残留)。
+const buildGaimItemSkinData =
+  () => {
+  const page = params.get("skinpage");
+  if (page == null)
+    return gaimItemSkinData({});
+  if (page === "1")
+    return gaimItemSkinData({
+      openArgs: [1002],
+      stdItemFor: () => ({
+        name: "材料二", icon: 11002,
+        showQuality: 1 }),
+      routeCfgFor: () => ({
+        itemdesc: "说明二",
+        Route: [2] }),
+      openWindowFor: (id) => id === 2
+        ? { id: 2, view: "app.BagView",
+            WindowRoute: ["bag"],
+            icon: "get_icon_2",
+            openParam: { level: 80 } }
+        : null,
+      checkOpen: () => false });
+  if (page === "2")
+    return gaimItemSkinData({
+      openArgs: [{ itemId: 1003,
+        needNum: 2 }],
+      stdItemFor: () => ({
+        name: "材料三", icon: 11003,
+        showQuality: 2, iseffect: 1 }),
+      routeCfgFor: () => ({
+        itemdesc: "说明三",
+        Route: [1],
+        shopid: { shoptype: 1,
+          Tabshop: 2, shopid: 3 } }),
+      openWindowFor: (id) => id === 1
+        ? { id: 1, view: "app.ShopView",
+            WindowRoute: [[1, 2]],
+            icon: "get_icon_1" }
+        : null,
+      shopCfgFor: () => {
+        throw new Error("中间层缺"); } });
+  return gaimItemSkinData({
+    openArgs: [
+      { itemId: 1001, needNum: 3 },
+      { x: 100, y: 50 },
+      { width: 800, height: 600 },
+      8888 ],
+    stdItemFor: () => ({
+      name: "测试材料", icon: 11001,
+      showQuality: 3, iseffect: 2 }),
+    routeCfgFor: () => ({
+      itemdesc: "材料说明",
+      Route: [1, 2, 13, 99],
+      shopid: { shoptype: 1,
+        Tabshop: 2, shopid: 3 } }),
+    openWindowFor: (id) => ({
+      1: { id: 1, view: "app.ShopView",
+        WindowRoute: [[1, 2]],
+        icon: "get_icon_1" },
+      2: { id: 2, view: "app.BagView",
+        WindowRoute: ["bag"],
+        icon: "get_icon_2",
+        openParam: { level: 80 } },
+      13: { id: 13,
+        view: "app.FirstChargeView",
+        WindowRoute: [null],
+        icon: "get_icon_13" },
+    })[id] ?? null,
+    checkOpen: () => true,
+    firstChargeFor: () => ({
+      info: { sum: 1, state: 3 } }),
+    shopCfgFor: () => ({
+      shoptype: 1, Tabshop: 2,
+      shopid: 3, Maxbatchbuy: 50,
+      price: { type: 1, id: 5,
+        count: 500 } }),
+    itemInfoFor: () => ["元宝"] });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -4554,7 +4645,9 @@ const checkSkinRebuild = (now) => {
       || skinKind
         === "tipsequip"
       || skinKind
-        === "getprops") {
+        === "getprops"
+      || skinKind
+        === "gaimitem") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -4708,6 +4801,8 @@ const checkSkinRebuild = (now) => {
         ? buildTipsEquipSkinData()
       : skinKind === "getprops"
         ? buildGetPropsSkinData()
+      : skinKind === "gaimitem"
+        ? buildGaimItemSkinData()
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -4865,6 +4960,8 @@ const checkSkinRebuild = (now) => {
         ? tipsEquipSkinSignature(data)
       : skinKind === "getprops"
         ? getPropsSkinSignature(data)
+      : skinKind === "gaimitem"
+        ? gaimItemSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -5068,6 +5165,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/tips/TipsEquipSKin.exml"
                   : skinKind === "getprops"
                     ? "resource/eui_skins/web/common/getProps/GetPropsViewSkin.exml"
+                  : skinKind === "gaimitem"
+                    ? "resource/eui_skins/web/common/getProps/GaimItemWinSKin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -5231,7 +5330,9 @@ if (skinInfo.enabled) {
       || skinKind
         === "tipsequip"
       || skinKind
-        === "getprops") {
+        === "getprops"
+      || skinKind
+        === "gaimitem") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -5386,6 +5487,8 @@ if (skinInfo.enabled) {
           ? buildTipsEquipSkinData()
         : skinKind === "getprops"
           ? buildGetPropsSkinData()
+        : skinKind === "gaimitem"
+          ? buildGaimItemSkinData()
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
         : buildAchievementDetailSkinData();
@@ -5577,6 +5680,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "getprops"
           ? getPropsSkinSignature(
+              listData)
+        : skinKind === "gaimitem"
+          ? gaimItemSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -5807,6 +5913,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "getprops"
                     ? getPropsListItemsFor(
+                        data)
+                  : skinKind === "gaimitem"
+                    ? gaimItemListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -6129,6 +6238,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "getprops"
                     ? applyGetPropsSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "gaimitem"
+                    ? applyGaimItemSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -6568,6 +6680,8 @@ if (skinInfo.enabled) {
                       ? "TipsEquip"
                       : skinKind === "getprops"
                       ? "GetProps"
+                      : skinKind === "gaimitem"
+                      ? "GaimItem"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -7005,6 +7119,16 @@ if (skinInfo.enabled) {
           + ` 描述${data.descText}`
           + ` 途径${data.items.length}`
           + ` 帧${data.frameState ?? "-"}`
+          + ` 分支${data.branch}`
+          + (data.threw
+            ? ` 抛错${data.throwStage}` : "")
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "gaimitem" && data
+        ? ` gaimItem ${data.itemNameText}`
+          + ` 描述${data.descText}`
+          + ` 途径${data.items.length}`
+          + ` 购买组${data.buyGrpVisible}`
+          + ` 数量${data.curNum}/${data.maxNum}`
           + ` 分支${data.branch}`
           + (data.threw
             ? ` 抛错${data.throwStage}` : "")

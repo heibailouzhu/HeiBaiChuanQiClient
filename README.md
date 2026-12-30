@@ -7728,3 +7728,83 @@
   签名/UI 双套/网页版去留
   等楼主拍板项不擅自决定、
   不重复催问。
+- 获得道具购买窗 GaimItemWin
+  1:1 赋值层 (2026-12-30
+  第一百零三步, tips/common
+  第二十二步): GaimItemWinSKin
+  317x364 + GaimItemListItemSKin
+  70x70 单 btn 列表项赋值层+
+  切片接线; onGetProps 实际
+  打开本窗 (旧代码 73 处),
+  与 GetPropsView/VipGaimItemWin
+  区分。核旧全类怪癖: open
+  e[0]/needNum/hashCode 假值
+  残留不清 (needNum 负数归 0,
+  e[0]=0 残留 _itemID 重跑,
+  "0" 宽松跳过整段), 无参
+  open 恒 setData; StdItems
+  行缺残留, showQuality 缺拼
+  quality_undefined; Route
+  逐 for-in 过滤 (行缺跳过,
+  13==id 首充行活动缺/
+  state>=7 跳过, info 缺抛错
+  描述已赋列表未赋,
+  openParam 须 isCheckOpen),
+  push Route 值本身; shopid
+  真显购买组+输入=curNum,
+  三字段全真才查 ShopConfig
+  (中间层缺抛错 buyGrp 已显
+  价格残留), Maxbatchbuy 覆盖
+  maxNum 永不重置, 单价拼
+  "单价:|C:0x28ee01&T:..|";
+  无 shopid 隐购买组但
+  _shopCfg 不清残留可买;
+  buyBtn 0!=curNum 宽松
+  (NaN 也发) 发购买后关窗,
+  0 弹请选择购买数量, 无
+  _shopCfg 弹配置表错误;
+  closeView 宽松 ==, close
+  后 hashCode=-1 其余残留;
+  列表项 data 假/cfg 缺 icon
+  残留, onTouch ShopView/
+  FlyShoesView 拆 a[0]/a[1],
+  每段都关 GaimItemWin
+  (已打开跳过也关), 缺参
+  抛错停段。表/源未接时
+  pendingSegments 显形
+  (stdItemFor/routeCfgFor/
+  openWindowFor/shopCfgFor/
+  itemInfoFor/checkOpen/
+  firstChargeFor 注入)。无
+  第三方上报/外链。新增 14
+  项测试 (本文件 14 项),
+  切片 ?skin=gaimitem
+  skinpage0-2 (0=途径3+购买
+  组单价, 1=无 shopid 隐
+  购买组途径空, 2=ShopConfig
+  中间层缺抛错), check
+  gaimitem=sample[0-2|-empty]。
+  真实核对: sample0 节点38/
+  Image 命中10/列表项3/
+  未赋值0/宿主缺失无 (赋值
+  source 缺失1 为合成
+  yan_2 特效图), sample1
+  节点29/命中10/未赋值1
+  (价格), sample2 节点32/
+  命中11/未赋值1 (价格),
+  sample-empty 节点29/
+  命中10/未赋值5; getprops
+  回归不变 (节点45/Image
+  命中7缺失0/未赋值0)。
+  全套 1160/1160, 未 live
+  复连, 像素对照仍待
+  (无 chromium)。未核清:
+  GetItemRouteConfig/
+  OpenWindowConfig/ShopConfig
+  真实行/isCheckOpen 与
+  getActivityInfo 内部/qYVI
+  富文本解析。下一步: 其余
+  common 面板; 分发签名/
+  UI 双套/网页版去留等楼主
+  拍板项不擅自决定、不重复
+  催问。

@@ -81,7 +81,8 @@
 //     tipsstarlevel=sample[0-2|-empty] /
 //     tipsattritem=sample[0-2|-empty] /
 //     tipsequip=sample[0-6|-empty] /
-//     getprops=sample[0-2|-empty]:
+//     getprops=sample[0-2|-empty] /
+//     gaimitem=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -418,6 +419,10 @@ import { getPropsSkinData,
   getPropsListItemsFor,
   applyGetPropsSkinData }
   from "../src/get_props_skin_data.mjs";
+import { gaimItemSkinData,
+  gaimItemListItemsFor,
+  applyGaimItemSkinData }
+  from "../src/gaim_item_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -650,7 +655,13 @@ const getPropsArg =
   process.argv.find(
   (a) => a.startsWith(
     "getprops=sample"));
-const skinRel = getPropsArg
+const gaimItemArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "gaimitem=sample"));
+const skinRel = gaimItemArg
+  ? "resource/eui_skins/web/common/getProps/GaimItemWinSKin.exml"
+  : getPropsArg
   ? "resource/eui_skins/web/common/getProps/GetPropsViewSkin.exml"
   : tipsEquipArg
   ? "resource/eui_skins/web/tips/TipsEquipSKin.exml"
@@ -1984,6 +1995,24 @@ const getPropsCase =
       "getprops=sample".length))
     || 0;
 let getPropsData = null;
+// gaimitem=
+// sample[0-2|-empty]:
+// (0=途径3+购买组单价,
+// 1=无 shopid 隐购买组+
+// openParam 未开途径空, 2=
+// ShopConfig 中间层缺抛错
+// buyGrp 已显价格残留),
+// -empty 未赋值
+const gaimItemSample =
+  !!gaimItemArg;
+const gaimItemCase =
+  gaimItemArg
+    === "gaimitem=sample-empty"
+  ? -1
+  : Number(gaimItemArg?.slice(
+      "gaimitem=sample".length))
+    || 0;
+let gaimItemData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -5691,6 +5720,89 @@ if (getPropsSample) {
     getPropsListItemsFor(
       getPropsData);
 }
+if (gaimItemSample) {
+  if (gaimItemCase < 0)
+    gaimItemData =
+      gaimItemSkinData({});
+  else if (gaimItemCase === 1)
+    gaimItemData =
+      gaimItemSkinData({
+      openArgs: [1002],
+      stdItemFor: () => ({
+        name: "材料二", icon: 11002,
+        showQuality: 1 }),
+      routeCfgFor: () => ({
+        itemdesc: "说明二",
+        Route: [2] }),
+      openWindowFor: (id) => id === 2
+        ? { id: 2, view: "app.BagView",
+            WindowRoute: ["bag"],
+            icon: "get_icon_2",
+            openParam: { level: 80 } }
+        : null,
+      checkOpen: () => false });
+  else if (gaimItemCase === 2)
+    gaimItemData =
+      gaimItemSkinData({
+      openArgs: [{ itemId: 1003,
+        needNum: 2 }],
+      stdItemFor: () => ({
+        name: "材料三", icon: 11003,
+        showQuality: 2, iseffect: 1 }),
+      routeCfgFor: () => ({
+        itemdesc: "说明三",
+        Route: [1],
+        shopid: { shoptype: 1,
+          Tabshop: 2, shopid: 3 } }),
+      openWindowFor: (id) => id === 1
+        ? { id: 1, view: "app.ShopView",
+            WindowRoute: [[1, 2]],
+            icon: "get_icon_1" }
+        : null,
+      shopCfgFor: () => {
+        throw new Error("中间层缺"); } });
+  else
+    gaimItemData =
+      gaimItemSkinData({
+    openArgs: [
+      { itemId: 1001, needNum: 3 },
+      { x: 100, y: 50 },
+      { width: 800, height: 600 },
+      8888 ],
+    stdItemFor: () => ({
+      name: "测试材料", icon: 11001,
+      showQuality: 3, iseffect: 2 }),
+    routeCfgFor: () => ({
+      itemdesc: "材料说明",
+      Route: [1, 2, 13, 99],
+      shopid: { shoptype: 1,
+        Tabshop: 2, shopid: 3 } }),
+    openWindowFor: (id) => ({
+      1: { id: 1, view: "app.ShopView",
+        WindowRoute: [[1, 2]],
+        icon: "get_icon_1" },
+      2: { id: 2, view: "app.BagView",
+        WindowRoute: ["bag"],
+        icon: "get_icon_2",
+        openParam: { level: 80 } },
+      13: { id: 13,
+        view: "app.FirstChargeView",
+        WindowRoute: [null],
+        icon: "get_icon_13" },
+    })[id] ?? null,
+    checkOpen: () => true,
+    firstChargeFor: () => ({
+      info: { sum: 1, state: 3 } }),
+    shopCfgFor: () => ({
+      shoptype: 1, Tabshop: 2,
+      shopid: 3, Maxbatchbuy: 50,
+      price: { type: 1, id: 5,
+        count: 500 } }),
+    itemInfoFor: () => ["元宝"] });
+  effectiveListItemsFor =
+    gaimItemListItemsFor(
+      gaimItemData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -6079,6 +6191,11 @@ if (getPropsData) {
     getPropsData,
     { resIndex });
 }
+if (gaimItemData) {
+  applyGaimItemSkinData(probe,
+    gaimItemData,
+    { resIndex });
+}
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
     recycleWinData,
@@ -6459,6 +6576,12 @@ const getPropsStats =
   getPropsData
   ? applyGetPropsSkinData(list,
       getPropsData,
+      { resIndex })
+  : null;
+const gaimItemStats =
+  gaimItemData
+  ? applyGaimItemSkinData(list,
+      gaimItemData,
       { resIndex })
   : null;
 const recycleWinStats = recycleWinData
@@ -9083,6 +9206,35 @@ if (getPropsStats) {
     + ` 未赋值`
     + ` ${getPropsStats.unassigned}`
     + ` 宿主缺失 ${getPropsStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (gaimItemStats) {
+  const fd = gaimItemData;
+  console.log(`gaimItem样本: case`
+    + ` ${gaimItemCase}`
+    + ` 物品${fd.itemNameText}`
+    + ` 描述${fd.descText}`
+    + ` 途径${fd.items.length}`
+    + ` 购买组${fd.buyGrpVisible}`
+    + ` 数量${fd.curNum}/${fd.maxNum}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`gaimItem赋值: source命中`
+    + ` ${gaimItemStats.sourceHit}`
+    + ` 缺失`
+    + ` ${gaimItemStats.sourceMissing}`
+    + ` 列表项`
+    + ` ${gaimItemStats.listItems}`
+    + ` 未赋值`
+    + ` ${gaimItemStats.unassigned}`
+    + ` 宿主缺失 ${gaimItemStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
