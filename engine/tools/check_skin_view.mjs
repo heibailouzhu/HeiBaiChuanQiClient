@@ -91,7 +91,8 @@
 //     commonview=sample[0-2|-empty] /
 //     versionupdate=sample[0-2|-empty] /
 //     activitycommon=sample[0-2|-empty] /
-//     yyfuli=sample[0-2|-empty]:
+//     yyfuli=sample[0-2|-empty] /
+//     yywxgift=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -469,6 +470,10 @@ import { yyPlatformFuliSkinData,
   yyPlatformFuliListItemsFor,
   applyYyPlatformFuliSkinData }
   from "../src/yy_platform_fuli_skin_data.mjs";
+import { yyWxGiftSkinData,
+  yyWxGiftListItemsFor,
+  applyYyWxGiftSkinData }
+  from "../src/yy_wx_gift_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -741,7 +746,13 @@ const yyFuliArg =
   process.argv.find(
   (a) => a.startsWith(
     "yyfuli=sample"));
-const skinRel = yyFuliArg
+const yyWxGiftArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "yywxgift=sample"));
+const skinRel = yyWxGiftArg
+  ? "resource/eui_skins/web/allPlatformFuli/YY/YYWxGift/YYWxGiftWinSkin.exml"
+  : yyFuliArg
   ? "resource/eui_skins/web/common/YYPlatformFuLiWinSkin.exml"
   : activityCommonArg
   ? "resource/eui_skins/web/common/ActivityCommonViewSkin.exml"
@@ -2532,6 +2543,52 @@ const buildYyFuliSample = (page) => {
       { type: "clickRule" },
       { type: "updateRule" }] });
 };
+// yywxgift=
+// YYWxGiftWinSkin 单宿主
+// sample[0-2|-empty]:
+// -empty 未赋值空态
+// (0=open赋492奖励+输入
+// 激活码点领取透出send26_63,
+// 1=配置缺itemData残留+
+// 纯空格静默return,
+// 2=post2680成功payResult+
+// updateCode死代码未知错误)。
+const buildYyWxGiftSample =
+  (page) => {
+  if (page == null || page === -1)
+    return yyWxGiftSkinData({});
+  if (page === 1 || page === "1") {
+    const first = yyWxGiftSkinData({
+      events: [{ type: "initUI" },
+        { type: "open" }] });
+    return yyWxGiftSkinData({
+      prev: first,
+      env: { activityConfig: null },
+      events: [{ type: "open" },
+        { type: "input",
+          value: "   " },
+        { type: "clickGet" }] });
+  }
+  if (page === 2 || page === "2")
+    return yyWxGiftSkinData({
+      events: [{ type: "initUI" },
+        { type: "open" },
+        { type: "post2680", code: 0 },
+        { type: "updateCode" }] });
+  return yyWxGiftSkinData({
+    events: [{ type: "initUI" },
+      { type: "open" },
+      { type: "input",
+        value: " YYCODE1 " },
+      { type: "clickGet" }] });
+};
+const yyWxGiftSample = !!yyWxGiftArg;
+const yyWxGiftCase =
+  yyWxGiftArg === "yywxgift=sample-empty"
+  ? -1
+  : Number(yyWxGiftArg?.slice(
+      "yywxgift=sample".length)) || 0;
+let yyWxGiftData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -6393,6 +6450,13 @@ if (yyFuliSample) {
     yyPlatformFuliListItemsFor(
       yyFuliData);
 }
+if (yyWxGiftSample) {
+  yyWxGiftData =
+    buildYyWxGiftSample(yyWxGiftCase);
+  effectiveListItemsFor =
+    yyWxGiftListItemsFor(
+      yyWxGiftData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -6829,6 +6893,11 @@ if (activityCommonData) {
 if (yyFuliData) {
   applyYyPlatformFuliSkinData(probe,
     yyFuliData,
+    { resIndex });
+}
+if (yyWxGiftData) {
+  applyYyWxGiftSkinData(probe,
+    yyWxGiftData,
     { resIndex });
 }
 if (recycleWinData) {
@@ -7270,6 +7339,11 @@ const activityCommonStats =
 const yyFuliStats = yyFuliData
   ? applyYyPlatformFuliSkinData(list,
       yyFuliData,
+      { resIndex })
+  : null;
+const yyWxGiftStats = yyWxGiftData
+  ? applyYyWxGiftSkinData(list,
+      yyWxGiftData,
       { resIndex })
   : null;
 const recycleWinStats = recycleWinData
@@ -10141,6 +10215,36 @@ if (yyFuliStats) {
     + ` 未赋值`
     + ` ${yyFuliStats.unassigned}`
     + ` 宿主缺失 ${yyFuliStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (yyWxGiftStats) {
+  const fd = yyWxGiftData;
+  console.log(`yyWxGift样本: case`
+    + ` ${yyWxGiftCase}`
+    + ` 宿主${fd.className}`
+    + ` 奖励${fd.itemData?.id ?? "无"}`
+    + ` 输入${JSON.stringify(fd.cdKeyText)}`
+    + ` 发送${fd.sendCount}`
+    + ` 末发${JSON.stringify(fd.lastSent)}`
+    + ` 提示${fd.tip ?? "无"}`
+    + ` payResult${fd.payResult}`
+    + ` 行动${fd.action}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`yyWxGift赋值: source命中`
+    + ` ${yyWxGiftStats.sourceHit}`
+    + ` 缺失`
+    + ` ${yyWxGiftStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${yyWxGiftStats.unassigned}`
+    + ` 宿主缺失 ${yyWxGiftStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|yyfuli 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|yyfuli|yywxgift 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -673,6 +673,11 @@ import { yyPlatformFuliSkinData,
   applyYyPlatformFuliSkinData,
   yyPlatformFuliSkinSignature }
   from "../src/yy_platform_fuli_skin_data.mjs";
+import { yyWxGiftSkinData,
+  yyWxGiftListItemsFor,
+  applyYyWxGiftSkinData,
+  yyWxGiftSkinSignature }
+  from "../src/yy_wx_gift_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -870,7 +875,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "commondialog", "commontarbtn",
   "circletips", "commonview",
   "versionupdate", "activitycommon",
-  "yyfuli"]
+  "yyfuli", "yywxgift"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -4927,6 +4932,45 @@ const buildYyFuliSkinData =
       { type: "clickRule" },
       { type: "updateRule" }] });
 };
+// YY 微信红包子窗
+// YYWxGiftWinSkin 单宿主
+// 覆盖层数据: 无参数未赋值
+// 空态; ?skinpage=0/1/2 样本
+// (0=open赋492奖励+输入
+// 激活码点领取透出send26_63,
+// 1=配置缺itemData残留+
+// 纯空格静默return,
+// 2=post2680成功payResult+
+// updateCode死代码未知错误)。
+const buildYyWxGiftSkinData =
+  (page) => {
+  if (page == null || page === -1)
+    return yyWxGiftSkinData({});
+  if (page === 1 || page === "1") {
+    const first = yyWxGiftSkinData({
+      events: [{ type: "initUI" },
+        { type: "open" }] });
+    return yyWxGiftSkinData({
+      prev: first,
+      env: { activityConfig: null },
+      events: [{ type: "open" },
+        { type: "input",
+          value: "   " },
+        { type: "clickGet" }] });
+  }
+  if (page === 2 || page === "2")
+    return yyWxGiftSkinData({
+      events: [{ type: "initUI" },
+        { type: "open" },
+        { type: "post2680", code: 0 },
+        { type: "updateCode" }] });
+  return yyWxGiftSkinData({
+    events: [{ type: "initUI" },
+      { type: "open" },
+      { type: "input",
+        value: " YYCODE1 " },
+      { type: "clickGet" }] });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -5034,7 +5078,9 @@ const checkSkinRebuild = (now) => {
       || skinKind
         === "activitycommon"
       || skinKind
-        === "yyfuli") {
+        === "yyfuli"
+      || skinKind
+        === "yywxgift") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -5217,6 +5263,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "yyfuli"
         ? buildYyFuliSkinData(
             params.get("skinpage"))
+      : skinKind === "yywxgift"
+        ? buildYyWxGiftSkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -5394,6 +5443,8 @@ const checkSkinRebuild = (now) => {
         ? activityCommonSkinSignature(data)
       : skinKind === "yyfuli"
         ? yyPlatformFuliSkinSignature(data)
+      : skinKind === "yywxgift"
+        ? yyWxGiftSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -5617,6 +5668,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/common/ActivityCommonViewSkin.exml"
                   : skinKind === "yyfuli"
                     ? "resource/eui_skins/web/common/YYPlatformFuLiWinSkin.exml"
+                  : skinKind === "yywxgift"
+                    ? "resource/eui_skins/web/allPlatformFuli/YY/YYWxGift/YYWxGiftWinSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -5800,7 +5853,9 @@ if (skinInfo.enabled) {
       || skinKind
         === "activitycommon"
       || skinKind
-        === "yyfuli") {
+        === "yyfuli"
+      || skinKind
+        === "yywxgift") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -5983,6 +6038,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "yyfuli"
           ? buildYyFuliSkinData(
+              params.get("skinpage"))
+        : skinKind === "yywxgift"
+          ? buildYyWxGiftSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -6205,6 +6263,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "yyfuli"
           ? yyPlatformFuliSkinSignature(
+              listData)
+        : skinKind === "yywxgift"
+          ? yyWxGiftSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -6465,6 +6526,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "yyfuli"
                     ? yyPlatformFuliListItemsFor(
+                        data)
+                  : skinKind === "yywxgift"
+                    ? yyWxGiftListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -6817,6 +6881,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "yyfuli"
                     ? applyYyPlatformFuliSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "yywxgift"
+                    ? applyYyWxGiftSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -7276,6 +7343,8 @@ if (skinInfo.enabled) {
                       ? "ActivityCommon"
                       : skinKind === "yyfuli"
                       ? "YyFuli"
+                      : skinKind === "yywxgift"
+                      ? "YyWxGift"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -7803,6 +7872,17 @@ if (skinInfo.enabled) {
           + ` 红${data.redReturn}`
           + ` 展开${data.iconGrpVisible}`
           + ` YYClick${data.yyClick}`
+          + ` 行动${data.action}`
+          + ` 分支${data.branch}`
+          + (data.threw
+            ? ` 抛错${data.throwStage}` : "")
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "yywxgift" && data
+        ? ` yyWxGift ${data.className}`
+          + ` 奖励${data.itemData?.id ?? "无"}`
+          + ` 输入${JSON.stringify(data.cdKeyText)}`
+          + ` 发送${data.sendCount}`
+          + ` 提示${data.tip ?? "无"}`
           + ` 行动${data.action}`
           + ` 分支${data.branch}`
           + (data.threw

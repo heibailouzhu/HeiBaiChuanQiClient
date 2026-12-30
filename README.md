@@ -8424,3 +8424,79 @@
   UI 双套/网页版去留等楼主
   拍板项不擅自决定、
   不重复催问。
+- YY 微信红包子窗
+  YYWxGiftWinSkin 单宿主
+  (YYWxGiftWin, 皮肤 1027x690)
+  1:1 赋值层+切片接线 (2026-12-31,
+  1:1 界面重写第一百一十三步,
+  tips/common 系统第三十二步):
+  上一步点名的 allPlatformFuli
+  子窗 (YYPlayFunConfig id3
+  icon_wxhb)。dragDropUI
+  apay_bg2_png+WX_bt 标题+
+  closeBtn 61x57 内联 apay_x2+
+  Group 868x545 内 wx_bg_png
+  scale9+cdKeyText EditableText
+  w399 prompt<请输入激活码>+
+  btnGetAward 137x56 内联
+  fl_jhm_btn_1+itemData
+  ItemBase x726 y419。
+  真实配置 ActivitiesConf[10027]
+  ActivityType10014 isClosed1,
+  Activity10014Config[10027]
+  NormalRewards[{id492,type0,
+  count1}] cdktype1015。
+  怪癖: initUI 只绑两钮、
+  不绑 post_26_80, updateCode
+  无调用方且 codeState 全旧
+  代码只有读无赋值恒
+  undefined, 必落「未知错误」
+  (死代码); 真回包提示在
+  post_26_80 自身 (0 播
+  payResultMC+成功提示,
+  Text4[7-10] 空串同落
+  未知错误); open 参数忽略、
+  先清输入框再查配置,
+  配置缺 itemData 残留旧
+  奖励、NormalRewards 缺失
+  [0] 抛/空数组赋 undefined,
+  不查 isClosed; 领取钮
+  trim 空静默 return 无提示,
+  发未 trim 原文 send_26_63
+  (只透出不真发), 无长度
+  下限/不防重复/不清框;
+  close 解绑两钮、open 不
+  重绑。无外链自动打开/
+  第三方上报/支付/二维码,
+  公众号引导只在物品 desc。
+  新增 14 项测试 (本文件
+  14 项), 切片 ?skin=yywxgift
+  skinpage0-2 (0=open 赋 492
+  +输入点领取透出 send26_63,
+  1=配置缺残留+纯空格静默,
+  2=post2680 成功+updateCode
+  未知错误), check
+  yywxgift=sample[0-2|-empty]。
+  真实核对: sample0-2 节点24/
+  Image 命中10 缺失0/未赋值0/
+  宿主缺失无, cdKeyText
+  rect 330,368 399x30,
+  btnGetAward 462,412 137x56,
+  itemData 806,531 60x60,
+  矩形越界0; sample-empty
+  节点24/命中10/未赋值4;
+  yyfuli 回归不变 (子钮1/2/3/
+  命中7/未赋值0)。全套
+  1298/1298, 未 live 复连,
+  像素对照仍待 (无 chromium)。
+  未核清: gIRYTi 基类调用序/
+  ItemBase data setter 内部/
+  EditableText prompt 渲染/
+  payResultMC 内部。下一步:
+  allPlatformFuli 其余子窗
+  (大厅特权/YY 会员皮肤) 或
+  其余 common 小皮肤
+  (bar1Skin/btn11Skin 等);
+  分发签名/UI 双套/网页版
+  去留等楼主拍板项不擅自
+  决定、不重复催问。
