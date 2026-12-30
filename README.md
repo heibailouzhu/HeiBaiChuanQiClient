@@ -8264,3 +8264,64 @@
   面板 (如 ActivityCommonViewSkin);
   分发签名/UI 双套/网页版去留等
   楼主拍板项不擅自决定、不重复催问。
+- 活动通用提示窗
+  ActivityCommonViewSkin 四宿主
+  (ActivityCommonView/
+  ActivityWarTipsView/
+  BagWareHouseTipsView/
+  ActivityDefendTipsView 共用,
+  皮肤只标宽470无高)
+  1:1 赋值层+切片接线 (2026-12-31,
+  1:1 界面重写第一百一十一步,
+  tips/common 系统第三十步):
+  上一步点名的 common 面板。
+  dragDropUI 框 (ViewBgWin5Skin
+  473x346, 比皮肤宽3)+strLab
+  394x180 居中+closeBtn「知道了」
+  x181 y286 109x44 (label 静态)。
+  怪癖: init 四宿主标题恒「提示」;
+  ActivityCommonView _actID 初-1,
+  arg 真才更新 (0 不重置)、
+  !=-1 才查活动配置赋 description,
+  无参重开残留 _actID 重查重赋,
+  配置缺行文案残留, 且全文件无
+  开窗调用方疑似死代码;
+  War 文案「开服第%s天才开启该
+  任务」arg0 残留; BagWH tips
+  原样赋、假残留 (仓库特权未开
+  才开); Defend 驻守模板填地图名
+  (缺失拼 undefined)+秒取整分钟,
+  与 GoToMap 同模板异皮肤重复
+  一份; 点「知道了」四宿主只关窗;
+  二次 close dragDropUI 已 null
+  destroy 先抛解绑不达。无外链/
+  第三方上报/支付/二维码。新增
+  14 项测试 (本文件 14 项), 切片
+  ?skin=activitycommon skinpage0-2
+  (0=活动说明, 1=战令未开,
+  2=驻守点知道了关窗), check
+  activitycommon=sample[0-2|-empty]。
+  真实核对: sample0-2 均节点15/
+  Image 命中3 缺失0/未赋值0/
+  宿主缺失无, dragDropUI rect
+  0,0 473x346, txt_name 标题
+  「提示」rect 237,17, strLab
+  rect 37,-102 394x180 (皮肤无高
+  设计 470x0, verticalCenter
+  按 0 高算越界, 矩形越界15),
+  closeBtn 181,286 109x44;
+  sample-empty 节点15/命中3/
+  未赋值3; versionupdate 回归
+  不变 (节点9/命中2/未赋值0)。
+  全套 1270/1270, 未 live 复连,
+  像素对照仍待 (无 chromium)。
+  未核清: gIRYTi 基类内部/
+  UIViewFrame.setTitle 内部/
+  ActivityCommonView 开窗方/
+  活动配置来源/qYVI 解析细节/
+  皮肤无高时 Egret 实际测高。
+  下一步: 其余 common 面板 (如
+  YYPlatformFuLiWinSkin, YY 外链
+  只透出不打开); 分发签名/UI 双套/
+  网页版去留等楼主拍板项不擅自
+  决定、不重复催问。

@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -663,6 +663,11 @@ import { versionUpdateSkinData,
   applyVersionUpdateSkinData,
   versionUpdateSkinSignature }
   from "../src/version_update_skin_data.mjs";
+import { activityCommonSkinData,
+  activityCommonListItemsFor,
+  applyActivityCommonSkinData,
+  activityCommonSkinSignature }
+  from "../src/activity_common_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -859,7 +864,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "giftselect", "giftshow",
   "commondialog", "commontarbtn",
   "circletips", "commonview",
-  "versionupdate"]
+  "versionupdate", "activitycommon"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -4845,6 +4850,35 @@ const buildVersionUpdateSkinData =
       stageWidth: 1280,
       stageHeight: 720 }] });
 };
+// 活动通用提示窗
+// ActivityCommonViewSkin 四宿主
+// 覆盖层数据: 无参数未赋值
+// 空态; ?skinpage=0/1/2 样本
+// (0=活动说明, 1=战令未开,
+// 2=驻守点知道了关窗)。
+const buildActivityCommonSkinData =
+  (page) => {
+  if (page == null || page === -1)
+    return activityCommonSkinData({});
+  if (page === 1 || page === "1")
+    return activityCommonSkinData({
+      host: "war",
+      events: [{ type: "init" },
+        { type: "open", arg: 3 }] });
+  if (page === 2 || page === "2")
+    return activityCommonSkinData({
+      host: "defend",
+      events: [{ type: "init" },
+        { type: "open", arg: 605,
+          sceneName: "比奇城" },
+        { type: "click",
+          target: "closeBtn" }] });
+  return activityCommonSkinData({
+    events: [{ type: "init" },
+      { type: "open", arg: 7,
+        config: { description:
+          "活动说明样本" } }] });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -4948,7 +4982,9 @@ const checkSkinRebuild = (now) => {
       || skinKind
         === "commonview"
       || skinKind
-        === "versionupdate") {
+        === "versionupdate"
+      || skinKind
+        === "activitycommon") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -5125,6 +5161,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "versionupdate"
         ? buildVersionUpdateSkinData(
             params.get("skinpage"))
+      : skinKind === "activitycommon"
+        ? buildActivityCommonSkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -5298,6 +5337,8 @@ const checkSkinRebuild = (now) => {
         ? commonViewSkinSignature(data)
       : skinKind === "versionupdate"
         ? versionUpdateSkinSignature(data)
+      : skinKind === "activitycommon"
+        ? activityCommonSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -5517,6 +5558,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/common/CommonViewSkin.exml"
                   : skinKind === "versionupdate"
                     ? "resource/eui_skins/web/common/VersionUpdateSkin.exml"
+                  : skinKind === "activitycommon"
+                    ? "resource/eui_skins/web/common/ActivityCommonViewSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -5696,7 +5739,9 @@ if (skinInfo.enabled) {
       || skinKind
         === "commonview"
       || skinKind
-        === "versionupdate") {
+        === "versionupdate"
+      || skinKind
+        === "activitycommon") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -5873,6 +5918,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "versionupdate"
           ? buildVersionUpdateSkinData(
+              params.get("skinpage"))
+        : skinKind === "activitycommon"
+          ? buildActivityCommonSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -6089,6 +6137,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "versionupdate"
           ? versionUpdateSkinSignature(
+              listData)
+        : skinKind === "activitycommon"
+          ? activityCommonSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -6343,6 +6394,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "versionupdate"
                     ? versionUpdateListItemsFor(
+                        data)
+                  : skinKind === "activitycommon"
+                    ? activityCommonListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -6689,6 +6743,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "versionupdate"
                     ? applyVersionUpdateSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "activitycommon"
+                    ? applyActivityCommonSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -7144,6 +7201,8 @@ if (skinInfo.enabled) {
                       ? "CommonView"
                       : skinKind === "versionupdate"
                       ? "VersionUpdate"
+                      : skinKind === "activitycommon"
+                      ? "ActivityCommon"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -7650,6 +7709,16 @@ if (skinInfo.enabled) {
           + ` 行动${data.action}`
           + ` reload${data.reloadCount}`
           + ` 穿透${data.fallthroughDefault}`
+          + ` 分支${data.branch}`
+          + (data.threw
+            ? ` 抛错${data.throwStage}` : "")
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "activitycommon" && data
+        ? ` activityCommon ${data.className}`
+          + ` 标题${data.title}`
+          + ` 钮${data.btnLabel}`
+          + ` actID${data.actID}`
+          + ` 行动${data.action}`
           + ` 分支${data.branch}`
           + (data.threw
             ? ` 抛错${data.throwStage}` : "")
