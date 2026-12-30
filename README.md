@@ -7237,3 +7237,82 @@
   等); 分发签名/UI 双套/
   网页版去留等楼主拍板项
   不擅自决定、不重复催问。
+- 属性飘字子件 TipsAttrItem
+  1:1 赋值层+切片接线
+  (2026-12-30 第九十七步,
+  tips/common 第十六步):
+  上一步下一步 TipsAttrItem/
+  TipsSkin 先核实: TipsSkin
+  在 main.min.js 仅
+  RankTipsSkin 子串 1 次,
+  无独立类/调用方, 皮肤孤儿
+  不做; TipsAttrItem 真实
+  存在 (计数4, 皮肤
+  TipsAttrItemSkin viewGrp
+  257x58), 规模最小故做
+  本件, TipsEquipView 大窗
+  留拆步。核旧全类: 基类
+  BaseView 入池, 构造
+  _cdTime=0+skinName+touch
+  双关, attrImgSource 只写
+  setter, cdTime/checkTime
+  无人用死代码; labelText
+  普通方法: imgBg 赋与默认
+  同值 fightnum_bg2, strImg
+  赋 numsx_* 图名, valueStr
+  "+"+attrNum (负数 "+-5"
+  不校验), viewGrp x=y=
+  alpha=0 后 150ms tween 到
+  x=-130/alpha=1 (y 不进
+  tween), addToEvent 假才
+  排 3000ms Naoc, 重复调
+  不顺延; Naoc 清
+  addToEvent+removeTweens
+  (this 非 viewGrp)+入池
+  不清残留。唯一调用方
+  TipsView.playTips 150ms
+  节流, attrType==1?
+  sx_num_p:sx_num_j,
+  horizontalCenter=-260,
+  bottom 触屏400/桌面500,
+  列 tween bottom+45*序号/
+  wait1000+100*(列长-序号)/
+  移出 -310 淡出; 唯一
+  生产者 showPlayerAttr
+  attrType 恒1 (sx_num_j
+  死分支), 仅差值>0 发,
+  速度药百分比只门控、
+  显示原始差。无红点/第三方
+  上报/外链。新增
+  tips_attr_item_skin_data+
+  12 项测试, 切片
+  ?skin=tipsattritem (无参
+  空态, skinpage0/1/2=
+  p 分支 +250/j 死分支
+  +-5/Naoc 入池残留),
+  check tipsattritem=
+  sample[0-2|-empty]。
+  真实核对: 四样本节点11/
+  Image 命中3缺失0/宿主
+  缺失无, sample p 未赋值0,
+  sample1 j 未赋值0,
+  sample2 pooled 残留
+  未赋值0, sample-empty
+  皮肤默认未赋值4;
+  tipsstarlevel 回归不变
+  (节点2/Image 命中2缺失0)。
+  全套 1093/1093,
+  未 live 复连, 像素对照
+  仍待 (无 chromium)。
+  未核清: BitmapLabel 测宽/
+  addToEvent 基类初值/
+  Naoc 精确语义/Tween 与
+  3000ms 定时竞态。
+  下一步: TipsEquipView
+  大窗拆步第一步或其余
+  tips/common 面板
+  (TipsArticlesItem 无皮肤
+  程序化件等); 分发签名/UI
+  双套/网页版去留等楼主
+  拍板项不擅自决定、
+  不重复催问。

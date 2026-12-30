@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -607,6 +607,11 @@ import { tipsStarLevelSkinData,
   applyTipsStarLevelSkinData,
   tipsStarLevelSkinSignature }
   from "../src/tips_star_level_skin_data.mjs";
+import { tipsAttrItemSkinData,
+  tipsAttrItemListItemsFor,
+  applyTipsAttrItemSkinData,
+  tipsAttrItemSkinSignature }
+  from "../src/tips_attr_item_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -797,7 +802,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "tipsequipfashion",
   "tipsinsuffresources",
   "tipsequipcontrast",
-  "tipsstarlevel"]
+  "tipsstarlevel",
+  "tipsattritem"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -4260,6 +4266,33 @@ const buildTipsStarLevelSkinData =
     starImg: "forge_xx1",
     starVis: true, rowWStar: 3 });
 };
+// 属性飘字子件 TipsAttrItem
+// 覆盖层数据: 无参数未赋值
+// 空态 (皮肤默认 numsx_3/
+// +1500/sx_num_p);
+// ?skinpage=0/1/2 样本 (0=
+// attrType1 numsx_11 +250,
+// 1=attrType2 sx_num_j 死分支
+// +-5, 2=Naoc 入池残留)。
+const buildTipsAttrItemSkinData =
+  () => {
+  const page = params.get("skinpage");
+  if (page == null)
+    return tipsAttrItemSkinData({});
+  if (page === "1")
+    return tipsAttrItemSkinData({
+      attrType: 2, str: "numsx_4",
+      attrNum: -5 });
+  if (page === "2")
+    return tipsAttrItemSkinData({
+      destroyed: true,
+      prev: tipsAttrItemSkinData({
+        attrType: 1, str: "numsx_11",
+        attrNum: 250 }) });
+  return tipsAttrItemSkinData({
+    attrType: 1, str: "numsx_11",
+    attrNum: 250 });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -4341,7 +4374,9 @@ const checkSkinRebuild = (now) => {
       || skinKind
         === "tipsequipcontrast"
       || skinKind
-        === "tipsstarlevel") {
+        === "tipsstarlevel"
+      || skinKind
+        === "tipsattritem") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -4489,6 +4524,8 @@ const checkSkinRebuild = (now) => {
         ? buildTipsEquipContrastSkinData()
       : skinKind === "tipsstarlevel"
         ? buildTipsStarLevelSkinData()
+      : skinKind === "tipsattritem"
+        ? buildTipsAttrItemSkinData()
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -4640,6 +4677,8 @@ const checkSkinRebuild = (now) => {
         ? tipsEquipContrastSkinSignature(data)
       : skinKind === "tipsstarlevel"
         ? tipsStarLevelSkinSignature(data)
+      : skinKind === "tipsattritem"
+        ? tipsAttrItemSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -4837,6 +4876,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/tips/TipsEquipContrastSkin.exml"
                   : skinKind === "tipsstarlevel"
                     ? "resource/eui_skins/web/tips/TipsStarLevelSkin.exml"
+                  : skinKind === "tipsattritem"
+                    ? "resource/eui_skins/web/tips/TipsAttrItemSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -4994,7 +5035,9 @@ if (skinInfo.enabled) {
       || skinKind
         === "tipsequipcontrast"
         || skinKind
-        === "tipsstarlevel") {
+        === "tipsstarlevel"
+        || skinKind
+        === "tipsattritem") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -5143,6 +5186,8 @@ if (skinInfo.enabled) {
           ? buildTipsEquipContrastSkinData()
         : skinKind === "tipsstarlevel"
           ? buildTipsStarLevelSkinData()
+        : skinKind === "tipsattritem"
+          ? buildTipsAttrItemSkinData()
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
         : buildAchievementDetailSkinData();
@@ -5325,6 +5370,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "tipsstarlevel"
           ? tipsStarLevelSkinSignature(
+              listData)
+        : skinKind === "tipsattritem"
+          ? tipsAttrItemSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -5546,6 +5594,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "tipsstarlevel"
                     ? tipsStarLevelListItemsFor(
+                        data)
+                  : skinKind === "tipsattritem"
+                    ? tipsAttrItemListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -5859,6 +5910,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "tipsstarlevel"
                     ? applyTipsStarLevelSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "tipsattritem"
+                    ? applyTipsAttrItemSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -6292,6 +6346,8 @@ if (skinInfo.enabled) {
                       ? "TipsEquipContrast"
                       : skinKind === "tipsstarlevel"
                       ? "TipsStarLevel"
+                      : skinKind === "tipsattritem"
+                      ? "TipsAttrItem"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -6707,6 +6763,11 @@ if (skinInfo.enabled) {
           + ` 可见${data.visible}`
           + ` 分支${data.branch}`
           + ` 星行${data.row?.count ?? "-"}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "tipsattritem" && data
+        ? ` attrItem 图${data.strSource}`
+          + ` 值${data.valueText}`
+          + ` 分支${data.branch}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "recyclewin" && data
         ? ` 回收父壳标题${data.title}`

@@ -78,7 +78,8 @@
 //     tipsequipfashion=sample[0-2|-empty] /
 //     tipsinsuffresources=sample[0-2|-empty] /
 //     tipsequipcontrast=sample[0-2|-empty] /
-//     tipsstarlevel=sample[0-2|-empty]:
+//     tipsstarlevel=sample[0-2|-empty] /
+//     tipsattritem=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -403,6 +404,10 @@ import { tipsStarLevelSkinData,
   tipsStarLevelListItemsFor,
   applyTipsStarLevelSkinData }
   from "../src/tips_star_level_skin_data.mjs";
+import { tipsAttrItemSkinData,
+  tipsAttrItemListItemsFor,
+  applyTipsAttrItemSkinData }
+  from "../src/tips_attr_item_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -623,7 +628,13 @@ const tipsStarLevelArg =
   process.argv.find(
   (a) => a.startsWith(
     "tipsstarlevel=sample"));
-const skinRel = tipsStarLevelArg
+const tipsAttrItemArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "tipsattritem=sample"));
+const skinRel = tipsAttrItemArg
+  ? "resource/eui_skins/web/tips/TipsAttrItemSkin.exml"
+  : tipsStarLevelArg
   ? "resource/eui_skins/web/tips/TipsStarLevelSkin.exml"
   : tipsEquipContrastArg
   ? "resource/eui_skins/web/tips/TipsEquipContrastSkin.exml"
@@ -1895,6 +1906,22 @@ const tipsStarLevelCase =
       "tipsstarlevel=sample".length))
     || 0;
 let tipsStarLevelData = null;
+// tipsattritem=
+// sample[0-2|-empty]:
+// (0=attrType1 numsx_11 +250,
+// 1=attrType2 sx_num_j 死分支
+// +-5, 2=Naoc 入池残留),
+// -empty 未赋值空态
+const tipsAttrItemSample =
+  !!tipsAttrItemArg;
+const tipsAttrItemCase =
+  tipsAttrItemArg
+    === "tipsattritem=sample-empty"
+  ? -1
+  : Number(tipsAttrItemArg?.slice(
+      "tipsattritem=sample".length))
+    || 0;
+let tipsAttrItemData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1951,7 +1978,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || tipsEquipFashionSample
   || tipsInsuffResourcesSample
   || tipsEquipContrastSample
-  || tipsStarLevelSample ? null
+  || tipsStarLevelSample
+  || tipsAttrItemSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -5414,6 +5442,32 @@ if (tipsStarLevelSample) {
     tipsStarLevelListItemsFor(
       tipsStarLevelData);
 }
+if (tipsAttrItemSample) {
+  if (tipsAttrItemCase < 0)
+    tipsAttrItemData =
+      tipsAttrItemSkinData({});
+  else if (tipsAttrItemCase === 1)
+    tipsAttrItemData =
+      tipsAttrItemSkinData({
+        attrType: 2, str: "numsx_4",
+        attrNum: -5 });
+  else if (tipsAttrItemCase === 2)
+    tipsAttrItemData =
+      tipsAttrItemSkinData({
+        destroyed: true,
+        prev: tipsAttrItemSkinData({
+          attrType: 1,
+          str: "numsx_11",
+          attrNum: 250 }) });
+  else
+    tipsAttrItemData =
+      tipsAttrItemSkinData({
+        attrType: 1, str: "numsx_11",
+        attrNum: 250 });
+  effectiveListItemsFor =
+    tipsAttrItemListItemsFor(
+      tipsAttrItemData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -5787,6 +5841,11 @@ if (tipsStarLevelData) {
     tipsStarLevelData,
     { resIndex });
 }
+if (tipsAttrItemData) {
+  applyTipsAttrItemSkinData(probe,
+    tipsAttrItemData,
+    { resIndex });
+}
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
     recycleWinData,
@@ -6149,6 +6208,12 @@ const tipsStarLevelStats =
   tipsStarLevelData
   ? applyTipsStarLevelSkinData(list,
       tipsStarLevelData,
+      { resIndex })
+  : null;
+const tipsAttrItemStats =
+  tipsAttrItemData
+  ? applyTipsAttrItemSkinData(list,
+      tipsAttrItemData,
       { resIndex })
   : null;
 const recycleWinStats = recycleWinData
@@ -8698,6 +8763,28 @@ if (tipsStarLevelStats) {
     + ` 未赋值`
     + ` ${tipsStarLevelStats.unassigned}`
     + ` 宿主缺失 ${tipsStarLevelStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (tipsAttrItemStats) {
+  const fd = tipsAttrItemData;
+  console.log(`attrItem样本: case`
+    + ` ${tipsAttrItemCase}`
+    + ` 图${fd.strSource}`
+    + ` 值${fd.valueText}`
+    + ` 分支${fd.branch}`);
+  console.log(`attrItem赋值: source命中`
+    + ` ${tipsAttrItemStats.sourceHit}`
+    + ` 缺失`
+    + ` ${tipsAttrItemStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${tipsAttrItemStats.unassigned}`
+    + ` 宿主缺失 ${tipsAttrItemStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
