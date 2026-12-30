@@ -7808,3 +7808,83 @@
   UI 双套/网页版去留等楼主
   拍板项不擅自决定、不重复
   催问。
+- 礼包选择窗
+  CommonGiftSelectWin
+  1:1 赋值层 (2026-12-30
+  第一百零四步, tips/common
+  第二十三步):
+  CommonGiftSelectWinSKin
+  全屏遮罩+居中框 +
+  ItemSelectBaseSkin 71x71
+  (ItemBase 60x60+isSelect
+  勾) 列表项赋值层+切片
+  接线; common 未做适中
+  面板, 与 CommonGiftShow
+  (只展示) 区分, 打开入口
+  openUi type1 传
+  wItemId+userItem。核旧
+  全类怪癖: open e[0]/e[1]
+  假值残留不清 (残留
+  _itemID 重跑 select,
+  "0" 宽松跳过), 行缺/
+  select 缺列表残留,
+  curItemData/lastSelected
+  open 不重置换礼包残留
+  旧选择; listClick 旧项
+  setSelect 传新下标隐勾,
+  旧下标越界抛错停更新前,
+  新渲染器未建抛错状态
+  已更新; dataChanged
+  data 真才 itemData.data=
+  data.item+隐勾, ItemBase
+  type0 查 StdItems/
+  type 非0 sztgR, count>1
+  才显数, 行缺残留;
+  receiveBtn 未选弹请先
+  选择奖励, BagRemain[10]
+  行缺/series 假静默不发,
+  容量假弹 bagtips, 真发
+  send_8_8(series,true,
+  cur.index); closeView
+  1==isSuccess 宽松弹领取
+  成功关窗不核 itemID;
+  close 后 dragDropUI
+  destroy 置 null 其余
+  残留。表/源未接时
+  pendingSegments 显形
+  (stdItemFor/itemInfoFor
+  注入)。无第三方上报/
+  外链。新增 13 项测试
+  (本文件 13 项), 切片
+  ?skin=giftselect
+  skinpage0-2 (0=select
+  三项点选第二项, 1=行无
+  select 列表空, 2=open
+  假值残留勾清 cur 残留),
+  check giftselect=
+  sample[0-2|-empty]。
+  真实核对: sample0 节点55/
+  Image 命中22/列表项3/
+  未赋值0/宿主缺失无 (赋值
+  source 缺失2 为合成
+  money_icon/yan_2),
+  sample1 节点22/命中4/
+  未赋值1, sample2 节点55/
+  命中22/未赋值0,
+  sample-empty 节点22/命中4/
+  未赋值1; gaimitem 回归
+  不变 (节点38/Image 命中10
+  缺失0/未赋值0)。全套
+  1173/1173, 未 live 复连,
+  像素对照仍待 (无
+  chromium)。未核清:
+  StdItems select 真实行/
+  BagRemainConfig[10]
+  真实行/overLength 大数
+  格式/getBagCapacity
+  格数。下一步: 其余
+  common 面板 (如
+  CommonGiftShow 只展示窗);
+  分发签名/UI 双套/网页版
+  去留等楼主拍板项不擅自
+  决定、不重复催问。
