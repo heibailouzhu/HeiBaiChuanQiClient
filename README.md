@@ -7489,3 +7489,93 @@
   签名/UI 双套/网页版去留
   等楼主拍板项不擅自决定、
   不重复催问。
+- 装备提示窗 TipsEquipView
+  1:1 赋值层拆步三
+  (2026-12-30 第一百步,
+  tips/common 第十九步):
+  starGrp 星行+星下标签与
+  拆分/使用按钮创建赋值层
+  +切片接线; 套装/共鸣留
+  后续步显形 pending
+  (bodyPending 3 组降 1 组,
+  命中 pendingSegments 透出,
+  段文本可注入缺省空)。
+  核旧全类怪癖: 星行仅
+  穿戴 wStar>0, bindLab 先
+  赋 [锻造属性] 头, starGrp
+  不存在才建 (x15 y=bind
+  Lab.height+12 width300
+  touch 双关 VerticalLayout
+  gap9, 时装窗 +44 本窗
+  +12), 已有复用不清子件
+  不更新 y, 每次新加行组
+  (width300 HorizontalLayout
+  gap0)+wStar 颗 TipsStar
+  Level (<=6 forge_xx1 否则
+  common_xx, vis 恒真死
+  分支, 小数截尾)+Label
+  (size20 width300 stroke2
+  lineSpacing4); 标签=
+  getStarlvAttr 紫字逐行
+  (UpstarConfig[id] 整表
+  缺失抛错, bind/星行/空
+  标签已上屏; 行/attribute
+  缺失回空)+非空换行+dup
+  假 sourceStr (undefined
+  照拼)+getOtherAttr,
+  otherAttr 不进 bindLab;
+  无 close 复用累积多行组
+  标签, wStar<=0/StdItems
+  旧星行残留。按钮仅 bag
+  分支: dup>1 触屏 bind 先
+  赋, !splitBtn 且 btCount
+  >1 才建拆分钮 (Btn9Skin
+  「拆 分」tipsview x113
+  y=bindLab.height+18,
+  时装窗 +300), btCount
+  <=1/缺失不建; 末尾触屏
+  !useItemBtn 且 isShowUse
+  Btn 才建使用钮 (「使 用」
+  x=splitBtn?186:113 同 y,
+  splitBtn 在则 x 改 39 含
+  残留旧钮), 穿戴分支无
+  使用钮段不对称照录;
+  已有按钮复用不重定位,
+  桌面/其它分支残留不隐,
+  close 星行按钮全清且
+  splitData 恒置 null (时装
+  窗仅 splitBtn 在才清)。
+  无第三方上报/外链。
+  新增 8 项测试 (本文件
+  35 项), 切片
+  ?skin=tipsequip
+  skinpage0-5 新增 4=穿戴
+  wStar3 星行/5=bag 触屏
+  双钮, check
+  tipsequip=sample[0-5|
+  -empty]。真实核对: 七样本
+  节点12/Image 命中3缺失0/
+  宿主缺失无, sample0-5
+  未赋值1 (套装共鸣),
+  sample4 星3 forge_xx1
+  starGrpY112 紫字标签,
+  sample5 拆分 x39/y98
+  使用 x186/y98, sample-
+  empty 星王项链未赋值6;
+  tipsattritem 回归不变
+  (节点11/Image 命中3
+  缺失0/未赋值0)。
+  全套 1128/1128, 未 live
+  复连, 像素对照仍待
+  (无 chromium)。未核清:
+  iFbP 语义/监听去重/
+  textFlow 残留/onResizeUI/
+  bindLab.height 量测/
+  Btn9Skin 尺寸/Naoc 语义/
+  套装共鸣判定与表未接。
+  下一步: TipsEquipView
+  拆步四 (套装/共鸣) 或其余
+  tips/common 面板; 分发
+  签名/UI 双套/网页版去留
+  等楼主拍板项不擅自决定、
+  不重复催问。

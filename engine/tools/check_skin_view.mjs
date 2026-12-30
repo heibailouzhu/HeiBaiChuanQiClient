@@ -80,7 +80,7 @@
 //     tipsequipcontrast=sample[0-2|-empty] /
 //     tipsstarlevel=sample[0-2|-empty] /
 //     tipsattritem=sample[0-2|-empty] /
-//     tipsequip=sample[0-3|-empty]:
+//     tipsequip=sample[0-5|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -1934,14 +1934,17 @@ const tipsAttrItemCase =
     || 0;
 let tipsAttrItemData = null;
 // tipsequip=
-// sample[0-3|-empty]:
+// sample[0-5|-empty]:
 // (0=穿戴 [极]正文+剩余5,
 // 1=StdItems 非 package
 // setAttr 覆盖+Tips7, 2=
 // close 名/bind 清空, 3=
 // 药品缺 attrs 抛错 bind
-// 残留), -empty 未赋值空态;
-// 星行/按钮/套装共鸣 pending
+// 残留, 4=穿戴 wStar3 星行
+// +紫字标签, 5=bag 触屏
+// dup 拆分/使用双钮),
+// -empty 未赋值空态;
+// 套装共鸣 pending
 const tipsEquipSample =
   !!tipsEquipArg;
 const tipsEquipCase =
@@ -5545,6 +5548,30 @@ if (tipsEquipSample) {
           packageType: 0,
           showQuality: 1, type: 128 },
         prev: worn() });
+  else if (tipsEquipCase === 4)
+    tipsEquipData =
+      tipsEquipSkinData({
+        kind: "userItem",
+        tipsType: 2,
+        item: { wItemId: 1001,
+          bagType: 1, wStar: 3,
+          sourceStr: "出处" },
+        stdRow: row, surplus: 5,
+        bindLabHeight: 100,
+        upstarRowsFor: () => ({ 3: {
+          attribute: [
+            { type: 5, value: 6 }] } }) });
+  else if (tipsEquipCase === 5)
+    tipsEquipData =
+      tipsEquipSkinData({
+        kind: "userItem",
+        tipsType: 2,
+        item: { wItemId: 1001,
+          btCount: 5 },
+        stdRow: { ...row, dup: 2,
+          isShowUseBtn: 1 },
+        isTouch: true,
+        bindLabHeight: 80 });
   else
     tipsEquipData = worn();
   effectiveListItemsFor =

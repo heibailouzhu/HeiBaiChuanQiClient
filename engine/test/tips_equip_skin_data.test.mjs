@@ -1,12 +1,12 @@
 // 装备提示窗 TipsEquipView
-// 拆步一+二 1:1 数据赋值
+// 拆步一+二+三 1:1 数据赋值
 // 测试:
 // 合成 updateStr 入口/头部
 // 喂赋值层, 仿真实
 // TipsEquipSKin 结构核
 // apply; 真实资源核对走
 // tools/check_skin_view
-// tipsequip=sample[0-2|-empty]。
+// tipsequip=sample[0-5|-empty]。
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseExmlSkin }
@@ -357,22 +357,21 @@ test("dup 真短路 sourceStr 不拼", () => {
     "出处"));
 });
 
-test("wStar bind 先赋锻造头星行 pending",
-  () => {
-    const d = tipsEquipSkinData({
-      kind: "userItem", tipsType: 2,
-      item: { wItemId: 1001,
-        bagType: 1, wStar: 3 },
-      stdRow: ROW });
-    assert.ok(d.bindRaw.endsWith(
-      "[锻造属性]|"));
-    assert.deepEqual(
-      d.pendingSegments, ["star"]);
-    // 星下标签未做: otherAttr
-    // 不进 bindLab
-    assert.ok(!d.bindRaw.includes(
-      "一把剑"));
-  });
+test("wStar 无 Upstar 表抛错星行已上屏", () => {
+  const d = tipsEquipSkinData({
+    kind: "userItem", tipsType: 2,
+    item: { wItemId: 1001,
+      bagType: 1, wStar: 3 },
+    stdRow: ROW, bindLabHeight: 100 });
+  assert.equal(d.threw, true);
+  assert.equal(d.throwStage, "starConfig");
+  assert.ok(d.bindRaw.endsWith("[锻造属性]|"));
+  assert.equal(d.starGrpY, 112);
+  assert.equal(d.starRows.length, 1);
+  assert.equal(d.starCount, 3);
+  assert.equal(d.starRows[0].labelRaw, null);
+  assert.deepEqual(d.pendingSegments, []);
+});
 
 test("套装共鸣 pending 段注入显形", () => {
   const row = { ...ROW, suitId: 101,
@@ -425,29 +424,32 @@ test("bag 开服天数+setAttr+conds 序",
       "天后可以使用"));
   });
 
-test("bag dup 触屏按钮 pending 桌面拼 Tips7",
-  () => {
-    const row = { ...ROW, dup: 2,
-      isShowUseBtn: 1 };
-    const touch = tipsEquipSkinData({
-      kind: "userItem", tipsType: 2,
-      item: { wItemId: 1001,
-        btCount: 5 },
-      stdRow: row, isTouch: true });
-    assert.deepEqual(
-      touch.pendingSegments,
-      ["buttons"]);
-    assert.ok(!touch.bindRaw
-      .includes("按Ctrl"));
-    const desk = tipsEquipSkinData({
-      kind: "userItem", tipsType: 2,
-      item: { wItemId: 1001 },
-      stdRow: row });
-    assert.ok(desk.bindRaw.endsWith(
-      "按Ctrl+左键进行数量拆分\n"));
-    assert.deepEqual(
-      desk.pendingSegments, []);
-  });
+test("bag dup 触屏双钮联动桌面拼 Tips7", () => {
+  const row = { ...ROW, dup: 2,
+    isShowUseBtn: 1 };
+  const touch = tipsEquipSkinData({
+    kind: "userItem", tipsType: 2,
+    item: { wItemId: 1001, btCount: 5 },
+    stdRow: row, isTouch: true,
+    bindLabHeight: 80 });
+  assert.deepEqual(touch.pendingSegments, []);
+  assert.ok(!touch.bindRaw.includes("按Ctrl"));
+  // 拆分先建 x113, 使用钮建后改 39
+  assert.deepEqual(touch.splitBtn, {
+    skinName: "Btn9Skin", label: "拆 分",
+    name: "tipsview", x: 39, y: 98 });
+  assert.deepEqual(touch.useItemBtn, {
+    skinName: "Btn9Skin", label: "使 用",
+    name: "tipsview", x: 186, y: 98 });
+  const desk = tipsEquipSkinData({
+    kind: "userItem", tipsType: 2,
+    item: { wItemId: 1001 },
+    stdRow: row });
+  assert.ok(desk.bindRaw.endsWith(
+    "按Ctrl+左键进行数量拆分\n"));
+  assert.equal(desk.splitBtn, null);
+  assert.equal(desk.useItemBtn, null);
+});
 
 test("StdItems package 无极无共鸣蓝字",
   () => {
@@ -581,4 +583,176 @@ test("no-match 正文残留 prev", () => {
     prev.nameText);
   assert.equal(d.bindText,
     prev.bindText);
+});
+
+const upstar = (rows) => () => rows;
+const starWorn = (extra = {}) =>
+  tipsEquipSkinData({
+    kind: "userItem", tipsType: 2,
+    item: { wItemId: 1001, bagType: 1,
+      wStar: 3, sourceStr: "出处" },
+    stdRow: ROW, bindLabHeight: 100,
+    upstarRowsFor: upstar({ 3: {
+      attribute: [{ type: 5, value: 6 }] } }),
+    ...extra });
+
+test("星行 <=6 forge 星+紫字标签序", () => {
+  const d = starWorn();
+  assert.equal(d.threw, false);
+  assert.equal(d.starGrpY, 112);
+  assert.deepEqual(d.starRows[0].stars, [
+    { img: "forge_xx1", vis: true },
+    { img: "forge_xx1", vis: true },
+    { img: "forge_xx1", vis: true }]);
+  const lab = d.starRows[0].labelRaw;
+  assert.ok(lab.startsWith(
+    "|C:0xf133ff&T:体力上限：+6|\n\n出处\n"));
+  assert.ok(lab.includes("一把剑"));
+  assert.ok(!d.bindRaw.includes("一把剑"));
+});
+
+test("星行 >6 common 小数截尾 dup 短路来源", () => {
+  const d = tipsEquipSkinData({
+    kind: "userItem", tipsType: 2,
+    item: { wItemId: 1001, bagType: 1,
+      wStar: 7, sourceStr: "出处" },
+    stdRow: { ...ROW, dup: 2 },
+    upstarRowsFor: upstar({ 7: {
+      attribute: [] } }) });
+  assert.equal(d.starCount, 7);
+  assert.ok(d.starRows[0].stars.every(
+    (x) => x.img === "common_xx" && x.vis));
+  assert.ok(!d.starRows[0].labelRaw
+    .includes("出处"));
+  const frac = tipsEquipSkinData({
+    kind: "userItem", tipsType: 2,
+    item: { wItemId: 1001, bagType: 1,
+      wStar: 2.5 },
+    stdRow: ROW,
+    upstarRowsFor: upstar({ "2.5": {} }) });
+  assert.equal(frac.starCount, 2);
+  // attribute 缺失回空+undefined 来源照拼
+  assert.ok(frac.starRows[0].labelRaw
+    .startsWith("undefined\n"));
+});
+
+test("星行复用累积 y 不更新 close 全清", () => {
+  const first = starWorn();
+  const second = starWorn({
+    prev: first, bindLabHeight: 999 });
+  assert.equal(second.starRows.length, 2);
+  assert.equal(second.starCount, 6);
+  assert.equal(second.starGrpY, 112);
+  // wStar<=0 旧星行残留不清
+  const plain = tipsEquipSkinData({
+    kind: "userItem", tipsType: 2,
+    item: { wItemId: 1001, bagType: 1,
+      sourceStr: "" },
+    stdRow: ROW, prev: second });
+  assert.equal(plain.starRows.length, 2);
+  const closed = tipsEquipSkinData({
+    closed: true, prev: second });
+  assert.deepEqual(closed.starRows, []);
+  assert.equal(closed.starGrpY, null);
+  assert.equal(closed.starCount, 0);
+});
+
+test("Upstar 行缺失不抛标签无紫字", () => {
+  const d = starWorn({
+    upstarRowsFor: upstar({}) });
+  assert.equal(d.threw, false);
+  assert.ok(d.starRows[0].labelRaw
+    .startsWith("出处\n"));
+});
+
+test("拆分钮 btCount 门槛与单钮居中", () => {
+  const row = { ...ROW, dup: 2 };
+  const only = tipsEquipSkinData({
+    kind: "userItem", tipsType: 2,
+    item: { wItemId: 1001, btCount: 5 },
+    stdRow: row, isTouch: true,
+    bindLabHeight: 10 });
+  assert.equal(only.splitBtn.x, 113);
+  assert.equal(only.splitBtn.y, 28);
+  assert.equal(only.useItemBtn, null);
+  const noSplit = tipsEquipSkinData({
+    kind: "userItem", tipsType: 2,
+    item: { wItemId: 1001, btCount: 1 },
+    stdRow: { ...row, isShowUseBtn: 1 },
+    isTouch: true });
+  assert.equal(noSplit.splitBtn, null);
+  assert.equal(noSplit.useItemBtn.x, 113);
+  const noCount = tipsEquipSkinData({
+    kind: "userItem", tipsType: 2,
+    item: { wItemId: 1001 },
+    stdRow: row, isTouch: true });
+  assert.equal(noCount.splitBtn, null);
+});
+
+test("按钮复用残留位置不更新桌面不隐", () => {
+  const row = { ...ROW, dup: 2,
+    isShowUseBtn: 1 };
+  const first = tipsEquipSkinData({
+    kind: "userItem", tipsType: 2,
+    item: { wItemId: 1001, btCount: 5 },
+    stdRow: row, isTouch: true,
+    bindLabHeight: 80 });
+  const second = tipsEquipSkinData({
+    kind: "userItem", tipsType: 2,
+    item: { wItemId: 1001, btCount: 5 },
+    stdRow: row, isTouch: true,
+    bindLabHeight: 999, prev: first });
+  assert.equal(second.splitBtn.y, 98);
+  assert.equal(second.useItemBtn.y, 98);
+  assert.equal(second.splitBtn.x, 39);
+  const desk = tipsEquipSkinData({
+    kind: "userItem", tipsType: 2,
+    item: { wItemId: 1001, btCount: 5 },
+    stdRow: row, prev: first });
+  assert.ok(desk.splitBtn);
+  assert.ok(desk.useItemBtn);
+  const closed = tipsEquipSkinData({
+    closed: true, prev: first });
+  assert.equal(closed.splitBtn, null);
+  assert.equal(closed.useItemBtn, null);
+  assert.equal(closed.splitDataSet, false);
+});
+
+test("穿戴分支不建使用钮 StdItems 残留", () => {
+  const row = { ...ROW, dup: 2,
+    isShowUseBtn: 1 };
+  const bag = tipsEquipSkinData({
+    kind: "userItem", tipsType: 2,
+    item: { wItemId: 1001, btCount: 5 },
+    stdRow: row, isTouch: true });
+  const wornTouch = tipsEquipSkinData({
+    kind: "userItem", tipsType: 2,
+    item: { wItemId: 1001, bagType: 1,
+      sourceStr: "" },
+    stdRow: row, isTouch: true });
+  assert.equal(wornTouch.useItemBtn, null);
+  assert.equal(wornTouch.splitBtn, null);
+  const std = tipsEquipSkinData({
+    kind: "stdItems", item: row,
+    isTouch: true, prev: bag });
+  assert.ok(std.splitBtn);
+  assert.ok(std.useItemBtn);
+});
+
+test("apply 透出星行按钮统计", () => {
+  const list = buildDrawList(
+    parseExmlSkin(SKIN), {});
+  const d = starWorn();
+  const stats = applyTipsEquipSkinData(
+    list, d, { resIndex: null });
+  assert.equal(stats.starCount, 3);
+  assert.equal(stats.starGrpY, 112);
+  assert.equal(stats.splitBtn, null);
+  const strGrp = list.items
+    .find((i) => i.id === "strGrp");
+  assert.equal(
+    strGrp.runtimeData.starRows.length, 1);
+  assert.equal(stats.bodyPending,
+    EQUIP_BODY_PENDING);
+  assert.equal(EQUIP_BODY_PENDING, 1);
 });

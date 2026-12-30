@@ -4300,20 +4300,22 @@ const buildTipsAttrItemSkinData =
     attrNum: 250 });
 };
 // 装备提示窗 TipsEquipView
-// 拆步一+二覆盖层数据: 无
-// 参数未赋值空态 (皮肤默认
-// bag_piliangbg_1/星王项链);
-// ?skinpage=0/1/2/3 样本
-// (0=穿戴 bagType1 [极]洗炼
+// 拆步一+二+三覆盖层数据:
+// 无参数未赋值空态 (皮肤
+// 默认 bag_piliangbg_1/星王
+// 项链); ?skinpage=0..5
+// 样本 (0=穿戴 [极]洗炼
 // 合并+sourceStr undefined
 // 照拼+剩余5, 1=StdItems
 // 非 package setAttr 覆盖
 // 正文+dup Tips7, 2=close
 // 后名/bind 清空残留, 3=
 // 药品缺 staitcAttrs setAttr
-// 抛错名已赋 bind 残留)。
-// 星行/按钮/套装共鸣后续步
-// pending 显形。
+// 抛错名已赋 bind 残留, 4=
+// 穿戴 wStar3 星行+紫字
+// 标签, 5=bag 触屏 dup
+// 拆分/使用双钮联动)。
+// 套装共鸣后续步 pending。
 const tipsEquipSampleRow = {
   id: 1001, name: "测试之剑",
   showQuality: 3, type: 10,
@@ -4357,6 +4359,26 @@ const buildTipsEquipSkinData =
         packageType: 0,
         showQuality: 1, type: 128 },
       prev: tipsEquipWorn() });
+  if (page === "4")
+    return tipsEquipSkinData({
+      kind: "userItem", tipsType: 2,
+      item: { wItemId: 1001,
+        bagType: 1, wStar: 3,
+        sourceStr: "出处" },
+      stdRow: tipsEquipSampleRow,
+      surplus: 5, bindLabHeight: 100,
+      upstarRowsFor: () => ({ 3: {
+        attribute: [
+          { type: 5, value: 6 }] } }) });
+  if (page === "5")
+    return tipsEquipSkinData({
+      kind: "userItem", tipsType: 2,
+      item: { wItemId: 1001,
+        btCount: 5 },
+      stdRow: { ...tipsEquipSampleRow,
+        dup: 2, isShowUseBtn: 1 },
+      isTouch: true,
+      bindLabHeight: 80 });
   return tipsEquipWorn();
 };
 const checkSkinRebuild = (now) => {
@@ -6862,6 +6884,9 @@ if (skinInfo.enabled) {
         ? ` equip ${data.nameText}`
           + ` 底${data.imgBgSource}`
           + ` 特效${data.itemMcEff ?? "-"}`
+          + ` 星${data.starCount ?? 0}`
+          + ` 拆${data.splitBtn?.x ?? "-"}`
+          + ` 用${data.useItemBtn?.x ?? "-"}`
           + ` 分支${data.branch}`
           + (data.threw
             ? ` 抛错${data.throwStage}` : "")

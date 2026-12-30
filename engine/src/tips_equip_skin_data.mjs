@@ -1,8 +1,9 @@
 // 装备提示窗 TipsEquipView
-// 1:1 界面赋值层拆步一+二
+// 1:1 界面赋值层拆步一+二+三
 // (2026-12-30, 1:1 界面重写
-// 第九十八/九十九步, tips/
-// common 第十七/十八步):
+// 第九十八/九十九/一百步,
+// tips/common 第十七/十八/
+// 十九步):
 // 大窗拆步, 拆步一做构造/
 // inItFunction/updateSurplus
 // UseCount/updateStr 入口
@@ -10,7 +11,9 @@
 // itemId/imgBg/itemMc/
 // useCountLab+监听+send_8_13
 // 意图)/close 清理与残留/
-// split-use 意图; 拆步二做
+// split-use 意图; 拆步三做
+// starGrp 星行+星下标签与
+// 拆分/使用按钮创建; 拆步二做
 // nameLab/bindLab 正文与
 // getAllAttrs/setAttr/
 // getOtherAttr (与正文不可
@@ -18,12 +21,11 @@
 // itemMc/nameLab 二次赋值,
 // 更正拆步一「StdItems 非
 // package imgBg 全残留」--
-// 实际 setAttr 会赋); starGrp
-// 星行、拆分/使用按钮创建、
+// 实际 setAttr 会赋);
 // getEquipSuitAttr 套装与
 // getEquipResonanceAttr 共鸣
 // 留后续步, 显形未赋值
-// (bodyPending=3 组, 命中时
+// (bodyPending=1 组, 命中时
 // pendingSegments 逐段透出,
 // 套装/共鸣段文本可注入
 // suitAttrText/resonanceAttr
@@ -137,10 +139,8 @@
 //   后续步)。wStar>0:
 //   o+="\n|C:0xf1ed02&T:
 //   [锻造属性]|" 先赋
-//   bindLab, 星行+星下标签
-//   (getStarlvAttr/sourceStr/
-//   getOtherAttr) 后续步
-//   pending; wStar<=0:
+//   bindLab, 再星行 (下);
+//   wStar<=0:
 //   o+="\n", dup 假且
 //   sourceStr!="" 才
 //   o+=sourceStr+"\n" (dup
@@ -150,8 +150,40 @@
 //   "undefined\n" 照录),
 //   o+=getOtherAttr(l,r),
 //   bindLab=qYVI(o)。旧
-//   starGrp 本分支不清残留
-//   (后续步核)。
+//   starGrp 本分支不清残留。
+// - 星行 (拆步三): !starGrp
+//   才建 Group (x15 y=
+//   bindLab.height+12 width
+//   300 touch 双关 Vertical
+//   Layout gap9, addChild
+//   strGrp; 时装窗 +44 本窗
+//   +12 照录), 已有则复用
+//   不清子件不更新 y, 每次
+//   新加行组 (width300 touch
+//   双关 HorizontalLayout
+//   gap0) + wStar 颗
+//   TipsStarLevel (先 add
+//   Child 再 starLvImg=
+//   wStar<=6 forge_xx1 否则
+//   common_xx, starLvVis=
+//   M<=wStar 恒真死分支,
+//   小数截尾) + Label
+//   (size20 width300 stroke
+//   2 strokeColor0 line
+//   Spacing4) 赋 qYVI(I):
+//   I=getStarlvAttr(l.id,
+//   wStar) (UpstarConfig[id]
+//   整表缺失读 [wStar] 抛错,
+//   bindLab/星行/空标签已
+//   上屏定位未跑; 行缺失或
+//   attribute 缺失回 ""),
+//   紫字 0xf133ff 逐行,
+//   I 非空 +换行, dup 假且
+//   sourceStr!="" 才拼
+//   sourceStr+换行 (undefined
+//   照拼), I+=getOtherAttr。
+//   无 close 复用累积多行组
+//   +多标签照录。
 // - 正文 userItem bagType!=1:
 //   openDaylimit 真且开服天数
 //   <=limit 才 o+="|C:
@@ -164,14 +196,37 @@
 //   文非空 o+=文+"\n";
 //   dup>1 时 iFbP 真先赋
 //   bindLab 再建拆分钮
-//   (后续步), iFbP 假
+//   (下), iFbP 假
 //   o+="按Ctrl+左键进行数量
 //   拆分\n" (Tips7+换行)
 //   再赋; dup<=1 直接赋。
 //   末尾 iFbP&&isShowUseBtn
-//   建使用钮后续步 pending
-//   (bagType==1 分支无此段,
-//   两分支不对称照录)。
+//   建使用钮 (下; bagType
+//   ==1 分支无此段, 两分支
+//   不对称照录)。
+// - 按钮 (拆步三): 拆分钮
+//   仅 bag 分支 dup>1+iFbP
+//   +!splitBtn+splitData.
+//   btCount>1 才建 (Btn9Skin
+//   label「拆 分」name
+//   tipsview x113 y=bindLab.
+//   height+18 TOUCH_TAP
+//   splitFun, addChild
+//   strGrp; 时装窗 +300 本窗
+//   +18); btCount<=1/缺失
+//   不建, 已有复用不重定位
+//   不改 label, 桌面/其它
+//   分支旧钮残留不隐。使用
+//   钮仅 bag 分支末尾 iFbP
+//   &&!useItemBtn&&
+//   isShowUseBtn 才建 (Btn9
+//   Skin「使 用」tipsview
+//   x=splitBtn?186:113 y=
+//   bindLab.height+18,
+//   splitBtn 在则其 x 改 39
+//   含残留旧钮, useItemFun);
+//   已有复用时 splitBtn.x
+//   不再调整。
 // - 正文 StdItems package
 //   Type==1: nameLab 无
 //   [极]; staitcAttrs 真
@@ -245,9 +300,13 @@
 //   nameLab/bindLab text=""
 //   (textFlow 是否残留未核
 //   清)、starGrp/splitBtn/
-//   useItemBtn Naoc 置 null、
-//   splitData=null、itemMc
-//   destroy 置 null; 不清
+//   useItemBtn 在才 Naoc 置
+//   null (星行累积全清)、
+//   splitData 恒置 null
+//   (时装窗仅 splitBtn 在
+//   才清, 本窗不同照录)、
+//   itemMc destroy 置 null;
+//   不清
 //   itemId/imgBg/useCountLab
 //   残留照录。
 // - splitFun/useItemFun:
@@ -261,9 +320,11 @@
 // 时序/addListener 去重/
 // text 与 textFlow 残留/
 // onResizeUI 基类行为/
-// 套装共鸣判定与 Suit/
-// Resonance 表未接/星行与
-// 按钮创建 (后续步)。
+// bindLab.height 布局量测/
+// Btn9Skin 尺寸与 Naoc 精确
+// 语义/套装共鸣判定与
+// Suit/Resonance 表未接
+// (后续步)。
 import { resolveSource }
   from "./exml.mjs";
 import {
@@ -311,9 +372,12 @@ export const EQUIP_SCROLLER_MAX_OFF =
   10000;
 export const EQUIP_NAME_DEFAULT =
   "星王项链";
-// 正文未做项组: starGrp 星行/
-// 拆分使用按钮/套装共鸣。
-export const EQUIP_BODY_PENDING = 3;
+// 正文未做项组: 套装共鸣
+// (星行/按钮拆步三已做)。
+export const EQUIP_BODY_PENDING = 1;
+export const EQUIP_STAR_GRP_X = 15;
+export const EQUIP_STAR_GRP_DY = 12;
+export const EQUIP_BTN_DY = 18;
 
 const BASIC_TYPES =
   [5, 9, 11, 13, 15, 17, 19,
@@ -414,7 +478,13 @@ export function
 // speedMedicine 速度药);
 // sectionOpenDay 开服天数;
 // buffConfFor(value) 慢回药
-// BuffConf 行注入; suitAttr
+// BuffConf 行注入;
+// upstarRowsFor(id) 返回
+// UpstarConfig[id] 行组
+// (null=整表缺失抛错照录),
+// bindLabHeight 布局量测
+// 注入 (星组/按钮 y 基准);
+// suitAttr
 // Text/resonanceAttrText 为
 // 后续步套装/共鸣段注入
 // (缺省 "" 显形 pending);
@@ -433,6 +503,8 @@ export function
   player = null,
   sectionOpenDay = 0,
   buffConfFor = null,
+  upstarRowsFor = null,
+  bindLabHeight = 0,
   suitAttrText = "",
   resonanceAttrText = "",
 } = {}) {
@@ -469,6 +541,14 @@ export function
     prev?.bindSegments ?? [];
   let bindAssigned =
     prev?.bindAssigned ?? false;
+  let starRows =
+    [...(prev?.starRows ?? [])];
+  let starGrpY =
+    prev?.starGrpY ?? null;
+  let splitBtn =
+    prev?.splitBtn ?? null;
+  let useItemBtn =
+    prev?.useItemBtn ?? null;
   let listenerAdded = false;
   let send813 = null;
   let branch = "empty";
@@ -696,8 +776,68 @@ export function
               o += "|C:0xf1ed02&T:"
                 + "[锻造属性]|";
               setBind(o);
-              pendingSegments
-                .push("star");
+              if (starGrpY === null)
+                starGrpY =
+                  bindLabHeight
+                  + EQUIP_STAR_GRP_DY;
+              const stars = [];
+              for (let m = 1;
+                  m <= r.wStar; m++)
+                stars.push({
+                  img: r.wStar <= 6
+                    ? "forge_xx1"
+                    : "common_xx",
+                  vis: m <= r.wStar });
+              const srow = { stars,
+                labelRaw: null,
+                labelText: null,
+                labelSegments: [] };
+              starRows.push(srow);
+              const upRows =
+                upstarRowsFor
+                ? upstarRowsFor(l.id)
+                : null;
+              if (!upRows) {
+                throwStage =
+                  "starConfig";
+                throw new TypeError(
+                  "UpstarConfig row"
+                  + " missing");
+              }
+              let si = "";
+              const upRow =
+                upRows[r.wStar];
+              if (upRow) {
+                const arr = [];
+                for (const k in
+                    upRow.attribute)
+                  arr.push(
+                    upRow.attribute[k]);
+                for (const attr
+                    of arr) {
+                  const line =
+                    soulAttrLine(
+                      attr, arr);
+                  if (line !== "")
+                    si += "|C:0xf133ff"
+                      + "&T:" + line
+                      + "|\n";
+                }
+              }
+              if (si !== "")
+                si += "\n";
+              if (!l.dup
+                  && "" != r.sourceStr)
+                si += r.sourceStr
+                  + "\n";
+              si += otherAttr(l, r);
+              srow.labelRaw = si;
+              const srich =
+                ruleRichSegments(si);
+              srow.labelText =
+                srich.text;
+              srow.labelSegments =
+                srich.segments;
             } else {
               o += "\n";
               if (!l.dup
@@ -730,20 +870,34 @@ export function
             if (l.dup > 1) {
               if (isTouch) {
                 setBind(o);
-                pendingSegments
-                  .push("buttons");
+                if (!splitBtn
+                    && r.btCount > 1)
+                  splitBtn = {
+                    skinName: "Btn9Skin",
+                    label: "拆 分",
+                    name: "tipsview",
+                    x: 113,
+                    y: bindLabHeight
+                      + EQUIP_BTN_DY };
               } else {
                 o += "按Ctrl+左键进行"
                   + "数量拆分\n";
                 setBind(o);
               }
             } else setBind(o);
-            if (isTouch
-                && l.isShowUseBtn
-                && !pendingSegments
-                  .includes("buttons"))
-              pendingSegments
-                .push("buttons");
+            if (isTouch && !useItemBtn
+                && l.isShowUseBtn) {
+              useItemBtn = {
+                skinName: "Btn9Skin",
+                label: "使 用",
+                name: "tipsview",
+                x: splitBtn ? 186 : 113,
+                y: bindLabHeight
+                  + EQUIP_BTN_DY };
+              if (splitBtn)
+                splitBtn = {
+                  ...splitBtn, x: 39 };
+            }
           }
         } else branch = "std-missing";
       } else branch = "no-match";
@@ -810,6 +964,10 @@ export function
   if (closed) {
     splitDataSet = false;
     itemMcEff = null;
+    starRows = [];
+    starGrpY = null;
+    splitBtn = null;
+    useItemBtn = null;
     nameText = "";
     nameRaw = "";
     nameSegments = [];
@@ -846,6 +1004,11 @@ export function
     bindText, bindRaw, bindSegments,
     bindAssigned,
     threw, throwStage,
+    starRows, starGrpY,
+    starCount: starRows.reduce(
+      (a, r) => a + r.stars.length,
+      0),
+    splitBtn, useItemBtn,
     pendingSegments,
     bodyPending: EQUIP_BODY_PENDING,
     closed,
@@ -912,6 +1075,12 @@ export function
     throwStage: data.throwStage ?? null,
     pendingSegments:
       data.pendingSegments ?? [],
+    starRows: data.starRows ?? [],
+    starGrpY: data.starGrpY ?? null,
+    starCount: data.starCount ?? 0,
+    splitBtn: data.splitBtn ?? null,
+    useItemBtn:
+      data.useItemBtn ?? null,
     sourceHit: 0, sourceMissing: 0,
     hostMissing: [],
     unassigned: data.unassigned ?? 0,
@@ -987,6 +1156,12 @@ export function
       itemMcEff: data.itemMcEff,
       scrollerMaxHeight:
         data.scrollerMaxHeight,
+      starRows: data.starRows ?? [],
+      starGrpY:
+        data.starGrpY ?? null,
+      splitBtn: data.splitBtn ?? null,
+      useItemBtn:
+        data.useItemBtn ?? null,
       bodyPending: data.bodyPending,
       pendingSegments:
         data.pendingSegments ?? [] };
