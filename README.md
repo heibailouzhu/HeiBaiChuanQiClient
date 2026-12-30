@@ -8325,3 +8325,102 @@
   只透出不打开); 分发签名/UI 双套/
   网页版去留等楼主拍板项不擅自
   决定、不重复催问。
+- YY 平台福利入口
+  YYPlatformFuLiWinSkin 双宿主
+  (YYPlatformFuLiWin/
+  YYPlatformFuLiRuleIcon,
+  皮肤 72x72 up/down)
+  1:1 赋值层+切片接线 (2026-12-31,
+  1:1 界面重写第一百一十二步,
+  tips/common 系统第三十一步):
+  上一步点名的 common 面板。
+  iconDisplay 居中 (down 缩 .95)+
+  redImage common_hongdian
+  right0 top0+iconGrp 默认隐
+  verticalCenter84 h90
+  (icon_ptfl_bg 两半镜像
+  scale9+arrGrp 横排 gap4)。
+  入口 PlayFunConfig[34]
+  icon_ptfl/level30; 子钮
+  YYPlayFunConfig 三条
+  (icon_dttq 大厅特权/
+  icon_yyhy YY 会员/
+  icon_wxhb 微信红包),
+  YYMemberConfig/YYVIPConfig
+  前端均空表 {}。怪癖:
+  createTar 赋 icon_ptfl 后
+  addBtnArr (先解绑旧子清空
+  再逐条建 MainButton 绑
+  TOUCH_TAP); id1 经
+  yyDaTingBtn (YYInfo 缺/
+  新手礼未领返 1 显示,
+  三组礼包逐位查未领返 1,
+  全领关已开大厅窗返 0 跳过;
+  空 member 表三组不迭代,
+  YYInfo 在且新手已领必跳过;
+  无 id1 条返 undefined 但
+  addBtnArr 调用路不可达),
+  id3 经 YYwxBtn (活动10027
+  缺则关已开微信窗返 0 跳过);
+  updateBtnRed 逐钮先隐红点,
+  type1 查 updateYYRed(1,1-4)/
+  type2 查 (2,1-3)/type3 不查,
+  返回最后一个正值非计数
+  (真实只返 0/1, 空表下仅
+  type1 新手未领可红);
+  点子钮先置 YYClick=true 再
+  open(view) (YY 平台窗只
+  透出不真打开); RuleIcon
+  点击先排 Tween down100ms
+  回 up, YYClick 真则清位
+  被吞不 toggle (防冒泡),
+  否则 toggle iconGrp;
+  checkShowIcon 恒 false
+  入口永不挂主界面;
+  checkShowRedPoint 首建
+  双 addBtnArr, 上层
+  updateRule 连调两次父钮
+  redImage 显隐/红橙源赋值;
+  监听 post_26_28/
+  post_updateLevel 与
+  post_25_9,10,1-5。无外链
+  自动打开/第三方上报/支付/
+  二维码。新增 14 项测试
+  (本文件 14 项), 切片
+  ?skin=yyfuli skinpage0-2
+  (0=三钮全在+红点展开,
+  1=id1全领/id3活动缺只剩
+  会员钮透出关两窗,
+  2=点子钮后 RuleIcon 点击
+  被吞不收起), check
+  yyfuli=sample[0-2|-empty]。
+  真实核对: sample0/2 节点9/
+  Image 命中4 (含赋值后
+  icon_ptfl) 缺失0+子钮 icon
+  命中3 合计7/未赋值0/
+  宿主缺失无, sample1 命中
+  合计5 (子钮1) 未赋值0,
+  iconDisplay rect 36,36 0x0
+  (sizeKnown 假), redImage
+  56,0 16x16, iconGrp
+  15,75 44x90 (自动测宽,
+  矩形越界7), arrGrp
+  25,126 24x0; sample-empty
+  节点9/命中3/未赋值4;
+  activitycommon 回归不变
+  (节点15/命中3/未赋值0)。
+  全套 1284/1284, 未 live 复连,
+  像素对照仍待 (无 chromium)。
+  未核清: RuleIconBase/
+  mAYZL.open 字符串解析内部/
+  eui.Button icon setter 内部/
+  Tween 回调 this 绑定/
+  YYInfo/YYMemberInfo 来源。
+  下一步: allPlatformFuli
+  子窗 (大厅特权/YY 会员/
+  微信红包皮肤) 或其余
+  common 小皮肤 (bar1Skin/
+  btn11Skin 等); 分发签名/
+  UI 双套/网页版去留等楼主
+  拍板项不擅自决定、
+  不重复催问。

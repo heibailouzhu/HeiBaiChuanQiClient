@@ -90,7 +90,8 @@
 //     circletips=sample[0-2|-empty] /
 //     commonview=sample[0-2|-empty] /
 //     versionupdate=sample[0-2|-empty] /
-//     activitycommon=sample[0-2|-empty]:
+//     activitycommon=sample[0-2|-empty] /
+//     yyfuli=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -464,6 +465,10 @@ import { activityCommonSkinData,
   activityCommonListItemsFor,
   applyActivityCommonSkinData }
   from "../src/activity_common_skin_data.mjs";
+import { yyPlatformFuliSkinData,
+  yyPlatformFuliListItemsFor,
+  applyYyPlatformFuliSkinData }
+  from "../src/yy_platform_fuli_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -732,7 +737,13 @@ const activityCommonArg =
   process.argv.find(
   (a) => a.startsWith(
     "activitycommon=sample"));
-const skinRel = activityCommonArg
+const yyFuliArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "yyfuli=sample"));
+const skinRel = yyFuliArg
+  ? "resource/eui_skins/web/common/YYPlatformFuLiWinSkin.exml"
+  : activityCommonArg
   ? "resource/eui_skins/web/common/ActivityCommonViewSkin.exml"
   : versionUpdateArg
   ? "resource/eui_skins/web/common/VersionUpdateSkin.exml"
@@ -2473,6 +2484,53 @@ const buildActivityCommonSample =
       { type: "open", arg: 7,
         config: { description:
           "活动说明样本" } }] });
+};
+// yyfuli=
+// sample[0-2|-empty]:
+// (0=三钮全在+红点展开,
+// 1=id1全领/id3活动缺只剩
+// 会员钮并透出关窗,
+// 2=点子钮 YYClick 置位后
+// RuleIcon 点击被吞不收起),
+// -empty 未赋值
+const yyFuliSample = !!yyFuliArg;
+const yyFuliCase =
+  yyFuliArg === "yyfuli=sample-empty"
+  ? -1
+  : Number(yyFuliArg?.slice(
+      "yyfuli=sample".length)) || 0;
+let yyFuliData = null;
+const buildYyFuliSample = (page) => {
+  if (page == null || page === -1)
+    return yyPlatformFuliSkinData({});
+  if (page === 1 || page === "1")
+    return yyPlatformFuliSkinData({
+      env: {
+        yyInfo: { YYNoviceGift: 1 },
+        activity10027: null,
+        openWins: {
+          YYWxGiftWin: true,
+          YYLobbyPrivilegesWin: true } },
+      events: [{ type: "createTar" },
+        { type: "clickRule" },
+        { type: "updateRule" }] });
+  if (page === 2 || page === "2")
+    return yyPlatformFuliSkinData({
+      env: { activity10027:
+        { id: 10027 } },
+      events: [{ type: "createTar" },
+        { type: "updateRule" },
+        { type: "clickRule" },
+        { type: "clickChild",
+          childType: 2 },
+        { type: "clickRule" }] });
+  return yyPlatformFuliSkinData({
+    env: { pfID: 10001, loginWay: 1,
+      yyInfo: { YYNoviceGift: 0 },
+      activity10027: { id: 10027 } },
+    events: [{ type: "createTar" },
+      { type: "clickRule" },
+      { type: "updateRule" }] });
 };
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
@@ -6328,6 +6386,13 @@ if (activityCommonSample) {
     activityCommonListItemsFor(
       activityCommonData);
 }
+if (yyFuliSample) {
+  yyFuliData =
+    buildYyFuliSample(yyFuliCase);
+  effectiveListItemsFor =
+    yyPlatformFuliListItemsFor(
+      yyFuliData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -6759,6 +6824,11 @@ if (versionUpdateData) {
 if (activityCommonData) {
   applyActivityCommonSkinData(probe,
     activityCommonData,
+    { resIndex });
+}
+if (yyFuliData) {
+  applyYyPlatformFuliSkinData(probe,
+    yyFuliData,
     { resIndex });
 }
 if (recycleWinData) {
@@ -7195,6 +7265,11 @@ const activityCommonStats =
   activityCommonData
   ? applyActivityCommonSkinData(list,
       activityCommonData,
+      { resIndex })
+  : null;
+const yyFuliStats = yyFuliData
+  ? applyYyPlatformFuliSkinData(list,
+      yyFuliData,
       { resIndex })
   : null;
 const recycleWinStats = recycleWinData
@@ -10035,6 +10110,37 @@ if (activityCommonStats) {
     + ` 未赋值`
     + ` ${activityCommonStats.unassigned}`
     + ` 宿主缺失 ${activityCommonStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (yyFuliStats) {
+  const fd = yyFuliData;
+  console.log(`yyFuli样本: case`
+    + ` ${yyFuliCase}`
+    + ` 宿主${fd.className}`
+    + ` 子钮${fd.buttons.map(
+        (b) => b.type).join("/") || "无"}`
+    + ` 跳过${fd.skipped.join("/") || "无"}`
+    + ` 红${fd.redReturn}`
+    + ` 父红${fd.parentRedVisible}`
+    + ` 展开${fd.iconGrpVisible}`
+    + ` YYClick${fd.yyClick}`
+    + ` 行动${fd.action}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`yyFuli赋值: source命中`
+    + ` ${yyFuliStats.sourceHit}`
+    + ` 缺失`
+    + ` ${yyFuliStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${yyFuliStats.unassigned}`
+    + ` 宿主缺失 ${yyFuliStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
