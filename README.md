@@ -8157,3 +8157,57 @@
   VersionUpdateSkin); 分发签名/
   UI 双套/网页版去留等楼主
   拍板项不擅自决定、不重复催问。
+- 通用确认窗 CommonViewSkin 三宿主
+  (GoToMapTipsView/JumpTipsView/
+  UseItemConfirmView 共用 426x301)
+  1:1 赋值层+切片接线 (2026-12-31,
+  1:1 界面重写第一百零九步,
+  tips/common 系统第二十八步):
+  上一步点名的 common 面板。
+  dragDropUI 框 (ViewBgWin6Skin)+
+  strLab 380x172+btnCofim「确定」+
+  btnClose「取消」。怪癖:
+  init 标题恒「提示」, Jump/UseItem
+  文案居中、GoToMap 保持左对齐;
+  Jump 的 btnClose 改名「前往查看」
+  且点它先 open(JumpApp,JumpData)
+  再关窗、点「确定」只关窗,
+  JumpApp/Data 无条件赋值
+  (undefined 覆盖), 文案假残留;
+  GoToMap 驻守文案填当前地图名
+  (缺失拼 undefined)+秒取整分钟,
+  arg0 文案残留, 点「确定」空
+  case 纯 noop 不关窗、点「取消」
+  才关, 且全文件无开窗调用方
+  疑似死代码; UseItem 文案
+  「是否确认使用%s」, 无参重开
+  itemData 残留点确定会用旧物,
+  StdItems 缺行文案残留不用物,
+  有行无件静默, 无论用没用都关窗;
+  二次 close 时 dragDropUI 已 null
+  destroy 先抛解绑不达。无第三方
+  上报/外链/支付。新增 14 项测试
+  (本文件 14 项), 切片
+  ?skin=commonview skinpage0-2
+  (0=Jump 智能回收, 1=UseItem
+  用物, 2=GoToMap 点确定 noop),
+  check commonview=sample[0-2|-empty]。
+  真实核对: sample0-2 均节点20/
+  Image 命中4 缺失0/未赋值0/
+  宿主缺失无, txt_name 标题
+  「提示」落框内, strLab rect
+  23,54 380x172, 两钮 70,238 与
+  260,239 109x44; sample-empty
+  节点20/命中4/未赋值4;
+  circletips 回归不变 (节点2/
+  命中0/未赋值0)。全套
+  1242/1242, 未 live 复连,
+  像素对照仍待 (无 chromium)。
+  未核清: gIRYTi 基类内部/
+  UIViewFrame.setTitle 内部/
+  GoToMap 开窗方/qYVI 解析细节。
+  下一步: 其余 common 面板 (如
+  VersionUpdateSkin/
+  ActivityCommonViewSkin); 分发
+  签名/UI 双套/网页版去留等楼主
+  拍板项不擅自决定、不重复催问。

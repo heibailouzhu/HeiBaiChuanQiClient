@@ -87,7 +87,8 @@
 //     giftshow=sample[0-2|-empty] /
 //     commondialog=sample[0-2|-empty] /
 //     commontarbtn=sample[0-2|-empty] /
-//     circletips=sample[0-2|-empty]:
+//     circletips=sample[0-2|-empty] /
+//     commonview=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -448,6 +449,11 @@ import { circleTipsSkinData,
   circleTipsListItemsFor,
   applyCircleTipsSkinData }
   from "../src/circle_tips_skin_data.mjs";
+import { commonViewSkinData,
+  commonViewListItemsFor,
+  applyCommonViewSkinData,
+  COMMON_VIEW_COMMON217 }
+  from "../src/common_view_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -704,7 +710,13 @@ const circleTipsArg =
   process.argv.find(
   (a) => a.startsWith(
     "circletips=sample"));
-const skinRel = circleTipsArg
+const commonViewArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "commonview=sample"));
+const skinRel = commonViewArg
+  ? "resource/eui_skins/web/common/CommonViewSkin.exml"
+  : circleTipsArg
   ? "resource/eui_skins/web/common/CircleTipsWinSkin.exml"
   : commonTarBtnArg
   ? "resource/eui_skins/web/common/CommonTarBtnWinSkin2.exml"
@@ -2315,6 +2327,53 @@ const buildCircleTipsSample =
         { type: "open", arg: 0 }] });
   return circleTipsSkinData({
     events: [{ type: "open", arg: 0 }] });
+};
+// commonview=
+// sample[0-2|-empty]:
+// (0=Jump 智能回收前往查看,
+// 1=UseItem 确认用物,
+// 2=GoToMap 驻守点确定 noop),
+// -empty 未赋值
+const commonViewSample =
+  !!commonViewArg;
+const commonViewCase =
+  commonViewArg
+    === "commonview=sample-empty"
+  ? -1
+  : Number(commonViewArg?.slice(
+      "commonview=sample".length))
+    || 0;
+let commonViewData = null;
+const buildCommonViewSample =
+  (page) => {
+  if (page == null || page === -1)
+    return commonViewSkinData({});
+  if (page === 1 || page === "1")
+    return commonViewSkinData({
+      host: "useitem", events: [
+        { type: "init" },
+        { type: "open", arg: 1001,
+          item: { id: 1001,
+            name: "样本物品" } },
+        { type: "click",
+          target: "btnCofim",
+          bagItem: { series: 42,
+            wItemId: 1001 } }] });
+  if (page === 2 || page === "2")
+    return commonViewSkinData({
+      host: "gotomap", events: [
+        { type: "init" },
+        { type: "open", arg: 1800,
+          sceneName: "样本地图" },
+        { type: "click",
+          target: "btnCofim" }] });
+  return commonViewSkinData({
+    host: "jump", events: [
+      { type: "init" },
+      { type: "open",
+        arg: COMMON_VIEW_COMMON217,
+        arg2: "app.SetUpView",
+        arg3: [6] }] });
 };
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
@@ -6146,6 +6205,14 @@ if (circleTipsSample) {
     circleTipsListItemsFor(
       circleTipsData);
 }
+if (commonViewSample) {
+  commonViewData =
+    buildCommonViewSample(
+      commonViewCase);
+  effectiveListItemsFor =
+    commonViewListItemsFor(
+      commonViewData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -6564,6 +6631,11 @@ if (circleTipsData) {
     circleTipsData,
     { resIndex });
 }
+if (commonViewData) {
+  applyCommonViewSkinData(probe,
+    commonViewData,
+    { resIndex });
+}
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
     recycleWinData,
@@ -6980,6 +7052,12 @@ const circleTipsStats =
   circleTipsData
   ? applyCircleTipsSkinData(list,
       circleTipsData,
+      { resIndex })
+  : null;
+const commonViewStats =
+  commonViewData
+  ? applyCommonViewSkinData(list,
+      commonViewData,
       { resIndex })
   : null;
 const recycleWinStats = recycleWinData
@@ -9738,6 +9816,33 @@ if (circleTipsStats) {
     + ` 未赋值`
     + ` ${circleTipsStats.unassigned}`
     + ` 宿主缺失 ${circleTipsStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (commonViewStats) {
+  const fd = commonViewData;
+  console.log(`commonView样本: case`
+    + ` ${commonViewCase}`
+    + ` 宿主${fd.className}`
+    + ` 标题${fd.title}`
+    + ` 左钮${fd.btnCofimLabel}`
+    + ` 右钮${fd.btnCloseLabel}`
+    + ` 行动${fd.action}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`commonView赋值: source命中`
+    + ` ${commonViewStats.sourceHit}`
+    + ` 缺失`
+    + ` ${commonViewStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${commonViewStats.unassigned}`
+    + ` 宿主缺失 ${commonViewStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
