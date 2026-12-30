@@ -6471,3 +6471,131 @@
   UseItem/StarLevel 等) 或
   TipsEquipView 大窗拆步,
   或 common 系统 1:1。
+- 使用物品提示窗
+  TipsUseItemView 1:1
+  赋值层+切片接线
+  (2026-12-30 第九十步,
+  tips/common 系统第九步):
+  选窗为上一步其余 tips
+  小窗之一, StdItems 一行
+  +类型分支+倒计时;
+  TipsUseItemView2/
+  TipsGoodEquipView 留
+  后续步, TipsEquipView
+  大窗仍留拆步。
+  TipsUseItemViewSkin
+  155x223 (bg_zbgh,
+  btn_close 60x60 x139 y-9
+  btn_guanbi3/4, labTitle
+  "更好的装备" size20
+  0xeee104 y18 stroke2,
+  itemIcon source11000
+  vc-28.5 hc-0.5, itemName
+  "手戳" size18 0xc9a87b
+  bold hc1 vc19,
+  dressEquip"穿  戴"
+  113x44 hc1 vc53
+  tips_btn, autoDress 空
+  size18 0x28ee01 bottom12)。
+  核旧全类: 构造
+  _cdTime=0/timeNum=7/
+  btn_close.name=closeBtn/
+  dressEquip.name=dressBtn,
+  不改标题按钮文案;
+  updateType 类型4
+  ItemOpenUITips 标题
+  "前往升级"按钮"升  级",
+  否则(含类型1/3/undefined)
+  "快捷使用"/"使  用";
+  data 仅 userItem 才换
+  itemData 查 StdItems,
+  行真才赋 icon+""/名/
+  GOODS_COLOR[showQuality]
+  (越界 undefined 照录),
+  行假/非 userItem 图标
+  名色全残留(非 userItem
+  连 itemData 不换);
+  showCountDown 参数不用,
+  timeNum=7 摘旧 timer+
+  tBiJo(1000,6)+立即
+  updateTime 先显
+  "6秒后自动关闭"后 tick
+  5/4/3/2/1/0, removeTimer
+  不清文案; useNum 恒1
+  且旧 js 无消费。
+  上游 showItemUseTips
+  分流: 类型0 EquipTips
+  TipsGoodEquipView/类型2
+  TipsUseItemView2/其余
+  本窗, 各单例复用,
+  curItem 先换,
+  right=getRightMiddlePos
+  .x+(iFbP?220:30) bottom0
+  alpha1, updateType&&
+  调用, data, TOUCH_TAP
+  每次 show 都 add 计数,
+  showCountDown, Tween
+  bottom350 120ms+
+  wait6000+alpha0 1000ms
+  后仅 EquipTips 自动
+  穿戴、本窗不自动使用,
+  hideItemUseTip;
+  hide 删 tipsObj/摘
+  timer/摘监听一次/Naoc,
+  curItem 清空本窗字段
+  全残留; itemUseClick
+  仅 Button: closeBtn
+  hide+showItemTip 续显,
+  dressBtn curItem 真才
+  onUseItem(curItem,
+  btCount)(非 useNum)
+  无论真假 hide+续显,
+  intent 只透出不真发;
+  无红点/第三方上报/外链。
+  新增 tips_use_item_
+  skin_data+12 项测试,
+  切片 ?skin=tipsuseitem
+  (无参数空态,
+  ?skinpage=0/1/2 样本=
+  真实 StdItems 行269
+  祝福油 icon13003
+  showQuality0 类型1/
+  ItemOpenUI 行823
+  麻痹戒指 icon13363
+  showQuality5 类型4/
+  行269 后 StdItems 缺失
+  残留再非 userItem hide),
+  check tipsuseitem=
+  sample[0-2|-empty]。
+  真实核对: 四样本节点15/
+  Image 命中4缺失0/
+  宿主缺失无, sample
+  祝福油 13003 命中
+  色15064527 快捷使用/
+  使  用/6秒后自动关闭/
+  监听1/0/未赋值0,
+  sample1 麻痹戒指 13363
+  色15007744 前往升级/
+  升  级/未赋值0,
+  sample2 图标名残留
+  祝福油 监听3/1 关闭true
+  未赋值0, sample-empty
+  更好的装备/穿  戴
+  手戳 11000/未赋值2;
+  tipsbossrefresh sample
+  回归不变 (节点21/
+  Image 命中6缺失0)。
+  全套 1008/1008,
+  未 live 复连, 像素对照
+  仍待 (无 chromium)。
+  未核清: TOUCH_TAP 重复
+  add 去重/KHNO timer
+  精确时序/iFbP 判定来源/
+  Naoc 入池后残留。
+  下一步: 其余 tips
+  (UseItemView2/GoodEquip/
+  EquipFashion/
+  InsuffResources/
+  EquipContrast 等) 或
+  TipsEquipView 大窗拆步,
+  或 common 系统 1:1。
