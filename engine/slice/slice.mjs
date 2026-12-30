@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -632,6 +632,11 @@ import { giftSelectSkinData,
   applyGiftSelectSkinData,
   giftSelectSkinSignature }
   from "../src/common_gift_select_skin_data.mjs";
+import { giftShowSkinData,
+  giftShowListItemsFor,
+  applyGiftShowSkinData,
+  giftShowSkinSignature }
+  from "../src/common_gift_show_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -825,7 +830,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "tipsstarlevel",
   "tipsattritem",
   "tipsequip", "getprops", "gaimitem",
-  "giftselect"]
+  "giftselect", "giftshow"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -4607,6 +4612,43 @@ const buildGiftSelectSkinData =
       stdItemFor, itemInfoFor, prev });
   return prev;
 };
+// 礼包展示窗 ShowGiftView
+// 覆盖层数据: 无参数未赋值
+// 空态; ?skinpage=0/1/2 样本
+// (0=rewards 四项, 1=open
+// 空数组赋空列表, 2=open
+// 假值残留列表标题不清)。
+const giftShowSampleRows = {
+  1001: { showQuality: 3, icon: 11001 },
+  1002: { showQuality: 4, icon: 11002,
+    iseffect: 2 } };
+const giftShowSampleRewards = [
+  { type: 0, id: 1001, count: 1 },
+  { type: 0, id: 1002, count: 5 },
+  { type: 1, id: 5, count: 100 },
+  { type: 0, id: 1001, count: 2 } ];
+const buildGiftShowSkinData =
+  (page) => {
+  const stdItemFor = (id) =>
+    giftShowSampleRows[id] ?? null;
+  const itemInfoFor = (type) =>
+    type === 1
+      ? ["元宝", "money_icon"] : null;
+  if (page == null || page === -1)
+    return giftShowSkinData({});
+  if (page === 1 || page === "1")
+    return giftShowSkinData({
+      openArgs: [[]],
+      stdItemFor, itemInfoFor });
+  const prev = giftShowSkinData({
+    openArgs: [giftShowSampleRewards],
+    stdItemFor, itemInfoFor });
+  if (page === 2 || page === "2")
+    return giftShowSkinData({
+      openArgs: [0],
+      stdItemFor, itemInfoFor, prev });
+  return prev;
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -4698,7 +4740,9 @@ const checkSkinRebuild = (now) => {
       || skinKind
         === "gaimitem"
       || skinKind
-        === "giftselect") {
+        === "giftselect"
+      || skinKind
+        === "giftshow") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -4856,6 +4900,9 @@ const checkSkinRebuild = (now) => {
         ? buildGaimItemSkinData()
       : skinKind === "giftselect"
         ? buildGiftSelectSkinData(
+            params.get("skinpage"))
+      : skinKind === "giftshow"
+        ? buildGiftShowSkinData(
             params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
@@ -5018,6 +5065,8 @@ const checkSkinRebuild = (now) => {
         ? gaimItemSkinSignature(data)
       : skinKind === "giftselect"
         ? giftSelectSkinSignature(data)
+      : skinKind === "giftshow"
+        ? giftShowSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -5225,6 +5274,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/common/getProps/GaimItemWinSKin.exml"
                   : skinKind === "giftselect"
                     ? "resource/eui_skins/web/common/CommonGiftSelectWinSKin.exml"
+                  : skinKind === "giftshow"
+                    ? "resource/eui_skins/web/common/CommonGiftShowSKin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -5392,7 +5443,9 @@ if (skinInfo.enabled) {
       || skinKind
         === "gaimitem"
       || skinKind
-        === "giftselect") {
+        === "giftselect"
+      || skinKind
+        === "giftshow") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -5551,6 +5604,9 @@ if (skinInfo.enabled) {
           ? buildGaimItemSkinData()
         : skinKind === "giftselect"
           ? buildGiftSelectSkinData(
+              params.get("skinpage"))
+        : skinKind === "giftshow"
+          ? buildGiftShowSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -5749,6 +5805,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "giftselect"
           ? giftSelectSkinSignature(
+              listData)
+        : skinKind === "giftshow"
+          ? giftShowSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -5985,6 +6044,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "giftselect"
                     ? giftSelectListItemsFor(
+                        data)
+                  : skinKind === "giftshow"
+                    ? giftShowListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -6313,6 +6375,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "giftselect"
                     ? applyGiftSelectSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "giftshow"
+                    ? applyGiftShowSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -6756,6 +6821,8 @@ if (skinInfo.enabled) {
                       ? "GaimItem"
                       : skinKind === "giftselect"
                       ? "GiftSelect"
+                      : skinKind === "giftshow"
+                      ? "GiftShow"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -7211,6 +7278,13 @@ if (skinInfo.enabled) {
         ? ` giftSelect ${data.title}`
           + ` 条目${data.items.length}`
           + ` 选中${data.lastSelected}`
+          + ` 分支${data.branch}`
+          + (data.threw
+            ? ` 抛错${data.throwStage}` : "")
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "giftshow" && data
+        ? ` giftShow ${data.title}`
+          + ` 条目${data.items.length}`
           + ` 分支${data.branch}`
           + (data.threw
             ? ` 抛错${data.throwStage}` : "")

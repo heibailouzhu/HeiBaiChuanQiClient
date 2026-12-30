@@ -7888,3 +7888,84 @@
   分发签名/UI 双套/网页版
   去留等楼主拍板项不擅自
   决定、不重复催问。
+- 礼包展示窗 ShowGiftView
+  (CommonGiftShowSKin)
+  1:1 赋值层 (2026-12-30
+  第一百零五步, tips/common
+  第二十四步):
+  CommonGiftShowSKin 全屏
+  遮罩+居中框 +
+  itemList TileLayout 2行6列
+  赋值层+切片接线; 上一步
+  点名的 common 只展示窗,
+  与 CommonGiftSelectWin
+  (选择+领取) 区分, 打开
+  入口 ActivityCopiesItem2
+  btnMore 传 itemCfg.rewards
+  (btnMore 仅 rewards>3 显,
+  本窗不核长度)。核旧
+  全类怪癖: 构造只 skinName
+  +OPENVIEW_CENTER 无四边0;
+  initUI 绑 MouseScroller+
+  itemRenderer=ItemBase
+  覆盖皮肤 ItemSelectBaseSkin
+  (实际 ItemBaseSkin 60x60
+  无 isSelect 勾), 标题不在
+  initUI; open e[0] 真才赋
+  ArrayCollection (假值残留,
+  空数组赋空列表, 非数组
+  _source 非数组 length
+  undefined), 再无条件隐
+  滚动条+dragDropUI 标题
+  「奖励预览」+绑 btnConfim
+  (拼写缺 r), rect/itemList
+  无点击绑定; close 后
+  dragDropUI 置 null 再 open
+  列表已赋后抛错停标题绑定
+  前, 二次 close destroy
+  抛错解绑不到达, 列表标题
+  残留; ItemBase data 为
+  rewards 项本身, 0==type
+  查 StdItems/count>1 显数/
+  yan_ 特效, type 非0 sztgR,
+  行缺残留, data 假清三项
+  imgNuBg 源残留, itemEff/
+  userItem 分支 pending;
+  onClick 不核 currentTarget
+  只关窗。表/源未接时
+  pendingSegments 显形
+  (stdItemFor/itemInfoFor
+  注入)。无第三方上报/
+  外链/支付。新增 13 项测试
+  (本文件 13 项), 切片
+  ?skin=giftshow
+  skinpage0-2 (0=rewards
+  四项, 1=open 空数组空
+  列表, 2=open 假值残留),
+  check giftshow=
+  sample[0-2|-empty]。真实
+  核对: sample0 节点57/
+  Image 命中24/列表项4/
+  未赋值0/宿主缺失无 (赋值
+  source 缺失2 为合成
+  money_icon/yan_2),
+  sample1 节点21/命中4/
+  未赋值0, sample2 节点57/
+  命中24/未赋值0,
+  sample-empty 节点21/命中4/
+  未赋值2; giftselect 回归
+  不变 (节点55/Image 命中22
+  缺失0/未赋值0)。全套
+  1186/1186, 未 live 复连,
+  像素对照仍待 (无
+  chromium)。未核清:
+  Activity*Config rewards
+  真实行/itemEff 特效文件/
+  overLength 大数格式/
+  MouseScroller 内部。下一步:
+  其余 common 面板 (如
+  CommonDialog/
+  CommonTarBtnWin); 分发签名/
+  UI 双套/网页版去留等楼主
+  拍板项不擅自决定、不重复
+  催问。

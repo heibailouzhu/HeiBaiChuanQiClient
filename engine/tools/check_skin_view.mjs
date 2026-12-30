@@ -83,7 +83,8 @@
 //     tipsequip=sample[0-6|-empty] /
 //     getprops=sample[0-2|-empty] /
 //     gaimitem=sample[0-2|-empty] /
-//     giftselect=sample[0-2|-empty]:
+//     giftselect=sample[0-2|-empty] /
+//     giftshow=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -428,6 +429,10 @@ import { giftSelectSkinData,
   giftSelectListItemsFor,
   applyGiftSelectSkinData }
   from "../src/common_gift_select_skin_data.mjs";
+import { giftShowSkinData,
+  giftShowListItemsFor,
+  applyGiftShowSkinData }
+  from "../src/common_gift_show_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -668,7 +673,13 @@ const giftSelectArg =
   process.argv.find(
   (a) => a.startsWith(
     "giftselect=sample"));
-const skinRel = giftSelectArg
+const giftShowArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "giftshow=sample"));
+const skinRel = giftShowArg
+  ? "resource/eui_skins/web/common/CommonGiftShowSKin.exml"
+  : giftSelectArg
   ? "resource/eui_skins/web/common/CommonGiftSelectWinSKin.exml"
   : gaimItemArg
   ? "resource/eui_skins/web/common/getProps/GaimItemWinSKin.exml"
@@ -2080,6 +2091,58 @@ const buildGiftSelectSample =
   if (page === 2 || page === "2")
     return giftSelectSkinData({
       openArgs: [0, null],
+      stdItemFor, itemInfoFor, prev });
+  return prev;
+};
+// giftshow=
+// sample[0-2|-empty]:
+// (0=rewards 四项, 1=open
+// 空数组赋空列表, 2=open
+// 假值残留), -empty 未赋值
+const giftShowSample =
+  !!giftShowArg;
+const giftShowCase =
+  giftShowArg
+    === "giftshow=sample-empty"
+  ? -1
+  : Number(giftShowArg?.slice(
+      "giftshow=sample".length))
+    || 0;
+let giftShowData = null;
+// 礼包展示窗 ShowGiftView
+// 覆盖层数据: 无参数未赋值
+// 空态; ?skinpage=0/1/2 样本
+// (0=rewards 四项, 1=open
+// 空数组赋空列表, 2=open
+// 假值残留列表标题不清)。
+const giftShowSampleRows = {
+  1001: { showQuality: 3, icon: 11001 },
+  1002: { showQuality: 4, icon: 11002,
+    iseffect: 2 } };
+const giftShowSampleRewards = [
+  { type: 0, id: 1001, count: 1 },
+  { type: 0, id: 1002, count: 5 },
+  { type: 1, id: 5, count: 100 },
+  { type: 0, id: 1001, count: 2 } ];
+const buildGiftShowSample =
+  (page) => {
+  const stdItemFor = (id) =>
+    giftShowSampleRows[id] ?? null;
+  const itemInfoFor = (type) =>
+    type === 1
+      ? ["元宝", "money_icon"] : null;
+  if (page == null || page === -1)
+    return giftShowSkinData({});
+  if (page === 1 || page === "1")
+    return giftShowSkinData({
+      openArgs: [[]],
+      stdItemFor, itemInfoFor });
+  const prev = giftShowSkinData({
+    openArgs: [giftShowSampleRewards],
+    stdItemFor, itemInfoFor });
+  if (page === 2 || page === "2")
+    return giftShowSkinData({
+      openArgs: [0],
       stdItemFor, itemInfoFor, prev });
   return prev;
 };
@@ -5881,6 +5944,14 @@ if (giftSelectSample) {
     giftSelectListItemsFor(
       giftSelectData);
 }
+if (giftShowSample) {
+  giftShowData =
+    buildGiftShowSample(
+      giftShowCase);
+  effectiveListItemsFor =
+    giftShowListItemsFor(
+      giftShowData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -6279,6 +6350,11 @@ if (giftSelectData) {
     giftSelectData,
     { resIndex });
 }
+if (giftShowData) {
+  applyGiftShowSkinData(probe,
+    giftShowData,
+    { resIndex });
+}
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
     recycleWinData,
@@ -6671,6 +6747,12 @@ const giftSelectStats =
   giftSelectData
   ? applyGiftSelectSkinData(list,
       giftSelectData,
+      { resIndex })
+  : null;
+const giftShowStats =
+  giftShowData
+  ? applyGiftShowSkinData(list,
+      giftShowData,
       { resIndex })
   : null;
 const recycleWinStats = recycleWinData
@@ -9323,6 +9405,32 @@ if (giftSelectStats) {
     + ` 未赋值`
     + ` ${giftSelectStats.unassigned}`
     + ` 宿主缺失 ${giftSelectStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (giftShowStats) {
+  const fd = giftShowData;
+  console.log(`giftShow样本: case`
+    + ` ${giftShowCase}`
+    + ` 标题${fd.title}`
+    + ` 条目${fd.items.length}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`giftShow赋值: source命中`
+    + ` ${giftShowStats.sourceHit}`
+    + ` 缺失`
+    + ` ${giftShowStats.sourceMissing}`
+    + ` 列表项`
+    + ` ${giftShowStats.listItems}`
+    + ` 未赋值`
+    + ` ${giftShowStats.unassigned}`
+    + ` 宿主缺失 ${giftShowStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
