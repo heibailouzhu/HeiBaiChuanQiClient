@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -642,6 +642,11 @@ import { commonDialogSkinData,
   applyCommonDialogSkinData,
   commonDialogSkinSignature }
   from "../src/common_dialog_skin_data.mjs";
+import { commonTarBtnSkinData,
+  commonTarBtnListItemsFor,
+  applyCommonTarBtnSkinData,
+  commonTarBtnSkinSignature }
+  from "../src/common_tar_btn_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -836,7 +841,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "tipsattritem",
   "tipsequip", "getprops", "gaimitem",
   "giftselect", "giftshow",
-  "commondialog"]
+  "commondialog", "commontarbtn"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -4703,6 +4708,28 @@ const buildCommonDialogSkinData =
       events: [{ type: "onRemoved" }] });
   return prev;
 };
+// 页签皮肤组 CommonTarBtn*
+// 覆盖层数据: 无参数未赋值
+// 空态 (WinSkin2 默认);
+// ?skinpage=0/1/2 样本
+// (0=hc_tab_hc 选中 down,
+// 1=data null 照拼 null1/2,
+// 2=prev 重赋空串拼 1/2)。
+const buildCommonTarBtnSkinData =
+  (page) => {
+  if (page == null || page === -1)
+    return commonTarBtnSkinData({});
+  if (page === 1 || page === "1")
+    return commonTarBtnSkinData({
+      data: null, hasData: true });
+  const prev = commonTarBtnSkinData({
+    data: "hc_tab_hc", hasData: true,
+    selected: true });
+  if (page === 2 || page === "2")
+    return commonTarBtnSkinData({
+      data: "", hasData: true, prev });
+  return prev;
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -4798,7 +4825,9 @@ const checkSkinRebuild = (now) => {
       || skinKind
         === "giftshow"
       || skinKind
-        === "commondialog") {
+        === "commondialog"
+      || skinKind
+        === "commontarbtn") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -4962,6 +4991,9 @@ const checkSkinRebuild = (now) => {
             params.get("skinpage"))
       : skinKind === "commondialog"
         ? buildCommonDialogSkinData(
+            params.get("skinpage"))
+      : skinKind === "commontarbtn"
+        ? buildCommonTarBtnSkinData(
             params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
@@ -5128,6 +5160,8 @@ const checkSkinRebuild = (now) => {
         ? giftShowSkinSignature(data)
       : skinKind === "commondialog"
         ? commonDialogSkinSignature(data)
+      : skinKind === "commontarbtn"
+        ? commonTarBtnSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -5339,6 +5373,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/common/CommonGiftShowSKin.exml"
                   : skinKind === "commondialog"
                     ? "resource/eui_skins/web/common/CommonDialogSkin.exml"
+                  : skinKind === "commontarbtn"
+                    ? "resource/eui_skins/web/common/CommonTarBtnWinSkin2.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -5510,7 +5546,9 @@ if (skinInfo.enabled) {
       || skinKind
         === "giftshow"
       || skinKind
-        === "commondialog") {
+        === "commondialog"
+      || skinKind
+        === "commontarbtn") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -5675,6 +5713,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "commondialog"
           ? buildCommonDialogSkinData(
+              params.get("skinpage"))
+        : skinKind === "commontarbtn"
+          ? buildCommonTarBtnSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -5879,6 +5920,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "commondialog"
           ? commonDialogSkinSignature(
+              listData)
+        : skinKind === "commontarbtn"
+          ? commonTarBtnSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -6121,6 +6165,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "commondialog"
                     ? commonDialogListItemsFor(
+                        data)
+                  : skinKind === "commontarbtn"
+                    ? commonTarBtnListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -6455,6 +6502,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "commondialog"
                     ? applyCommonDialogSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "commontarbtn"
+                    ? applyCommonTarBtnSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -6902,6 +6952,8 @@ if (skinInfo.enabled) {
                       ? "GiftShow"
                       : skinKind === "commondialog"
                       ? "CommonDialog"
+                      : skinKind === "commontarbtn"
+                      ? "CommonTarBtn"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -7371,6 +7423,14 @@ if (skinInfo.enabled) {
         : skinKind === "commondialog" && data
         ? ` commonDialog ${data.titleText}`
           + ` mask${data.maskWidth}x${data.maskHeight}`
+          + ` 分支${data.branch}`
+          + (data.threw
+            ? ` 抛错${data.throwStage}` : "")
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "commontarbtn" && data
+        ? ` commonTarBtn ${data.skinName}`
+          + ` ${data.txtIcon1Source}/${data.txtIcon2Source}`
+          + ` 状态${data.state}`
           + ` 分支${data.branch}`
           + (data.threw
             ? ` 抛错${data.throwStage}` : "")

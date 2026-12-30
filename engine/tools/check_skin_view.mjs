@@ -85,7 +85,8 @@
 //     gaimitem=sample[0-2|-empty] /
 //     giftselect=sample[0-2|-empty] /
 //     giftshow=sample[0-2|-empty] /
-//     commondialog=sample[0-2|-empty]:
+//     commondialog=sample[0-2|-empty] /
+//     commontarbtn=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -438,6 +439,10 @@ import { commonDialogSkinData,
   commonDialogListItemsFor,
   applyCommonDialogSkinData }
   from "../src/common_dialog_skin_data.mjs";
+import { commonTarBtnSkinData,
+  commonTarBtnListItemsFor,
+  applyCommonTarBtnSkinData }
+  from "../src/common_tar_btn_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -686,7 +691,13 @@ const commonDialogArg =
   process.argv.find(
   (a) => a.startsWith(
     "commondialog=sample"));
-const skinRel = commonDialogArg
+const commonTarBtnArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "commontarbtn=sample"));
+const skinRel = commonTarBtnArg
+  ? "resource/eui_skins/web/common/CommonTarBtnWinSkin2.exml"
+  : commonDialogArg
   ? "resource/eui_skins/web/common/CommonDialogSkin.exml"
   : giftShowArg
   ? "resource/eui_skins/web/common/CommonGiftShowSKin.exml"
@@ -2220,6 +2231,37 @@ const buildCommonDialogSample =
     return commonDialogSkinData({
       prev,
       events: [{ type: "onRemoved" }] });
+  return prev;
+};
+// commontarbtn=
+// sample[0-2|-empty]:
+// (0=hc_tab_hc 选中 down,
+// 1=data null 照拼 null1/2,
+// 2=prev 重赋空串拼 1/2),
+// -empty 未赋值
+const commonTarBtnSample =
+  !!commonTarBtnArg;
+const commonTarBtnCase =
+  commonTarBtnArg
+    === "commontarbtn=sample-empty"
+  ? -1
+  : Number(commonTarBtnArg?.slice(
+      "commontarbtn=sample".length))
+    || 0;
+let commonTarBtnData = null;
+const buildCommonTarBtnSample =
+  (page) => {
+  if (page == null || page === -1)
+    return commonTarBtnSkinData({});
+  if (page === 1 || page === "1")
+    return commonTarBtnSkinData({
+      data: null, hasData: true });
+  const prev = commonTarBtnSkinData({
+    data: "hc_tab_hc", hasData: true,
+    selected: true });
+  if (page === 2 || page === "2")
+    return commonTarBtnSkinData({
+      data: "", hasData: true, prev });
   return prev;
 };
 const listItemsFor = buffSample || achieveSample || detailSample
@@ -6036,6 +6078,14 @@ if (commonDialogSample) {
     commonDialogListItemsFor(
       commonDialogData);
 }
+if (commonTarBtnSample) {
+  commonTarBtnData =
+    buildCommonTarBtnSample(
+      commonTarBtnCase);
+  effectiveListItemsFor =
+    commonTarBtnListItemsFor(
+      commonTarBtnData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -6444,6 +6494,11 @@ if (commonDialogData) {
     commonDialogData,
     { resIndex });
 }
+if (commonTarBtnData) {
+  applyCommonTarBtnSkinData(probe,
+    commonTarBtnData,
+    { resIndex });
+}
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
     recycleWinData,
@@ -6848,6 +6903,12 @@ const commonDialogStats =
   commonDialogData
   ? applyCommonDialogSkinData(list,
       commonDialogData,
+      { resIndex })
+  : null;
+const commonTarBtnStats =
+  commonTarBtnData
+  ? applyCommonTarBtnSkinData(list,
+      commonTarBtnData,
       { resIndex })
   : null;
 const recycleWinStats = recycleWinData
@@ -9553,6 +9614,31 @@ if (commonDialogStats) {
     + ` 未赋值`
     + ` ${commonDialogStats.unassigned}`
     + ` 宿主缺失 ${commonDialogStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (commonTarBtnStats) {
+  const fd = commonTarBtnData;
+  console.log(`commonTarBtn样本: case`
+    + ` ${commonTarBtnCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` txtIcon${fd.txtIcon1Source}/${fd.txtIcon2Source}`
+    + ` 状态${fd.state}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`commonTarBtn赋值: source命中`
+    + ` ${commonTarBtnStats.sourceHit}`
+    + ` 缺失`
+    + ` ${commonTarBtnStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${commonTarBtnStats.unassigned}`
+    + ` 宿主缺失 ${commonTarBtnStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

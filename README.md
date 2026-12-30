@@ -8039,3 +8039,60 @@
   UI 双套/网页版去留等楼主
   拍板项不擅自决定、不重复
   催问。
+- 页签皮肤组 CommonTarBtn* 七皮肤
+  1:1 赋值层+切片接线 (2026-12-31,
+  1:1 界面重写第一百零七步,
+  tips/common 系统第二十六步): 旧
+  main.min.js 无
+  CommonTarBtnWin 类,
+  只有七张页签皮肤 (Win 39x111/Win2
+  39x111 宿主最多/Win3 36x81
+  仅仓库/Item 45x99 孤儿/Item1
+  46x93/Item2 45x107
+  孤儿/Item3 85x33 横版) +
+  通用渲染器赋值, 照录不编造调用方。怪癖:
+  CommonTabBarWin
+  dataChanged 无守卫
+  txtIcon1=data+"1"/txtIcon2=data+"2",
+  null→null1/undefined→undefined1/对象→[object
+  Object]1 照拼, txtIcon1 缺失先抛
+  2 不赋; FriendTarBtnItem
+  selected 选 down 否则 up、假
+  data 读 selected
+  抛、无调用方疑似死代码;
+  NewTabBarItemRenderer
+  barText=data+串、行距长3→8/长4→0/其余13、空串残留行距、null
+  拼 null 长4; Renderer4
+  同+System80 文案设 redDot
+  函数名不等不清除; GuildTarBtnView
+  不拼串不改行距; ActWar 读
+  str/actId 设红点三件; Renderer2
+  tabImg 拼串+isMy
+  红点、Renderer3 data 拼串。状态
+  up/down 按 selected 标注可见
+  (Win 组 txtIcon1 只 down
+  显/txtIcon2 只 up
+  显)。红点判定只记意图。无第三方上报/外链/支付。新增
+  14 项测试 (本文件 14 项), 切片
+  ?skin=commontarbtn
+  skinpage0-2 (0=hc_tab_hc
+  选中 down, 1=data null 照拼,
+  2=重赋空串), check
+  commontarbtn=sample[0-2|-empty]。真实核对:
+  sample0 节点4/Image
+  命中4/未赋值0/宿主缺失无, sample1
+  节点4/命中2 缺失2
+  (null1/null2)/未赋值0,
+  sample2 节点4/命中2 缺失2
+  (1/2)/未赋值0, sample-empty
+  节点4/命中4/未赋值2; commondialog
+  回归不变 (节点9/Image
+  命中2/未赋值0)。全套 1214/1214, 未
+  live 复连, 像素对照仍待 (无
+  chromium)。未核清:
+  language_System80
+  文案/rTRv.getFashionRedPoint
+  内部/ItemSkin 与 ItemSkin2
+  孤儿皮肤历史宿主。下一步: 其余 common 面板
+  (如 CircleTipsWin); 分发签名/UI
+  双套/网页版去留等楼主拍板项不擅自决定、不重复催问。
