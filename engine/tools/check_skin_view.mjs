@@ -76,7 +76,8 @@
 //     tipsuseitem2=sample[0-2|-empty] /
 //     tipsgoodequip=sample[0-2|-empty] /
 //     tipsequipfashion=sample[0-2|-empty] /
-//     tipsinsuffresources=sample[0-2|-empty]:
+//     tipsinsuffresources=sample[0-2|-empty] /
+//     tipsequipcontrast=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -393,6 +394,10 @@ import { tipsInsuffResourcesSkinData,
   tipsInsuffResourcesListItemsFor,
   applyTipsInsuffResourcesSkinData }
   from "../src/tips_insuff_resources_skin_data.mjs";
+import { tipsEquipContrastSkinData,
+  tipsEquipContrastListItemsFor,
+  applyTipsEquipContrastSkinData }
+  from "../src/tips_equip_contrast_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -605,7 +610,13 @@ const tipsInsuffResourcesArg =
   process.argv.find(
   (a) => a.startsWith(
     "tipsinsuffresources=sample"));
-const skinRel = tipsInsuffResourcesArg
+const tipsEquipContrastArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "tipsequipcontrast=sample"));
+const skinRel = tipsEquipContrastArg
+  ? "resource/eui_skins/web/tips/TipsEquipContrastSkin.exml"
+  : tipsInsuffResourcesArg
   ? "resource/eui_skins/web/tips/TipsInsuffResourcesSkin.exml"
   : tipsEquipFashionArg
   ? "resource/eui_skins/web/tips/TipsEquipFashionSKin.exml"
@@ -1838,6 +1849,24 @@ const tipsInsuffResourcesCase =
       "tipsinsuffresources=sample".length))
     || 0;
 let tipsInsuffResourcesData = null;
+// tipsequipcontrast=
+// sample[0-2|-empty]:
+// (0=左极品q3套装共鸣 vs
+// 右已装备q5 type150 wStar7,
+// 1=左type150 q0底图隐藏
+// 右特效误用左type不出,
+// 2=重复updateStr星行累积),
+// -empty 未updateStr空态
+const tipsEquipContrastSample =
+  !!tipsEquipContrastArg;
+const tipsEquipContrastCase =
+  tipsEquipContrastArg
+    === "tipsequipcontrast=sample-empty"
+  ? -1
+  : Number(tipsEquipContrastArg?.slice(
+      "tipsequipcontrast=sample".length))
+    || 0;
+let tipsEquipContrastData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1892,7 +1921,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || tipsUseItem2Sample
   || tipsGoodEquipSample
   || tipsEquipFashionSample
-  || tipsInsuffResourcesSample ? null
+  || tipsInsuffResourcesSample
+  || tipsEquipContrastSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -5252,6 +5282,84 @@ if (tipsInsuffResourcesSample) {
     tipsInsuffResourcesListItemsFor(
       tipsInsuffResourcesData);
 }
+if (tipsEquipContrastSample) {
+  const side = (over = {}) => ({
+    item: { wItemId: 100, topLine: "",
+      wStar: 0, sourceStr: "",
+      ...(over.item ?? {}) },
+    cfg: { id: 100, name: "裁决之杖",
+      type: 1, showQuality: 3,
+      packageType: 1,
+      staitcAttrs: [
+        { type: 5, value: 10 },
+        { type: 6, value: 20 },
+        { type: 30, value: 5 } ],
+      ...(over.cfg ?? {}) },
+    ...(over.rest ?? {}) });
+  if (tipsEquipContrastCase < 0)
+    tipsEquipContrastData =
+      tipsEquipContrastSkinData({
+        opened: false });
+  else if (tipsEquipContrastCase === 1)
+    tipsEquipContrastData =
+      tipsEquipContrastSkinData({
+        left: side({ cfg: { type: 150,
+          showQuality: 0 } }),
+        right: side({
+          item: { wItemId: 200 },
+          cfg: { id: 200,
+            name: "骨玉权杖",
+            showQuality: 4 } }) });
+  else if (tipsEquipContrastCase === 2) {
+    const mk = (prev) =>
+      tipsEquipContrastSkinData({
+        left: side({ item: { wStar: 3 },
+          rest: { upstarRows: { 3: {
+            attribute: [
+              { type: 5, value: 6 }] } },
+            bindLabHeight: 120 } }),
+        right: side({
+          item: { wItemId: 200 },
+          cfg: { id: 200,
+            name: "骨玉权杖",
+            showQuality: 5 } }),
+        prev });
+    tipsEquipContrastData = mk(mk(null));
+  } else
+    tipsEquipContrastData =
+      tipsEquipContrastSkinData({
+        left: side({
+          item: { topLine: "5,3|30,2" },
+          cfg: { suitId: 101,
+            resonanceId: 7 },
+          rest: {
+            suitCfg: {
+              NeedItemId: { 1: 100, 2: 101 },
+              suitnum: 2,
+              attr: [{ type: 5,
+                value: 9 }] },
+            ownedIds: [100],
+            needNames: { 100: "裁决之杖",
+              101: "圣战头盔" },
+            resonanceCfg: { attr: [
+              { itemid: 100,
+                attr: [{ type: 30,
+                  value: 4 }] }] },
+            equips: [{ wItemId: 100 }] } }),
+        right: side({
+          item: { wItemId: 200, wStar: 7 },
+          cfg: { id: 200,
+            name: "骨玉权杖", type: 150,
+            showQuality: 5 },
+          rest: { upstarRows: { 7: {
+            attribute: [
+              { type: 5, value: 12 }] } },
+            bindLabHeight: 140 } }),
+        xy: { x: 10, y: 20 } });
+  effectiveListItemsFor =
+    tipsEquipContrastListItemsFor(
+      tipsEquipContrastData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -5615,6 +5723,11 @@ if (tipsInsuffResourcesData) {
     tipsInsuffResourcesData,
     { resIndex });
 }
+if (tipsEquipContrastData) {
+  applyTipsEquipContrastSkinData(probe,
+    tipsEquipContrastData,
+    { resIndex });
+}
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
     recycleWinData,
@@ -5965,6 +6078,12 @@ const tipsInsuffResourcesStats =
   tipsInsuffResourcesData
   ? applyTipsInsuffResourcesSkinData(list,
       tipsInsuffResourcesData,
+      { resIndex })
+  : null;
+const tipsEquipContrastStats =
+  tipsEquipContrastData
+  ? applyTipsEquipContrastSkinData(list,
+      tipsEquipContrastData,
       { resIndex })
   : null;
 const recycleWinStats = recycleWinData
@@ -8461,6 +8580,33 @@ if (tipsInsuffResourcesStats) {
     + ` 未赋值`
     + ` ${tipsInsuffResourcesStats.unassigned}`
     + ` 宿主缺失 ${tipsInsuffResourcesStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (tipsEquipContrastStats) {
+  const fd = tipsEquipContrastData;
+  console.log(`contrastTip样本: case`
+    + ` ${tipsEquipContrastCase}`
+    + ` 左${fd.left.nameText}`
+    + ` 右${fd.right.nameText}`
+    + ` 分支${fd.branch}`
+    + ` 星行${fd.left.starRows.length}`
+    + `/${fd.right.starRows.length}`);
+  console.log(`contrastTip赋值: 名赋`
+    + ` ${tipsEquipContrastStats.nameAssigned}`
+    + ` 文赋${tipsEquipContrastStats.bindAssigned}`
+    + ` source命中`
+    + ` ${tipsEquipContrastStats.sourceHit}`
+    + ` 缺失`
+    + ` ${tipsEquipContrastStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${tipsEquipContrastStats.unassigned}`
+    + ` 宿主缺失 ${tipsEquipContrastStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

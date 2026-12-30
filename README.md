@@ -7103,3 +7103,68 @@
   等) 或 TipsEquipView
   大窗拆步, 或 common
   系统 1:1。
+
+- 装备对比提示窗
+  TipsEquipContrastView
+  1:1 赋值层+切片接线
+  (2026-12-30 第九十五步,
+  tips/common 第十四步):
+  双栏各334, iFbP 真 touch
+  开/假关且两 Scroller
+  maxHeight=10000; updateStr
+  任一 item 假整窗不动,
+  StdItems 任一缺失只定位
+  残留, 成功双 onResizeUI;
+  imgBg q>0 才显
+  bag_piliangbg_{q}, 右栏
+  品质框特效误用左件
+  type<100 (右 type 不查),
+  条件不满足旧 itemMc 不
+  销毁残留; 名称
+  GOODS_COLOR[q]+topLine
+  非空加 [极]; 基础/特殊
+  分段 (基础 type 集11种),
+  洗炼合并, 套装绿灰计数,
+  共鸣独立查, wStar>0
+  [锻造属性] 无尾换行+
+  createStar 星行累积
+  (<=6 forge_xx1/>6
+  common_xx, vis 恒 true),
+  UpstarConfig 缺失抛错
+  部分上屏, dup 短路
+  sourceStr, sourceStr
+  undefined 拼 "undefined";
+  close 清四文案/星组/
+  itemMc, imgBg 残留。
+  新增 tips_equip_contrast_
+  skin_data+12 项测试,
+  切片 ?skin=tipsequipcontrast
+  (无参空态, skinpage0/1/2=
+  极品套装共鸣vs已装备
+  wStar7/左type150 q0/
+  星行累积), check
+  tipsequipcontrast=
+  sample[0-2|-empty]。
+  真实核对: 四样本节点22/
+  Image 命中7缺失0/宿主
+  缺失无, sample 星行0/1
+  未赋值0, sample1 左底图
+  隐藏未赋值0, sample2
+  星行2/0, sample-empty
+  未赋值4; tipsinsuffresources
+  回归不变。全套 1069/1069,
+  未 live 复连, 像素对照
+  仍待 (无 chromium)。
+  未核清: bindLab 自动高度/
+  onResizeUI 精确坐标/
+  getSuitAttrColor 与
+  getAllEquip 判定注入/
+  Suit/Resonance 表未接
+  ConfigTables。
+  下一步: TipsStarLevel
+  子件单核或 TipsEquipView
+  大窗拆步, 或 common
+  系统 1:1; 分发签名/UI
+  双套/网页版去留等楼主
+  拍板项不擅自决定、
+  不重复催问。
