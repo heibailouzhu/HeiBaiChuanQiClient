@@ -6753,3 +6753,133 @@
   EquipContrast 等) 或
   TipsEquipView 大窗拆步,
   或 common 系统 1:1。
+- 更好装备提示窗
+  TipsGoodEquipView 1:1
+  赋值层+切片接线
+  (2026-12-30 第九十二步,
+  tips/common 系统第十一步):
+  优先候选 TipsUseItem
+  View3 旧客户端确无此
+  view (main.min.js 计数0,
+  无 Skin3, UseItemTips3=3
+  分流复用 TipsUseItemView
+  已覆盖), 改做同上游
+  showItemUseTips 类型0
+  EquipTips 本窗;
+  TipsGoodEquipSkin 155x223
+  (bg_zbgh, bag_equipbg/
+  bag_equipk/Btn9Skin 按钮
+  visible=false, btn_close
+  60x60 x139 y-9, 无 id 标题
+  "更好的装备" x30 永不
+  赋值, itemIcon source
+  11000 vc-28.5, itemName
+  "手戳" size18 0xc9a87b,
+  dressEquip"穿  戴"113x44
+  vc53, autoDress 空
+  0x28ee01 bottom12)。
+  核旧全类: 构造 _cdTime=0/
+  timeNum=7/isDress=false/
+  isUsing=false (死字段)/
+  两按钮 name closeBtn/
+  dressBtn, 无 updateType/
+  addNum/subNum/useNum;
+  data 仅 userItem 才换
+  itemData 查 StdItems,
+  行真才赋 icon+""/名/
+  GOODS_COLOR[showQuality]
+  (越界 undefined 照录),
+  行假/非 userItem 图标名色
+  全残留 (非 userItem 连
+  itemData 不换); setter
+  不赋 dressEquip.label,
+  按钮文案恒"穿  戴";
+  showCountDown(e,isEquip)
+  timeNum=7/isDress=e 摘旧
+  timer, !e 才注册 6 次+
+  立即 updateTime 先显
+  "6秒后自动穿戴" (txt139,
+  txt138"秒后自动关闭"分支
+  经此入口为死分支) 后
+  tick 5/4/3/2/1/0,
+  e&&isEquip 显硬编码
+  "高战力"无 timer,
+  e&&!isEquip 文案残留。
+  上游: 推荐设置开且
+  equipSouce 首条真时优先
+  EquipTips(0) 本窗单例
+  equipTip1, curItem 先换,
+  right=getRightMiddlePos.x
+  +(iFbP?220:30) bottom0
+  alpha1, data, TOUCH_TAP
+  每次 show 都 add 计数,
+  a=转生 MzYki()>18 才真
+  (玩家缺失走倒计时)
+  showCountDown(a,true),
+  Tween bottom350 120ms+
+  wait6000+alpha0 1000ms
+  后 !a 且 series 真才
+  sendWearEquip 自动穿戴,
+  hideItemUseTip; hide 删
+  tipsObj/摘 timer/摘监听
+  一次/Naoc, curItem 清空
+  本窗字段全残留;
+  itemUseClick 仅 Button:
+  closeBtn hide+showItemTip
+  续显, dressBtn curItem 真
+  才 onUseItem(curItem,
+  btCount) (手动非
+  sendWearEquip) 无论真假
+  hide+续显, add/sub 无
+  方法无按钮不可达,
+  intent 只透出不真发;
+  无红点/第三方上报/外链。
+  新增 tips_good_equip_
+  skin_data+12 项测试,
+  切片 ?skin=tipsgoodequip
+  (无参数空态,
+  ?skinpage=0/1/2 样本=
+  真实 StdItems 行46
+  黄金屠龙 icon10045
+  showQuality5 转生5
+  倒计时自动穿戴/行401
+  冰雪屠龙 icon10021
+  转生19 高战力/行46 后
+  StdItems 缺失残留再非
+  userItem hide),
+  check tipsgoodequip=
+  sample[0-2|-empty]。
+  真实核对: 四样本节点20/
+  Image 命中7缺失0/
+  宿主缺失无, sample
+  黄金屠龙 10045 命中
+  色15007744 穿  戴/
+  6秒后自动穿戴/自动穿
+  1001/监听1/0/未赋值0,
+  sample1 冰雪屠龙 10021
+  高战力/自动穿无/
+  未赋值0, sample2 图标名
+  残留黄金屠龙 监听3/1
+  关闭true 未赋值0,
+  sample-empty 手戳/穿  戴
+  11000/未赋值2;
+  tipsuseitem2 sample 回归
+  不变 (节点28/Image
+  命中8缺失0)。
+  全套 1033/1033,
+  未 live 复连, 像素对照
+  仍待 (无 chromium)。
+  未核清: TOUCH_TAP 重复
+  add 去重/KHNO timer
+  精确时序/iFbP 判定来源/
+  Naoc 入池后残留/
+  getIsGoodEquip 分数与
+  getItemUseState 判定/
+  onUseItem 对装备效果。
+  下一步: 其余 tips
+  (EquipFashion/
+  InsuffResources/
+  EquipContrast/StarLevel
+  等) 或 TipsEquipView
+  大窗拆步, 或 common
+  系统 1:1。

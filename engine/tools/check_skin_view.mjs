@@ -73,7 +73,8 @@
 //     tipsactor=sample[0-2|-empty] /
 //     tipsbossrefresh=sample[0-2|-empty] /
 //     tipsuseitem=sample[0-2|-empty] /
-//     tipsuseitem2=sample[0-2|-empty]:
+//     tipsuseitem2=sample[0-2|-empty] /
+//     tipsgoodequip=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -378,6 +379,10 @@ import { tipsUseItem2SkinData,
   tipsUseItem2ListItemsFor,
   applyTipsUseItem2SkinData }
   from "../src/tips_use_item2_skin_data.mjs";
+import { tipsGoodEquipSkinData,
+  tipsGoodEquipListItemsFor,
+  applyTipsGoodEquipSkinData }
+  from "../src/tips_good_equip_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -578,7 +583,13 @@ const tipsUseItem2Arg =
   process.argv.find(
   (a) => a.startsWith(
     "tipsuseitem2=sample"));
-const skinRel = tipsUseItem2Arg
+const tipsGoodEquipArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "tipsgoodequip=sample"));
+const skinRel = tipsGoodEquipArg
+  ? "resource/eui_skins/web/tips/TipsGoodEquipSkin.exml"
+  : tipsUseItem2Arg
   ? "resource/eui_skins/web/tips/TipsUseItemViewSkin2.exml"
   : tipsUseItemArg
   ? "resource/eui_skins/web/tips/TipsUseItemViewSkin.exml"
@@ -1745,6 +1756,28 @@ const tipsUseItem2Case =
       "tipsuseitem2=sample".length))
     || 0;
 let tipsUseItem2Data = null;
+// tipsgoodequip=sample[0-2|-empty]:
+// 真实 config StdItems 样本
+// (0=行46 黄金屠龙
+// icon10045 showQuality5
+// 转生5 倒计时自动穿戴,
+// 1=行401 冰雪屠龙
+// icon10021 转生19 高战力
+// 无倒计时不自动穿戴,
+// 2=行46 后 StdItems
+// 缺失残留再非 userItem
+// hide 残留), -empty 未
+// show 空态
+const tipsGoodEquipSample =
+  !!tipsGoodEquipArg;
+const tipsGoodEquipCase =
+  tipsGoodEquipArg
+    === "tipsgoodequip=sample-empty"
+  ? -1
+  : Number(tipsGoodEquipArg?.slice(
+      "tipsgoodequip=sample".length))
+    || 0;
+let tipsGoodEquipData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1796,7 +1829,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || tipsActorSample
   || tipsBossRefreshSample
   || tipsUseItemSample
-  || tipsUseItem2Sample ? null
+  || tipsUseItem2Sample
+  || tipsGoodEquipSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1880,7 +1914,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || tipsSoldierSoulSample
         || tipsBossRefreshSample
         || tipsUseItemSample
-        || tipsUseItem2Sample)
+        || tipsUseItem2Sample
+        || tipsGoodEquipSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4973,6 +5008,82 @@ if (tipsUseItem2Sample) {
     tipsUseItem2ListItemsFor(
       tipsUseItem2Data);
 }
+if (tipsGoodEquipSample) {
+  if (!configTables
+      && tipsGoodEquipCase >= 0) {
+    console.error(
+      "tipsgoodequip=sample 需 config.xml");
+    process.exit(2);
+  }
+  const item46 = { wItemId: 46,
+    series: 1001, btCount: 1,
+    bagType: 1, isUserItem: true };
+  const prevOf = (d) => ({
+    itemName: d.itemName,
+    itemNameColor: d.itemNameColor,
+    dressLabel: d.dressLabel,
+    iconSource: d.iconSource,
+    autoDress: d.autoDress,
+    timeNum: d.timeNum,
+    isDress: d.isDress,
+    cdTime: d.cdTime,
+    itemData: d.itemData,
+    curItem: d.curItem,
+    right: d.right,
+    bottom: d.bottom,
+    alpha: d.alpha,
+    listenerAdds: d.listenerAdds,
+    listenerRemoves:
+      d.listenerRemoves,
+    timerRemoves: d.timerRemoves });
+  if (tipsGoodEquipCase < 0)
+    tipsGoodEquipData =
+      tipsGoodEquipSkinData({
+        opened: false });
+  else if (tipsGoodEquipCase === 1)
+    tipsGoodEquipData =
+      tipsGoodEquipSkinData({
+        item: { wItemId: 401,
+          series: 2002, btCount: 1,
+          bagType: 1,
+          isUserItem: true },
+        tables: configTables,
+        circle: 19 });
+  else if (tipsGoodEquipCase === 2) {
+    const first =
+      tipsGoodEquipSkinData({
+        item: item46,
+        tables: configTables,
+        circle: 5 });
+    const missing =
+      tipsGoodEquipSkinData({
+        item: { wItemId: 999999,
+          series: 3003, btCount: 1,
+          bagType: 1,
+          isUserItem: true },
+        tables: configTables,
+        circle: 5,
+        prev: prevOf(first) });
+    tipsGoodEquipData =
+      tipsGoodEquipSkinData({
+        item: { wItemId: 401,
+          series: 4004, btCount: 1,
+          bagType: 1 },
+        tables: configTables,
+        circle: 5,
+        prev: { ...prevOf(missing),
+          bottom: 350, alpha: 0 },
+        closed: true });
+  } else
+    tipsGoodEquipData =
+      tipsGoodEquipSkinData({
+        item: item46,
+        tables: configTables,
+        circle: 5 });
+  effectiveListItemsFor =
+    tipsGoodEquipListItemsFor(
+      tipsGoodEquipData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -5323,6 +5434,10 @@ if (tipsUseItem2Data) {
   applyTipsUseItem2SkinData(probe,
     tipsUseItem2Data, { resIndex });
 }
+if (tipsGoodEquipData) {
+  applyTipsGoodEquipSkinData(probe,
+    tipsGoodEquipData, { resIndex });
+}
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
     recycleWinData,
@@ -5658,6 +5773,11 @@ const tipsUseItem2Stats =
   tipsUseItem2Data
   ? applyTipsUseItem2SkinData(list,
       tipsUseItem2Data, { resIndex })
+  : null;
+const tipsGoodEquipStats =
+  tipsGoodEquipData
+  ? applyTipsGoodEquipSkinData(list,
+      tipsGoodEquipData, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -8049,6 +8169,44 @@ if (tipsUseItem2Stats) {
     + ` 未赋值`
     + ` ${tipsUseItem2Stats.unassigned}`
     + ` 宿主缺失 ${tipsUseItem2Stats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (tipsGoodEquipStats) {
+  const fd = tipsGoodEquipData;
+  console.log(`goodEquipTip样本: case`
+    + ` ${tipsGoodEquipCase}`
+    + ` ${fd.itemName}`
+    + ` 图${fd.iconSource}`
+    + ` 色${fd.itemNameColor}`
+    + ` 按钮${fd.dressLabel}`
+    + ` 倒计时${fd.autoDress}`
+    + ` 高战力${fd.highPower}`
+    + ` 自动穿${fd.autoWear
+        ?.sendWearEquip ?? "无"}`
+    + ` tween${fd.tweenTotalMs}ms`
+    + ` 关闭${fd.closed}`);
+  console.log(`goodEquipTip赋值: 图标赋`
+    + ` ${tipsGoodEquipStats.iconAssigned}`
+    + ` 名赋`
+    + ` ${tipsGoodEquipStats.nameAssigned}`
+    + ` 图标命中`
+    + ` ${tipsGoodEquipStats.iconHit}`
+    + ` 监听`
+    + ` ${tipsGoodEquipStats.listenerAdds}`
+    + `/${tipsGoodEquipStats.listenerRemoves}`
+    + ` source命中`
+    + ` ${tipsGoodEquipStats.sourceHit}`
+    + ` 缺失`
+    + ` ${tipsGoodEquipStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${tipsGoodEquipStats.unassigned}`
+    + ` 宿主缺失 ${tipsGoodEquipStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
