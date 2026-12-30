@@ -7168,3 +7168,72 @@
   双套/网页版去留等楼主
   拍板项不擅自决定、
   不重复催问。
+- 星级子件 TipsStarLevel 1:1
+  赋值层+切片接线
+  (2026-12-30 第九十六步,
+  tips/common 第十五步):
+  上一步首选子件单核, 核实
+  真实存在 (main.min.js
+  计数7, 皮肤
+  TipsStarLevelSkin 25x23
+  无id底图 common_xx_bg +
+  starLv common_xx 隐藏),
+  规模最小故做本件,
+  TipsEquipView 大窗留拆步。
+  核旧全类: 基类
+  eui.Component 非 TipsBase,
+  构造只设 skinName 不关
+  touch, childrenCreated/
+  $onRemoveFromStage 只调
+  super 无清理无重置不入池,
+  手工复用 source/visible
+  全残留; 只有只写 setter
+  starLvImg/starLvVis 无
+  getter, 任意值不校验空值
+  照赋, 底图无 id 永不赋
+  vis=false 仍显空星槽;
+  四调用方 (对比/时装/
+  装备大窗 wStar, 兵魂
+  soulStar) 行组宽300
+  gap0 (兵魂 gap-2),
+  o=1..wStar 先赋图
+  (<=6 forge_xx1 否则
+  common_xx 与默认同值)
+  再 vis=(o<=wStar) 恒真
+  false 死分支, 零负缺失
+  零颗小数截尾。无红点/
+  第三方上报/外链/意图。
+  新增 tips_star_level_
+  skin_data+12 项测试,
+  切片 ?skin=tipsstarlevel
+  (无参空态, skinpage0/1/2=
+  wStar3 forge 可见/wStar7
+  common 可见/forge 后
+  vis=false 空槽图残留),
+  check tipsstarlevel=
+  sample[0-2|-empty]。
+  真实核对: 四样本节点2/
+  Image 命中2缺失0/宿主
+  缺失无, sample forge
+  星行3 未赋值0, sample1
+  common 星行7 未赋值0,
+  sample2 hidden 图残留
+  forge 未赋值0,
+  sample-empty common 隐藏
+  未赋值2; tipsequipcontrast
+  回归不变 (节点22/Image
+  命中7缺失0)。
+  全套 1081/1081,
+  未 live 复连, 像素对照
+  仍待 (无 chromium)。
+  未核清: starLv 未就绪
+  赋值抛错时序/touch
+  默认值/底图 intrinsic
+  尺寸/行组超宽布局。
+  下一步: TipsEquipView
+  大窗拆步第一步或其余
+  tips/common 面板
+  (TipsAttrItem/TipsSkin
+  等); 分发签名/UI 双套/
+  网页版去留等楼主拍板项
+  不擅自决定、不重复催问。
