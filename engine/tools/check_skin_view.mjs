@@ -80,7 +80,7 @@
 //     tipsequipcontrast=sample[0-2|-empty] /
 //     tipsstarlevel=sample[0-2|-empty] /
 //     tipsattritem=sample[0-2|-empty] /
-//     tipsequip=sample[0-2|-empty]:
+//     tipsequip=sample[0-3|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -1934,13 +1934,14 @@ const tipsAttrItemCase =
     || 0;
 let tipsAttrItemData = null;
 // tipsequip=
-// sample[0-2|-empty]:
-// (0=TIPS_EQUIP 头部全赋
-// showQuality3+剩余5, 1=
-// StdItems 非 package imgBg
-// 残留, 2=close 后残留),
-// -empty 未赋值空态;
-// 正文后续步未赋值
+// sample[0-3|-empty]:
+// (0=穿戴 [极]正文+剩余5,
+// 1=StdItems 非 package
+// setAttr 覆盖+Tips7, 2=
+// close 名/bind 清空, 3=
+// 药品缺 attrs 抛错 bind
+// 残留), -empty 未赋值空态;
+// 星行/按钮/套装共鸣 pending
 const tipsEquipSample =
   !!tipsEquipArg;
 const tipsEquipCase =
@@ -5500,13 +5501,22 @@ if (tipsAttrItemSample) {
 }
 if (tipsEquipSample) {
   const row = { id: 1001,
+    name: "测试之剑",
     showQuality: 3, type: 10,
+    packageType: 1,
+    staitcAttrs: [
+      { type: 5, value: 10 },
+      { type: 30, value: 7 }],
+    conds: [{ cond: 1, value: 80 }],
+    desc: "一把剑",
+    denyDeal: 1, denySell: 1,
     UseLimit: { CanUseCount: 9 } };
-  const head = () =>
+  const worn = () =>
     tipsEquipSkinData({
       kind: "userItem",
       tipsType: 2,
-      item: { wItemId: 1001 },
+      item: { wItemId: 1001,
+        bagType: 1, topLine: "5,3" },
       stdRow: row, surplus: 5 });
   if (tipsEquipCase < 0)
     tipsEquipData =
@@ -5515,19 +5525,28 @@ if (tipsEquipSample) {
     tipsEquipData =
       tipsEquipSkinData({
         kind: "stdItems",
-        item: { id: 2001,
+        item: { id: 2001, name: "材料",
           packageType: 0,
           showQuality: 5,
-          type: 10 },
-        prev: { ...head(),
+          type: 127, dup: 2,
+          desc: "料" },
+        prev: { ...worn(),
           splitDataSet: false } });
   else if (tipsEquipCase === 2)
     tipsEquipData =
       tipsEquipSkinData({
         closed: true,
-        prev: head() });
+        prev: worn() });
+  else if (tipsEquipCase === 3)
+    tipsEquipData =
+      tipsEquipSkinData({
+        kind: "stdItems",
+        item: { id: 2002, name: "药",
+          packageType: 0,
+          showQuality: 1, type: 128 },
+        prev: worn() });
   else
-    tipsEquipData = head();
+    tipsEquipData = worn();
   effectiveListItemsFor =
     tipsEquipListItemsFor(
       tipsEquipData);
@@ -8872,9 +8891,12 @@ if (tipsEquipStats) {
   const fd = tipsEquipData;
   console.log(`equip样本: case`
     + ` ${tipsEquipCase}`
+    + ` 名${fd.nameText}`
     + ` 底${fd.imgBgSource}`
     + ` 特效${fd.itemMcEff ?? "-"}`
-    + ` 分支${fd.branch}`);
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
   console.log(`equip赋值: source命中`
     + ` ${tipsEquipStats.sourceHit}`
     + ` 缺失`

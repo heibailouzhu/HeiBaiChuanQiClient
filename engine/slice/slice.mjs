@@ -4300,20 +4300,38 @@ const buildTipsAttrItemSkinData =
     attrNum: 250 });
 };
 // 装备提示窗 TipsEquipView
-// 拆步一覆盖层数据: 无参数
-// 未赋值空态 (皮肤默认
+// 拆步一+二覆盖层数据: 无
+// 参数未赋值空态 (皮肤默认
 // bag_piliangbg_1/星王项链);
-// ?skinpage=0/1/2 样本 (0=
-// TIPS_EQUIP 头部全赋
-// showQuality3+剩余5, 1=
-// StdItems 非 package imgBg
-// 残留, 2=close 后残留)。
-// 正文 nameLab/bindLab/
-// starGrp/按钮后续步未赋值。
+// ?skinpage=0/1/2/3 样本
+// (0=穿戴 bagType1 [极]洗炼
+// 合并+sourceStr undefined
+// 照拼+剩余5, 1=StdItems
+// 非 package setAttr 覆盖
+// 正文+dup Tips7, 2=close
+// 后名/bind 清空残留, 3=
+// 药品缺 staitcAttrs setAttr
+// 抛错名已赋 bind 残留)。
+// 星行/按钮/套装共鸣后续步
+// pending 显形。
 const tipsEquipSampleRow = {
-  id: 1001, showQuality: 3,
-  type: 10,
+  id: 1001, name: "测试之剑",
+  showQuality: 3, type: 10,
+  packageType: 1,
+  staitcAttrs: [
+    { type: 5, value: 10 },
+    { type: 30, value: 7 }],
+  conds: [{ cond: 1, value: 80 }],
+  desc: "一把剑",
+  denyDeal: 1, denySell: 1,
   UseLimit: { CanUseCount: 9 } };
+const tipsEquipWorn = () =>
+  tipsEquipSkinData({
+    kind: "userItem", tipsType: 2,
+    item: { wItemId: 1001,
+      bagType: 1, topLine: "5,3" },
+    stdRow: tipsEquipSampleRow,
+    surplus: 5 });
 const buildTipsEquipSkinData =
   () => {
   const page = params.get("skinpage");
@@ -4322,30 +4340,24 @@ const buildTipsEquipSkinData =
   if (page === "1")
     return tipsEquipSkinData({
       kind: "stdItems",
-      item: { id: 2001,
+      item: { id: 2001, name: "材料",
         packageType: 0,
-        showQuality: 5, type: 10 },
-      prev: { ...tipsEquipSkinData({
-        kind: "userItem",
-        tipsType: 2,
-        item: { wItemId: 1001 },
-        stdRow: tipsEquipSampleRow,
-        surplus: 5 }),
+        showQuality: 5, type: 127,
+        dup: 2, desc: "料" },
+      prev: { ...tipsEquipWorn(),
         splitDataSet: false } });
   if (page === "2")
     return tipsEquipSkinData({
       closed: true,
-      prev: tipsEquipSkinData({
-        kind: "userItem",
-        tipsType: 2,
-        item: { wItemId: 1001 },
-        stdRow: tipsEquipSampleRow,
-        surplus: 5 }) });
-  return tipsEquipSkinData({
-    kind: "userItem", tipsType: 2,
-    item: { wItemId: 1001 },
-    stdRow: tipsEquipSampleRow,
-    surplus: 5 });
+      prev: tipsEquipWorn() });
+  if (page === "3")
+    return tipsEquipSkinData({
+      kind: "stdItems",
+      item: { id: 2002, name: "药",
+        packageType: 0,
+        showQuality: 1, type: 128 },
+      prev: tipsEquipWorn() });
+  return tipsEquipWorn();
 };
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
@@ -6847,9 +6859,12 @@ if (skinInfo.enabled) {
           + ` 分支${data.branch}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "tipsequip" && data
-        ? ` equip 底${data.imgBgSource}`
+        ? ` equip ${data.nameText}`
+          + ` 底${data.imgBgSource}`
           + ` 特效${data.itemMcEff ?? "-"}`
           + ` 分支${data.branch}`
+          + (data.threw
+            ? ` 抛错${data.throwStage}` : "")
           + ` 未赋值${data.unassigned}`
         : skinKind === "recyclewin" && data
         ? ` 回收父壳标题${data.title}`

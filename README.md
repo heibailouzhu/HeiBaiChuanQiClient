@@ -7390,3 +7390,102 @@
   分发签名/UI 双套/网页版
   去留等楼主拍板项不擅自
   决定、不重复催问。
+- 装备提示窗 TipsEquipView
+  1:1 赋值层拆步二
+  (2026-12-30 第九十九步,
+  tips/common 第十八步):
+  nameLab/bindLab 正文与
+  getAllAttrs/setAttr/
+  getOtherAttr 赋值层+切片
+  接线; starGrp 星行、拆分
+  使用按钮、套装/共鸣留
+  后续步显形 pending
+  (bodyPending=3 组, 命中
+  pendingSegments 透出,
+  套装/共鸣段可注入缺省
+  空显形)。更正拆步一:
+  StdItems 非 package 走
+  setAttr 同样赋 imgBg/
+  itemMc/nameLab, 非全残留。
+  核旧全类怪癖: 穿戴
+  bagType==1 名加「 [极]」
+  (staitcAttrs+topLine 非空
+  +getBestAttrs 恒真值,
+  死变量 15774976 先赋后覆,
+  showQuality 越界色拼
+  undefined), 洗炼
+  getTotalAttrs 合并
+  value2, 否则原属性,
+  无 staitcAttrs 正文空;
+  getAllAttrs 基础组
+  (5/9/11/13/15/17/19/21/
+  23/25/27 宽松相等) 无色
+  行+特殊组青字行, for-in
+  空入参不抛; wStar>0
+  bindLab 先赋 [锻造属性]
+  头星下标签 pending
+  (otherAttr 不进 bindLab);
+  wStar<=0 dup 假且
+  sourceStr!="" 才拼
+  (undefined 照拼
+  "undefined\n", dup 真
+  短路); bag 分支开服天数
+  绿字+setAttr+恒加换行+
+  conds 文+dup 触屏按钮
+  pending/桌面 Tips7 换行,
+  使用钮段仅 bag 分支;
+  StdItems package 无 [极]
+  无共鸣段 (resonanceId
+  不查) 蓝字无双空格,
+  非 package setAttr+dup
+  Tips7 换行不建钮不查
+  conds; setAttr type127/
+  131/133 与其余前导换行
+  +蓝字双空格, 128/129
+  慢回绿字 BuffConf
+  hpMpArr, 130 瞬回速度药
+  加成/玩家缺失空绿字,
+  药品缺 staitcAttrs 读
+  length 抛错 (名已赋
+  bind 残留); topLine 非
+  字符串 getBestAttrs 抛错
+  (头部已赋正文残留);
+  套装 suitId>0 先拼换行
+  段 pending, 共鸣 v 空
+  连 [内功共鸣] 标题不显。
+  无第三方上报/外链。
+  新增 14 项测试 (本文件
+  27 项), 切片
+  ?skin=tipsequip
+  skinpage0/1/2/3=穿戴
+  [极]正文/StdItems setAttr
+  覆盖/close 清空/药品抛错
+  残留, check
+  tipsequip=sample[0-3|
+  -empty]。真实核对: 五样本
+  节点12/Image 命中3缺失0/
+  宿主缺失无, sample 名
+  测试之剑 [极] 未赋值3,
+  sample1 材料底
+  bag_piliangbg_5 特效残留
+  eff_kuang3, sample2 名
+  bind 清空, sample3 抛错
+  setAttr bind 残留,
+  sample-empty 星王项链
+  未赋值8; tipsattritem
+  回归不变 (节点11/Image
+  命中3缺失0/未赋值0)。
+  全套 1120/1120, 未 live
+  复连, 像素对照仍待
+  (无 chromium)。未核清:
+  iFbP 语义/监听去重/
+  textFlow 残留/onResizeUI/
+  套装共鸣判定与表未接/
+  星行按钮创建。下一步:
+  TipsEquipView 拆步三
+  (starGrp 星行+拆分使用
+  按钮) 或套装共鸣, 或其余
+  tips/common 面板; 分发
+  签名/UI 双套/网页版去留
+  等楼主拍板项不擅自决定、
+  不重复催问。
