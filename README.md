@@ -6883,3 +6883,145 @@
   等) 或 TipsEquipView
   大窗拆步, 或 common
   系统 1:1。
+- 时装装备提示窗
+  TipsEquipFashionView 1:1
+  赋值层+切片接线
+  (2026-12-30 第九十三步,
+  tips/common 系统第十二步):
+  上一步下一步其余 tips
+  首选 EquipFashion, 核旧
+  main.min.js 确有全类
+  app.TipsEquipFashionView
+  (计数4) 与皮肤
+  TipsEquipFashionSKin.exml,
+  未做过故做本窗
+  (InsuffResources/
+  EquipContrast/StarLevel
+  亦存在留后续);
+  TipsEquipFashionSKin 根无
+  宽高, strGrp width334
+  (9s_tipsbg/imgBg
+  bag_piliangbg_1 scale9
+  13,89,2,0/9s_tipsk 三图
+  全铺 bottom-4, nameLab
+  "" y10 left15 size22
+  0xf0b500, 无 id 组 hc0
+  top-84 gap-29 内
+  fashionImg 默认
+  sz_show_005_0_png +
+  bindLab "" size20
+  width300, effGrp x1)。
+  核旧全类: 构造只设
+  skinName 与 iFbP 定
+  touch 开关 (覆写基类
+  全关), inItFunction 空;
+  上游 TIPS_FASHION=12
+  管理器 pop 后 updateStr
+  (s,a,TIPS_EQUIP=2) 第三参
+  恒 2, 图标侧 fashionTips
+  真才选本窗; updateStr
+  i 假全残留不定位,
+  userItem/TradeLine 仅
+  s==5 查 series/s==2 用
+  本体, r&&wItemId 才
+  splitData=r 查 StdItems,
+  行假除 splitData 全残留;
+  imgBg quality>0 才显
+  bag_piliangbg_+quality,
+  type<100&&quality>1 才
+  itemMc eff_kuang+quality
+  循环 -1 (不中旧 Mc 残留);
+  bagType==1 已穿戴名加
+  [极] 条件与极品合并
+  getTotalAttrs, 套装/
+  wStar 锻造属性+星行
+  (gap9/行 gap0, <=6
+  forge_xx1 否则
+  common_xx, UpstarConfig
+  整表缺失抛错在 bindLab
+  与星行上屏后), dup 假
+  且 sourceStr 非空才拼
+  (undefined 拼字照录);
+  bagType!=1 开服天数
+  提示+setAttr (sz 图按
+  性别后缀玩家缺失不赋,
+  非 sz 直加 _png, type
+  127/131/133 双空格蓝字,
+  128/129 慢回/130 瞬回
+  药文案 staitcAttrs 缺失
+  抛错), dup>1 iFbP 建
+  拆分钮 (btCount>1) 否则
+  bind 尾拼 Ctrl 拆分文案;
+  使用钮 iFbP&&isShowUseBtn
+  才建并挤拆分钮 x39/186;
+  StdItems 行分支
+  packageType==1 装备文案
+  (useCond 全条件/VIP 空
+  分支留换行) 否则 setAttr
+  +dup 文案, 不建按钮;
+  getAllAttrs 基础/特殊
+  两组, 套装件名绿灰+
+  (s/suitnum), bag/bind
+  文案表全核; splitFun
+  开 BagItemSplitView、
+  useItemFun onUseItem
+  (splitData) 无数量参,
+  intent 只透出不真发;
+  close 清名/bind/星组/
+  两钮/itemMc (无拆分钮
+  splitData 不清), imgBg/
+  fashionImg/xy 全残留;
+  无红点/第三方上报/外链。
+  新增 tips_equip_fashion_
+  skin_data+12 项测试,
+  切片 ?skin=tipsequipfashion
+  (无参数空态,
+  ?skinpage=0/1/2 样本=
+  真实 StdItems 行1027
+  加勒比船长 sz_show_005
+  背包使用钮/行1059
+  救主灵刃 dup9999
+  btCount3 拆分+使用钮/
+  行1027 后 StdItems 缺失
+  残留再 close 残留),
+  check tipsequipfashion=
+  sample[0-2|-empty]。
+  真实核对: 四样本节点11/
+  Image 命中4缺失0/
+  宿主缺失无, sample
+  加勒比船长
+  sz_show_005_0_png 命中
+  底 bag_piliangbg_5
+  使用@113 未赋值0,
+  sample1 救主灵刃
+  bh_show_wp1_png 命中
+  拆分@39 使用@186
+  未赋值0, sample2 名/bind
+  清空 图残留
+  sz_show_005_0_png
+  关闭true 未赋值0,
+  sample-empty 空名
+  sz_show_005_0_png/
+  bag_piliangbg_1/未赋值4;
+  tipsgoodequip sample 回归
+  不变 (节点20/Image
+  命中7缺失0)。
+  全套 1045/1045,
+  未 live 复连, 像素对照
+  仍待 (无 chromium)。
+  未核清: bindLab 自动高度
+  (星组/按钮 y 依赖)/
+  strGrp 高度与根宽高/
+  iFbP 判定来源/getAllEquip
+  与 getSuitAttrColor 判定
+  (回调注入)/SuitItemCfg
+  未接 ConfigTables
+  (suitCfgFor 注入缺省
+  回空)/富文本段样式/
+  Naoc 入池残留。
+  下一步: 其余 tips
+  (InsuffResources/
+  EquipContrast/StarLevel
+  等) 或 TipsEquipView
+  大窗拆步, 或 common
+  系统 1:1。

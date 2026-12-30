@@ -74,7 +74,8 @@
 //     tipsbossrefresh=sample[0-2|-empty] /
 //     tipsuseitem=sample[0-2|-empty] /
 //     tipsuseitem2=sample[0-2|-empty] /
-//     tipsgoodequip=sample[0-2|-empty]:
+//     tipsgoodequip=sample[0-2|-empty] /
+//     tipsequipfashion=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -383,6 +384,10 @@ import { tipsGoodEquipSkinData,
   tipsGoodEquipListItemsFor,
   applyTipsGoodEquipSkinData }
   from "../src/tips_good_equip_skin_data.mjs";
+import { tipsEquipFashionSkinData,
+  tipsEquipFashionListItemsFor,
+  applyTipsEquipFashionSkinData }
+  from "../src/tips_equip_fashion_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -587,7 +592,13 @@ const tipsGoodEquipArg =
   process.argv.find(
   (a) => a.startsWith(
     "tipsgoodequip=sample"));
-const skinRel = tipsGoodEquipArg
+const tipsEquipFashionArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "tipsequipfashion=sample"));
+const skinRel = tipsEquipFashionArg
+  ? "resource/eui_skins/web/tips/TipsEquipFashionSKin.exml"
+  : tipsGoodEquipArg
   ? "resource/eui_skins/web/tips/TipsGoodEquipSkin.exml"
   : tipsUseItem2Arg
   ? "resource/eui_skins/web/tips/TipsUseItemViewSkin2.exml"
@@ -1778,6 +1789,26 @@ const tipsGoodEquipCase =
       "tipsgoodequip=sample".length))
     || 0;
 let tipsGoodEquipData = null;
+// tipsequipfashion=sample[0-2|-empty]:
+// 真实 config StdItems 样本
+// (0=行1027 加勒比船长
+// sz_show_005 背包 iFbP
+// 使用钮, 1=行1059 救主灵刃
+// dup9999 btCount3 拆分+
+// 使用钮, 2=行1027 后
+// StdItems 缺失残留再 close
+// 残留), -empty 未
+// updateStr 空态
+const tipsEquipFashionSample =
+  !!tipsEquipFashionArg;
+const tipsEquipFashionCase =
+  tipsEquipFashionArg
+    === "tipsequipfashion=sample-empty"
+  ? -1
+  : Number(tipsEquipFashionArg?.slice(
+      "tipsequipfashion=sample".length))
+    || 0;
+let tipsEquipFashionData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1830,7 +1861,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || tipsBossRefreshSample
   || tipsUseItemSample
   || tipsUseItem2Sample
-  || tipsGoodEquipSample ? null
+  || tipsGoodEquipSample
+  || tipsEquipFashionSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -1915,7 +1947,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || tipsBossRefreshSample
         || tipsUseItemSample
         || tipsUseItem2Sample
-        || tipsGoodEquipSample)
+        || tipsGoodEquipSample
+        || tipsEquipFashionSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -5084,6 +5117,77 @@ if (tipsGoodEquipSample) {
     tipsGoodEquipListItemsFor(
       tipsGoodEquipData);
 }
+if (tipsEquipFashionSample) {
+  if (!configTables
+      && tipsEquipFashionCase >= 0) {
+    console.error(
+      "tipsequipfashion=sample"
+      + " 需 config.xml");
+    process.exit(2);
+  }
+  const prevOf = (d) => ({
+    nameText: d.nameText,
+    nameRaw: d.nameRaw,
+    bindText: d.bindText,
+    bindRaw: d.bindRaw,
+    nameSegments: d.nameSegments,
+    bindSegments: d.bindSegments,
+    imgBgVisible: d.imgBgVisible,
+    imgBgSource: d.imgBgSource,
+    fashionImgSource:
+      d.fashionImgSource,
+    itemMc: d.itemMc,
+    starRows: d.starRows,
+    starGrpY: d.starGrpY,
+    splitBtn: d.splitBtn,
+    useItemBtn: d.useItemBtn,
+    splitData: d.splitData,
+    xy: d.xy, x: d.x, y: d.y });
+  const base = {
+    xy: { x: 100, y: 50 },
+    tables: configTables,
+    iFbP: true, sex: 0,
+    bindLabHeight: 60 };
+  const item1027 = {
+    kind: "userItem", wItemId: 1027,
+    series: 1001, btCount: 1,
+    bagType: 2 };
+  if (tipsEquipFashionCase < 0)
+    tipsEquipFashionData =
+      tipsEquipFashionSkinData({
+        opened: false });
+  else if (tipsEquipFashionCase === 1)
+    tipsEquipFashionData =
+      tipsEquipFashionSkinData({
+        ...base,
+        input: { kind: "userItem",
+          wItemId: 1059, series: 2002,
+          btCount: 3, bagType: 2 } });
+  else if (tipsEquipFashionCase === 2) {
+    const first =
+      tipsEquipFashionSkinData({
+        ...base, input: item1027 });
+    const missing =
+      tipsEquipFashionSkinData({
+        ...base,
+        input: { kind: "userItem",
+          wItemId: 999999,
+          series: 3003, btCount: 1,
+          bagType: 2 },
+        prev: prevOf(first) });
+    tipsEquipFashionData =
+      tipsEquipFashionSkinData({
+        ...base, input: item1027,
+        prev: prevOf(missing),
+        closed: true });
+  } else
+    tipsEquipFashionData =
+      tipsEquipFashionSkinData({
+        ...base, input: item1027 });
+  effectiveListItemsFor =
+    tipsEquipFashionListItemsFor(
+      tipsEquipFashionData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -5438,6 +5542,10 @@ if (tipsGoodEquipData) {
   applyTipsGoodEquipSkinData(probe,
     tipsGoodEquipData, { resIndex });
 }
+if (tipsEquipFashionData) {
+  applyTipsEquipFashionSkinData(probe,
+    tipsEquipFashionData, { resIndex });
+}
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
     recycleWinData,
@@ -5778,6 +5886,11 @@ const tipsGoodEquipStats =
   tipsGoodEquipData
   ? applyTipsGoodEquipSkinData(list,
       tipsGoodEquipData, { resIndex })
+  : null;
+const tipsEquipFashionStats =
+  tipsEquipFashionData
+  ? applyTipsEquipFashionSkinData(list,
+      tipsEquipFashionData, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -8207,6 +8320,45 @@ if (tipsGoodEquipStats) {
     + ` 未赋值`
     + ` ${tipsGoodEquipStats.unassigned}`
     + ` 宿主缺失 ${tipsGoodEquipStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (tipsEquipFashionStats) {
+  const fd = tipsEquipFashionData;
+  console.log(`fashionTip样本: case`
+    + ` ${tipsEquipFashionCase}`
+    + ` ${fd.nameText}`
+    + ` 分支${fd.branch}`
+    + ` 图${fd.fashionImgSource}`
+    + ` 底${fd.imgBgSource}`
+    + `/${fd.imgBgVisible}`
+    + ` 拆分${fd.splitBtn?.label ?? "无"}`
+    + `@${fd.splitBtn?.x ?? "-"}`
+    + ` 使用${fd.useItemBtn?.label ?? "无"}`
+    + `@${fd.useItemBtn?.x ?? "-"}`
+    + ` 关闭${fd.closed}`);
+  console.log(`fashionTip赋值: 名赋`
+    + ` ${tipsEquipFashionStats.nameAssigned}`
+    + ` bind赋`
+    + ` ${tipsEquipFashionStats.bindAssigned}`
+    + ` 图赋`
+    + ` ${tipsEquipFashionStats.fashionAssigned}`
+    + ` 图命中`
+    + ` ${tipsEquipFashionStats.fashionHit}`
+    + ` 底命中`
+    + ` ${tipsEquipFashionStats.imgBgHit}`
+    + ` source命中`
+    + ` ${tipsEquipFashionStats.sourceHit}`
+    + ` 缺失`
+    + ` ${tipsEquipFashionStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${tipsEquipFashionStats.unassigned}`
+    + ` 宿主缺失 ${tipsEquipFashionStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
