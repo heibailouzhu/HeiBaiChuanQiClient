@@ -88,7 +88,8 @@
 //     commondialog=sample[0-2|-empty] /
 //     commontarbtn=sample[0-2|-empty] /
 //     circletips=sample[0-2|-empty] /
-//     commonview=sample[0-2|-empty]:
+//     commonview=sample[0-2|-empty] /
+//     versionupdate=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -454,6 +455,10 @@ import { commonViewSkinData,
   applyCommonViewSkinData,
   COMMON_VIEW_COMMON217 }
   from "../src/common_view_skin_data.mjs";
+import { versionUpdateSkinData,
+  versionUpdateListItemsFor,
+  applyVersionUpdateSkinData }
+  from "../src/version_update_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -714,7 +719,13 @@ const commonViewArg =
   process.argv.find(
   (a) => a.startsWith(
     "commonview=sample"));
-const skinRel = commonViewArg
+const versionUpdateArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "versionupdate=sample"));
+const skinRel = versionUpdateArg
+  ? "resource/eui_skins/web/common/VersionUpdateSkin.exml"
+  : commonViewArg
   ? "resource/eui_skins/web/common/CommonViewSkin.exml"
   : circleTipsArg
   ? "resource/eui_skins/web/common/CircleTipsWinSkin.exml"
@@ -2374,6 +2385,45 @@ const buildCommonViewSample =
         arg: COMMON_VIEW_COMMON217,
         arg2: "app.SetUpView",
         arg3: [6] }] });
+};
+// versionupdate=
+// sample[0-2|-empty]:
+// (0=case21开窗, 1=点确定reload透出,
+// 2=close移监听解绑Naoc),
+// -empty 未赋值
+const versionUpdateSample =
+  !!versionUpdateArg;
+const versionUpdateCase =
+  versionUpdateArg
+    === "versionupdate=sample-empty"
+  ? -1
+  : Number(versionUpdateArg?.slice(
+      "versionupdate=sample".length))
+    || 0;
+let versionUpdateData = null;
+const buildVersionUpdateSample =
+  (page) => {
+  if (page == null || page === -1)
+    return versionUpdateSkinData({});
+  if (page === 1 || page === "1")
+    return versionUpdateSkinData({
+      events: [{ type: "openView",
+          viaNoticeCase21: true,
+          stageWidth: 1280,
+          stageHeight: 720 },
+        { type: "click",
+          target: "closeBtn" }] });
+  if (page === 2 || page === "2")
+    return versionUpdateSkinData({
+      events: [{ type: "openView",
+          stageWidth: 1280,
+          stageHeight: 720 },
+        { type: "close" }] });
+  return versionUpdateSkinData({
+    events: [{ type: "openView",
+      viaNoticeCase21: true,
+      stageWidth: 1280,
+      stageHeight: 720 }] });
 };
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
@@ -6213,6 +6263,14 @@ if (commonViewSample) {
     commonViewListItemsFor(
       commonViewData);
 }
+if (versionUpdateSample) {
+  versionUpdateData =
+    buildVersionUpdateSample(
+      versionUpdateCase);
+  effectiveListItemsFor =
+    versionUpdateListItemsFor(
+      versionUpdateData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -6634,6 +6692,11 @@ if (circleTipsData) {
 if (commonViewData) {
   applyCommonViewSkinData(probe,
     commonViewData,
+    { resIndex });
+}
+if (versionUpdateData) {
+  applyVersionUpdateSkinData(probe,
+    versionUpdateData,
     { resIndex });
 }
 if (recycleWinData) {
@@ -7058,6 +7121,12 @@ const commonViewStats =
   commonViewData
   ? applyCommonViewSkinData(list,
       commonViewData,
+      { resIndex })
+  : null;
+const versionUpdateStats =
+  versionUpdateData
+  ? applyVersionUpdateSkinData(list,
+      versionUpdateData,
       { resIndex })
   : null;
 const recycleWinStats = recycleWinData
@@ -9843,6 +9912,34 @@ if (commonViewStats) {
     + ` 未赋值`
     + ` ${commonViewStats.unassigned}`
     + ` 宿主缺失 ${commonViewStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (versionUpdateStats) {
+  const fd = versionUpdateData;
+  console.log(`versionUpdate样本: case`
+    + ` ${versionUpdateCase}`
+    + ` 宿主${fd.className}`
+    + ` 标题${fd.title}`
+    + ` 钮${fd.btnLabel}`
+    + ` 行动${fd.action}`
+    + ` reload${fd.reloadCount}`
+    + ` 穿透${fd.fallthroughDefault}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`versionUpdate赋值: source命中`
+    + ` ${versionUpdateStats.sourceHit}`
+    + ` 缺失`
+    + ` ${versionUpdateStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${versionUpdateStats.unassigned}`
+    + ` 宿主缺失 ${versionUpdateStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

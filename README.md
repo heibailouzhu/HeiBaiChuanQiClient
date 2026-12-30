@@ -8211,3 +8211,56 @@
   ActivityCommonViewSkin); 分发
   签名/UI 双套/网页版去留等楼主
   拍板项不擅自决定、不重复催问。
+- 版本更新窗 VersionUpdateSkin
+  (VersionUpdateView 独占 473x346)
+  1:1 赋值层+切片接线 (2026-12-31,
+  1:1 界面重写第一百一十步,
+  tips/common 系统第二十九步):
+  上一步点名的 common 面板。
+  居中 Group 内 chat_bg_tc1_2_png+
+  txt_name「提 示」(静态, 代码从不
+  赋值)+strLab 394x180+closeBtn
+  「确 定」109x44 (label 静态)。
+  怪癖: 构造 touchEnabled=false,
+  无 initUI/dragDropUI; 不走视图
+  管理器, 静态 openView() 每次 new
+  新实例 stage.addChildAt(e,100)
+  后 open() 无参, 重复触发叠实例
+  互不关闭; open 参数全忽略, 顺序
+  加 RESIZE 监听->绑 closeBtn->
+  strLab 赋 language_Common_241
+  「游戏已更新, 建议重新登录」->
+  onResize 自身撑满舞台, strLab
+  缺失时监听/绑钮已生效、撑满不达;
+  点「确 定」只有 location.reload()
+  不关窗不解绑不发包 (本层只透出
+  计数绝不真刷新); close 多一步
+  lEYZI.Naoc 摘除但全文件无调用方
+  疑似死代码, 二次 close 不抛;
+  调用方系统提示 case21 调
+  openView 后缺 break 穿透 default
+  再走通用提示。无外链/下载跳转/
+  第三方上报/支付。新增 14 项测试
+  (本文件 14 项), 切片
+  ?skin=versionupdate skinpage0-2
+  (0=case21 开窗, 1=点确定 reload
+  透出, 2=close), check
+  versionupdate=sample[0-2|-empty]。
+  真实核对: sample0-2 均节点9/
+  Image 命中2 缺失0/未赋值0/
+  宿主缺失无, txt_name rect
+  209,17 55x24, strLab rect
+  39,71 394x180, closeBtn
+  181,286 109x44; sample-empty
+  节点9/命中2/未赋值2;
+  commonview 回归不变 (节点20/
+  命中4/未赋值0)。全套
+  1256/1256, 未 live 复连,
+  像素对照仍待 (无 chromium)。
+  未核清: gIRYTi 基类内部/
+  lEYZI.Naoc 内部/Egret 重复
+  addEventListener 去重/舞台尺寸
+  来源内部。下一步: 其余 common
+  面板 (如 ActivityCommonViewSkin);
+  分发签名/UI 双套/网页版去留等
+  楼主拍板项不擅自决定、不重复催问。
