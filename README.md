@@ -6599,3 +6599,157 @@
   EquipContrast 等) 或
   TipsEquipView 大窗拆步,
   或 common 系统 1:1。
+- 批量使用物品提示窗
+  TipsUseItemView2 1:1
+  赋值层+切片接线
+  (2026-12-30 第九十一步,
+  tips/common 系统第十步):
+  选窗为上一步
+  TipsUseItemView 下一步
+  同上游分流类型2 本窗;
+  TipsGoodEquipView 留
+  后续步, TipsEquipView
+  大窗仍留拆步。
+  TipsUseItemViewSkin2
+  156x250 (bg_bosstips1,
+  btn_close 60x60 x139 y-9
+  btn_guanbi3/4, labTitle
+  "更好的装备" size20
+  0xeee104 y18 stroke2,
+  bag_equipk vc-35,
+  itemIcon source11000
+  vc-37, Group y130 x15
+  w127: btnSub com_jianjian/
+  btnAdd x95 com_jiajia/
+  com_bg_kuang_3 scale9/
+  lbCount"100" size20 白,
+  dressEquip"穿  戴"
+  113x44 hc1.5 vc68
+  tips_btn, autoDress 空
+  size18 0x28ee01 bottom12)。
+  核旧全类: 构造
+  _useNum=0/itemNum=0/
+  timeNum=7 (无 _cdTime)/
+  四按钮 name closeBtn/
+  dressBtn/addBtn/subBtn,
+  无 updateType;
+  data 仅 userItem 才换
+  itemData 查 StdItems,
+  行真才赋 icon+""/标题
+  labTitle=物品名 (无
+  itemName 节点)/标题色
+  GOODS_COLOR[showQuality]
+  (越界 undefined 照录),
+  数量取背包
+  getItemDataBySeries
+  (series).btCount 赋
+  _useNum=itemNum, 背包
+  查无 lbCount 仍赋残留
+  _useNum (首次"0"),
+  行假/非 userItem 图标
+  标题色数量全残留
+  (非 userItem 连
+  itemData 不换); setter
+  末尾无条件
+  dressEquip.label=
+  "批量使用" (连非
+  userItem/行缺失也赋);
+  addNum 守卫
+  _useNum<itemNum 才++,
+  subNum 守卫 _useNum>1
+  才--, 不过空跑;
+  useNum 返 _useNum 但
+  旧 js 无消费, dressBtn
+  用 curItem.btCount 非
+  useNum, 数量选择实际
+  不影响使用数量照录;
+  showCountDown 无参,
+  timeNum=7 摘旧 timer+
+  tBiJo(1000,6)+立即
+  updateTime 先显
+  "6秒后自动关闭"后 tick
+  5/4/3/2/1/0, removeTimer
+  不清文案。
+  上游 addTipsObj 路由:
+  UseItemConfig[行.type]
+  useType==1 类型3, 否则
+  行.dup>1 类型2 本窗,
+  否则类型1 (exclude/
+  openLimit 前置另判);
+  showItemUseTips 类型2
+  本窗单例 useItemTip2,
+  curItem 先换,
+  right=getRightMiddlePos
+  .x+(iFbP?220:30) bottom0
+  alpha1, updateType&&
+  跳过, data, TOUCH_TAP
+  每次 show 都 add 计数,
+  showCountDown 无参,
+  Tween bottom350 120ms+
+  wait6000+alpha0 1000ms
+  后不自动使用,
+  hideItemUseTip;
+  hide 删 tipsObj/摘
+  timer/摘监听一次/Naoc,
+  curItem 清空本窗字段
+  全残留; itemUseClick
+  仅 Button: closeBtn
+  hide+showItemTip 续显,
+  dressBtn curItem 真才
+  onUseItem(curItem,
+  btCount) 无论真假
+  hide+续显, addBtn/
+  subBtn 只调 addNum/
+  subNum 不 hide,
+  intent 只透出不真发;
+  无红点/第三方上报/外链。
+  新增 tips_use_item2_
+  skin_data+13 项测试,
+  切片 ?skin=tipsuseitem2
+  (无参数空态,
+  ?skinpage=0/1/2 样本=
+  真实 StdItems 行383
+  1转神装包 icon13255
+  type131 dup9999
+  btCount5 sub 两次到3/
+  行383 后行412 强化石
+  凭证 icon13272 背包
+  查无 lbCount 残留3/
+  行383 后 StdItems 缺失
+  残留再非 userItem hide),
+  check tipsuseitem2=
+  sample[0-2|-empty]。
+  真实核对: 四样本节点28/
+  Image 命中8缺失0/
+  宿主缺失无, sample
+  1转神装包 13255 命中
+  色15064527 数量3/5
+  批量使用/6秒后自动关闭/
+  监听1/0/未赋值0,
+  sample1 强化石凭证
+  13272 色15064527
+  数量残留3/5 监听2/0/
+  未赋值0, sample2 图标
+  标题数量残留1转神装包
+  4/5 监听3/1 关闭true
+  未赋值0, sample-empty
+  更好的装备/穿  戴
+  11000/数量100/未赋值3;
+  tipsuseitem sample 回归
+  不变 (节点15/Image
+  命中4缺失0)。
+  全套 1021/1021,
+  未 live 复连, 像素对照
+  仍待 (无 chromium)。
+  未核清: TOUCH_TAP 重复
+  add 去重/KHNO timer
+  精确时序/iFbP 判定来源/
+  Naoc 入池后残留/
+  getItemDataBySeries
+  背包三组构成。
+  下一步: 其余 tips
+  (GoodEquip/EquipFashion/
+  InsuffResources/
+  EquipContrast 等) 或
+  TipsEquipView 大窗拆步,
+  或 common 系统 1:1。
