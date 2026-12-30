@@ -7579,3 +7579,80 @@
   签名/UI 双套/网页版去留
   等楼主拍板项不擅自决定、
   不重复催问。
+- 装备提示窗 TipsEquipView
+  1:1 赋值层拆步四
+  (2026-12-30 第一百零一步,
+  tips/common 第二十步):
+  getEquipSuitAttr 套装与
+  getEquipResonanceAttr 共鸣
+  赋值层+切片接线, 大窗
+  正文 bodyPending 归 0;
+  表/穿戴源未接时
+  pendingSegments 逐段显形
+  (suitCfgFor/resonanceCfg
+  For/stdItemFor/equips/
+  suitEquips/other* 注入,
+  旧段文本注入已移除)。
+  核旧全类怪癖: 套装 cfg
+  缺失回 "" (调用方已拼
+  换行), NeedItemId for-in
+  逐件 getAllEquip
+  (suitEquips+equips 宽松
+  相等) 已穿绿 0x28ee01
+  计数 (StdItems 行缺失
+  也计数不拼名) 未穿灰
+  0x808080, 属性行色
+  getSuitAttrColor 数穿戴
+  同组 floor(/100) 且
+  %100>=本件件数 (含
+  NeedItemId 外/重复/高阶)
+  ==suitnum 才 2682369
+  否则 8421504 十进制拼接,
+  头 [套装属性](s/suitnum);
+  共鸣 cfg/equips 假回 ""
+  连 [内功共鸣] 标题不显,
+  只查 equips 不含
+  suitEquips, 逐档命中
+  外层不 break 最后档胜出,
+  青字 0x78fff5 逐行,
+  cfg.attr 缺失读 length
+  抛错 (名已赋 bind 残留);
+  other 不对称: 套装
+  otherType!=0 走他人
+  (负数也走), 共鸣 >0
+  才走他人 (负数走自己);
+  StdItems package 套装
+  恒走自己且无共鸣段。
+  无第三方上报/外链。
+  新增 7 项测试 (本文件
+  42 项), 切片
+  ?skin=tipsequip
+  skinpage0-6 新增 6=穿戴
+  套装 2/3+共鸣, check
+  tipsequip=sample[0-6|
+  -empty]。真实核对: 八样本
+  节点12/Image 命中3缺失0/
+  宿主缺失无, sample0-6
+  未赋值0, sample6 套装
+  (2/3) 绿绿灰+8421504
+  属性行+共鸣青字行,
+  sample-empty 星王项链
+  未赋值5; tipsattritem
+  回归不变 (节点11/Image
+  命中3缺失0/未赋值0)。
+  全套 1135/1135, 未 live
+  复连, 像素对照仍待
+  (无 chromium)。未核清:
+  iFbP 语义/监听去重/
+  textFlow 残留/onResizeUI/
+  bindLab.height 量测/
+  Btn9Skin 尺寸/Naoc 语义/
+  Suit/Resonance 表与穿戴
+  源未接 ConfigTables。
+  下一步: 其余 tips/common
+  面板 (TipsArticlesItem 无
+  皮肤程序化件等) 或
+  forge/recharge/tips 剩余
+  皮肤; 分发签名/UI 双套/
+  网页版去留等楼主拍板项
+  不擅自决定、不重复催问。

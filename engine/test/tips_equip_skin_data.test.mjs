@@ -1,12 +1,12 @@
 // 装备提示窗 TipsEquipView
-// 拆步一+二+三 1:1 数据赋值
+// 拆步一+二+三+四 1:1 数据赋值
 // 测试:
 // 合成 updateStr 入口/头部
 // 喂赋值层, 仿真实
 // TipsEquipSKin 结构核
 // apply; 真实资源核对走
 // tools/check_skin_view
-// tipsequip=sample[0-5|-empty]。
+// tipsequip=sample[0-6|-empty]。
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseExmlSkin }
@@ -373,30 +373,161 @@ test("wStar 无 Upstar 表抛错星行已上屏", () => {
   assert.deepEqual(d.pendingSegments, []);
 });
 
-test("套装共鸣 pending 段注入显形", () => {
-  const row = { ...ROW, suitId: 101,
-    resonanceId: 7 };
+const SUIT_ROW = { ...ROW,
+  suitId: 101, resonanceId: 7 };
+const SUIT_CFG = {
+  NeedItemId: [1001, 1002, 1003],
+  suitnum: 3,
+  attr: [{ type: 5, value: 20 }] };
+const RES_CFG = { attr: [
+  { itemid: 1001,
+    attr: [{ type: 5, value: 1 }] },
+  { itemid: 1002,
+    attr: [{ type: 5, value: 2 }] }] };
+const suitStd = (id) => ({
+  1001: { name: "测试之剑",
+    suitId: 101 },
+  1002: { name: "套装甲",
+    suitId: 101 },
+  1003: { name: "套装靴",
+    suitId: 101 } })[id] ?? null;
+const suitWorn = (extra = {}) =>
+  tipsEquipSkinData({
+    kind: "userItem", tipsType: 2,
+    item: { wItemId: 1001,
+      bagType: 1, sourceStr: "" },
+    stdRow: SUIT_ROW,
+    suitCfgFor: () => SUIT_CFG,
+    resonanceCfgFor: () => RES_CFG,
+    stdItemFor: suitStd,
+    equips: [{ wItemId: 1001 }],
+    suitEquips: [{ wItemId: 1002 }],
+    ...extra });
+
+test("套装共鸣未接表 pending 显形", () => {
   const d = tipsEquipSkinData({
     kind: "userItem", tipsType: 2,
     item: { wItemId: 1001,
       bagType: 1, sourceStr: "" },
-    stdRow: row });
+    stdRow: SUIT_ROW });
   assert.deepEqual(d.pendingSegments,
     ["suit", "resonance"]);
-  // 共鸣空连标题不显
   assert.ok(!d.bindRaw.includes(
     "内功共鸣"));
-  const d2 = tipsEquipSkinData({
-    kind: "userItem", tipsType: 2,
-    item: { wItemId: 1001,
-      bagType: 1, sourceStr: "" },
-    stdRow: row,
-    suitAttrText: "套装段\n",
-    resonanceAttrText: "共鸣段\n" });
+  assert.ok(!d.bindRaw.includes(
+    "套装属性"));
+});
+
+test("套装已穿绿未穿灰色未满灰", () => {
+  const d = suitWorn();
+  assert.deepEqual(d.pendingSegments,
+    []);
+  assert.ok(d.bindRaw.includes(
+    "[套装属性](2/3)|\n"
+    + "|C:0x28ee01&T:测试之剑|\n"
+    + "|C:0x28ee01&T:套装甲|\n"
+    + "|C:0x808080&T:套装靴|\n"
+    + "|C:8421504&T:体力上限：+20|\n"));
+  // 共鸣只查 equips: 1001 档命中
+  assert.ok(d.bindRaw.includes(
+    "[内功共鸣]|\n"
+    + "|C:0x78fff5&T:体力上限：+1|\n"));
+});
+
+test("套装集满属性行变色共鸣末档胜", () => {
+  const d = suitWorn({
+    equips: [{ wItemId: 1001 },
+      { wItemId: 1002 },
+      { wItemId: 1003 }],
+    suitEquips: [] });
+  assert.ok(d.bindRaw.includes(
+    "[套装属性](3/3)|"));
+  assert.ok(d.bindRaw.includes(
+    "|C:2682369&T:体力上限：+20|"));
+  // 两档都命中取最后 1002 档
+  assert.ok(d.bindRaw.includes(
+    "体力上限：+2|"));
+  assert.ok(!d.bindRaw.includes(
+    "体力上限：+1|"));
+});
+
+test("套装 cfg 缺失回空共鸣无命中无标题",
+  () => {
+  const d = suitWorn({
+    suitCfgFor: () => null,
+    equips: [{ wItemId: 5555 }],
+    suitEquips: [] });
+  assert.deepEqual(d.pendingSegments,
+    []);
+  assert.ok(!d.bindRaw.includes(
+    "套装属性"));
+  assert.ok(!d.bindRaw.includes(
+    "内功共鸣"));
+});
+
+test("套装行缺失已穿仍计数不拼名", () => {
+  const d = suitWorn({
+    suitCfgFor: () => ({
+      NeedItemId: [9999],
+      suitnum: 1, attr: [] }),
+    resonanceCfgFor: () => null,
+    equips: [{ wItemId: 9999 }],
+    suitEquips: [] });
+  assert.ok(d.bindRaw.includes(
+    "[套装属性](1/1)|\n"));
+});
+
+test("other 负数套装走他人共鸣走自己",
+  () => {
+  const d = suitWorn({
+    otherType: -1,
+    otherEquips: [],
+    otherSuitEquips: [] });
+  assert.ok(d.bindRaw.includes(
+    "[套装属性](0/3)|"));
+  assert.ok(d.bindRaw.includes(
+    "[内功共鸣]|"));
+  const d2 = suitWorn({
+    otherType: 1,
+    otherEquips: [],
+    otherSuitEquips: [] });
   assert.ok(d2.bindRaw.includes(
-    "\n套装段\n"));
-  assert.ok(d2.bindRaw.includes(
-    "[内功共鸣]|\n共鸣段\n"));
+    "[套装属性](0/3)|"));
+  assert.ok(!d2.bindRaw.includes(
+    "内功共鸣"));
+});
+
+test("共鸣 cfg 缺 attr 抛错 bind 残留",
+  () => {
+  const prev = worn();
+  const d = suitWorn({
+    resonanceCfgFor: () => ({}),
+    prev });
+  assert.equal(d.threw, true);
+  assert.equal(d.throwStage,
+    "resonance");
+  assert.equal(d.nameText, "测试之剑");
+  assert.equal(d.bindRaw, prev.bindRaw);
+});
+
+test("StdItems package 套装走自己无共鸣",
+  () => {
+  const d = tipsEquipSkinData({
+    kind: "stdItems", item: SUIT_ROW,
+    otherType: 5,
+    suitCfgFor: () => SUIT_CFG,
+    resonanceCfgFor: () => RES_CFG,
+    stdItemFor: suitStd,
+    equips: [{ wItemId: 1001 }],
+    suitEquips: [{ wItemId: 1002 }],
+    otherEquips: [],
+    otherSuitEquips: [] });
+  assert.deepEqual(d.pendingSegments,
+    []);
+  assert.ok(d.bindRaw.includes(
+    "[套装属性](2/3)|"));
+  assert.ok(!d.bindRaw.includes(
+    "内功共鸣"));
 });
 
 test("bag 开服天数+setAttr+conds 序",
@@ -456,7 +587,8 @@ test("StdItems package 无极无共鸣蓝字",
     const d = tipsEquipSkinData({
       kind: "stdItems",
       item: { ...ROW, resonanceId: 7 },
-      resonanceAttrText: "共鸣段\n" });
+      resonanceCfgFor: () => RES_CFG,
+      equips: [{ wItemId: 1001 }] });
     assert.equal(d.branch,
       "std-package");
     assert.equal(d.nameText,
@@ -754,5 +886,5 @@ test("apply 透出星行按钮统计", () => {
     strGrp.runtimeData.starRows.length, 1);
   assert.equal(stats.bodyPending,
     EQUIP_BODY_PENDING);
-  assert.equal(EQUIP_BODY_PENDING, 1);
+  assert.equal(EQUIP_BODY_PENDING, 0);
 });

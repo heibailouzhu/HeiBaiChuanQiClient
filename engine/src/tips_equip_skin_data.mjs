@@ -1,9 +1,9 @@
 // 装备提示窗 TipsEquipView
-// 1:1 界面赋值层拆步一+二+三
+// 1:1 界面赋值层拆步一+二+三+四
 // (2026-12-30, 1:1 界面重写
-// 第九十八/九十九/一百步,
-// tips/common 第十七/十八/
-// 十九步):
+// 第九十八/九十九/一百/
+// 一百零一步, tips/common
+// 第十七/十八/十九/二十步):
 // 大窗拆步, 拆步一做构造/
 // inItFunction/updateSurplus
 // UseCount/updateStr 入口
@@ -22,14 +22,12 @@
 // 更正拆步一「StdItems 非
 // package imgBg 全残留」--
 // 实际 setAttr 会赋);
-// getEquipSuitAttr 套装与
-// getEquipResonanceAttr 共鸣
-// 留后续步, 显形未赋值
-// (bodyPending=1 组, 命中时
-// pendingSegments 逐段透出,
-// 套装/共鸣段文本可注入
-// suitAttrText/resonanceAttr
-// Text 缺省 "" 显形不编造)。
+// 拆步四做 getEquipSuitAttr
+// 套装与 getEquipResonance
+// Attr 共鸣 (bodyPending
+// 归 0; 表/穿戴源未接时
+// pendingSegments 逐段
+// 显形不编造)。
 // 皮肤 TipsEquipSKin 宽 334:
 // 9s_tipsbg 底 + imgBg
 // bag_piliangbg_1 (scale9
@@ -131,12 +129,11 @@
 //   getAllAttrs(原数组),
 //   假 o 停 ""。suitId>0
 //   o+="\n"+getEquipSuitAttr
-//   (suitId,a) (后续步);
-//   resonanceId 真值才查共鸣
-//   v, v 非空才 o+="\n|C:
-//   0xf1ed02&T:[内功共鸣]|\n"
-//   +v (v 空连标题不显,
-//   后续步)。wStar>0:
+//   (suitId,a); resonanceId
+//   真值才查共鸣 v, v 非空
+//   才 o+="\n|C:0xf1ed02&T:
+//   [内功共鸣]|\n"+v (v 空
+//   连标题不显)。wStar>0:
 //   o+="\n|C:0xf1ed02&T:
 //   [锻造属性]|" 先赋
 //   bindLab, 再星行 (下);
@@ -232,8 +229,8 @@
 //   [极]; staitcAttrs 真
 //   o=getAllAttrs(concat
 //   副本); suitId>0 o+="\n"
-//   +套装 (a 不传默认 0,
-//   后续步); 无共鸣段
+//   +套装 (a 不传默认 0);
+//   无共鸣段
 //   (resonanceId 也不查,
 //   与 userItem 不对称照录);
 //   o 非空 o+="\n"; A=
@@ -289,6 +286,49 @@
 //   (复用 soulAttrLine 无色
 //   变体=meridianAttrLine
 //   口径, 与时装窗同)。
+// - getEquipSuitAttr(e,i=0)
+//   (拆步四): SuitItemCfg[e]
+//   缺失回 "" (调用方已拼
+//   "\n" 照录); NeedItemId
+//   for-in 逐件 getAllEquip
+//   (suitEquips.concat
+//   (equips) wItemId 宽松
+//   相等, i==0 自己否则
+//   otherPlayerEquips, 负数
+//   也走他人) 判定已穿,
+//   StdItems 行在才拼名
+//   (已穿 0x28ee01 绿 s++
+//   行缺失也计数, 未穿
+//   0x808080 灰); 属性行色
+//   getSuitAttrColor(floor
+//   (e/100),e%100,suitnum):
+//   数穿戴中 suitId>0 且
+//   floor(/100) 同组且
+//   %100>=本件 %100 的件数
+//   (含 NeedItemId 外/重复/
+//   高阶件), ==suitnum 才
+//   2682369 否则 8421504
+//   (十进制原样拼接);
+//   头 [套装属性](s/suitnum)
+//   +件名+属性行 (attr
+//   for-in, 空行不拼)。
+// - getEquipResonanceAttr
+//   (e,i) (拆步四): cfg 或
+//   equips 假回 ""; i>0 才
+//   他人 equips (负数走
+//   自己, 与套装不对称
+//   照录), 只查 equips 不含
+//   suitEquips; cfg.attr
+//   逐档找 wItemId 宽松
+//   相等 itemid, 外层不
+//   break 最后命中档胜出,
+//   无命中回 "" 连标题不
+//   显; 命中档 attr 青字
+//   0x78fff5 逐行; cfg.attr
+//   缺失读 .length 抛错
+//   (名已赋 bind 残留),
+//   equips 含 null 读
+//   wItemId 抛错照录。
 // - getOtherAttr(e,i): conds
 //   文真 +"\n", desc 真
 //   +"\n", 蓝字 (topLine
@@ -322,9 +362,9 @@
 // onResizeUI 基类行为/
 // bindLab.height 布局量测/
 // Btn9Skin 尺寸与 Naoc 精确
-// 语义/套装共鸣判定与
-// Suit/Resonance 表未接
-// (后续步)。
+// 语义/Suit/Resonance 表
+// 与穿戴源未接 ConfigTables
+// (注入显形 pending)。
 import { resolveSource }
   from "./exml.mjs";
 import {
@@ -373,8 +413,12 @@ export const EQUIP_SCROLLER_MAX_OFF =
 export const EQUIP_NAME_DEFAULT =
   "星王项链";
 // 正文未做项组: 套装共鸣
-// (星行/按钮拆步三已做)。
-export const EQUIP_BODY_PENDING = 1;
+// 拆步四已做, 归 0。
+export const EQUIP_BODY_PENDING = 0;
+export const EQUIP_SUIT_COLOR_OFF =
+  8421504;
+export const EQUIP_SUIT_COLOR_ON =
+  2682369;
 export const EQUIP_STAR_GRP_X = 15;
 export const EQUIP_STAR_GRP_DY = 12;
 export const EQUIP_BTN_DY = 18;
@@ -420,6 +464,100 @@ export function
     }
   }
   return s;
+}
+
+// 旧 getEquipSuitAttr 本体:
+// cfg 缺失回 ""; equips/
+// suitEquips 须数组 (含
+// null 读 wItemId 抛错照录),
+// stdItemFor(id) 查 StdItems
+// 行 (缺省全缺失: 件名不拼、
+// 色计数 0)。
+export function
+    tipsEquipSuitAttr(suitId, cfg, {
+  equips = [], suitEquips = [],
+  stdItemFor = null } = {}) {
+  if (!cfg) return "";
+  const worn =
+    suitEquips.concat(equips);
+  const getAllEquip = (id) => {
+    for (const e of worn)
+      if (e.wItemId == id)
+        return true;
+    return false;
+  };
+  let s = 0, a = "", f = "";
+  for (const k in cfg.NeedItemId) {
+    const needId = cfg.NeedItemId[k];
+    const h = stdItemFor
+      ? stdItemFor(needId) : null;
+    if (getAllEquip(needId)) {
+      if (h) a += "|C:0x28ee01&T:"
+        + h.name + "|\n";
+      s += 1;
+    } else if (h)
+      a += "|C:0x808080&T:" + h.name
+        + "|\n";
+  }
+  const p = Math.floor(suitId / 100);
+  const u = suitId % 100;
+  let cnt = 0;
+  for (const e of worn) {
+    if (e.wItemId) {
+      const l = stdItemFor
+        ? stdItemFor(e.wItemId)
+        : null;
+      if (l && l.suitId > 0
+          && Math.floor(l.suitId / 100)
+            == p
+          && l.suitId % 100 >= u)
+        cnt += 1;
+    }
+  }
+  const color = cnt == cfg.suitnum
+    ? EQUIP_SUIT_COLOR_ON
+    : EQUIP_SUIT_COLOR_OFF;
+  const g = [];
+  for (const k in cfg.attr)
+    g.push(cfg.attr[k]);
+  for (const attr of g) {
+    const line = soulAttrLine(attr, g);
+    if (line !== "")
+      f += "|C:" + color + "&T:"
+        + line + "|\n";
+  }
+  return "|C:0xf1ed02&T:[套装属性]("
+    + s + "/" + cfg.suitnum + ")|\n"
+    + a + f;
+}
+
+// 旧 getEquipResonanceAttr
+// 本体: cfg/equips 假回 "";
+// cfg.attr 缺失读 .length
+// 抛错, 最后命中档胜出。
+export function
+    tipsEquipResonanceAttr(cfg,
+      equips) {
+  let n = "";
+  if (cfg && equips) {
+    let r = [];
+    for (let o = 0;
+        o < cfg.attr.length; o++)
+      for (let l = 0;
+          l < equips.length; l++)
+        if (equips[l].wItemId
+            == cfg.attr[o].itemid) {
+          r = cfg.attr[o].attr;
+          break;
+        }
+    for (let o = 0; o < r.length; o++) {
+      const i = soulAttrLine(r[o], r);
+      if ("" != i)
+        n += "|C:0x78fff5&T:" + i
+          + "|\n";
+    }
+  }
+  return n;
 }
 
 // 旧 AttributeData.getBestAttrs:
@@ -484,10 +622,15 @@ export function
 // (null=整表缺失抛错照录),
 // bindLabHeight 布局量测
 // 注入 (星组/按钮 y 基准);
-// suitAttr
-// Text/resonanceAttrText 为
-// 后续步套装/共鸣段注入
-// (缺省 "" 显形 pending);
+// otherType 为 updateStr
+// 第四参 a; suitCfgFor/
+// resonanceCfgFor/stdItemFor
+// 查 Suit/Resonance/
+// StdItems 表, equips/
+// suitEquips 与 other* 为
+// 自己/他人穿戴源, 任一
+// 未接 (null) 命中段
+// pending 显形不编造;
 // closed 表示 close 后残留。
 export function
     tipsEquipSkinData({
@@ -505,8 +648,14 @@ export function
   buffConfFor = null,
   upstarRowsFor = null,
   bindLabHeight = 0,
-  suitAttrText = "",
-  resonanceAttrText = "",
+  otherType = 0,
+  suitCfgFor = null,
+  resonanceCfgFor = null,
+  stdItemFor = null,
+  equips = null,
+  suitEquips = null,
+  otherEquips = null,
+  otherSuitEquips = null,
 } = {}) {
   let imgBgVisible =
     prev?.imgBgVisible ?? true;
@@ -621,6 +770,55 @@ export function
       + tipsEquipFashionBindByType(row)
       + "|\n";
     return n + s;
+  };
+  const suitSegment = (suitId,
+      other) => {
+    if (!suitCfgFor) {
+      pendingSegments.push("suit");
+      return "";
+    }
+    const cfg = suitCfgFor(suitId);
+    if (!cfg) return "";
+    const eq = other
+      ? otherEquips : equips;
+    const seq = other
+      ? otherSuitEquips : suitEquips;
+    if (!eq || !seq) {
+      pendingSegments.push("suit");
+      return "";
+    }
+    try {
+      return tipsEquipSuitAttr(
+        suitId, cfg, { equips: eq,
+          suitEquips: seq,
+          stdItemFor });
+    } catch (err) {
+      throwStage = "suit";
+      throw err;
+    }
+  };
+  const resonanceSegment = (id,
+      other) => {
+    if (!resonanceCfgFor) {
+      pendingSegments
+        .push("resonance");
+      return "";
+    }
+    const cfg = resonanceCfgFor(id);
+    const eq = other
+      ? otherEquips : equips;
+    if (cfg && !eq) {
+      pendingSegments
+        .push("resonance");
+      return "";
+    }
+    try {
+      return tipsEquipResonanceAttr(
+        cfg, eq);
+    } catch (err) {
+      throwStage = "resonance";
+      throw err;
+    }
   };
   // 旧 setAttr: imgBg/itemMc/
   // nameLab 赋值 + 返回 bind
@@ -756,19 +954,20 @@ export function
                 l.staitcAttrs);
             if (l.suitId > 0) {
               o += "\n";
-              o += suitAttrText;
-              pendingSegments
-                .push("suit");
+              o += suitSegment(l.suitId,
+                !(0 == otherType));
             }
             if (l.resonanceId) {
-              pendingSegments
-                .push("resonance");
-              if ("" != resonanceAttrText) {
+              const v =
+                resonanceSegment(
+                  l.resonanceId,
+                  otherType > 0);
+              if ("" != v) {
                 o += "\n";
                 o += "|C:0xf1ed02&T:"
                   + "[内功共鸣]|";
                 o += "\n";
-                o += resonanceAttrText;
+                o += v;
               }
             }
             if (r.wStar > 0) {
@@ -922,9 +1121,8 @@ export function
             item.staitcAttrs.concat());
         if (item.suitId > 0) {
           o += "\n";
-          o += suitAttrText;
-          pendingSegments
-            .push("suit");
+          o += suitSegment(
+            item.suitId, false);
         }
         if ("" != o) o += "\n";
         let extra = "";

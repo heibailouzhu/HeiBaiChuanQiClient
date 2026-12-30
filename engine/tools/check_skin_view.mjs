@@ -80,7 +80,7 @@
 //     tipsequipcontrast=sample[0-2|-empty] /
 //     tipsstarlevel=sample[0-2|-empty] /
 //     tipsattritem=sample[0-2|-empty] /
-//     tipsequip=sample[0-5|-empty]:
+//     tipsequip=sample[0-6|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -1934,7 +1934,7 @@ const tipsAttrItemCase =
     || 0;
 let tipsAttrItemData = null;
 // tipsequip=
-// sample[0-5|-empty]:
+// sample[0-6|-empty]:
 // (0=穿戴 [极]正文+剩余5,
 // 1=StdItems 非 package
 // setAttr 覆盖+Tips7, 2=
@@ -1942,9 +1942,9 @@ let tipsAttrItemData = null;
 // 药品缺 attrs 抛错 bind
 // 残留, 4=穿戴 wStar3 星行
 // +紫字标签, 5=bag 触屏
-// dup 拆分/使用双钮),
-// -empty 未赋值空态;
-// 套装共鸣 pending
+// dup 拆分/使用双钮, 6=
+// 穿戴套装 2/3+共鸣),
+// -empty 未赋值空态
 const tipsEquipSample =
   !!tipsEquipArg;
 const tipsEquipCase =
@@ -5572,6 +5572,37 @@ if (tipsEquipSample) {
           isShowUseBtn: 1 },
         isTouch: true,
         bindLabHeight: 80 });
+  else if (tipsEquipCase === 6)
+    tipsEquipData =
+      tipsEquipSkinData({
+        kind: "userItem",
+        tipsType: 2,
+        item: { wItemId: 1001,
+          bagType: 1, sourceStr: "" },
+        stdRow: { ...row,
+          suitId: 101,
+          resonanceId: 7 },
+        suitCfgFor: () => ({
+          NeedItemId:
+            [1001, 1002, 1003],
+          suitnum: 3,
+          attr: [{ type: 5,
+            value: 20 }] }),
+        resonanceCfgFor: () => ({
+          attr: [{ itemid: 1001,
+            attr: [{ type: 5,
+              value: 1 }] }] }),
+        stdItemFor: (id) => ({
+          1001: { name: "测试之剑",
+            suitId: 101 },
+          1002: { name: "套装甲",
+            suitId: 101 },
+          1003: { name: "套装靴",
+            suitId: 101 } })[id]
+          ?? null,
+        equips: [{ wItemId: 1001 }],
+        suitEquips:
+          [{ wItemId: 1002 }] });
   else
     tipsEquipData = worn();
   effectiveListItemsFor =
