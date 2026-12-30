@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -637,6 +637,11 @@ import { giftShowSkinData,
   applyGiftShowSkinData,
   giftShowSkinSignature }
   from "../src/common_gift_show_skin_data.mjs";
+import { commonDialogSkinData,
+  commonDialogListItemsFor,
+  applyCommonDialogSkinData,
+  commonDialogSkinSignature }
+  from "../src/common_dialog_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -830,7 +835,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "tipsstarlevel",
   "tipsattritem",
   "tipsequip", "getprops", "gaimitem",
-  "giftselect", "giftshow"]
+  "giftselect", "giftshow",
+  "commondialog"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -4649,6 +4655,54 @@ const buildGiftShowSkinData =
       stdItemFor, itemInfoFor, prev });
   return prev;
 };
+
+// 通用对话框基类 CommonDialog
+// 覆盖层数据: 无参数未赋值
+// 空态; ?skinpage=0/1/2 样本
+// (0=标题+舞台尺寸+OnAdded,
+// 1=hideBtn/topBtn 赋 false
+// 恒真关按钮隐藏+定时,
+// 2=OnRemoved 显形他人+
+// closeBtn 重复绑泄漏)。
+const buildCommonDialogSkinData =
+  (page) => {
+  if (page == null || page === -1)
+    return commonDialogSkinData({});
+  if (page === 1 || page === "1")
+    return commonDialogSkinData({
+      events: [
+        { type: "setHideBtn",
+          value: false },
+        { type: "setTopBtn",
+          value: false },
+        { type: "setReturnButton",
+          btn: "btnSample" },
+        { type: "childrenCreated",
+          stageWidth: 1280,
+          stageHeight: 720,
+          parentPresent: true,
+          stage: true },
+        { type: "onAdded",
+          target: "sampleTarget" } ] });
+  const prev = commonDialogSkinData({
+    seedList: [{ id: "other",
+      maskVisible: true }],
+    events: [
+      { type: "setTitle",
+        value: "合成标题", stage: true },
+      { type: "childrenCreated",
+        stageWidth: 1280,
+        stageHeight: 720,
+        parentPresent: true,
+        stage: true },
+      { type: "onAdded",
+        target: "sampleTarget" } ] });
+  if (page === 2 || page === "2")
+    return commonDialogSkinData({
+      prev,
+      events: [{ type: "onRemoved" }] });
+  return prev;
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -4742,7 +4796,9 @@ const checkSkinRebuild = (now) => {
       || skinKind
         === "giftselect"
       || skinKind
-        === "giftshow") {
+        === "giftshow"
+      || skinKind
+        === "commondialog") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -4903,6 +4959,9 @@ const checkSkinRebuild = (now) => {
             params.get("skinpage"))
       : skinKind === "giftshow"
         ? buildGiftShowSkinData(
+            params.get("skinpage"))
+      : skinKind === "commondialog"
+        ? buildCommonDialogSkinData(
             params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
@@ -5067,6 +5126,8 @@ const checkSkinRebuild = (now) => {
         ? giftSelectSkinSignature(data)
       : skinKind === "giftshow"
         ? giftShowSkinSignature(data)
+      : skinKind === "commondialog"
+        ? commonDialogSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -5276,6 +5337,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/common/CommonGiftSelectWinSKin.exml"
                   : skinKind === "giftshow"
                     ? "resource/eui_skins/web/common/CommonGiftShowSKin.exml"
+                  : skinKind === "commondialog"
+                    ? "resource/eui_skins/web/common/CommonDialogSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -5445,7 +5508,9 @@ if (skinInfo.enabled) {
       || skinKind
         === "giftselect"
       || skinKind
-        === "giftshow") {
+        === "giftshow"
+      || skinKind
+        === "commondialog") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -5607,6 +5672,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "giftshow"
           ? buildGiftShowSkinData(
+              params.get("skinpage"))
+        : skinKind === "commondialog"
+          ? buildCommonDialogSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -5808,6 +5876,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "giftshow"
           ? giftShowSkinSignature(
+              listData)
+        : skinKind === "commondialog"
+          ? commonDialogSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -6047,6 +6118,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "giftshow"
                     ? giftShowListItemsFor(
+                        data)
+                  : skinKind === "commondialog"
+                    ? commonDialogListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -6378,6 +6452,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "giftshow"
                     ? applyGiftShowSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "commondialog"
+                    ? applyCommonDialogSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -6823,6 +6900,8 @@ if (skinInfo.enabled) {
                       ? "GiftSelect"
                       : skinKind === "giftshow"
                       ? "GiftShow"
+                      : skinKind === "commondialog"
+                      ? "CommonDialog"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -7285,6 +7364,13 @@ if (skinInfo.enabled) {
         : skinKind === "giftshow" && data
         ? ` giftShow ${data.title}`
           + ` 条目${data.items.length}`
+          + ` 分支${data.branch}`
+          + (data.threw
+            ? ` 抛错${data.throwStage}` : "")
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "commondialog" && data
+        ? ` commonDialog ${data.titleText}`
+          + ` mask${data.maskWidth}x${data.maskHeight}`
           + ` 分支${data.branch}`
           + (data.threw
             ? ` 抛错${data.throwStage}` : "")

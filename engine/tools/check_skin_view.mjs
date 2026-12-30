@@ -84,7 +84,8 @@
 //     getprops=sample[0-2|-empty] /
 //     gaimitem=sample[0-2|-empty] /
 //     giftselect=sample[0-2|-empty] /
-//     giftshow=sample[0-2|-empty]:
+//     giftshow=sample[0-2|-empty] /
+//     commondialog=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -433,6 +434,10 @@ import { giftShowSkinData,
   giftShowListItemsFor,
   applyGiftShowSkinData }
   from "../src/common_gift_show_skin_data.mjs";
+import { commonDialogSkinData,
+  commonDialogListItemsFor,
+  applyCommonDialogSkinData }
+  from "../src/common_dialog_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -677,7 +682,13 @@ const giftShowArg =
   process.argv.find(
   (a) => a.startsWith(
     "giftshow=sample"));
-const skinRel = giftShowArg
+const commonDialogArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "commondialog=sample"));
+const skinRel = commonDialogArg
+  ? "resource/eui_skins/web/common/CommonDialogSkin.exml"
+  : giftShowArg
   ? "resource/eui_skins/web/common/CommonGiftShowSKin.exml"
   : giftSelectArg
   ? "resource/eui_skins/web/common/CommonGiftSelectWinSKin.exml"
@@ -2144,6 +2155,71 @@ const buildGiftShowSample =
     return giftShowSkinData({
       openArgs: [0],
       stdItemFor, itemInfoFor, prev });
+  return prev;
+};
+
+// commondialog=
+// sample[0-2|-empty]:
+// (0=标题+舞台尺寸+OnAdded,
+// 1=hideBtn/topBtn 赋 false
+// 恒真, 2=OnRemoved 泄漏),
+// -empty 未赋值
+const commonDialogSample =
+  !!commonDialogArg;
+const commonDialogCase =
+  commonDialogArg
+    === "commondialog=sample-empty"
+  ? -1
+  : Number(commonDialogArg?.slice(
+      "commondialog=sample".length))
+    || 0;
+let commonDialogData = null;
+
+// 通用对话框基类 CommonDialog
+// 覆盖层数据: 无参数未赋值
+// 空态; sample0-2 样本
+// (0=标题+舞台尺寸+OnAdded,
+// 1=hideBtn/topBtn 赋 false
+// 恒真关按钮隐藏+定时,
+// 2=OnRemoved 显形他人+
+// closeBtn 重复绑泄漏)。
+const buildCommonDialogSample =
+  (page) => {
+  if (page == null || page === -1)
+    return commonDialogSkinData({});
+  if (page === 1 || page === "1")
+    return commonDialogSkinData({
+      events: [
+        { type: "setHideBtn",
+          value: false },
+        { type: "setTopBtn",
+          value: false },
+        { type: "setReturnButton",
+          btn: "btnSample" },
+        { type: "childrenCreated",
+          stageWidth: 1280,
+          stageHeight: 720,
+          parentPresent: true,
+          stage: true },
+        { type: "onAdded",
+          target: "sampleTarget" } ] });
+  const prev = commonDialogSkinData({
+    seedList: [{ id: "other",
+      maskVisible: true }],
+    events: [
+      { type: "setTitle",
+        value: "合成标题", stage: true },
+      { type: "childrenCreated",
+        stageWidth: 1280,
+        stageHeight: 720,
+        parentPresent: true,
+        stage: true },
+      { type: "onAdded",
+        target: "sampleTarget" } ] });
+  if (page === 2 || page === "2")
+    return commonDialogSkinData({
+      prev,
+      events: [{ type: "onRemoved" }] });
   return prev;
 };
 const listItemsFor = buffSample || achieveSample || detailSample
@@ -5952,6 +6028,14 @@ if (giftShowSample) {
     giftShowListItemsFor(
       giftShowData);
 }
+if (commonDialogSample) {
+  commonDialogData =
+    buildCommonDialogSample(
+      commonDialogCase);
+  effectiveListItemsFor =
+    commonDialogListItemsFor(
+      commonDialogData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -6355,6 +6439,11 @@ if (giftShowData) {
     giftShowData,
     { resIndex });
 }
+if (commonDialogData) {
+  applyCommonDialogSkinData(probe,
+    commonDialogData,
+    { resIndex });
+}
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
     recycleWinData,
@@ -6753,6 +6842,12 @@ const giftShowStats =
   giftShowData
   ? applyGiftShowSkinData(list,
       giftShowData,
+      { resIndex })
+  : null;
+const commonDialogStats =
+  commonDialogData
+  ? applyCommonDialogSkinData(list,
+      commonDialogData,
       { resIndex })
   : null;
 const recycleWinStats = recycleWinData
@@ -9431,6 +9526,33 @@ if (giftShowStats) {
     + ` 未赋值`
     + ` ${giftShowStats.unassigned}`
     + ` 宿主缺失 ${giftShowStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+
+if (commonDialogStats) {
+  const fd = commonDialogData;
+  console.log(`commonDialog样本: case`
+    + ` ${commonDialogCase}`
+    + ` 标题${fd.titleText}`
+    + ` mask${fd.maskWidth}x${fd.maskHeight}`
+    + ` close可见${fd.closeVisible}`
+    + ` close绑${fd.closeBindCount}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`commonDialog赋值: source命中`
+    + ` ${commonDialogStats.sourceHit}`
+    + ` 缺失`
+    + ` ${commonDialogStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${commonDialogStats.unassigned}`
+    + ` 宿主缺失 ${commonDialogStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

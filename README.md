@@ -7969,3 +7969,73 @@
   UI 双套/网页版去留等楼主
   拍板项不擅自决定、不重复
   催问。
+- 通用对话框基类 CommonDialog
+  (CommonDialogSkin) 1:1 赋值层
+  (2026-12-31 第一百零六步,
+  tips/common 第二十五步):
+  CommonDialogSkin 426x301
+  (dialogMask 900x900 alpha0.5 +
+  bg/titleLabel「提示」/
+  dialogCloseBtn 内联皮肤)
+  赋值层+切片接线; 上一步点名
+  的 common 面板。旧 main.min.js
+  内 CommonDialog 无子类/无调用
+  点 (只注册 app.CommonDialog),
+  mCallback/notClickMask/hideBtn/
+  topBtn/SetReturnButton/OnAdded
+  均无外部引用, 疑似死代码基类,
+  照录全类规则不编造调用方。
+  核旧怪癖: title 三条件
+  (titleLabel/m_Title/$stage)
+  真才赋否则残留「提示」;
+  hideBtn/topBtn setter 不看
+  赋值恒真不可撤销, 且
+  childrenCreated 后赋值不补
+  隐藏/不设定时; SetReturnButton
+  塞入缓存隐藏、覆盖 cache 旧
+  保持隐藏丢失、假值恢复、
+  cache 假不动; childrenCreated
+  mask 尺寸=舞台宽高 (无守卫),
+  hideBtn 隐 closeBtn (无守卫),
+  topBtn+parent 才 50ms
+  SetParent 定时; OnAdded 隐藏
+  他人 mask、自己不显形、
+  重复入表, mask 绑无守卫;
+  OnRemoved 逆序 splice
+  this/null 显形他人 (this 不在
+  表尾残留), closeBtn 误写
+  addEventListener 不解绑反
+  重复绑泄漏; _Close 回调优先
+  否则关 target 皆无 noop;
+  _OnClick returnBtn 不受
+  hideBtn、mask fallthrough、
+  notClickMask 拦、同体二次
+  _Close。无第三方上报/外链。
+  新增 14 项测试 (本文件 14 项),
+  切片 ?skin=commondialog
+  skinpage0-2 (0=标题+舞台尺寸
+  +OnAdded, 1=hideBtn/topBtn
+  赋 false 恒真, 2=OnRemoved
+  泄漏), check
+  commondialog=sample[0-2|-empty]。
+  真实核对: sample0 节点9/
+  Image 命中2/未赋值0/宿主缺失
+  无 (缺失1 为皮肤自带
+  common_json.dialog_mask 图集
+  帧缺失), sample1 节点9/命中2/
+  未赋值1 (标题未赋), sample2
+  节点9/命中2/未赋值0/
+  close绑2, sample-empty 节点9/
+  命中2/未赋值2; giftshow 回归
+  不变 (节点57/Image 命中24/
+  未赋值0)。全套 1200/1200,
+  未 live 复连, 像素对照仍待
+  (无 chromium)。未核清:
+  aTwWrO/lEYZI/mAYZL 内部/
+  dialog_mask 图集帧为何缺失。
+  下一步: 其余 common 面板 (如
+  CommonTarBtnWin 页签皮肤组/
+  CircleTipsWin); 分发签名/
+  UI 双套/网页版去留等楼主
+  拍板项不擅自决定、不重复
+  催问。
