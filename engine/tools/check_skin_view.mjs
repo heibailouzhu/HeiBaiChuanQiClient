@@ -86,7 +86,8 @@
 //     giftselect=sample[0-2|-empty] /
 //     giftshow=sample[0-2|-empty] /
 //     commondialog=sample[0-2|-empty] /
-//     commontarbtn=sample[0-2|-empty]:
+//     commontarbtn=sample[0-2|-empty] /
+//     circletips=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -443,6 +444,10 @@ import { commonTarBtnSkinData,
   commonTarBtnListItemsFor,
   applyCommonTarBtnSkinData }
   from "../src/common_tar_btn_skin_data.mjs";
+import { circleTipsSkinData,
+  circleTipsListItemsFor,
+  applyCircleTipsSkinData }
+  from "../src/circle_tips_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -695,7 +700,13 @@ const commonTarBtnArg =
   process.argv.find(
   (a) => a.startsWith(
     "commontarbtn=sample"));
-const skinRel = commonTarBtnArg
+const circleTipsArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "circletips=sample"));
+const skinRel = circleTipsArg
+  ? "resource/eui_skins/web/common/CircleTipsWinSkin.exml"
+  : commonTarBtnArg
   ? "resource/eui_skins/web/common/CommonTarBtnWinSkin2.exml"
   : commonDialogArg
   ? "resource/eui_skins/web/common/CommonDialogSkin.exml"
@@ -2263,6 +2274,47 @@ const buildCommonTarBtnSample =
     return commonTarBtnSkinData({
       data: "", hasData: true, prev });
   return prev;
+};
+// circletips=
+// sample[0-2|-empty]:
+// (0=open 传0 播特效,
+// 1=点热区关窗开 RoleView[2,0],
+// 2=getZSRed 红点弹窗判定),
+// -empty 未赋值
+const circleTipsSample =
+  !!circleTipsArg;
+const circleTipsCase =
+  circleTipsArg
+    === "circletips=sample-empty"
+  ? -1
+  : Number(circleTipsArg?.slice(
+      "circletips=sample".length))
+    || 0;
+let circleTipsData = null;
+const buildCircleTipsSample =
+  (page) => {
+  if (page == null || page === -1)
+    return circleTipsSkinData({});
+  if (page === 1 || page === "1")
+    return circleTipsSkinData({
+      events: [{ type: "open", arg: 0 },
+        { type: "click",
+          target: "closeGrp", timer: 5000,
+          roleViewOpen: false }] });
+  if (page === 2 || page === "2")
+    return circleTipsSkinData({
+      events: [{ type: "getZSRed",
+        hasPlayer: true, hasPropSet: true,
+        circle: 0, level: 80, openDay: 10,
+        next: { levellimit: 80,
+          openday: 1,
+          item1: { type: 1, id: 1,
+            count: 5 } },
+        itemsHave: [5], timer: 1000,
+        cd: 0 },
+        { type: "open", arg: 0 }] });
+  return circleTipsSkinData({
+    events: [{ type: "open", arg: 0 }] });
 };
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
@@ -6086,6 +6138,14 @@ if (commonTarBtnSample) {
     commonTarBtnListItemsFor(
       commonTarBtnData);
 }
+if (circleTipsSample) {
+  circleTipsData =
+    buildCircleTipsSample(
+      circleTipsCase);
+  effectiveListItemsFor =
+    circleTipsListItemsFor(
+      circleTipsData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -6499,6 +6559,11 @@ if (commonTarBtnData) {
     commonTarBtnData,
     { resIndex });
 }
+if (circleTipsData) {
+  applyCircleTipsSkinData(probe,
+    circleTipsData,
+    { resIndex });
+}
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
     recycleWinData,
@@ -6909,6 +6974,12 @@ const commonTarBtnStats =
   commonTarBtnData
   ? applyCommonTarBtnSkinData(list,
       commonTarBtnData,
+      { resIndex })
+  : null;
+const circleTipsStats =
+  circleTipsData
+  ? applyCircleTipsSkinData(list,
+      circleTipsData,
       { resIndex })
   : null;
 const recycleWinStats = recycleWinData
@@ -9639,6 +9710,34 @@ if (commonTarBtnStats) {
     + ` 未赋值`
     + ` ${commonTarBtnStats.unassigned}`
     + ` 宿主缺失 ${commonTarBtnStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (circleTipsStats) {
+  const fd = circleTipsData;
+  console.log(`circleTips样本: case`
+    + ` ${circleTipsCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 特效${fd.effFile}播${fd.effPlayCount}`
+    + ` 热区绑${fd.closeBindCount}`
+    + ` 红${fd.lastRed}弹窗${fd.tipsAction}`
+    + ` 角色窗${fd.roleViewAction}`
+    + ` 冷却至${fd.cdUntil}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`circleTips赋值: source命中`
+    + ` ${circleTipsStats.sourceHit}`
+    + ` 缺失`
+    + ` ${circleTipsStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${circleTipsStats.unassigned}`
+    + ` 宿主缺失 ${circleTipsStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

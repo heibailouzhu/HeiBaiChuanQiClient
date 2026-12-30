@@ -8096,3 +8096,64 @@
   孤儿皮肤历史宿主。下一步: 其余 common 面板
   (如 CircleTipsWin); 分发签名/UI
   双套/网页版去留等楼主拍板项不擅自决定、不重复催问。
+- 转生提示窗 RoleCircleTipsView
+  (CircleTipsWinSkin 432x272 两空组)
+  1:1 赋值层+切片接线 (2026-12-31,
+  1:1 界面重写第一百零八步,
+  tips/common 系统第二十七步):
+  上一步点名的 common 面板。
+  皮肤只有 circleEffGrp 居中空组
+  + closeGrp bottom30 134x51
+  不可见热区, 无 Image/Label/
+  Button, 视觉全在特效里。怪癖:
+  open 参数全忽略 (调用方传转生
+  等级 i 不读); effMc 假才 pop
+  MovieClip scale1 不可触加进
+  circleEffGrp (无守卫组缺失抛、
+  effMc 残留不播不绑), 已在重
+  open 不重建; 每次 open 重播
+  playFileEff eff_zstjdc 1 次
+  remove=false 空回调 + 重绑
+  closeGrp TOUCH_TAP (组缺失只
+  console.error 不抛); 点热区先
+  close 再 RoleView 未开才 open
+  [2,0] 转生页签、已开不切;
+  close 参数数组整包传 super、
+  销毁 effMc、解绑守卫、无条件
+  写 circleTipsInfoCD=now+12e4。
+  唯一开窗方 getZSRed 红点判定
+  带副作用: 门槛全过返1, 仅
+  i<2 且过冷却顺带弹窗 (已开
+  短路), 死拼串表达式照录,
+  材料持有未知 undefined 比较
+  放行记 pending。特效
+  res/eff/eff_zstjdc 本地实存
+  10帧22fps 只核对不入仓。无第
+  三方上报/外链/支付。新增 14
+  项测试 (本文件 14 项), 切片
+  ?skin=circletips skinpage0-2
+  (0=open 播特效, 1=点热区关窗
+  开 RoleView, 2=getZSRed 判定
+  后 open), check
+  circletips=sample[0-2|-empty]。
+  真实核对: sample0 节点2/
+  Image 命中0 缺失0 (皮肤无
+  Image)/未赋值0/宿主缺失无,
+  closeGrp rect 149,191 134x51,
+  sample1 节点2/命中0/未赋值0/
+  冷却至125000 角色窗open,
+  sample2 节点2/命中0/未赋值0/
+  红1弹窗open, sample-empty
+  节点2/命中0/未赋值2;
+  commontarbtn 回归不变 (节点4/
+  Image 命中4/未赋值0)。全套
+  1228/1228, 未 live 复连,
+  像素对照仍待 (无 chromium)。
+  未核清: RES_DIR_EFF 前缀值/
+  Egret 重复绑去重/gIRYTi 基类
+  内部/MzYki/mBjV 属性口径。
+  下一步: 其余 common 面板 (如
+  CommonViewSkin/
+  VersionUpdateSkin); 分发签名/
+  UI 双套/网页版去留等楼主
+  拍板项不擅自决定、不重复催问。
