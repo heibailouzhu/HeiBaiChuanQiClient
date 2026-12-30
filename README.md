@@ -7656,3 +7656,75 @@
   皮肤; 分发签名/UI 双套/
   网页版去留等楼主拍板项
   不擅自决定、不重复催问。
+- 获得道具窗 GetPropsView
+  1:1 赋值层 (2026-12-30
+  第一百零二步, tips/common
+  第二十一步): GetPropsViewSkin
+  372x391 + GetPropsItemSkin
+  列表项 + ItemSlot.setGetProps
+  槽位赋值层+切片接线; 同目录
+  GaimItemWinSKin 为另一窗
+  (onGetProps 实际打开它),
+  留后续单独做。核旧全类怪癖:
+  viewFrames 跳过 default4,
+  帧状态=viewFrames[项数-1]
+  (0 项或 >=6 项 undefined);
+  open 假参整段不执行残留不清,
+  setData 抛错 (route 行缺失)
+  标题不赋、已 push 项残留;
+  consume[0] 真取首项否则按
+  本体查 (空数组查 undefined),
+  查不到描述赋空串槽位残留;
+  槽位品质 -1 走 quality_0+
+  默认色 14606562, 越界色拼
+  undefined; openParam 就地
+  补 0 直接改配置对象, 无
+  openParam check=1; 列表项
+  "挂机" 宽松不等隐查看组,
+  checkBtn 皮肤隐藏代码从不
+  碰为死件, onCheck 1==check
+  宽松走 backFunc 否则弹
+  tips; backFunc 按 ";" 拆段
+  ShopView 拆 r[0]/r[1]、已
+  打开跳过、缺 r 抛错;
+  getPropsTxt 缺行只隐藏
+  textFlow 残留, 链接拼
+  "<a><u>..<u></a>" 第二个
+  <u> 非闭合照录。表/源未接
+  时 pendingSegments 显形
+  (itemInfoFor/openWindowFor/
+  checkAllOpen 注入)。无第三
+  方上报/外链。新增 11 项
+  测试 (本文件 11 项), 切片
+  ?skin=getprops skinpage0-2
+  (0=商城 check1+挂机 check0
+  帧 default1, 1=品质-1 空
+  route 帧 undefined, 2=行
+  缺失抛错标题不赋), check
+  getprops=sample[0-2|-empty]。
+  真实核对: sample0 节点45/
+  Image 命中7缺失0/列表项2/
+  未赋值0/宿主缺失无, sample1
+  节点27/命中4/未赋值0,
+  sample2 节点27/命中5/
+  未赋值3 (标题/列表/帧),
+  sample-empty 节点27/命中5/
+  未赋值5; tipsequip 回归
+  不变 (节点12/Image 命中3
+  缺失0/未赋值0)。全套
+  1146/1146, 未 live 复连,
+  像素对照仍待 (无 chromium)。
+  未核清: 本窗打开入口 (JS
+  内无直接 open 调用方, 疑
+  配置 Route 字符串)/
+  GetItemRouteConfig 与
+  OpenWindowConfig 真实行/
+  close 后 dragDropUI 重建/
+  帧状态切换后布局量测
+  (绘制清单按默认态展开,
+  帧状态只标注)。下一步:
+  GaimItemWin 获得道具购买窗
+  或其余 common 面板; 分发
+  签名/UI 双套/网页版去留
+  等楼主拍板项不擅自决定、
+  不重复催问。

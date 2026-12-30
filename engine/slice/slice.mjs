@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -617,6 +617,11 @@ import { tipsEquipSkinData,
   applyTipsEquipSkinData,
   tipsEquipSkinSignature }
   from "../src/tips_equip_skin_data.mjs";
+import { getPropsSkinData,
+  getPropsListItemsFor,
+  applyGetPropsSkinData,
+  getPropsSkinSignature }
+  from "../src/get_props_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -809,7 +814,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "tipsequipcontrast",
   "tipsstarlevel",
   "tipsattritem",
-  "tipsequip"]
+  "tipsequip", "getprops"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -4406,6 +4411,62 @@ const buildTipsEquipSkinData =
       suitEquips: [{ wItemId: 1002 }] });
   return tipsEquipWorn();
 };
+// 获得道具窗 GetPropsView
+// 覆盖层数据: 无参数未赋值
+// 空态 (皮肤默认描述/物品
+// 名称); ?skinpage=0/1/2
+// 样本 (0=商城 check1+挂机
+// check0 隐查看 帧 default1,
+// 1=consume 本体品质-1+空
+// route 帧 undefined, 2=
+// route 行缺失 setData 抛错
+// 标题不赋)。
+const buildGetPropsSkinData =
+  () => {
+  const page = params.get("skinpage");
+  if (page == null)
+    return getPropsSkinData({});
+  if (page === "1")
+    return getPropsSkinData({
+      openArg: {
+        consume: { type: 1, id: 5 },
+        route: [] },
+      itemInfoFor: () =>
+        ["元宝", "", null, -1],
+      openWindowFor: () => null });
+  if (page === "2")
+    return getPropsSkinData({
+      openArg: {
+        consume: [{ type: 0, id: 1 }],
+        route: [1, 99] },
+      itemInfoFor: () =>
+        ["材料", "11001", "说明", 1],
+      openWindowFor: (id) => id === 1
+        ? { view: "app.BagView",
+            WindowRoute: "bag",
+            moudleName: "背包",
+            tips: null }
+        : null });
+  return getPropsSkinData({
+    openArg: {
+      consume: [{ type: 0, id: 1001 }],
+      route: [1, 2] },
+    itemInfoFor: () =>
+      ["测试材料", "11001",
+       "材料说明", 3],
+    openWindowFor: (id) => ({
+      1: { view: "app.ShopView",
+        WindowRoute: [1, 2],
+        moudleName: "商城",
+        tips: "未开放" },
+      2: { view: "app.BagView",
+        WindowRoute: "bag",
+        moudleName: "挂机",
+        tips: "等级不足",
+        openParam: { level: 80 } },
+    })[id] ?? null,
+    checkAllOpen: () => false });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -4491,7 +4552,9 @@ const checkSkinRebuild = (now) => {
       || skinKind
         === "tipsattritem"
       || skinKind
-        === "tipsequip") {
+        === "tipsequip"
+      || skinKind
+        === "getprops") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -4643,6 +4706,8 @@ const checkSkinRebuild = (now) => {
         ? buildTipsAttrItemSkinData()
       : skinKind === "tipsequip"
         ? buildTipsEquipSkinData()
+      : skinKind === "getprops"
+        ? buildGetPropsSkinData()
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -4798,6 +4863,8 @@ const checkSkinRebuild = (now) => {
         ? tipsAttrItemSkinSignature(data)
       : skinKind === "tipsequip"
         ? tipsEquipSkinSignature(data)
+      : skinKind === "getprops"
+        ? getPropsSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -4999,6 +5066,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/tips/TipsAttrItemSkin.exml"
                   : skinKind === "tipsequip"
                     ? "resource/eui_skins/web/tips/TipsEquipSKin.exml"
+                  : skinKind === "getprops"
+                    ? "resource/eui_skins/web/common/getProps/GetPropsViewSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -5160,7 +5229,9 @@ if (skinInfo.enabled) {
         || skinKind
         === "tipsattritem"
       || skinKind
-        === "tipsequip") {
+        === "tipsequip"
+      || skinKind
+        === "getprops") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -5313,6 +5384,8 @@ if (skinInfo.enabled) {
           ? buildTipsAttrItemSkinData()
         : skinKind === "tipsequip"
           ? buildTipsEquipSkinData()
+        : skinKind === "getprops"
+          ? buildGetPropsSkinData()
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
         : buildAchievementDetailSkinData();
@@ -5501,6 +5574,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "tipsequip"
           ? tipsEquipSkinSignature(
+              listData)
+        : skinKind === "getprops"
+          ? getPropsSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -5728,6 +5804,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "tipsequip"
                     ? tipsEquipListItemsFor(
+                        data)
+                  : skinKind === "getprops"
+                    ? getPropsListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -6047,6 +6126,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "tipsequip"
                     ? applyTipsEquipSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "getprops"
+                    ? applyGetPropsSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -6484,6 +6566,8 @@ if (skinInfo.enabled) {
                       ? "TipsAttrItem"
                       : skinKind === "tipsequip"
                       ? "TipsEquip"
+                      : skinKind === "getprops"
+                      ? "GetProps"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -6912,6 +6996,15 @@ if (skinInfo.enabled) {
           + ` 星${data.starCount ?? 0}`
           + ` 拆${data.splitBtn?.x ?? "-"}`
           + ` 用${data.useItemBtn?.x ?? "-"}`
+          + ` 分支${data.branch}`
+          + (data.threw
+            ? ` 抛错${data.throwStage}` : "")
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "getprops" && data
+        ? ` getProps ${data.title}`
+          + ` 描述${data.descText}`
+          + ` 途径${data.items.length}`
+          + ` 帧${data.frameState ?? "-"}`
           + ` 分支${data.branch}`
           + (data.threw
             ? ` 抛错${data.throwStage}` : "")
