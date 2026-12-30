@@ -75,7 +75,8 @@
 //     tipsuseitem=sample[0-2|-empty] /
 //     tipsuseitem2=sample[0-2|-empty] /
 //     tipsgoodequip=sample[0-2|-empty] /
-//     tipsequipfashion=sample[0-2|-empty]:
+//     tipsequipfashion=sample[0-2|-empty] /
+//     tipsinsuffresources=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -388,6 +389,10 @@ import { tipsEquipFashionSkinData,
   tipsEquipFashionListItemsFor,
   applyTipsEquipFashionSkinData }
   from "../src/tips_equip_fashion_skin_data.mjs";
+import { tipsInsuffResourcesSkinData,
+  tipsInsuffResourcesListItemsFor,
+  applyTipsInsuffResourcesSkinData }
+  from "../src/tips_insuff_resources_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -596,7 +601,13 @@ const tipsEquipFashionArg =
   process.argv.find(
   (a) => a.startsWith(
     "tipsequipfashion=sample"));
-const skinRel = tipsEquipFashionArg
+const tipsInsuffResourcesArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "tipsinsuffresources=sample"));
+const skinRel = tipsInsuffResourcesArg
+  ? "resource/eui_skins/web/tips/TipsInsuffResourcesSkin.exml"
+  : tipsEquipFashionArg
   ? "resource/eui_skins/web/tips/TipsEquipFashionSKin.exml"
   : tipsGoodEquipArg
   ? "resource/eui_skins/web/tips/TipsGoodEquipSkin.exml"
@@ -1809,6 +1820,24 @@ const tipsEquipFashionCase =
       "tipsequipfashion=sample".length))
     || 0;
 let tipsEquipFashionData = null;
+// tipsinsuffresources=
+// sample[0-2|-empty]:
+// (0=open(qatYuanbao=4)
+// 元宝文案, 1=open(qatBindYb=3)
+// 非元宝空文案死分支,
+// 2=open(4) close 后不传参
+// 重开残留), -empty 未
+// open 空态皮肤默认文案
+const tipsInsuffResourcesSample =
+  !!tipsInsuffResourcesArg;
+const tipsInsuffResourcesCase =
+  tipsInsuffResourcesArg
+    === "tipsinsuffresources=sample-empty"
+  ? -1
+  : Number(tipsInsuffResourcesArg?.slice(
+      "tipsinsuffresources=sample".length))
+    || 0;
+let tipsInsuffResourcesData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -1862,7 +1891,8 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || tipsUseItemSample
   || tipsUseItem2Sample
   || tipsGoodEquipSample
-  || tipsEquipFashionSample ? null
+  || tipsEquipFashionSample
+  || tipsInsuffResourcesSample ? null
   : itemsPerList === null ? null
   : () => Array.from({ length: itemsPerList }, () => ({}));
 const skin = parseExmlSkin(readFileSync(join(webRoot, skinRel), "utf8"));
@@ -5188,6 +5218,40 @@ if (tipsEquipFashionSample) {
     tipsEquipFashionListItemsFor(
       tipsEquipFashionData);
 }
+if (tipsInsuffResourcesSample) {
+  const prevOf = (d) => ({
+    moneyType: d.moneyType,
+    text: d.text, raw: d.raw,
+    segments: d.segments,
+    textAssigned: d.textAssigned });
+  if (tipsInsuffResourcesCase < 0)
+    tipsInsuffResourcesData =
+      tipsInsuffResourcesSkinData({
+        opened: false });
+  else if (tipsInsuffResourcesCase === 1)
+    tipsInsuffResourcesData =
+      tipsInsuffResourcesSkinData({
+        moneyTypeArg: 3 });
+  else if (tipsInsuffResourcesCase === 2) {
+    const first =
+      tipsInsuffResourcesSkinData({
+        moneyTypeArg: 4 });
+    const closed =
+      tipsInsuffResourcesSkinData({
+        moneyTypeArg: 4,
+        prev: prevOf(first),
+        closed: true });
+    tipsInsuffResourcesData =
+      tipsInsuffResourcesSkinData({
+        prev: prevOf(closed) });
+  } else
+    tipsInsuffResourcesData =
+      tipsInsuffResourcesSkinData({
+        moneyTypeArg: 4 });
+  effectiveListItemsFor =
+    tipsInsuffResourcesListItemsFor(
+      tipsInsuffResourcesData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -5546,6 +5610,11 @@ if (tipsEquipFashionData) {
   applyTipsEquipFashionSkinData(probe,
     tipsEquipFashionData, { resIndex });
 }
+if (tipsInsuffResourcesData) {
+  applyTipsInsuffResourcesSkinData(probe,
+    tipsInsuffResourcesData,
+    { resIndex });
+}
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
     recycleWinData,
@@ -5891,6 +5960,12 @@ const tipsEquipFashionStats =
   tipsEquipFashionData
   ? applyTipsEquipFashionSkinData(list,
       tipsEquipFashionData, { resIndex })
+  : null;
+const tipsInsuffResourcesStats =
+  tipsInsuffResourcesData
+  ? applyTipsInsuffResourcesSkinData(list,
+      tipsInsuffResourcesData,
+      { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -8359,6 +8434,33 @@ if (tipsEquipFashionStats) {
     + ` 未赋值`
     + ` ${tipsEquipFashionStats.unassigned}`
     + ` 宿主缺失 ${tipsEquipFashionStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (tipsInsuffResourcesStats) {
+  const fd = tipsInsuffResourcesData;
+  console.log(`insuffTip样本: case`
+    + ` ${tipsInsuffResourcesCase}`
+    + ` 类型${fd.moneyType}`
+    + ` 分支${fd.branch}`
+    + ` 文案${fd.text}`
+    + ` goto${fd.gotoLabel}`
+    + ` 关闭${fd.closed}`);
+  console.log(`insuffTip赋值: 文赋`
+    + ` ${tipsInsuffResourcesStats.textAssigned}`
+    + ` 段${tipsInsuffResourcesStats.segmentCount}`
+    + ` source命中`
+    + ` ${tipsInsuffResourcesStats.sourceHit}`
+    + ` 缺失`
+    + ` ${tipsInsuffResourcesStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${tipsInsuffResourcesStats.unassigned}`
+    + ` 宿主缺失 ${tipsInsuffResourcesStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

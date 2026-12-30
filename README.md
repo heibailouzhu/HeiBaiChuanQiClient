@@ -7025,3 +7025,81 @@
   等) 或 TipsEquipView
   大窗拆步, 或 common
   系统 1:1。
+- 资源不足提示窗
+  TipsInsuffResourcesView
+  1:1 赋值层+切片接线
+  (2026-12-30 第九十四步,
+  tips/common 系统第十三步):
+  首选 InsuffResources 核实
+  真实存在 (main.min.js
+  计数8, 皮肤
+  TipsInsuffResourcesSkin
+  331x145 revive_bg+
+  strLab+btnGoto 前往充值+
+  btnClose), EquipContrast/
+  StarLevel 亦存在留后续。
+  核旧全类: 构造 moneyType=0
+  +skinName/name+
+  OPENVIEW_CENTER 居中,
+  注册 CtcxUT 层, 无
+  initUI, touch 不关;
+  open 首参真值才覆写
+  moneyType (传0/不传残留
+  上次值), ==qatYuanbao=4
+  strLab.textFlow=qYVI(
+  language_Tips136
+  还差点元宝充点零花钱玩玩
+  单叹号, 与皮肤默认小钱
+  双叹号不一致照录), 否则
+  text="" (非元宝死分支,
+  4 处调用方全传元宝:
+  不足分流 case20/抽奖校验
+  -4/商店购买/狂暴开启);
+  绑监听 goto 后 close,
+  label/dragDropUI 永不赋;
+  btnGoto 先 onPay("")
+  (实为 close+open
+  RechargeView, 其后支付
+  死代码) 再 close(this),
+  intent 只透出不真开;
+  close 解绑 close 后 goto
+  (序相反), moneyType/
+  文案全残留; 无红点/
+  第三方上报/外链。
+  新增 tips_insuff_
+  resources_skin_data+12 项
+  测试, 切片
+  ?skin=tipsinsuffresources
+  (无参数空态皮肤默认文案,
+  ?skinpage=0/1/2 样本=
+  open(4) 元宝/open(3
+  qatBindYb) 空文案/
+  open(4) close 后不传参
+  重开残留), check
+  tipsinsuffresources=
+  sample[0-2|-empty]。
+  真实核对: 四样本节点12/
+  Image 命中3缺失0/
+  宿主缺失无, sample 类型4
+  yuanbao 零花钱文案段1
+  未赋值0, sample1 类型3
+  empty 空文案未赋值0,
+  sample2 重开残留类型4
+  yuanbao 未赋值0,
+  sample-empty 类型0
+  unopened 小钱双叹号
+  未赋值1; tipsequipfashion
+  sample 回归不变
+  (节点11/Image 命中4缺失0)。
+  全套 1057/1057,
+  未 live 复连, 像素对照
+  仍待 (无 chromium)。
+  未核清: text="" 是否连带
+  清 textFlow/TOUCH_TAP
+  重复绑去重/居中精确坐标/
+  dragDropUI 高度来源。
+  下一步: 其余 tips
+  (EquipContrast/StarLevel
+  等) 或 TipsEquipView
+  大窗拆步, 或 common
+  系统 1:1。
