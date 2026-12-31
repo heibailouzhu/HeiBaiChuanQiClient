@@ -9271,3 +9271,126 @@
   分发签名/UI 双套/网页版
   去留等楼主拍板项不擅自
   决定、不重复催问。
+- sogou 福利双宿主
+  FuliSogouVipWinSkin (超级
+  VIP 1027x690) +
+  FuliSogouWeixinWinSkin
+  (微信礼包 1027x690, 两窗
+  各自 RuleIcon 入口、互不
+  引用, 切片以 VIP 窗为主
+  清单、微信窗按
+  viewSkinClass 合并; 主窗
+  id94 与微端窗不在本步)
+  1:1 赋值层+切片接线
+  (2026-12-31, 1:1 界面重写
+  第一百二十一步, tips/common
+  系统第四十步):
+  allPlatformFuli 盘点:
+  game2 单礼包皮肤依赖
+  PlatformFuli 通用基类偏大,
+  Ku25 双窗含 4.5k 大窗,
+  sogou VIP+微信双宿主为
+  最小完整独立子窗 (旧类
+  合计约 4.5k 字符+2
+  RuleIcon), 本步选 sogou
+  双宿主 (PlayFunConfig
+  id94 icon_sgyxdt 主窗、
+  id95 icon_wxhb 微信、id96
+  icon_4366VIP 借图照录 VIP,
+  均 pfIDArray[10001]
+  level1)。VIP dragDropUI+
+  biaoti_chaojivip+
+  banner_sougouvip+
+  bg_sougouvip_png+closeBtn
+  内联 apay_x2+rechargeBtn/
+  copyBtn Btn26Skin+lab/
+  qqLabel (无 lab2); 微信
+  dragDropUI+biaoti_weixinlibao
+  +bg_sogouwxlb_png+closeBtn
+  内联 apay_x2+InputCode
+  EditableText maxChars120
+  prompt「<请输入激活码>」+
+  wxBuyBtn Btn0Skin。
+  真实 PlatformSogouConfig={}
+  空表 limit 缺 need=NaN
+  走达标分支零累充也显 QQ
+  不灰, 样本注入合成
+  limit/showLabValue
+  (synthetic; qqLabel 旧类
+  构造器硬编码真号不入仓)。
+  怪癖: 两窗 open 均不调
+  super.open, close 传
+  arguments 数组当单参;
+  lab 达标隐文案残留不清,
+  copyBtn 灰化仍可点弹
+  System98, qqLabel 显时
+  手机版弹「手机版暂不
+  支持~」桌面复制
+  showLabValue 只透出且无
+  成功提示, rechargeBtn
+  onPay("") 只透出, payer
+  空抛错序照录; 微信 open
+  giftInfo 快照在绑钮前、
+  不调 updateActorInfo 已领
+  开窗不自动关, post_32_24
+  原地复用同一 info 对象
+  快照非空更新可见、快照空
+  post 后仍 null 点击无事,
+  InputCode 只读永不赋值,
+  空码静默无提示, wxBuyBtn
+  名 buy 实兑换 send_26_63,
+  post_26_80 结果 0 发
+  send_32_24(loginWay) 拉
+  信息非领取 (loginWay 由
+  window.userInfo 派生),
+  isWxGift 真值 post 自动
+  关窗; 两 RuleIcon
+  checkShowIcon 均基类&&
+  info 才挂、已领照样挂无
+  关窗副作用 (与 7game 微信
+  已领摘图标不同), 无红点
+  覆写走基类。
+  新增 13 项测试 (本文件
+  13 项), 切片
+  ?skin=fulisogou
+  skinpage0-2 (0=合成 limit
+  未达标灰化弹 System98 后
+  微信有码 send26_63+
+  post26_80(0) send32_24,
+  1=达标显 QQ 复制只透出+
+  已领弹 Tips124, 2=真实
+  空表 NaN 显 QQ+
+  postSogouGift 已领自动关
+  微信窗),
+  check fulisogou=sample[0-2|-empty]。
+  真实核对: sample0
+  节点26/Image 命中11
+  缺失0/未赋值1 (InputCode
+  只读)/宿主缺失无/子节点10/
+  越界0; sample1 同
+  节点26/命中11/未赋值1;
+  sample2 节点16/命中7/
+  未赋值1/子节点0 (自动关);
+  sample-empty 节点16/命中7/
+  未赋值10; fuli7game 回归
+  不变 (sample0 节点27/
+  命中11/未赋值1/子节点10)。
+  全套 1411/1411, 未 live
+  复连, 像素对照仍待
+  (无 chromium)。
+  未核清: gIRYTi 基类调用序/
+  showLabValue 真号不入仓/
+  limit 真实条目形状 (现网
+  空表)/Btn26Skin 与
+  Btn0Skin 内部/post_26_80
+  结果码语义/icon_4366VIP
+  借图是残留还是共用/sogou
+  主窗与微端窗未做。
+  下一步: allPlatformFuli
+  其余平台子窗 (QQ 蓝钻/
+  37/Ku25/sogou 主窗等, 外链
+  只透出) 或其余 common
+  小皮肤 (bar1Skin/btn11Skin
+  等); 分发签名/UI 双套/
+  网页版去留等楼主拍板项
+  不擅自决定、不重复催问。

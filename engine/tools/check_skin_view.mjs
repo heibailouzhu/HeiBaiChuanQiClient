@@ -99,7 +99,8 @@
 //     qqlobby=sample[0-2|-empty] /
 //     qqvipfuli=sample[0-2|-empty] /
 //     fuli360=sample[0-2|-empty] /
-//     fuli7game=sample[0-2|-empty]:
+//     fuli7game=sample[0-2|-empty] /
+//     fulisogou=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -509,6 +510,10 @@ import { fuli7gameSkinData,
   fuli7gameListItemsFor,
   applyFuli7gameSkinData }
   from "../src/fuli7game_skin_data.mjs";
+import { fuliSogouSkinData,
+  fuliSogouListItemsFor,
+  applyFuliSogouSkinData }
+  from "../src/fuli_sogou_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -813,7 +818,13 @@ const fuli7gameArg =
   process.argv.find(
   (a) => a.startsWith(
     "fuli7game=sample"));
-const skinRel = fuli7gameArg
+const fuliSogouArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "fulisogou=sample"));
+const skinRel = fuliSogouArg
+  ? "resource/eui_skins/web/allPlatformFuli/sogouFuli/FuliSogouVipWinSkin.exml"
+  : fuli7gameArg
   ? "resource/eui_skins/web/allPlatformFuli/7gameFuli/Fuli7GameVipWinSkin.exml"
   : fuli360Arg
   ? "resource/eui_skins/web/allPlatformFuli/360Fuli/Fuli360AttestationWinSkin.exml"
@@ -3134,6 +3145,58 @@ const fuli7gameCase =
   : Number(fuli7gameArg?.slice(
       "fuli7game=sample".length)) || 0;
 let fuli7gameData = null;
+// sogou 样本: 0=合成 limit
+// 未达标灰化 clickCopy 弹
+// System98+微信有码
+// send26_63+post26_80(0)
+// send32_24, 1=达标显 QQ
+// 复制只透出+已领弹 Tips124,
+// 2=真实空表 NaN 显 QQ+
+// postSogouGift 已领自动关。
+const buildFuliSogouSample =
+  (page) => {
+  if (page == null || page === -1)
+    return fuliSogouSkinData({});
+  if (page === 1 || page === "1")
+    return fuliSogouSkinData({
+      env: { config: { limit: 10000 },
+        rechargeSum: 10000,
+        info: { isWxGift: 1 } },
+      events: [{ type: "initUI" },
+        { type: "openVip" },
+        { type: "openWx" },
+        { type: "clickCopy" },
+        { type: "clickWxBuy",
+          input: "SYNTH-CODE" }] });
+  if (page === 2 || page === "2")
+    return fuliSogouSkinData({
+      env: { config: {},
+        rechargeSum: 0,
+        info: { isWxGift: 0 } },
+      events: [{ type: "initUI" },
+        { type: "openVip" },
+        { type: "openWx" },
+        { type: "postSogouGift",
+          info: { isWxGift: 1 } }] });
+  return fuliSogouSkinData({
+    env: { config: { limit: 10000 },
+      rechargeSum: 2500,
+      info: { isWxGift: 0 } },
+    events: [{ type: "initUI" },
+      { type: "openVip" },
+      { type: "openWx" },
+      { type: "clickCopy" },
+      { type: "clickWxBuy",
+        input: "SYNTH-CODE" },
+      { type: "post26_80", code: 0 }] });
+};
+const fuliSogouSample = !!fuliSogouArg;
+const fuliSogouCase =
+  fuliSogouArg === "fulisogou=sample-empty"
+  ? -1
+  : Number(fuliSogouArg?.slice(
+      "fulisogou=sample".length)) || 0;
+let fuliSogouData = null;
 let qqVipFuLiData = null;
 let qqLobbyData = null;
 let yyChaoWanData = null;
@@ -7048,6 +7111,13 @@ if (fuli7gameSample) {
     fuli7gameListItemsFor(
       fuli7gameData);
 }
+if (fuliSogouSample) {
+  fuliSogouData =
+    buildFuliSogouSample(fuliSogouCase);
+  effectiveListItemsFor =
+    fuliSogouListItemsFor(
+      fuliSogouData);
+}
 // FuLi360Win 大玩家窗皮肤
 // (认证窗 EXML 不引用,
 // 按 viewSkinClass 另建清单)
@@ -7072,6 +7142,23 @@ const buildFuli7gameSub = (
     intrinsicFor = null) => {
   const sub = fuli7gameData?.viewSkinClass
     ? skinFor(fuli7gameData.viewSkinClass)
+    : null;
+  return sub
+    ? buildDrawList(sub, {
+        resIndex, skinFor,
+        listItemsFor:
+          effectiveListItemsFor,
+        ...(intrinsicFor
+          ? { intrinsicFor } : {}),
+      }) : null;
+};
+// FuliSogouWeixinWin 微信窗
+// 皮肤 (VIP 窗 EXML 不引用,
+// 按 viewSkinClass 另建清单)
+const buildFuliSogouSub = (
+    intrinsicFor = null) => {
+  const sub = fuliSogouData?.viewSkinClass
+    ? skinFor(fuliSogouData.viewSkinClass)
     : null;
   return sub
     ? buildDrawList(sub, {
@@ -7581,6 +7668,12 @@ if (fuli7gameData) {
     { resIndex,
       subList: buildFuli7gameSub() });
 }
+if (fuliSogouData) {
+  applyFuliSogouSkinData(probe,
+    fuliSogouData,
+    { resIndex,
+      subList: buildFuliSogouSub() });
+}
 if (qqVipFuLiData) {
   applyQqVipFuLiSkinData(probe,
     qqVipFuLiData,
@@ -8066,6 +8159,14 @@ const fuli7gameStats = fuli7gameData
       fuli7gameData,
       { resIndex,
         subList: buildFuli7gameSub(
+          (node, resolved) =>
+            intrinsicOf(resolved)) })
+  : null;
+const fuliSogouStats = fuliSogouData
+  ? applyFuliSogouSkinData(list,
+      fuliSogouData,
+      { resIndex,
+        subList: buildFuliSogouSub(
           (node, resolved) =>
             intrinsicOf(resolved)) })
   : null;
@@ -11151,6 +11252,31 @@ if (fuli7gameStats) {
     + ` 子节点${fuli7gameStats.subNodes}`
     + ` 宿主缺失`
     + ` ${fuli7gameStats.hostMissing.join(",") || "无"}`);
+}
+if (fuliSogouStats) {
+  const fd = fuliSogouData;
+  console.log(`fulisogou样本: case`
+    + ` ${fuliSogouCase}`
+    + ` 宿主${fd.className}`
+    + ` need${Number.isNaN(fd.need) ? "NaN" : fd.need}`
+    + ` lab显${fd.labVisible}`
+    + ` qq显${fd.qqVisible}`
+    + ` 灰化${fd.copyGray}`
+    + ` 微信开${fd.wxOpen}`
+    + ` 自动关${fd.wxAutoClosed}`
+    + ` 行动${fd.action}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`fulisogou赋值: source命中`
+    + ` ${fuliSogouStats.sourceHit}`
+    + ` 缺失`
+    + ` ${fuliSogouStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${fuliSogouStats.unassigned}`
+    + ` 子节点${fuliSogouStats.subNodes}`
+    + ` 宿主缺失`
+    + ` ${fuliSogouStats.hostMissing.join(",") || "无"}`);
 }
 if (qqVipFuLiStats) {
   const fd = qqVipFuLiData;
