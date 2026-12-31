@@ -9394,3 +9394,86 @@
   等); 分发签名/UI 双套/
   网页版去留等楼主拍板项
   不擅自决定、不重复催问。
+- sogou 福利微端窗
+  FuliSogouMicroWinSkin (微端礼包
+  739x424, 单宿主+RuleIcon; sogou
+  主窗 FuliSogouWin id94 与其
+  Binding/Novice/Level/Login
+  礼包子窗不在本步, 拆宿主先做微端) 1:1
+  赋值层+切片接线 (2026-12-31, 1:1
+  界面重写第一百二十二步, tips/common
+  系统第四十一步): allPlatformFuli 盘点
+  QQ 蓝钻主窗+4 行偏大、37 主窗+4 礼包、Ku25
+  含 6.4k 大窗、game2/iqiyi 等单礼包依赖
+  PlatformFuli 通用基类, sogou
+  微端窗为最小完整独立子窗 (旧类约 2.8k
+  字符+RuleIcon); PlayFunConfig
+  无微端条目 (sogou 只有 id94 主窗/id95
+  微信/id96 VIP),
+  FuliSogouMicroRuleIcon
+  类存在但无配置引用照录,
+  主窗内是否挂此窗未核清。dragDropUI
+  bg_zhuanshupifu_png+rewards
+  List ItemBaseSkin
+  横排+receiveImg
+  apay_yilingqu+receiveBtn 内联
+  lingqu_bt+microDownBtn
+  Btn31Skin icon
+  txt_djxz+closeBtn 内联
+  apay_x2+redPoint。真实
+  PlatformSogouConfig={} 空表
+  reward2 缺 rewards 赋空列表, 样本注入合成
+  reward2 两行 (synthetic)。怪癖:
+  open 不调 super.open, 三件先全隐再按
+  FuliSogouInfo.loginWay==3
+  显领取钮否则显下载钮, 非微端红点须 flag!=1 且
+  payer 等级 mBjV()>50; info
+  空三件全隐且显钮已显后读 microGiftFlag 抛
+  (绑钮/rewards 未到); config
+  缺赋空列表不抛 (与 VIP 窗 limit 抛不同);
+  已领口径不一致——open 红点/receiveImg 按
+  flag==1、RuleIcon isGetAllMicro
+  按 flag!=0 摘图标并关窗 (flag=2
+  开窗红点照显 receiveImg 不显),
+  receiveBtn 只判 loginWay==3 已领照样
+  send_32_25 无提示; microDownBtn 调
+  MicroDownFunction+isDown=1+FzTZ.reporting
+  MICROTERMS_DOWNLOAD 第三方上报只透出;
+  closeBtn 关窗后
+  window.loginWay!=1 (与
+  FuliSogouInfo.loginWay 不同源,
+  index.js 写 1) 且 isDown==0
+  再触发下载+上报且不置 isDown; close 传
+  arguments 数组、置 giftInfo=null;
+  RuleIcon
+  OGsurv=[post_26_28,postSogouGift]、无红点覆写。新增
+  13 项测试 (本文件 13 项), 切片
+  ?skin=fulisogoumicro
+  skinpage0-2 (0=loginWay3
+  未领显领取钮+红点合成 reward2 两行
+  clickReceive send32_25,
+  1=非微端等级51 显下载钮+红点真实空表
+  clickMicroDown 只透出后关窗不再弹, 2=已领
+  receiveImg 显红点隐已领照样
+  send32_25), check
+  fulisogoumicro=sample[0-2|-empty]。真实核对:
+  sample0 节点36/Image 命中15
+  缺失0/未赋值0/宿主缺失无/子节点0/越界0
+  (rewards 展开 2 项), sample1
+  节点18/命中5/未赋值0/越界0, sample2 同
+  sample1, sample-empty
+  节点18/命中5/未赋值9; fulisogou 回归不变
+  (sample0
+  节点26/命中11/未赋值1/子节点10)。全套
+  1424/1424, 未 live 复连, 像素对照仍待
+  (无 chromium)。未核清: gIRYTi
+  基类调用序/主窗是否挂微端入口/reward2 真实行形状
+  (现网空表)/mBjV 等级口径/Btn31Skin
+  内部/MicroDownFunction
+  页面注入方/post_32_25 结果语义/flag=2
+  来源。下一步: allPlatformFuli 其余平台子窗
+  (QQ 蓝钻/37/Ku25/sogou 主窗等,
+  外链只透出) 或其余 common 小皮肤
+  (bar1Skin/btn11Skin 等);
+  分发签名/UI
+  双套/网页版去留等楼主拍板项不擅自决定、不重复催问。
