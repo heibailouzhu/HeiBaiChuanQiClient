@@ -93,7 +93,8 @@
 //     activitycommon=sample[0-2|-empty] /
 //     yyfuli=sample[0-2|-empty] /
 //     yywxgift=sample[0-2|-empty] /
-//     yylobby=sample[0-2|-empty]:
+//     yylobby=sample[0-2|-empty] /
+//     yymember=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -479,6 +480,10 @@ import { yyLobbyPrivilegesSkinData,
   yyLobbyPrivilegesListItemsFor,
   applyYyLobbyPrivilegesSkinData }
   from "../src/yy_lobby_privileges_skin_data.mjs";
+import { yyMemberSkinData,
+  yyMemberListItemsFor,
+  applyYyMemberSkinData }
+  from "../src/yy_member_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -759,7 +764,13 @@ const yyLobbyArg =
   process.argv.find(
   (a) => a.startsWith(
     "yylobby=sample"));
-const skinRel = yyLobbyArg
+const yyMemberArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "yymember=sample"));
+const skinRel = yyMemberArg
+  ? "resource/eui_skins/web/allPlatformFuli/YY/YYMember/YYMemberWinSkin.exml"
+  : yyLobbyArg
   ? "resource/eui_skins/web/allPlatformFuli/YY/YYLobbyPrivileges/YYLobbyPrivilegesWinSkin.exml"
   : yyWxGiftArg
   ? "resource/eui_skins/web/allPlatformFuli/YY/YYWxGift/YYWxGiftWinSkin.exml"
@@ -2664,6 +2675,99 @@ const yyLobbyCase =
   : Number(yyLobbyArg?.slice(
       "yylobby=sample".length)) || 0;
 let yyLobbyData = null;
+// yymember=
+// YYMemberWinSkin 三宿主
+// sample[0-2|-empty]:
+// -empty 未赋值空态
+// (0=会员5级新服页点可领
+// send25_7 后切日常福利点
+// 每日 send25_8, 1=非会员
+// 开通组+openYYVip 透出+
+// 每周页, 2=会员等级不足
+// 7~8级页点宿主 openYYVip
+// 透出; 样本配置合成, 真实
+// YYVIPConfig 为空表)。
+const buildYyMemberSample =
+  (page) => {
+  if (page == null || page === -1)
+    return yyMemberSkinData({});
+  const cfg = {
+    newServerGiftDisplay: {
+      0: [
+        { index: 1, viplvl: 1,
+          YYdesc: "会员专属",
+          itemDesc: "新服礼一",
+          item: { id: 101, type: 0, count: 1 } },
+        { index: 2, viplvl: 3,
+          itemDesc: "新服礼二",
+          titleImg: "YY_t_gift2" }],
+      1: [
+        { index: 3, viplvl: 4,
+          item: { id: 102, type: 0, count: 1 } },
+        { index: 4, viplvl: 6,
+          item: { id: 103, type: 0, count: 1 } }],
+      2: [
+        { index: 5, viplvl: 7,
+          item: { id: 104, type: 0, count: 1 } },
+        { index: 6, viplvl: 8,
+          item: { id: 105, type: 0, count: 1 } }] },
+    dailyGiftDisplay: {
+      a: { type: 1, index: 1, viplvl: 1,
+        item: { id: 101, type: 0, count: 1 },
+        itemDesc: "每日一", yyDesc: "会员价",
+        originalprice: 100, yb: 10 },
+      b: { type: 1, index: 2, viplvl: 3,
+        item: { id: 999, type: 0, count: 1 } },
+      c: { type: 1, index: 3, viplvl: 9,
+        item: { id: 102, type: 0, count: 1 } } },
+    weeklyGiftDisplay: {
+      a: { type: 2, index: 1, viplvl: 2,
+        item: { id: 103, type: 0, count: 1 },
+        yb: 50 },
+      b: { type: 2, index: 2, viplvl: 5,
+        item: { id: 104, type: 0, count: 1 } },
+      c: { type: 2, index: 3, viplvl: 1,
+        item: { id: 105, type: 0, count: 1 } } } };
+  const vipEnv = {
+    yyMemberInfo: { isYYVip: true,
+      YYVipLv: 5, newServerGift: 1,
+      everyDayGift: 2, everyWeekGift: 0 },
+    yyVipConfig: cfg,
+    stdItems: { 101: { name: "样本剑" },
+      102: { name: "样本甲" } } };
+  if (page === 1 || page === "1")
+    return yyMemberSkinData({
+      env: { yyMemberInfo:
+          { isYYVip: false, YYVipLv: 0 },
+        yyVipConfig: cfg,
+        stdItems: vipEnv.stdItems },
+      events: [{ type: "initUI" },
+        { type: "open" },
+        { type: "clickOpenYY" },
+        { type: "tabTouch", index: 1 },
+        { type: "tabBarChange", index: 1 }] });
+  if (page === 2 || page === "2")
+    return yyMemberSkinData({
+      env: vipEnv,
+      events: [{ type: "initUI" },
+        { type: "open" },
+        { type: "tabBarChange", index: 2 },
+        { type: "clickGift", index: 0 }] });
+  return yyMemberSkinData({
+    env: vipEnv,
+    events: [{ type: "initUI" },
+      { type: "open" },
+      { type: "clickGift", index: 1 },
+      { type: "tabTouch", index: 1 },
+      { type: "clickFuli", index: 0 }] });
+};
+const yyMemberSample = !!yyMemberArg;
+const yyMemberCase =
+  yyMemberArg === "yymember=sample-empty"
+  ? -1
+  : Number(yyMemberArg?.slice(
+      "yymember=sample".length)) || 0;
+let yyMemberData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -6539,6 +6643,13 @@ if (yyLobbySample) {
     yyLobbyPrivilegesListItemsFor(
       yyLobbyData);
 }
+if (yyMemberSample) {
+  yyMemberData =
+    buildYyMemberSample(yyMemberCase);
+  effectiveListItemsFor =
+    yyMemberListItemsFor(
+      yyMemberData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -6985,6 +7096,11 @@ if (yyWxGiftData) {
 if (yyLobbyData) {
   applyYyLobbyPrivilegesSkinData(probe,
     yyLobbyData,
+    { resIndex });
+}
+if (yyMemberData) {
+  applyYyMemberSkinData(probe,
+    yyMemberData,
     { resIndex });
 }
 if (recycleWinData) {
@@ -7436,6 +7552,11 @@ const yyWxGiftStats = yyWxGiftData
 const yyLobbyStats = yyLobbyData
   ? applyYyLobbyPrivilegesSkinData(list,
       yyLobbyData,
+      { resIndex })
+  : null;
+const yyMemberStats = yyMemberData
+  ? applyYyMemberSkinData(list,
+      yyMemberData,
       { resIndex })
   : null;
 const recycleWinStats = recycleWinData
@@ -10368,6 +10489,36 @@ if (yyLobbyStats) {
     + ` 未赋值`
     + ` ${yyLobbyStats.unassigned}`
     + ` 宿主缺失 ${yyLobbyStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (yyMemberStats) {
+  const fd = yyMemberData;
+  console.log(`yyMember样本: case`
+    + ` ${yyMemberCase}`
+    + ` 宿主${fd.className}`
+    + ` 页签${fd.curIndex}`
+    + ` tabBar${fd.tabBarSelected}`
+    + ` 等级图${fd.yyLvSource}`
+    + ` 红点${fd.redPointVisible}`
+    + ` 发送${fd.sendCount}`
+    + ` 末发${fd.lastSend ?? "无"}`
+    + ` 行动${fd.action}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`yyMember赋值: source命中`
+    + ` ${yyMemberStats.sourceHit}`
+    + ` 缺失`
+    + ` ${yyMemberStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${yyMemberStats.unassigned}`
+    + ` 宿主缺失 ${yyMemberStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

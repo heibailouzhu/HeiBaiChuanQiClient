@@ -8614,3 +8614,96 @@
   分发签名/UI 双套/网页版
   去留等楼主拍板项不擅自
   决定、不重复催问。
+- YY 会员窗三宿主
+  YYMemberWinSkin+
+  YYMemberGiftItemSkin+
+  YYMemberNewServerItemSkin
+  1:1 赋值层+切片接线
+  (2026-12-31, 1:1 界面重写
+  第一百一十五步, tips/common
+  系统第三十四步):
+  YYPlayFunConfig id2 icon_yyhy
+  子窗。dragDropUI apay_bg2_png+
+  YY_bt 标题+closeBtn 61x57
+  内联 apay_x2+tab TabBar
+  CrossServerTabSkin+redPoint
+  +infoGrp 内 YY_banner/两
+  apay_tab_bg scale9/YY_bg_png+
+  YYmemberGrp (YY_t_hydj+
+  YYLvImg)+openYyGrp
+  (YY_t_wkt+openYYBtn Btn0Skin
+  YY_btn_ljkt)+btnScroller 内
+  tabBar YYLobbyPrivilegesTabSkin
+  +giftGrp giftItem0/1+
+  fuliGrp fuliItem0/1/2。
+  真实 YYVIPConfig={} 空表
+  (newServer/daily/weekly
+  三组全缺, 五固定宿主全不
+  赋值残留), 样本注入合成
+  配置/YYMemberInfo/StdItems。
+  怪癖: 命名错位 giftGrp 的
+  YYMemberGiftItem 喂新服礼
+  send_25_7、fuliGrp 的
+  YYMemberNewServerItem 喂
+  每日/每周 send_25_8/9;
+  open 非会员/info 缺
+  YYLvImg source 残留未赋值;
+  setOpenIndex 先重置
+  tabBar.selectedIndex=0 再赋
+  dataProvider, 其余 idx 两组
+  全显 tabBar 残留; updatePag
+  tab0 有 cfg 守卫 tab1 无
+  (cfg null 日常页抛, 空表
+  for..in undefined 不抛),
+  gift 第3条/fuli 第4条宿主
+  undefined 赋 .data 抛, 条目
+  不足余宿主残留不清;
+  updateRed/updateYYRed(2,n)
+  只查新服 1-3 档, 每日/每周
+  index4/5 永不亮红点;
+  openYYVip 第三方开通页只
+  透出绝不真执行, send_25_7/
+  8/9 只透出, 已领点钮静默
+  noop, 非会员点宿主不触
+  data 不抛; GiftItem 已领
+  label 残留、titleImg+item
+  同真双不可见、YYdesc 大写;
+  NewServerItem yyDesc 小写、
+  originalprice/yb 为 0 不赋
+  残留、StdItems 查不到 title
+  残留、type 其余等级够也
+  无支 noop, data 假残留。
+  新增 16 项测试 (本文件
+  16 项), 切片 ?skin=yymember
+  skinpage0-2 (0=会员5级
+  新服页点可领 send25_7 后
+  切日常福利点每日 send25_8,
+  1=非会员开通组+openYYVip
+  透出+每周页, 2=等级不足
+  7~8级页点宿主 openYYVip
+  透出), check
+  yymember=sample[0-2|-empty]。
+  真实核对: sample0 节点180/
+  Image 命中81 缺失0/未赋值0/
+  宿主缺失无/越界0; sample1
+  节点180/命中81/未赋值1
+  (YYLvImg 非会员残留);
+  sample2 节点184/命中83/
+  未赋值0/越界0; sample-empty
+  节点162/命中69/未赋值10;
+  yylobby 回归不变 (节点66/
+  132/154/32)。全套
+  1329/1329, 未 live 复连,
+  像素对照仍待 (无 chromium)。
+  未核清: gIRYTi 基类调用序/
+  SoldierSoulTabBarWin 内部/
+  RedDotControl 内部/ItemBase
+  data setter/YYMemberInfo
+  来源/openYYVip 页内行为。
+  下一步: allPlatformFuli
+  其余子窗 (YYChaoWanWin)
+  或其余 common 小皮肤
+  (bar1Skin/btn11Skin 等);
+  分发签名/UI 双套/网页版
+  去留等楼主拍板项不擅自
+  决定、不重复催问。
