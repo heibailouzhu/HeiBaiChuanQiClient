@@ -10013,3 +10013,41 @@
   目录面板 (activityWelfare/boss MagicBoss/result 等未覆盖
   小组)/交互层/像素对照; 分发签名/UI 双套/网页版去留等
   楼主拍板项不擅自决定、不重复催问。
+- inspire 目录两皮肤 1:1 赋值层 (2027-01-01, 1:1 界面重写
+  第一百三十五步): InspireSkin/InspireItemSkin (web/inspire
+  目录全部皮肤, 此前仅 fuben 组提及 InspireView 属交互层、
+  activity 协议层解码 sinspire, 本步补齐
+  src/inspire_skin_data.mjs)。盘点: EXML 共 615, 类名未在
+  现有 src/tools/slice/test 提及者 280 (含 allPlatformFuli
+  渠道只登记不推进, 提及法高估剩余); 本目录两皮肤合计约
+  10 节点为剩余最小完整本体目录。宿主核旧: InspireView
+  (474x71, EXML 引用 0/JS 1, initUI bottom323/
+  horizontalCenter 字符串 "25", open 订阅 post_25_6 后回放
+  info.item 逐条 refresh 且不重置 visible, refresh type==1
+  显 inspire_1 其余任意值显 inspire_2 且另一件不隐藏,
+  配置/inspire 缺失 costs 空残留、inspire 行缺失读 .costs
+  抛错未显, close 传 arguments 数组+双件 destroy 置 null,
+  close 后 refresh 抛错); InspireItemView (265x72,
+  InspireItemSkin EXML 引用 2 全在主窗/JS 0,
+  touchEnabled=false 只有 icon 可点, setData icon 按 type
+  换 boss_gw_jb/yb、txtAdd ihUJ 时只显剩余次数、costs 只用
+  首条 type0 查 StdItems 否则 NumericalIcon 行缺失抛错且
+  消耗残留默认、txtConsume「消耗：      」六空格, 真实配置
+  两档绑金 500000 图标 13009/元宝 10 图标 13123,
+  onClick send_25_1 cInspire=8 只透出, destroy 清四件)。
+  sinspire 错误码 1-5 对应 Tips83/65/66/67/68 已核旧。
+  新增 11 项测试, 切片 ?skin=inspire skinpage0-2
+  (0=Inspire open 双件, 1=InspireItem 元宝档, 2=ihUJ 绑金
+  档, 皮肤文件随页切换), check
+  inspire=sample[0-2|-empty]。真实核对: sample 节点14/
+  Image 命中8缺失0/未赋值0/宿主缺失无/越界10 (子件赋值记
+  runtimeData, 展开子清单标签仍皮肤默认), sample1 节点6/
+  命中4/未赋值0/越界3, sample2 同, sample-empty 未赋值2;
+  createrole 回归不变 (节点53/命中12/未赋值0)。全套
+  1351/1351 (1340+11), 未 live 复连, 像素对照仍待
+  (无 chromium)。未核清: ihUJ 旗本体语义/
+  getActivityConfigById 选表规则/Naoc 摘除细节。下一步
+  候选 (只本体): 其余本体目录面板 (changePowerful/
+  gonggao/team/setup 下拉等未覆盖小组)/交互层/像素对照;
+  分发签名/UI 双套/网页版去留等楼主拍板项不擅自决定、
+  不重复催问。

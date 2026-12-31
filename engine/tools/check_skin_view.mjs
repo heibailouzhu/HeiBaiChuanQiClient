@@ -95,6 +95,7 @@
 //     rootskin=sample[0-2|-empty] /
 //     euidefault=sample[0-2|-empty] /
 //     createrole=sample[0-2|-empty] /
+//     inspire=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -484,6 +485,11 @@ import { createRoleSkinData,
   createRoleListItemsFor,
   applyCreateRoleSkinData }
   from "../src/create_role_skin_data.mjs";
+import { inspireSkinData,
+  inspireListItemsFor,
+  applyInspireSkinData,
+  INSPIRE_REAL_COSTS }
+  from "../src/inspire_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -820,7 +826,21 @@ const createRoleCaseEarly =
   ? -1
   : Number(createRoleArg?.slice(
       "createrole=sample".length)) || 0;
-const skinRel = createRoleArg
+const inspireArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "inspire=sample"));
+const inspireCaseEarly =
+  inspireArg === "inspire=sample-empty"
+  ? -1
+  : Number(inspireArg?.slice(
+      "inspire=sample".length)) || 0;
+const skinRel = inspireArg
+  ? (inspireCaseEarly === 1
+      || inspireCaseEarly === 2
+    ? "resource/eui_skins/web/inspire/InspireItemSkin.exml"
+    : "resource/eui_skins/web/inspire/InspireSkin.exml")
+  : createRoleArg
   ? (createRoleCaseEarly === 2
     ? "resource/eui_skins/web/CreateRole/ChangeNameViewSkin.exml"
     : createRoleCaseEarly === 1
@@ -2862,6 +2882,48 @@ const buildCreateRoleSample = (page) => {
     event: "open",
     params: { showClose: 1, job: 2,
       sex: 1, nickName: "合成侠客" } });
+};
+// inspire=
+// sample[0-2|-empty]:
+// (0=Inspire open 双件真实
+// 成本, 1=InspireItem setData
+// 元宝档, 2=ihUJ 绑金档),
+// -empty 未赋值
+const inspireSample = !!inspireArg;
+const inspireCase = inspireCaseEarly;
+let inspireDataV = null;
+const INSPIRE_TABLES = {
+  numericalIcon: {
+    2: { icon: 13009 },
+    4: { icon: 13123 } } };
+const buildInspireSample = (page) => {
+  if (page == null || page === -1)
+    return inspireSkinData({});
+  if (page === 1)
+    return inspireSkinData({
+      skin: "InspireItemSkin",
+      event: "setData",
+      params: { type: 2, value: 10,
+        times: 5,
+        costs: INSPIRE_REAL_COSTS[1],
+        tables: INSPIRE_TABLES } });
+  if (page === 2)
+    return inspireSkinData({
+      skin: "InspireItemSkin",
+      event: "setData",
+      params: { type: 1, value: 10,
+        times: 4, ihUJ: true,
+        costs: INSPIRE_REAL_COSTS[0],
+        tables: INSPIRE_TABLES } });
+  return inspireSkinData({
+    event: "open",
+    params: { tables: INSPIRE_TABLES,
+      config: { inspire: [
+        { costs: INSPIRE_REAL_COSTS[0] },
+        { costs: INSPIRE_REAL_COSTS[1] } ] },
+      infoItems: [
+        { type: 1, value: 10, times: 5 },
+        { type: 2, value: 10, times: 5 } ] } });
 };
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
@@ -6591,6 +6653,12 @@ if (createRoleSample) {
   effectiveListItemsFor =
     createRoleListItemsFor(createRoleDataV);
 }
+if (inspireSample) {
+  inspireDataV =
+    buildInspireSample(inspireCase);
+  effectiveListItemsFor =
+    inspireListItemsFor(inspireDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -7039,6 +7107,10 @@ if (euiDefaultDataV) {
 if (createRoleDataV) {
   applyCreateRoleSkinData(probe,
     createRoleDataV, { resIndex });
+}
+if (inspireDataV) {
+  applyInspireSkinData(probe,
+    inspireDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -7489,6 +7561,10 @@ const euiDefaultStats = euiDefaultDataV
 const createRoleStats = createRoleDataV
   ? applyCreateRoleSkinData(list,
       createRoleDataV, { resIndex })
+  : null;
+const inspireStats = inspireDataV
+  ? applyInspireSkinData(list,
+      inspireDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -10413,6 +10489,29 @@ if (createRoleStats) {
     + ` 未赋值`
     + ` ${createRoleStats.unassigned}`
     + ` 宿主缺失 ${createRoleStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (inspireStats) {
+  const fd = inspireDataV;
+  console.log(`inspire样本: case`
+    + ` ${inspireCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`inspire赋值: source命中`
+    + ` ${inspireStats.sourceHit}`
+    + ` 缺失`
+    + ` ${inspireStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${inspireStats.unassigned}`
+    + ` 宿主缺失 ${inspireStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -688,6 +688,12 @@ import { createRoleSkinData,
   applyCreateRoleSkinData,
   createRoleSkinSignature }
   from "../src/create_role_skin_data.mjs";
+import { inspireSkinData,
+  inspireListItemsFor,
+  applyInspireSkinData,
+  inspireSkinSignature,
+  INSPIRE_REAL_COSTS }
+  from "../src/inspire_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -885,7 +891,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "itemcell", "barreddot", "btn",
   "mainbtn", "miscbtn", "viewframe",
   "commoncontrol", "rootskin",
-  "euidefault", "createrole"]
+  "euidefault", "createrole",
+  "inspire"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -5096,6 +5103,48 @@ const buildCreateRoleSkinData =
     params: { showClose: 1, job: 2,
       sex: 1, nickName: "合成侠客" } });
 };
+// inspire 目录两皮肤覆盖层
+// 数据: 无参数未赋值空态;
+// ?skinpage=0/1/2 样本
+// (0=Inspire open 双件真实
+// 成本, 1=InspireItem setData
+// 元宝档, 2=InspireItem
+// ihUJ 绑金档, 皮肤文件随页
+// 切换; value/times 合成)。
+const INSPIRE_TABLES = {
+  numericalIcon: {
+    2: { icon: 13009 },
+    4: { icon: 13123 } } };
+const buildInspireSkinData =
+  (page) => {
+  if (page == null || page === -1)
+    return inspireSkinData({});
+  if (page === 1 || page === "1")
+    return inspireSkinData({
+      skin: "InspireItemSkin",
+      event: "setData",
+      params: { type: 2, value: 10,
+        times: 5,
+        costs: INSPIRE_REAL_COSTS[1],
+        tables: INSPIRE_TABLES } });
+  if (page === 2 || page === "2")
+    return inspireSkinData({
+      skin: "InspireItemSkin",
+      event: "setData",
+      params: { type: 1, value: 10,
+        times: 4, ihUJ: true,
+        costs: INSPIRE_REAL_COSTS[0],
+        tables: INSPIRE_TABLES } });
+  return inspireSkinData({
+    event: "open",
+    params: { tables: INSPIRE_TABLES,
+      config: { inspire: [
+        { costs: INSPIRE_REAL_COSTS[0] },
+        { costs: INSPIRE_REAL_COSTS[1] } ] },
+      infoItems: [
+        { type: 1, value: 10, times: 5 },
+        { type: 2, value: 10, times: 5 } ] } });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -5216,6 +5265,8 @@ const checkSkinRebuild = (now) => {
         === "euidefault"
       || skinKind
         === "createrole"
+      || skinKind
+        === "inspire"
       ) {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
@@ -5414,6 +5465,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "createrole"
         ? buildCreateRoleSkinData(
             params.get("skinpage"))
+      : skinKind === "inspire"
+        ? buildInspireSkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -5597,6 +5651,8 @@ const checkSkinRebuild = (now) => {
         ? euiDefaultSkinSignature(data)
       : skinKind === "createrole"
         ? createRoleSkinSignature(data)
+      : skinKind === "inspire"
+        ? inspireSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -5862,6 +5918,11 @@ if (skinInfo.enabled) {
                       : params.get("skinpage") === "1"
                       ? "resource/eui_skins/web/CreateRole/SwitchPlayerItemSkin.exml"
                       : "resource/eui_skins/web/CreateRole/CreateRole2Skin.exml")
+                  : skinKind === "inspire"
+                    ? (params.get("skinpage") === "1"
+                        || params.get("skinpage") === "2"
+                      ? "resource/eui_skins/web/inspire/InspireItemSkin.exml"
+                      : "resource/eui_skins/web/inspire/InspireSkin.exml")
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "recharge"
@@ -6056,6 +6117,8 @@ if (skinInfo.enabled) {
         === "euidefault"
       || skinKind
         === "createrole"
+      || skinKind
+        === "inspire"
       ) {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
@@ -6254,6 +6317,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "createrole"
           ? buildCreateRoleSkinData(
+              params.get("skinpage"))
+        : skinKind === "inspire"
+          ? buildInspireSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -6486,6 +6552,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "createrole"
           ? createRoleSkinSignature(
+              listData)
+        : skinKind === "inspire"
+          ? inspireSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -6756,6 +6825,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "createrole"
                     ? createRoleListItemsFor(
+                        data)
+                  : skinKind === "inspire"
+                    ? inspireListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -7120,6 +7192,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "createrole"
                     ? applyCreateRoleSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "inspire"
+                    ? applyInspireSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -7582,6 +7657,8 @@ if (skinInfo.enabled) {
                       ? "EuiDefault"
                       : skinKind === "createrole"
                       ? "CreateRole"
+                      : skinKind === "inspire"
+                      ? "Inspire"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -8135,6 +8212,11 @@ if (skinInfo.enabled) {
           + ` 宿主${data.host}`
           + ` 分支${data.branch}`
           + ` 职业${data.selectJob}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "inspire" && data
+        ? ` inspire ${data.skinName}`
+          + ` 宿主${data.host}`
+          + ` 分支${data.branch}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "recyclewin" && data
         ? ` 回收父壳标题${data.title}`
