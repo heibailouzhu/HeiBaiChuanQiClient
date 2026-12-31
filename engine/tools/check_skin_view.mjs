@@ -102,7 +102,8 @@
 //     fuli7game=sample[0-2|-empty] /
 //     fulisogou=sample[0-2|-empty] /
 //     fulisogoumicro=sample[0-2|-empty] /
-//     ku25supervip=sample[0-2|-empty]:
+//     ku25supervip=sample[0-2|-empty] /
+//     vipcode=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -524,6 +525,10 @@ import { ku25SuperVipSkinData,
   ku25SuperVipListItemsFor,
   applyKu25SuperVipSkinData }
   from "../src/ku25_super_vip_skin_data.mjs";
+import { vipCodeSkinData,
+  vipCodeListItemsFor,
+  applyVipCodeSkinData }
+  from "../src/vip_code_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -840,7 +845,22 @@ const ku25SuperVipArg =
   process.argv.find(
   (a) => a.startsWith(
     "ku25supervip=sample"));
-const skinRel = ku25SuperVipArg
+const vipCodeArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "vipcode=sample"));
+const vipCodeCaseEarly =
+  vipCodeArg === "vipcode=sample-empty"
+  ? -1
+  : Number(vipCodeArg?.slice(
+      "vipcode=sample".length)) || 0;
+const skinRel = vipCodeArg
+  ? (vipCodeCaseEarly === 1
+    ? "resource/eui_skins/web/allPlatformFuli/4366FuLi/VIP4366CodeSkin.exml"
+    : vipCodeCaseEarly === 2
+    ? "resource/eui_skins/web/allPlatformFuli/ludashi/FuliLuDaShiVipCodeSkin.exml"
+    : "resource/eui_skins/web/allPlatformFuli/QQFuli/QQVipCodeSkin.exml")
+  : ku25SuperVipArg
   ? "resource/eui_skins/web/allPlatformFuli/Ku25/Ku25SuperVipSkin.exml"
   : fuliSogouMicroArg
   ? "resource/eui_skins/web/allPlatformFuli/sogouFuli/FuliSogouMicroWinSkin.exml"
@@ -3312,6 +3332,34 @@ const ku25SuperVipCase =
   : Number(ku25SuperVipArg?.slice(
       "ku25supervip=sample".length)) || 0;
 let ku25SuperVipData = null;
+// VIP 二维码窗三宿主样本:
+// 0=QQ open, 1=4366 任意点击
+// 关窗, 2=鲁大师 close 游离
+// 表达式。
+const buildVipCodeSample =
+  (page) => {
+  if (page == null || page === -1)
+    return vipCodeSkinData({});
+  if (page === 1)
+    return vipCodeSkinData({
+      host: "f4366",
+      events: [{ type: "initUI" },
+        { type: "open" },
+        { type: "clickAny" }] });
+  if (page === 2)
+    return vipCodeSkinData({
+      host: "ludashi",
+      events: [{ type: "initUI" },
+        { type: "open" },
+        { type: "close" }] });
+  return vipCodeSkinData({
+    host: "qq",
+    events: [{ type: "initUI" },
+      { type: "open" }] });
+};
+const vipCodeSample = !!vipCodeArg;
+const vipCodeCase = vipCodeCaseEarly;
+let vipCodeData = null;
 
 let qqVipFuLiData = null;
 let qqLobbyData = null;
@@ -7250,6 +7298,12 @@ if (ku25SuperVipSample) {
     ku25SuperVipListItemsFor(
       ku25SuperVipData);
 }
+if (vipCodeSample) {
+  vipCodeData =
+    buildVipCodeSample(vipCodeCase);
+  effectiveListItemsFor =
+    vipCodeListItemsFor(vipCodeData);
+}
 // FuLi360Win 大玩家窗皮肤
 // (认证窗 EXML 不引用,
 // 按 viewSkinClass 另建清单)
@@ -7814,6 +7868,10 @@ if (ku25SuperVipData) {
   applyKu25SuperVipSkinData(probe,
     ku25SuperVipData, { resIndex });
 }
+if (vipCodeData) {
+  applyVipCodeSkinData(probe,
+    vipCodeData, { resIndex });
+}
 if (qqVipFuLiData) {
   applyQqVipFuLiSkinData(probe,
     qqVipFuLiData,
@@ -8319,6 +8377,11 @@ const ku25SuperVipStats
   = ku25SuperVipData
   ? applyKu25SuperVipSkinData(list,
       ku25SuperVipData, { resIndex })
+  : null;
+const vipCodeStats
+  = vipCodeData
+  ? applyVipCodeSkinData(list,
+      vipCodeData, { resIndex })
   : null;
 const qqVipFuLiStats = qqVipFuLiData
   ? applyQqVipFuLiSkinData(list,
@@ -11474,6 +11537,26 @@ if (ku25SuperVipStats) {
     + ` 子节点${ku25SuperVipStats.subNodes}`
     + ` 宿主缺失`
     + ` ${ku25SuperVipStats.hostMissing.join(",") || "无"}`);
+}
+if (vipCodeStats) {
+  const fd = vipCodeData;
+  console.log(`vipcode样本: case`
+    + ` ${vipCodeCase}`
+    + ` 宿主${fd.className}`
+    + ` 绑钮${fd.boundClose}`
+    + ` 行动${fd.action}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`vipcode赋值: source命中`
+    + ` ${vipCodeStats.sourceHit}`
+    + ` 缺失`
+    + ` ${vipCodeStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${vipCodeStats.unassigned}`
+    + ` 子节点${vipCodeStats.subNodes}`
+    + ` 宿主缺失`
+    + ` ${vipCodeStats.hostMissing.join(",") || "无"}`);
 }
 if (qqVipFuLiStats) {
   const fd = qqVipFuLiData;

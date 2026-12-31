@@ -9565,3 +9565,65 @@
   等); 分发签名/UI 双套/
   网页版去留等楼主拍板项
   不擅自决定、不重复催问。
+- VIP 客服二维码窗三宿主
+  QQVipCodeSkin /
+  VIP4366CodeSkin /
+  FuliLuDaShiVipCodeSkin
+  1:1 赋值层+切片接线
+  (2026-12-31, 1:1 界面重写
+  第一百二十四步, tips/common
+  系统第四十三步):
+  allPlatformFuli 主窗
+  (QQ 蓝钻/37/Ku25 主窗/
+  sogou 主窗) 偏大, 三个
+  VIP 码子窗同构最小完整
+  拆子窗先行。无 PlayFun
+  入口/RuleIcon, 父窗
+  codeBtn 门控 qqLabel.visible
+  (QQ/4366) 或 wxLabel.visible
+  (鲁大师) 假只弹 System98。
+  怪癖: percent100 无
+  setPostData; initUI 无赋值,
+  open 不调 super 只绑
+  dialogCloseBtn; onClick
+  不看 target 任意点击都关窗;
+  close 传 arguments 数组+
+  $onClose+解绑, 鲁大师版
+  有游离表达式
+  t.FuLi4366MicroWin; 照录;
+  鲁大师无 titleLabel/二维码
+  图节点 (宽352, 码疑在 bg
+  内未核清), QQ/4366 宽420
+  标题与码图全皮肤静态。
+  新增 13 项测试, 切片
+  ?skin=vipcode skinpage0-2
+  (0=QQ open, 1=4366 任意
+  点击关窗, 2=鲁大师 close,
+  皮肤文件随页切换), check
+  vipcode=sample[0-2|-empty]。
+  真实核对: sample0 节点10/
+  Image 命中4 缺失0/未赋值0/
+  宿主缺失无/越界9 (皮肤
+  percent100 设计0x0 口径),
+  sample1 同节点10/命中4/
+  未赋值0, sample2 节点8/
+  命中3/未赋值0/越界7,
+  sample-empty 未赋值1;
+  ku25supervip 回归不变
+  (sample0 节点15/命中7/
+  未赋值0/越界0)。
+  全套 1450/1450, 未 live
+  复连, 像素对照仍待
+  (无 chromium)。未核清:
+  gIRYTi 基类调用序/无
+  setPostData 默认打开位置/
+  $onClose 语义/鲁大师 bg
+  是否含二维码/父窗门控细节。
+  下一步: allPlatformFuli
+  其余平台子窗 (QQ 蓝钻/37/
+  Ku25 主窗/sogou 主窗等,
+  外链只透出) 或其余 common
+  小皮肤 (bar1Skin/btn11Skin
+  等); 分发签名/UI 双套/
+  网页版去留等楼主拍板项
+  不擅自决定、不重复催问。
