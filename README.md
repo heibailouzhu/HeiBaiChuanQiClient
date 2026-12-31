@@ -9693,3 +9693,42 @@
   (只本体): 其余 common 小皮肤 (Btn*Skin 组等)/role 等本体面板/交互层/
   像素对照; 分发签名/UI 双套/网页版去留等楼主拍板项不擅自决定、
   不重复催问。
+- common Btn*Skin 组三十二皮肤 1:1 赋值层 (2026-12-31, 1:1 界面重写
+  第一百二十七步): Btn1-10/12-22/24-26/30-32/BtnResurrection/
+  BtnTab/BtnTab1/BtnTab2/btn11Skin (common 目录全部 Btn*Skin),
+  此前各窗只引用皮肤名/宿主、无独立赋值层，本步补齐
+  (src/btn_skin_data.mjs)。宿主核旧: eui.Button 为主 (Btn9 EXML142/
+  JS5 本体通用钮、Btn26 41 其中渠道36/本体5、Btn32 27、Btn30 6、
+  Btn4 4、Btn22 2、Btn10 1、BtnResurrection EXML3/JS1);
+  eui.ToggleButton Btn13/24/25; ItemRenderer/TabBar Btn3 ({data} 绑定)/
+  BtnTabSkin2 (label 无绑定+redPoint 永不显)、Btn14 ShopBuyBtnView
+  (JS 唯一引用)、Btn9 另 RankRightMenuItem 同皮; app.BtnItem
+  (extends Component 非 Button) 宿 Btn15; app.ChatMenuBtnItem 宿 Btn2、
+  app.UnfoldBtnItem 宿 Btn6 (皮肤 class btn6Skin 小写且无 states,
+  JS skinName Btn6Skin 大写不一致照录)、app.FashionBtnItemView 宿
+  Btn17-20 (部件 id=icon 非 iconDisplay, childrenCreated icon=""
+  不落皮肤); Btn31 四引用全在 allPlatformFuli 渠道窗, 本体无宿主只
+  登记不推进渠道窗; Btn1/5/7/8/12/16/21/BtnTab/BtnTab1/btn11
+  EXML/JS 均无引用疑死皮肤照录 (btn11 class Main.Btn11Skin 与
+  web/Btn11Skin 非 common 同名不同文件)。怪癖: Button label/icon
+  先存值 partAdded 补落、Btn10 label/icon 默认隐赋了仍不显、
+  多数皮肤无 disabled 态请求落基础属性、Toggle 选中无
+  AndSelected 落 down、ItemRenderer 禁用 touch 仍 down (与 Button
+  口径不同)、ShopBuy/Rank dataChanged 真值才赋且 data=null 读
+  .source/.text 抛错、BtnItem setData lock/select/双色/destroy 清空。
+  新增 12 项测试, 切片 ?skin=btn skinpage0-2 (0=Btn9 label 使 用,
+  1=Btn24 Toggle 选中 down, 2=Btn15 lock+select 显, 皮肤文件随页
+  切换), check btn=sample[0-2|-empty]。真实核对: sample 节点2/
+  Image 命中1 缺失0/未赋值0/宿主缺失无/越界2 (Btn9 无宽高设计0x0),
+  sample1 节点2/命中1/未赋值0/越界0, sample2 节点4/命中3/未赋值1
+  (icon 从不赋)/越界4 (Btn15 无宽高), sample-empty 未赋值1;
+  其余二十九皮肤真实文件节点1-5、Image 缺失仅 Btn1 t_b_bg2 与
+  btn11 t_b_quanti 各1 (其余命中/空串占位照录), 越界0-3;
+  barreddot/itemcell 回归不变 (节点2/命中1/未赋值0, 节点8/命中5/
+  未赋值0)。全套 1271/1271 (1259+12), 未 live 复连, 像素对照
+  仍待 (无 chromium)。未核清: 死皮肤是否有 EXML/JS 外动态引用/
+  Btn6 大小写 skinName 运行时是否命中/BtnItem begin/end 读取方/
+  各 Button 点击处理 (宿主窗本体)。下一步候选 (只本体): 其余
+  common 小皮肤 (MainBtn*Skin 组/CommonBtnSkin/chatBtnSkin 等)/
+  role 等本体面板/交互层/像素对照; 分发签名/UI 双套/网页版去留等
+  楼主拍板项不擅自决定、不重复催问。
