@@ -9146,3 +9146,128 @@
   分发签名/UI 双套/网页版
   去留等楼主拍板项不擅自
   决定、不重复催问。
+- 7game 福利双宿主
+  Fuli7GameVipWinSkin+
+  Fuli7GameWXGiftWinSkin
+  (超级 VIP+微信礼包两窗
+  各自 RuleIcon 入口互不
+  引用, 切片以 VIP 窗
+  1027x690 为主清单、微信窗
+  按 viewSkinClass 合并)
+  1:1 赋值层+切片接线
+  (2026-12-31, 1:1 界面重写
+  第一百二十步, tips/common
+  系统第三十九步):
+  allPlatformFuli 盘点:
+  YY/QQ 大厅/QQ 超级会员/
+  360 已做, 剩余 QQ 蓝钻
+  主窗+4 行皮肤偏大、37
+  主窗+4 礼包、ludashi/
+  sogou/platformFuli 多窗,
+  多平台单礼包皮肤
+  (2144/feihuo/game2/yaodou
+  等) 依赖 PlatformFuli 通用
+  基类偏大; 7gameFuli 目录
+  仅此两窗为最小完整平台
+  子窗 (旧类合计约 4.8k
+  字符+4 RuleIcon), 本步
+  选 7game 双宿主
+  (PlayFunConfig id81
+  icon_4366VIP 借图照录
+  VIP、id82 icon_wxhb 微信、
+  id83 icon_7you_chaihongbao
+  拆红包无 view、id84
+  icon_7you_fuli 福利群无
+  view, 均 pfIDArray[10001]
+  level1)。VIP dragDropUI+
+  biaoti_chaojivip+
+  banner_7youvip_png+
+  bg_7youjqfuli_png+closeBtn
+  内联 apay_x2+rechargeBtn/
+  copyBtn Btn26Skin+
+  lab/lab2/qqLabel; 微信
+  dragDropUI+biaoti_weixinlibao
+  +wx_bg_7youxi_png+closeBtn
+  内联 apay_x2+InputCode
+  EditableText maxChars120
+  prompt「<请输入激活码>」+
+  wxBuyBtn Btn0Skin。
+  真实 Platform7youxiConfig={}
+  空表 limit 缺 need=NaN
+  走达标分支零累充也显 QQ
+  不灰, 样本注入合成
+  limit/kfQQ (synthetic)。
+  怪癖: 两窗 open 均不调
+  super.open, close 传
+  arguments 数组当单参;
+  VIP lab 达标隐文案残留
+  不清, copyBtn 灰化仍可点
+  弹 System98, qqLabel 显时
+  手机版弹「手机版暂不
+  支持~」桌面复制 kfQQ 只
+  透出, rechargeBtn
+  onPay("") 只透出, kfQQ 缺/
+  payer 空抛错序照录; 微信
+  open 不调 updateActorInfo
+  已领开窗不自动关、
+  giftInfo 快照空点击无事,
+  InputCode 只读永不赋值,
+  空码静默无提示, wxBuyBtn
+  名 buy 实兑换 send_26_63,
+  post_26_80 结果 0 发
+  send_32_11 与 360 大玩家
+  领取同命令号跨平台复用,
+  isWxGift=2 点击已领提示/
+  post 真值关窗/RuleIcon
+  判 1== 照挂三口径不一致;
+  RuleIcon VIP/拆红包/福利群
+  checkShowIcon 恒假永不挂
+  (拆红包红点恒真无从亮,
+  两外链 window.open
+  webUrl/kfQQGroupUrl 只
+  透出且恒假后到不了),
+  微信已领检查顺手关窗
+  带副作用、基类假时不关。
+  新增 12 项测试 (本文件
+  12 项), 切片
+  ?skin=fuli7game
+  skinpage0-2 (0=合成 limit
+  未达标灰化弹 System98 后
+  微信有码 send26_63+
+  post26_80(0) send32_11,
+  1=达标显 QQ 复制只透出+
+  已领弹 Tips124, 2=真实
+  空表 NaN 显 QQ+post32_4
+  已领自动关微信窗),
+  check fuli7game=sample[0-2|-empty]。
+  真实核对: sample0
+  节点27/Image 命中11
+  缺失0/未赋值1 (InputCode
+  只读)/宿主缺失无/子节点10/
+  越界0; sample1 同
+  节点27/命中11/未赋值1;
+  sample2 节点17/命中7/
+  未赋值1/子节点0 (自动关);
+  sample-empty 节点17/命中7/
+  未赋值11; fuli360 回归
+  不变 (sample0 节点100/
+  命中37/未赋值0)。全套
+  1398/1398, 未 live 复连,
+  像素对照仍待 (无 chromium)。
+  未核清: gIRYTi 基类调用序/
+  Main.vZzwB.kfQQ 与
+  window.webUrl/kfQQGroupUrl
+  注入来源/limit 真实条目
+  形状 (现网空表)/Btn26Skin
+  与 Btn0Skin 内部/
+  post_26_80 结果码语义/
+  icon_4366VIP 借图是残留
+  还是共用。
+  下一步: allPlatformFuli
+  其余平台子窗 (QQ 蓝钻/
+  37/Ku25/sogou 等, 外链只
+  透出) 或其余 common 小皮肤
+  (bar1Skin/btn11Skin 等);
+  分发签名/UI 双套/网页版
+  去留等楼主拍板项不擅自
+  决定、不重复催问。

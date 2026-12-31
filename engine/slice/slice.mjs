@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|yyfuli|yywxgift|yylobby|yymember|yychaowan|qqlobby|qqvipfuli|fuli360 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|yyfuli|yywxgift|yylobby|yymember|yychaowan|qqlobby|qqvipfuli|fuli360|fuli7game 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -708,6 +708,11 @@ import { fuli360SkinData,
   applyFuli360SkinData,
   fuli360SkinSignature }
   from "../src/fuli360_skin_data.mjs";
+import { fuli7gameSkinData,
+  fuli7gameListItemsFor,
+  applyFuli7gameSkinData,
+  fuli7gameSkinSignature }
+  from "../src/fuli7game_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -907,7 +912,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "versionupdate", "activitycommon",
   "yyfuli", "yywxgift", "yylobby",
   "yymember", "yychaowan", "qqlobby",
-  "qqvipfuli", "fuli360"]
+  "qqvipfuli", "fuli360",
+  "fuli7game"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -5384,6 +5390,58 @@ const buildFuli360SkinData =
       { type: "clickDawanjiaGet" }] });
 };
 
+// 7game 福利双宿主
+// Fuli7GameVipWinSkin+
+// Fuli7GameWXGiftWinSkin
+// 覆盖层数据: 无参数未赋值
+// 空态; ?skinpage=0/1/2 样本
+// (0=合成 limit 未达标灰化
+// clickCopy 弹 System98 后
+// 微信有码 send26_63+
+// post26_80(0) send32_11,
+// 1=达标显 QQ clickCopy 复制
+// 只透出+微信已领点击弹
+// Tips124, 2=真实空表 limit
+// 缺 need=NaN 零累充显 QQ+
+// post32_4 已领微信自动关窗)。
+const buildFuli7gameSkinData =
+  (page) => {
+  if (page == null || page === -1)
+    return fuli7gameSkinData({});
+  if (page === 1 || page === "1")
+    return fuli7gameSkinData({
+      env: { config: { limit: 10000 },
+        rechargeSum: 10000,
+        info: { isWxGift: 1 } },
+      events: [{ type: "initUI" },
+        { type: "openVip" },
+        { type: "openWx" },
+        { type: "clickCopy" },
+        { type: "clickWxBuy",
+          input: "SYNTH-CODE" }] });
+  if (page === 2 || page === "2")
+    return fuli7gameSkinData({
+      env: { config: {},
+        rechargeSum: 0,
+        info: { isWxGift: 0 } },
+      events: [{ type: "initUI" },
+        { type: "openVip" },
+        { type: "openWx" },
+        { type: "post32_4",
+          info: { isWxGift: 1 } }] });
+  return fuli7gameSkinData({
+    env: { config: { limit: 10000 },
+      rechargeSum: 2500,
+      info: { isWxGift: 0 } },
+    events: [{ type: "initUI" },
+      { type: "openVip" },
+      { type: "openWx" },
+      { type: "clickCopy" },
+      { type: "clickWxBuy",
+        input: "SYNTH-CODE" },
+      { type: "post26_80", code: 0 }] });
+};
+
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -5505,7 +5563,9 @@ const checkSkinRebuild = (now) => {
       || skinKind
         === "qqvipfuli"
       || skinKind
-        === "fuli360") {
+        === "fuli360"
+      || skinKind
+        === "fuli7game") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -5709,6 +5769,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "fuli360"
         ? buildFuli360SkinData(
             params.get("skinpage"))
+      : skinKind === "fuli7game"
+        ? buildFuli7gameSkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -5900,6 +5963,8 @@ const checkSkinRebuild = (now) => {
         ? qqVipFuLiSkinSignature(data)
       : skinKind === "fuli360"
         ? fuli360SkinSignature(data)
+      : skinKind === "fuli7game"
+        ? fuli7gameSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -6137,6 +6202,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/allPlatformFuli/QQFuli/QQVipFuLiSkin.exml"
                   : skinKind === "fuli360"
                     ? "resource/eui_skins/web/allPlatformFuli/360Fuli/Fuli360AttestationWinSkin.exml"
+                  : skinKind === "fuli7game"
+                    ? "resource/eui_skins/web/allPlatformFuli/7gameFuli/Fuli7GameVipWinSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -6334,7 +6401,9 @@ if (skinInfo.enabled) {
       || skinKind
         === "qqvipfuli"
       || skinKind
-        === "fuli360") {
+        === "fuli360"
+      || skinKind
+        === "fuli7game") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -6538,6 +6607,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "fuli360"
           ? buildFuli360SkinData(
+              params.get("skinpage"))
+        : skinKind === "fuli7game"
+          ? buildFuli7gameSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -6781,6 +6853,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "fuli360"
           ? fuli360SkinSignature(
+              listData)
+        : skinKind === "fuli7game"
+          ? fuli7gameSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -7062,6 +7137,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "fuli360"
                     ? fuli360ListItemsFor(
+                        data)
+                  : skinKind === "fuli7game"
+                    ? fuli7gameListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -7451,6 +7529,25 @@ if (skinInfo.enabled) {
                             : null })
                   : skinKind === "fuli360"
                     ? applyFuli360SkinData(
+                        list, data, { resIndex,
+                          subList: data.viewSkinClass
+                            && skinFor?.(
+                              data.viewSkinClass)
+                            ? buildDrawList(
+                                skinFor(
+                                  data.viewSkinClass),
+                                { resIndex, skinFor,
+                                  measureText,
+                                  listItemsFor:
+                                    listItemsForData(
+                                      data),
+                                  intrinsicFor:
+                                    (node, resolved) =>
+                                      intrinsicOf(
+                                        resolved) })
+                            : null })
+                  : skinKind === "fuli7game"
+                    ? applyFuli7gameSkinData(
                         list, data, { resIndex,
                           subList: data.viewSkinClass
                             && skinFor?.(
@@ -7940,6 +8037,8 @@ if (skinInfo.enabled) {
                       ? "QqVipFuLi"
                       : skinKind === "fuli360"
                       ? "Fuli360"
+                      : skinKind === "fuli7game"
+                      ? "Fuli7game"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -8546,6 +8645,18 @@ if (skinInfo.enabled) {
           + ` 已领图${data.attReceiveVisible}`
           + ` 大玩家开${data.dawOpen}`
           + ` 自动关${data.dawAutoClosed}`
+          + ` 行动${data.action}`
+          + ` 分支${data.branch}`
+          + (data.threw
+            ? ` 抛错${data.throwStage}` : "")
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "fuli7game" && data
+        ? ` fuli7game ${data.className}`
+          + ` need${Number.isNaN(data.need) ? "NaN" : data.need}`
+          + ` qq显${data.qqVisible}`
+          + ` 灰化${data.copyGray}`
+          + ` 微信开${data.wxOpen}`
+          + ` 自动关${data.wxAutoClosed}`
           + ` 行动${data.action}`
           + ` 分支${data.branch}`
           + (data.threw
