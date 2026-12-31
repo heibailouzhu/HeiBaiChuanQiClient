@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -643,6 +643,11 @@ import { itemCellSkinData,
   applyItemCellSkinData,
   itemCellSkinSignature }
   from "../src/item_cell_skin_data.mjs";
+import { barRedDotSkinData,
+  barRedDotListItemsFor,
+  applyBarRedDotSkinData,
+  barRedDotSkinSignature }
+  from "../src/bar_red_dot_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -837,7 +842,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "commondialog", "commontarbtn",
   "circletips", "commonview",
   "versionupdate", "activitycommon",
-  "itemcell"]
+  "itemcell", "barreddot"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -4754,6 +4759,34 @@ const buildItemCellSkinData =
       prev });
   return prev;
 };
+// common 进度条/红点皮肤组
+// 五皮肤覆盖层数据: 无参数
+// 未赋值空态; ?skinpage=0/1/2
+// 样本 (0=bar3 slash 50/200,
+// 1=bar3 percent 夹满,
+// 2=RedDot 橙点显, 皮肤文件
+// 随页切换)。
+const buildBarRedDotSkinData =
+  (page) => {
+  if (page == null || page === -1)
+    return barRedDotSkinData({});
+  if (page === 1 || page === "1")
+    return barRedDotSkinData({
+      event: "progress",
+      params: { labelKind: "percent",
+        maximum: 100, value: 130,
+        hostWidth: 298, hostHeight: 15 } });
+  if (page === 2 || page === "2")
+    return barRedDotSkinData({
+      skin: "RedDotSkin",
+      event: "updateShow",
+      params: { result: 2 } });
+  return barRedDotSkinData({
+    event: "progress",
+    params: { labelKind: "slash",
+      maximum: 200, value: 50,
+      hostWidth: 324, hostHeight: 20 } });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -4856,6 +4889,8 @@ const checkSkinRebuild = (now) => {
         === "activitycommon"
       || skinKind
         === "itemcell"
+      || skinKind
+        === "barreddot"
       ) {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
@@ -5027,6 +5062,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "itemcell"
         ? buildItemCellSkinData(
             params.get("skinpage"))
+      : skinKind === "barreddot"
+        ? buildBarRedDotSkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -5192,6 +5230,8 @@ const checkSkinRebuild = (now) => {
         ? activityCommonSkinSignature(data)
       : skinKind === "itemcell"
         ? itemCellSkinSignature(data)
+      : skinKind === "barreddot"
+        ? barRedDotSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -5405,6 +5445,10 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/common/ActivityCommonViewSkin.exml"
                   : skinKind === "itemcell"
                     ? "resource/eui_skins/web/common/ItemBaseSkin.exml"
+                  : skinKind === "barreddot"
+                    ? (params.get("skinpage") === "2"
+                      ? "resource/eui_skins/web/common/RedDotSkin.exml"
+                      : "resource/eui_skins/web/common/bar3Skin.exml")
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "recharge"
@@ -5581,6 +5625,8 @@ if (skinInfo.enabled) {
         === "activitycommon"
       || skinKind
         === "itemcell"
+        || skinKind
+        === "barreddot"
       ) {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
@@ -5752,6 +5798,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "itemcell"
           ? buildItemCellSkinData(
+              params.get("skinpage"))
+        : skinKind === "barreddot"
+          ? buildBarRedDotSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -5957,6 +6006,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "itemcell"
           ? itemCellSkinSignature(
+              listData)
+        : skinKind === "barreddot"
+          ? barRedDotSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -6200,6 +6252,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "itemcell"
                     ? itemCellListItemsFor(
+                        data)
+                  : skinKind === "barreddot"
+                    ? barRedDotListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -6537,6 +6592,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "itemcell"
                     ? applyItemCellSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "barreddot"
+                    ? applyBarRedDotSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -6981,6 +7039,8 @@ if (skinInfo.enabled) {
                       ? "ActivityCommon"
                       : skinKind === "itemcell"
                       ? "ItemCell"
+                      : skinKind === "barreddot"
+                      ? "BarRedDot"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -7468,6 +7528,13 @@ if (skinInfo.enabled) {
           + ` 未赋值${data.unassigned}`
         : skinKind === "itemcell" && data
         ? ` itemCell ${data.skinName}`
+          + ` 宿主${data.host}`
+          + ` 分支${data.branch}`
+          + (data.threw
+            ? ` 抛错${data.throwStage}` : "")
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "barreddot" && data
+        ? ` barRedDot ${data.skinName}`
           + ` 宿主${data.host}`
           + ` 分支${data.branch}`
           + (data.threw

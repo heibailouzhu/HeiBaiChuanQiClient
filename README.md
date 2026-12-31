@@ -9666,3 +9666,30 @@
   (bar1-4Skin+RedDotSkin 组、Btn*Skin 组等)/role 等本体面板/
   交互层/像素对照; 分发签名/UI 双套/网页版去留等楼主拍板项
   不擅自决定、不重复催问。
+- common 进度条/红点皮肤组五皮肤 1:1 赋值层 (2026-12-31, 1:1 界面重写
+  第一百二十六步): bar1Skin/bar2Skin/bar3Skin/bar4Skin/RedDotSkin，
+  此前各窗只引用皮肤名/宿主、无独立赋值层，本步补齐。宿主核旧:
+  bar3 为 e:ProgressBar 三处 (ActivityWar pbTaskInt/pbTask、PersonalBoss
+  slider)、bar4 一处 (VipView bar)，bar1/bar2 EXML/JS 均无引用疑死皮肤
+  照录；RedDotSkin 为主题 default.thm 给 app.RedDotControl 的默认皮肤
+  (EXML 126 处靠主题)。ProgressBar/Range 照录: thumb source 从不改、
+  只按 value/maximum 裁 scrollRect (分母 maximum 非 max-min、maximum=0
+  且 value=0 时宽 NaN、pbTask maximum 可赋 false 变 0)，labelFunction
+  三口径 (默认 "v / m"/调用点 "v/m"/slider "v%")，value 经
+  nearestValidValue 夹取取近，500ms slide 动画只透出。RedDotControl
+  照录: updateShow 结果 1 红/2 橙/其余隐且 source 残留，setRedImg 只换图
+  不拨 visible、非 1/2 全残留，无函数直接 updateShow 抛错，
+  updateShowFunctions/showMessages 拆串查 ins() 方法、delay 500ms 守卫。
+  新增 12 项测试, 切片 ?skin=barreddot skinpage0-2 (0=bar3 slash 50/200,
+  1=bar3 percent 夹满, 2=RedDot 橙点显，皮肤文件随页切换), check
+  barreddot=sample[0-2|-empty]。真实核对: sample 节点2/Image 命中1
+  缺失0/未赋值0/宿主缺失无/越界1 (皮肤无宽高设计0x0)，sample1 同
+  节点2/命中1/未赋值0，sample2 节点1/命中1 (common_chengdian)/未赋值0/
+  越界1，sample-empty 未赋值2；其余三皮肤真实文件节点1/2/2、Image 命中
+  均1 缺失0、越界0/1/1；itemcell 回归不变 (节点8/命中5/未赋值0)。
+  全套 1259/1259 (1247+12), 未 live 复连, 像素对照仍待 (无 chromium)。
+  未核清: bar1/bar2 是否有 EXML/JS 外动态引用/各 updateShowFunction
+  内部判定/KHNO 定时器与监听内部/ProgressBar 动画帧曲线。下一步候选
+  (只本体): 其余 common 小皮肤 (Btn*Skin 组等)/role 等本体面板/交互层/
+  像素对照; 分发签名/UI 双套/网页版去留等楼主拍板项不擅自决定、
+  不重复催问。

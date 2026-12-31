@@ -86,6 +86,7 @@
 //     versionupdate=sample[0-2|-empty] /
 //     activitycommon=sample[0-2|-empty] /
 //     itemcell=sample[0-2|-empty] /
+//     barreddot=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -439,6 +440,10 @@ import { itemCellSkinData,
   itemCellListItemsFor,
   applyItemCellSkinData }
   from "../src/item_cell_skin_data.mjs";
+import { barRedDotSkinData,
+  barRedDotListItemsFor,
+  applyBarRedDotSkinData }
+  from "../src/bar_red_dot_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -694,7 +699,20 @@ const itemCellArg =
   process.argv.find(
   (a) => a.startsWith(
     "itemcell=sample"));
-const skinRel = itemCellArg
+const barRedDotArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "barreddot=sample"));
+const barRedDotCaseEarly =
+  barRedDotArg === "barreddot=sample-empty"
+  ? -1
+  : Number(barRedDotArg?.slice(
+      "barreddot=sample".length)) || 0;
+const skinRel = barRedDotArg
+  ? (barRedDotCaseEarly === 2
+    ? "resource/eui_skins/web/common/RedDotSkin.exml"
+    : "resource/eui_skins/web/common/bar3Skin.exml")
+  : itemCellArg
   ? "resource/eui_skins/web/common/ItemBaseSkin.exml"
   : activityCommonArg
   ? "resource/eui_skins/web/common/ActivityCommonViewSkin.exml"
@@ -2385,6 +2403,35 @@ const buildItemCellSample = (page) => {
       event: "dataChanged", data: null,
       prev });
   return prev;
+};
+// barreddot=
+// sample[0-2|-empty]:
+// (0=bar3 slash 50/200,
+// 1=bar3 percent 夹满,
+// 2=RedDot 橙点显),
+// -empty 未赋值
+const barRedDotSample = !!barRedDotArg;
+const barRedDotCase = barRedDotCaseEarly;
+let barRedDotData = null;
+const buildBarRedDotSample = (page) => {
+  if (page == null || page === -1)
+    return barRedDotSkinData({});
+  if (page === 1)
+    return barRedDotSkinData({
+      event: "progress",
+      params: { labelKind: "percent",
+        maximum: 100, value: 130,
+        hostWidth: 298, hostHeight: 15 } });
+  if (page === 2)
+    return barRedDotSkinData({
+      skin: "RedDotSkin",
+      event: "updateShow",
+      params: { result: 2 } });
+  return barRedDotSkinData({
+    event: "progress",
+    params: { labelKind: "slash",
+      maximum: 200, value: 50,
+      hostWidth: 324, hostHeight: 20 } });
 };
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
@@ -6060,6 +6107,12 @@ if (itemCellSample) {
   effectiveListItemsFor =
     itemCellListItemsFor(itemCellData);
 }
+if (barRedDotSample) {
+  barRedDotData =
+    buildBarRedDotSample(barRedDotCase);
+  effectiveListItemsFor =
+    barRedDotListItemsFor(barRedDotData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -6472,6 +6525,10 @@ if (activityCommonData) {
 if (itemCellData) {
   applyItemCellSkinData(probe,
     itemCellData, { resIndex });
+}
+if (barRedDotData) {
+  applyBarRedDotSkinData(probe,
+    barRedDotData, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -6886,6 +6943,10 @@ const activityCommonStats =
 const itemCellStats = itemCellData
   ? applyItemCellSkinData(list,
       itemCellData, { resIndex })
+  : null;
+const barRedDotStats = barRedDotData
+  ? applyBarRedDotSkinData(list,
+      barRedDotData, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -9592,6 +9653,30 @@ if (itemCellStats) {
     + ` 未赋值`
     + ` ${itemCellStats.unassigned}`
     + ` 宿主缺失 ${itemCellStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (barRedDotStats) {
+  const fd = barRedDotData;
+  console.log(`barRedDot样本: case`
+    + ` ${barRedDotCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`barRedDot赋值: source命中`
+    + ` ${barRedDotStats.sourceHit}`
+    + ` 缺失`
+    + ` ${barRedDotStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${barRedDotStats.unassigned}`
+    + ` 宿主缺失 ${barRedDotStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
