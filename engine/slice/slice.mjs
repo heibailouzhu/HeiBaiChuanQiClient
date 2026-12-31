@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -653,6 +653,11 @@ import { btnSkinData,
   applyBtnSkinData,
   btnSkinSignature }
   from "../src/btn_skin_data.mjs";
+import { mainBtnSkinData,
+  mainBtnListItemsFor,
+  applyMainBtnSkinData,
+  mainBtnSkinSignature }
+  from "../src/mainbtn_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -847,7 +852,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "commondialog", "commontarbtn",
   "circletips", "commonview",
   "versionupdate", "activitycommon",
-  "itemcell", "barreddot", "btn"]
+  "itemcell", "barreddot", "btn",
+  "mainbtn"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -4823,6 +4829,49 @@ const buildBtnSkinData =
     event: "setLabel",
     params: { value: "使 用" } });
 };
+// common MainBtn*Skin 组八
+// 皮肤覆盖层数据: 无参数
+// 未赋值空态; ?skinpage=0/1/2
+// 样本 (0=MainBtn3 setButton
+// Info 角色, 1=MainBtnSkin
+// 跨服 ingGrp 显, 2=MainBtn5
+// updateRed 橙点, 皮肤文件
+// 随页切换)。
+const buildMainBtnSkinData =
+  (page) => {
+  if (page == null || page === -1)
+    return mainBtnSkinData({});
+  if (page === 1 || page === "1")
+    return mainBtnSkinData({
+      skin: "MainBtnSkin",
+      event: "setIngGrp",
+      params: {
+        icon: "icon_kaifuzhanchang",
+        visible: true,
+        timeText: "进行中" } });
+  if (page === 2 || page === "2")
+    return mainBtnSkinData({
+      skin: "MainBtn5Skin",
+      event: "updateRed",
+      params: { checkOpen: true,
+        redValue: 2 },
+      prev: mainBtnSkinData({
+        skin: "MainBtn5Skin",
+        event: "setButtonInfo",
+        params: { configid: 42,
+          icon: "btn_haoyou",
+          config: { view: "FriendView" },
+          listeners: ["red:friend"],
+          getRed: ["app.FriendMgr",
+            "getRed"] } }) });
+  return mainBtnSkinData({
+    event: "setButtonInfo",
+    params: { configid: 5,
+      icon: "m_icon_juese",
+      lab: "icont_juese",
+      config: { str: "角色",
+        view: "RoleView" } } });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -4929,6 +4978,8 @@ const checkSkinRebuild = (now) => {
         === "barreddot"
       || skinKind
         === "btn"
+      || skinKind
+        === "mainbtn"
       ) {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
@@ -5106,6 +5157,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "btn"
         ? buildBtnSkinData(
             params.get("skinpage"))
+      : skinKind === "mainbtn"
+        ? buildMainBtnSkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -5275,6 +5329,8 @@ const checkSkinRebuild = (now) => {
         ? barRedDotSkinSignature(data)
       : skinKind === "btn"
         ? btnSkinSignature(data)
+      : skinKind === "mainbtn"
+        ? mainBtnSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -5498,6 +5554,12 @@ if (skinInfo.enabled) {
                       : params.get("skinpage") === "1"
                       ? "resource/eui_skins/web/common/Btn24Skin.exml"
                       : "resource/eui_skins/web/common/Btn9Skin.exml")
+                  : skinKind === "mainbtn"
+                    ? (params.get("skinpage") === "2"
+                      ? "resource/eui_skins/web/common/MainBtn5Skin.exml"
+                      : params.get("skinpage") === "1"
+                      ? "resource/eui_skins/web/common/MainBtnSkin.exml"
+                      : "resource/eui_skins/web/common/MainBtn3Skin.exml")
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "recharge"
@@ -5678,6 +5740,8 @@ if (skinInfo.enabled) {
         === "barreddot"
       || skinKind
         === "btn"
+      || skinKind
+        === "mainbtn"
       ) {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
@@ -5855,6 +5919,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "btn"
           ? buildBtnSkinData(
+              params.get("skinpage"))
+        : skinKind === "mainbtn"
+          ? buildMainBtnSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -6066,6 +6133,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "btn"
           ? btnSkinSignature(
+              listData)
+        : skinKind === "mainbtn"
+          ? mainBtnSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -6315,6 +6385,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "btn"
                     ? btnListItemsFor(
+                        data)
+                  : skinKind === "mainbtn"
+                    ? mainBtnListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -6658,6 +6731,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "btn"
                     ? applyBtnSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "mainbtn"
+                    ? applyMainBtnSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -7106,6 +7182,8 @@ if (skinInfo.enabled) {
                       ? "BarRedDot"
                       : skinKind === "btn"
                       ? "Btn"
+                      : skinKind === "mainbtn"
+                      ? "MainBtn"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -7607,6 +7685,14 @@ if (skinInfo.enabled) {
           + ` 未赋值${data.unassigned}`
         : skinKind === "btn" && data
         ? ` btn ${data.skinName}`
+          + ` 宿主${data.host}`
+          + ` 分支${data.branch}`
+          + ` 状态${data.requestedState}`
+          + (data.threw
+            ? ` 抛错${data.throwStage}` : "")
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "mainbtn" && data
+        ? ` mainbtn ${data.skinName}`
           + ` 宿主${data.host}`
           + ` 分支${data.branch}`
           + ` 状态${data.requestedState}`

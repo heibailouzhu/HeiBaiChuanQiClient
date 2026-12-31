@@ -88,6 +88,7 @@
 //     itemcell=sample[0-2|-empty] /
 //     barreddot=sample[0-2|-empty] /
 //     btn=sample[0-2|-empty] /
+//     mainbtn=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -449,6 +450,10 @@ import { btnSkinData,
   btnListItemsFor,
   applyBtnSkinData }
   from "../src/btn_skin_data.mjs";
+import { mainBtnSkinData,
+  mainBtnListItemsFor,
+  applyMainBtnSkinData }
+  from "../src/mainbtn_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -722,7 +727,22 @@ const btnCaseEarly =
   ? -1
   : Number(btnArg?.slice(
       "btn=sample".length)) || 0;
-const skinRel = btnArg
+const mainBtnArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "mainbtn=sample"));
+const mainBtnCaseEarly =
+  mainBtnArg === "mainbtn=sample-empty"
+  ? -1
+  : Number(mainBtnArg?.slice(
+      "mainbtn=sample".length)) || 0;
+const skinRel = mainBtnArg
+  ? (mainBtnCaseEarly === 2
+    ? "resource/eui_skins/web/common/MainBtn5Skin.exml"
+    : mainBtnCaseEarly === 1
+    ? "resource/eui_skins/web/common/MainBtnSkin.exml"
+    : "resource/eui_skins/web/common/MainBtn3Skin.exml")
+  : btnArg
   ? (btnCaseEarly === 2
     ? "resource/eui_skins/web/common/Btn15Skin.exml"
     : btnCaseEarly === 1
@@ -2484,6 +2504,49 @@ const buildBtnSample = (page) => {
   return btnSkinData({
     event: "setLabel",
     params: { value: "使 用" } });
+};
+// mainbtn=
+// sample[0-2|-empty]:
+// (0=MainBtn3 setButtonInfo 角色,
+// 1=MainBtnSkin 跨服 ingGrp 显,
+// 2=MainBtn5 updateRed 橙点),
+// -empty 未赋值
+const mainBtnSample = !!mainBtnArg;
+const mainBtnCase = mainBtnCaseEarly;
+let mainBtnData = null;
+const buildMainBtnSample = (page) => {
+  if (page == null || page === -1)
+    return mainBtnSkinData({});
+  if (page === 1)
+    return mainBtnSkinData({
+      skin: "MainBtnSkin",
+      event: "setIngGrp",
+      params: {
+        icon: "icon_kaifuzhanchang",
+        visible: true,
+        timeText: "进行中" } });
+  if (page === 2)
+    return mainBtnSkinData({
+      skin: "MainBtn5Skin",
+      event: "updateRed",
+      params: { checkOpen: true,
+        redValue: 2 },
+      prev: mainBtnSkinData({
+        skin: "MainBtn5Skin",
+        event: "setButtonInfo",
+        params: { configid: 42,
+          icon: "btn_haoyou",
+          config: { view: "FriendView" },
+          listeners: ["red:friend"],
+          getRed: ["app.FriendMgr",
+            "getRed"] } }) });
+  return mainBtnSkinData({
+    event: "setButtonInfo",
+    params: { configid: 5,
+      icon: "m_icon_juese",
+      lab: "icont_juese",
+      config: { str: "角色",
+        view: "RoleView" } } });
 };
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
@@ -6171,6 +6234,12 @@ if (btnSample) {
   effectiveListItemsFor =
     btnListItemsFor(btnData);
 }
+if (mainBtnSample) {
+  mainBtnData =
+    buildMainBtnSample(mainBtnCase);
+  effectiveListItemsFor =
+    mainBtnListItemsFor(mainBtnData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -6591,6 +6660,10 @@ if (barRedDotData) {
 if (btnData) {
   applyBtnSkinData(probe,
     btnData, { resIndex });
+}
+if (mainBtnData) {
+  applyMainBtnSkinData(probe,
+    mainBtnData, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -7013,6 +7086,10 @@ const barRedDotStats = barRedDotData
 const btnStats = btnData
   ? applyBtnSkinData(list,
       btnData, { resIndex })
+  : null;
+const mainBtnStats = mainBtnData
+  ? applyMainBtnSkinData(list,
+      mainBtnData, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -9767,6 +9844,30 @@ if (btnStats) {
     + ` 未赋值`
     + ` ${btnStats.unassigned}`
     + ` 宿主缺失 ${btnStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (mainBtnStats) {
+  const fd = mainBtnData;
+  console.log(`mainbtn样本: case`
+    + ` ${mainBtnCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`mainbtn赋值: source命中`
+    + ` ${mainBtnStats.sourceHit}`
+    + ` 缺失`
+    + ` ${mainBtnStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${mainBtnStats.unassigned}`
+    + ` 宿主缺失 ${mainBtnStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

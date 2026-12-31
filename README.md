@@ -9732,3 +9732,45 @@
   common 小皮肤 (MainBtn*Skin 组/CommonBtnSkin/chatBtnSkin 等)/
   role 等本体面板/交互层/像素对照; 分发签名/UI 双套/网页版去留等
   楼主拍板项不擅自决定、不重复催问。
+- common MainBtn*Skin 组八皮肤 1:1 赋值层 (2026-12-31, 1:1 界面重写
+  第一百二十八步): MainBtnSkin/MainBtn2-8Skin (common 目录全部
+  MainBtn*Skin), 此前主界面只引用皮肤名/宿主、无独立赋值层
+  (MainBottom 图标表在 main_button_icons.mjs), 本步补齐
+  (src/mainbtn_skin_data.mjs)。宿主核旧: app.MainButton3
+  (extends eui.Button) 为 EXML 宿主 (MainBtnSkin 1 跨服钮/
+  MainBtn2 2 phone/MainBtn3 6/MainBtn4 2/MainBtn5 7/MainBtn6 1/
+  MainBtn7 12), app.MainButton (skinName=MainBtnSkin,
+  updateShow 空) 为 RuleIconBase 默认 tar 本体用法、YY 渠道窗
+  用法只登记不推进; MainBtn8 EXML/JS 均无引用疑死皮肤照录。
+  八皮肤 states 均 up/down/disabled, iconDisplay down 态 y=1
+  scale0.95。怪癖: setButtonInfo 直写 iconDisplay.source 不更新
+  Button._icon 存值 (partAdded 补落可覆写)、imageLabel 假值只隐
+  旧图残留、图标赋值与 PlayFunConfig 行无关而 tap/mouse 监听
+  靠行挂、updateRed 1红2橙其余只隐 source 残留且配置缺失/
+  updateClase 未设/redImage 缺失抛错、removeButton 不清 getRed、
+  tapExecute(1) 快捷键 Tween down200ms 后 onClick 而真实触摸
+  直达、onClick configid 3/40 继续 8/44/66 返回、phone 八处
+  label="Button" 无 labelDisplay 永不显、MainBtnSkin/8 redImage
+  默认显、MainBtn2 redImage 只有 source.up、RuleIcon 红点走
+  tar.redDot 守卫而本组部件叫 redImage 永不落、txtCount/
+  ingGrp/timeLab 非 MainButton3 本体赋值 (外部守卫/跨服逻辑)。
+  新增 9 项测试, 切片 ?skin=mainbtn skinpage0-2 (0=MainBtn3
+  setButtonInfo 角色, 1=MainBtnSkin 跨服 ingGrp 显, 2=MainBtn5
+  updateRed 橙点, 皮肤文件随页切换), check
+  mainbtn=sample[0-2|-empty]。真实核对: sample 节点4/Image
+  命中3 缺失0/未赋值1 (redImage)/宿主缺失无/越界2, sample1
+  节点6/命中3/未赋值2 (redImage/txtCount)/越界3, sample2
+  节点3/命中3/未赋值0/越界1, sample-empty 未赋值3; 其余五
+  皮肤真实文件节点2/2/3/3/3、Image 命中1/2/2/1/1 缺失
+  0/0/1/1/0 (MainBtn6 默认 m_btn_map、MainBtn7 默认
+  icon_haoyou 运行时换图前缺失照录), 越界0/1/1/0/0;
+  btn/barreddot/itemcell 回归不变 (节点2/命中1/未赋值0,
+  节点2/命中1/未赋值0, 节点8/命中5/未赋值0)。全套
+  1280/1280 (1271+9), 未 live 复连, 像素对照仍待
+  (无 chromium)。未核清: MainBtn8 是否有 EXML/JS 外动态
+  引用/PlayFunConfig 各行 iconSkin 实际取值/txtCount 外部
+  赋值是否落本组/KHNO 定时器内部。下一步候选 (只本体):
+  其余 common 小皮肤 (CommonBtnSkin/chatBtnSkin/Button*Skin/
+  CheckBox/HSlider/ViewBgWin 组等)/role 等本体面板/交互层/
+  像素对照; 分发签名/UI 双套/网页版去留等楼主拍板项不擅自
+  决定、不重复催问。
