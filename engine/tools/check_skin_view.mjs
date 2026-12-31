@@ -93,6 +93,7 @@
 //     viewframe=sample[0-2|-empty] /
 //     commoncontrol=sample[0-2|-empty] /
 //     rootskin=sample[0-2|-empty] /
+//     euidefault=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -474,6 +475,10 @@ import { rootSkinData,
   rootListItemsFor,
   applyRootSkinData }
   from "../src/root_skin_data.mjs";
+import { euiDefaultSkinData,
+  euiDefaultListItemsFor,
+  applyEuiDefaultSkinData }
+  from "../src/eui_default_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -792,7 +797,22 @@ const rootSkinCaseEarly =
   ? -1
   : Number(rootSkinArg?.slice(
       "rootskin=sample".length)) || 0;
-const skinRel = rootSkinArg
+const euiDefaultArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "euidefault=sample"));
+const euiDefaultCaseEarly =
+  euiDefaultArg === "euidefault=sample-empty"
+  ? -1
+  : Number(euiDefaultArg?.slice(
+      "euidefault=sample".length)) || 0;
+const skinRel = euiDefaultArg
+  ? (euiDefaultCaseEarly === 2
+    ? "resource/eui_skins/ScrollerSkin.exml"
+    : euiDefaultCaseEarly === 1
+    ? "resource/eui_skins/TextInputSkin.exml"
+    : "resource/eui_skins/RadioButtonSkin.exml")
+  : rootSkinArg
   ? (rootSkinCaseEarly === 2
     ? "resource/eui_skins/web/GameFightSceneSkin.exml"
     : rootSkinCaseEarly === 1
@@ -2758,6 +2778,39 @@ const buildRootSample = (page) => {
     event: "selectJob",
     params: { gameMode: 1,
       borrowLabel: "战士" } });
+};
+// euidefault=
+// sample[0-2|-empty]:
+// (0=RadioButton setSelected,
+// 1=TextInput prompt,
+// 2=Scroller scroll 溢出),
+// -empty 未赋值
+const euiDefaultSample = !!euiDefaultArg;
+const euiDefaultCase = euiDefaultCaseEarly;
+let euiDefaultDataV = null;
+const buildEuiDefaultSample = (page) => {
+  if (page == null || page === -1)
+    return euiDefaultSkinData({
+      skin: "skins.RadioButtonSkin" });
+  if (page === 1)
+    return euiDefaultSkinData({
+      skin: "TextInputSkin",
+      event: "setText",
+      params: { text: "",
+        prompt: "请输入" } });
+  if (page === 2)
+    return euiDefaultSkinData({
+      skin: "skins.ScrollerSkin",
+      event: "scroll",
+      params: { viewportW: 100,
+        viewportH: 100,
+        contentW: 100,
+        contentH: 300 } });
+  return euiDefaultSkinData({
+    skin: "skins.RadioButtonSkin",
+    event: "setSelected",
+    params: { selected: true,
+      label: "自动" } });
 };
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
@@ -6475,6 +6528,12 @@ if (rootSkinSample) {
   effectiveListItemsFor =
     rootListItemsFor(rootSkinDataV);
 }
+if (euiDefaultSample) {
+  euiDefaultDataV =
+    buildEuiDefaultSample(euiDefaultCase);
+  effectiveListItemsFor =
+    euiDefaultListItemsFor(euiDefaultDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -6915,6 +6974,10 @@ if (commonControlData) {
 if (rootSkinDataV) {
   applyRootSkinData(probe,
     rootSkinDataV, { resIndex });
+}
+if (euiDefaultDataV) {
+  applyEuiDefaultSkinData(probe,
+    euiDefaultDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -7357,6 +7420,10 @@ const commonControlStats = commonControlData
 const rootSkinStats = rootSkinDataV
   ? applyRootSkinData(list,
       rootSkinDataV, { resIndex })
+  : null;
+const euiDefaultStats = euiDefaultDataV
+  ? applyEuiDefaultSkinData(list,
+      euiDefaultDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -10232,6 +10299,30 @@ if (rootSkinStats) {
     + ` 未赋值`
     + ` ${rootSkinStats.unassigned}`
     + ` 宿主缺失 ${rootSkinStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (euiDefaultStats) {
+  const fd = euiDefaultDataV;
+  console.log(`euidefault样本: case`
+    + ` ${euiDefaultCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 状态${fd.currentState}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`euidefault赋值: source命中`
+    + ` ${euiDefaultStats.sourceHit}`
+    + ` 缺失`
+    + ` ${euiDefaultStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${euiDefaultStats.unassigned}`
+    + ` 宿主缺失 ${euiDefaultStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

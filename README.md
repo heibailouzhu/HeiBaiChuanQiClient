@@ -9929,3 +9929,41 @@
   候选 (只本体): 其余本体目录面板 (CreateRole/Warehouse/role 等)/
   交互层/像素对照; 分发签名/UI 双套/网页版去留等楼主拍板项
   不擅自决定、不重复催问。
+- eui_skins 根目录默认主题小皮肤组十皮肤 1:1 赋值层 (2027-01-01, 1:1 界面重写
+  第一百三十三步): ButtonSkin/HScrollBarSkin/ProgressBarSkin/
+  ProgressBarSkin1/RadioButtonSkin/ScrollerSkin/ScrollerSkin1/
+  TextInputSkin/VScrollBarSkin/VScrollBarSkin1 (eui_skins 根目录全部
+  皮肤, 此前仅作主题默认/宿主部件引用, 本步补齐
+  src/eui_default_skin_data.mjs)。盘点: EXML 共 615, 类名未在现有
+  src/tools/slice/test 提及者 290 (含 allPlatformFuli 渠道 91 只登记
+  不推进, 主面板多以路径引用故提及法高估剩余); 本组最小成组本体
+  小皮肤故先补。宿主核旧: default.thm generateEUI2.skins 把
+  Button/HScrollBar/TextInput/ProgressBar/RadioButton/Scroller/
+  VScrollBar 七宿主默认指到本组, 另指 CheckBox/HSlider/Panel/
+  ToggleSwitch/VSlider/ItemRenderer 六文件在根目录不存在残留照录;
+  ProgressBar1/Scroller1/VScrollBar1 为显式变体。怪癖: ButtonSkin
+  EXML18 无底图、label 在前 icon 在后盖住、三态无视觉差异;
+  HScrollBar 13x7 但 minHeight8, VScrollBar 16x14 但 minHeight20
+  且 thumb horizontalCenter2 偏右; ProgressBarSkin EXML1 底/ thumb
+  track_pb/thumb_pb 资源索引缺失, ProgressBarSkin1 EXML0/JS0 疑死
+  宽30 thumb 固定宽4; RadioButton EXML2 六态、红点三 unselected
+  态隐、label 只 upAndSelected 隐其余 selected 态仍显、无
+  iconDisplay; Scroller EXML2 竖条 right-8 溢出, Scroller1 EXML2
+  竖条 right0+autoVisibility=false 恒显; TextInput EXML4 底图
+  source="" 恒空、Rect 底被注释、disabled 红字 0xe50000、prompt
+  四态走 eui getCurrentState; VScrollBar1 EXML1 thumb top0/bottom0
+  满高。新增 10 项测试, 切片 ?skin=euidefault skinpage0-2
+  (0=RadioButton setSelected, 1=TextInput prompt, 2=Scroller
+  scroll 溢出, 皮肤文件随页切换), check
+  euidefault=sample[0-2|-empty]。真实核对: sample 节点4/Image
+  命中2缺失0/未赋值0/宿主缺失无/越界3, sample1 节点3/命中0
+  空串1/未赋值0/越界2, sample2 节点2/Image0/未赋值0/越界1,
+  sample-empty 未赋值1; 其余七皮肤真实文件节点2/2/3/3/4/2/2,
+  ProgressBarSkin Image 缺失2、其余命中或空串, Scroller1 嵌套
+  展开 VScrollBar1; rootskin 回归不变 (节点5/命中3/未赋值1)。
+  全套 1330/1330 (1320+10), 未 live 复连, 像素对照仍待
+  (无 chromium)。未核清: 主题六缺失文件映射落点/ProgressBar1 与
+  VScrollBar1 thumb 约束冲突实际尺寸/Scroller right-8 裁剪。
+  下一步候选 (只本体): 其余本体目录面板 (CreateRole/Warehouse/
+  role 等未覆盖小组)/交互层/像素对照; 分发签名/UI 双套/网页版
+  去留等楼主拍板项不擅自决定、不重复催问。
