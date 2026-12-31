@@ -9020,3 +9020,129 @@
   分发签名/UI 双套/网页版
   去留等楼主拍板项不擅自
   决定、不重复催问。
+- 360 福利双宿主
+  FuLi360WinSkin+
+  Fuli360AttestationWinSkin
+  (大玩家+实名认证, 两窗各自
+  RuleIcon 入口互不引用,
+  切片以认证窗 1027x690 为主
+  清单、大玩家窗无宽高按
+  viewSkinClass 合并)
+  1:1 赋值层+切片接线
+  (2026-12-31, 1:1 界面重写
+  第一百一十九步, tips/common
+  系统第三十八步):
+  allPlatformFuli 盘点:
+  QQ 蓝钻剩主窗+4 行皮肤
+  偏大, 360Fuli 目录仅此
+  两窗为最小完整平台子窗
+  (旧类合计约 5.3k 字符),
+  本步选 360 双宿主
+  (PlayFunConfig id80
+  icon_360dawanjia level999
+  pfIDArray[10001] 大玩家、
+  id89 icon_360shiming level1
+  认证)。大玩家
+  bg_360dawanjia_png+descLab
+  富文本 Common265+btnClose
+  内联 huanying_x+btnGetGfit
+  (拼写照录) 内联
+  btn_lijilingqu+redPoint+
+  itemList ItemBaseSkin;
+  认证 dragDropUI+两
+  com_bg_kuang_6 scale9+
+  biaoti_smrz+closeBtn 内联
+  apay_x2+infoGrp
+  (bg_360smrzlb_png+descLab+
+  itemList 复用
+  FuLi4366ItemSkin+getBtn
+  Btn0Skin+redPoint+
+  receiveImg)+btnScroller
+  tabBar 行皮肤跨平台复用
+  FuliLuDaShiGiftTabSkin2。
+  真实 Platform360Config={}
+  空表 (reward1 缺
+  replaceAll([]) 清空皮肤
+  5 空项、authentication 缺
+  itemList 永不赋值),
+  样本注入合成配置/info。
+  怪癖: 大玩家已领
+  updateInfo 自动关窗,
+  info 空红点保持皮肤默认
+  显, btnGetGfit 点击无条件
+  send_32_11, close 不调
+  super (认证窗调) 两窗
+  不一致, effArr 声明未用;
+  认证 giftInfo open 快照
+  空则永空且 updateInfo
+  无守卫读 giftInfo.fcm 抛
+  (三件已隐 desc 残留),
+  updatePag 空函数单页签
+  「认证礼包」切页无事;
+  fcm getter _fcm 为 0 走
+  window.userInfo.cm
+  parseInt、userInfo 缺抛,
+  fcm=2 时 desc 已认证/
+  红点亮但点击判 fcm==1
+  不成立走 ActorInfoFunction
+  三口径不一致; 已领隐钮
+  点击照弹 Tips152
+  「已经领取过了手机礼包
+  了」文案残留; 认证
+  RuleIcon 已领检查顺手
+  关认证窗带副作用, 大玩家
+  已领仍挂点击走
+  window.openDawanjia 外链
+  只透出; send_32_11/14、
+  ActorInfoFunction 只透出。
+  新增 15 项测试 (本文件
+  15 项), 切片
+  ?skin=fuli360
+  skinpage0-2 (0=合成配置
+  未认证未领点认证领取走
+  ActorInfoFunction 后点
+  大玩家 send32_11, 1=已
+  认证未领 send32_14(1,1),
+  2=真实空表双已领大玩家
+  自动关窗隐钮弹 Tips152),
+  check fuli360=sample[0-2|-empty]。
+  真实核对: sample0
+  节点100/Image 命中37
+  缺失0/未赋值0/宿主缺失无/
+  子节点51/越界32 (大玩家
+  皮肤无宽高合并清单 0 宽
+  居中坐标负值), tabBar
+  1 项 content 185x59,
+  认证 itemList 2 项、
+  大玩家 itemList 3 项;
+  sample1 同 sample0
+  节点100/命中37/未赋值0;
+  sample2 节点27/命中9/
+  未赋值2 (空表 itemList+
+  自动关红点); sample-empty
+  节点23/命中7/未赋值13;
+  qqvipfuli 回归不变
+  (sample0 节点30/命中12/
+  未赋值0)。全套
+  1386/1386, 未 live 复连,
+  像素对照仍待 (无 chromium)。
+  未核清: gIRYTi 基类调用序/
+  ItemBase 与 FuLi4366ItemView
+  data 格式/reward1 与
+  authentication 真实条目
+  形状 (现网空表)/
+  window.userInfo.cm 与
+  ActorInfoFunction/
+  openDawanjia 注入来源/
+  Btn0Skin 与
+  FuliLuDaShiGiftTabSkin2
+  内部/level999 是渠道裁剪
+  还是残留。
+  下一步: allPlatformFuli
+  其余平台子窗 (QQ 蓝钻/
+  37/7game 等, 外链只透出)
+  或其余 common 小皮肤
+  (bar1Skin/btn11Skin 等);
+  分发签名/UI 双套/网页版
+  去留等楼主拍板项不擅自
+  决定、不重复催问。

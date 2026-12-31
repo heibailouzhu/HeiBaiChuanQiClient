@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|yyfuli|yywxgift|yylobby|yymember|yychaowan|qqlobby|qqvipfuli 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|yyfuli|yywxgift|yylobby|yymember|yychaowan|qqlobby|qqvipfuli|fuli360 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -703,6 +703,11 @@ import { qqVipFuLiSkinData,
   applyQqVipFuLiSkinData,
   qqVipFuLiSkinSignature }
   from "../src/qq_vip_fuli_skin_data.mjs";
+import { fuli360SkinData,
+  fuli360ListItemsFor,
+  applyFuli360SkinData,
+  fuli360SkinSignature }
+  from "../src/fuli360_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -902,7 +907,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "versionupdate", "activitycommon",
   "yyfuli", "yywxgift", "yylobby",
   "yymember", "yychaowan", "qqlobby",
-  "qqvipfuli"]
+  "qqvipfuli", "fuli360"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -5324,6 +5329,61 @@ const buildQqVipFuLiSkinData =
       { type: "clickCode" }] });
 };
 
+// 360 福利双宿主
+// FuLi360WinSkin+
+// Fuli360AttestationWinSkin
+// 覆盖层数据: 无参数未赋值
+// 空态; ?skinpage=0/1/2 样本
+// (0=合成配置未认证未领
+// clickAttestGet 走
+// ActorInfoFunction 只透出后
+// clickDawanjiaGet send32_11,
+// 1=已认证未领 clickAttestGet
+// send32_14(1,1), 2=真实空表
+// 双已领大玩家自动关窗
+// 隐钮点击弹 Tips152)。
+const buildFuli360SkinData =
+  (page) => {
+  const synth = {
+    reward1: {
+      1: { id: 1001, count: 1 },
+      2: { id: 1002, count: 2 },
+      3: { id: 1003, count: 3 } },
+    authentication: [
+      { id: 2001, count: 1 },
+      { id: 2002, count: 1 } ] };
+  if (page == null || page === -1)
+    return fuli360SkinData({});
+  if (page === 1 || page === "1")
+    return fuli360SkinData({
+      env: { config: synth,
+        info: { dawanjiaFlag: 0,
+          fcm: 1, fcmGiftFlag: 0 } },
+      events: [{ type: "initUI" },
+        { type: "openAttest" },
+        { type: "openDawanjia" },
+        { type: "clickAttestGet" }] });
+  if (page === 2 || page === "2")
+    return fuli360SkinData({
+      env: { config: {},
+        info: { dawanjiaFlag: 1,
+          fcm: 1, fcmGiftFlag: 1 } },
+      events: [{ type: "initUI" },
+        { type: "openAttest" },
+        { type: "openDawanjia" },
+        { type: "clickAttestGet" }] });
+  return fuli360SkinData({
+    env: { config: synth,
+      info: { dawanjiaFlag: 0,
+        fcm: 0, fcmGiftFlag: 0 },
+      userCm: null },
+    events: [{ type: "initUI" },
+      { type: "openAttest" },
+      { type: "openDawanjia" },
+      { type: "clickAttestGet" },
+      { type: "clickDawanjiaGet" }] });
+};
+
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -5443,7 +5503,9 @@ const checkSkinRebuild = (now) => {
       || skinKind
         === "qqlobby"
       || skinKind
-        === "qqvipfuli") {
+        === "qqvipfuli"
+      || skinKind
+        === "fuli360") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -5644,6 +5706,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "qqvipfuli"
         ? buildQqVipFuLiSkinData(
             params.get("skinpage"))
+      : skinKind === "fuli360"
+        ? buildFuli360SkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -5833,6 +5898,8 @@ const checkSkinRebuild = (now) => {
         ? qqLobbySkinSignature(data)
       : skinKind === "qqvipfuli"
         ? qqVipFuLiSkinSignature(data)
+      : skinKind === "fuli360"
+        ? fuli360SkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -6068,6 +6135,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/allPlatformFuli/QQFuli/QQLobbyPrivilegesWinSkin.exml"
                   : skinKind === "qqvipfuli"
                     ? "resource/eui_skins/web/allPlatformFuli/QQFuli/QQVipFuLiSkin.exml"
+                  : skinKind === "fuli360"
+                    ? "resource/eui_skins/web/allPlatformFuli/360Fuli/Fuli360AttestationWinSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -6263,7 +6332,9 @@ if (skinInfo.enabled) {
       || skinKind
         === "qqlobby"
       || skinKind
-        === "qqvipfuli") {
+        === "qqvipfuli"
+      || skinKind
+        === "fuli360") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -6464,6 +6535,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "qqvipfuli"
           ? buildQqVipFuLiSkinData(
+              params.get("skinpage"))
+        : skinKind === "fuli360"
+          ? buildFuli360SkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -6704,6 +6778,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "qqvipfuli"
           ? qqVipFuLiSkinSignature(
+              listData)
+        : skinKind === "fuli360"
+          ? fuli360SkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -6982,6 +7059,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "qqvipfuli"
                     ? qqVipFuLiListItemsFor(
+                        data)
+                  : skinKind === "fuli360"
+                    ? fuli360ListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -7352,6 +7432,25 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "qqvipfuli"
                     ? applyQqVipFuLiSkinData(
+                        list, data, { resIndex,
+                          subList: data.viewSkinClass
+                            && skinFor?.(
+                              data.viewSkinClass)
+                            ? buildDrawList(
+                                skinFor(
+                                  data.viewSkinClass),
+                                { resIndex, skinFor,
+                                  measureText,
+                                  listItemsFor:
+                                    listItemsForData(
+                                      data),
+                                  intrinsicFor:
+                                    (node, resolved) =>
+                                      intrinsicOf(
+                                        resolved) })
+                            : null })
+                  : skinKind === "fuli360"
+                    ? applyFuli360SkinData(
                         list, data, { resIndex,
                           subList: data.viewSkinClass
                             && skinFor?.(
@@ -7839,6 +7938,8 @@ if (skinInfo.enabled) {
                       ? "QqLobby"
                       : skinKind === "qqvipfuli"
                       ? "QqVipFuLi"
+                      : skinKind === "fuli360"
+                      ? "Fuli360"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -8434,6 +8535,17 @@ if (skinInfo.enabled) {
           + ` qq显${data.qqLabelVisible}`
           + ` 灰化${data.copyGray}/${data.codeGray}`
           + ` 子窗${data.codeViewOpen}`
+          + ` 行动${data.action}`
+          + ` 分支${data.branch}`
+          + (data.threw
+            ? ` 抛错${data.throwStage}` : "")
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "fuli360" && data
+        ? ` fuli360 ${data.className}`
+          + ` 认证get显${data.attGetVisible}`
+          + ` 已领图${data.attReceiveVisible}`
+          + ` 大玩家开${data.dawOpen}`
+          + ` 自动关${data.dawAutoClosed}`
           + ` 行动${data.action}`
           + ` 分支${data.branch}`
           + (data.threw
