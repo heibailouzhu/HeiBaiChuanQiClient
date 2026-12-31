@@ -9774,3 +9774,45 @@
   CheckBox/HSlider/ViewBgWin 组等)/role 等本体面板/交互层/
   像素对照; 分发签名/UI 双套/网页版去留等楼主拍板项不擅自
   决定、不重复催问。
+- common 其余按钮小皮肤组十一皮肤 1:1 赋值层 (2027-01-01, 1:1 界面重写
+  第一百二十九步): ButtonAttr/ButtonClose/ButtonReturn/ButtonUI/
+  CloseButton/CommonBtn/chatBtn/ChatBtnMenu/ChatBtnBigMenu/
+  ShortcutKeyBtn/RuleButton (Btn*/MainBtn* 两组后 common 剩余按钮类),
+  此前各窗只引用皮肤名/宿主、无独立赋值层，本步补齐
+  (src/misc_btn_skin_data.mjs)。宿主核旧: eui.Button ButtonClose
+  EXML5 (内嵌 btn_close 内联皮 btn_guanbi 三态同图)/CloseButton EXML6
+  (down 态 btn_guanbi2, 两处 label="Button" 一处 label="取  消"
+  icon="btn_0" 但无 labelDisplay/iconDisplay 部件只存值永不显);
+  app.ButtonStateElement (extends eui.Button) 宿 CommonBtnSkin
+  (EXML1 ButtonRoleSkin 内嵌+JS1, bg/bg0 空图 bg0 只 down 显,
+  redDot 默认隐); app.ChatMenuItem 宿 ChatBtnMenu (List
+  itemRendererSkinName, 数据五串 chat_t_*_1, dataChanged
+  btnIcon.source=data)、app.ChatWinMenuItem 宿 ChatBtnBigMenu
+  (labelDisplay.text=data, 默认 text="button");
+  app.ShortcutKeyView (extends BaseView) 宿 ShortcutKeyBtn
+  (EXML 十二处全在注释内不生效, 代码建 btnArr 用);
+  ButtonAttr/ButtonReturn/ButtonUI/chatBtn/RuleButton EXML/JS
+  均无引用疑死皮肤照录 (chatBtn tarText 与 app.ChatBtnItem 同名
+  部件但无 skinName 证据链, 只登记疑似宿主)。怪癖:
+  ButtonStateElement setBackFunc 第三参忽略、childrenCreated 按
+  btnId 且 targetObj 是 RoleView 才设 redDot 红点函数 (12 个 btnId
+  映射, 6 设 param=职业 7 param=null)、setImagePath null 不清除
+  残留且 down 图靠后缀 2、onClickFunc 未开放读 SystemOpen[btnId]
+  .name 配置缺失抛错、destroy 不清 targetObj; ShortcutKeyView
+  id/label setter 互斥切换 (id 越界回退 anjian_sz, label 显字隐图)、
+  destory 旧拼写且不清 labelDisplay; ChatBtnItem data null 读
+  .selected 抛错。新增 10 项测试, 切片 ?skin=miscbtn skinpage0-2
+  (0=CommonBtn setImagePath btn_js_zb, 1=ShortcutKeyBtn id6
+  anjian_q+effect 显, 2=ChatBtnMenu dataChanged chat_t_2_1,
+  皮肤文件随页切换), check miscbtn=sample[0-2|-empty]。真实核对:
+  sample 节点3/Image 命中2 缺失0/未赋值1 (redDot)/宿主缺失无/越界1,
+  sample1 节点4/命中3/未赋值0/越界1, sample2 节点2/命中2/未赋值0/
+  越界0, sample-empty 未赋值3; 其余八皮肤真实文件节点1-10、Image
+  全命中 (chatBtn tarText 空串占位1), 越界0-1; mainbtn/btn 回归不变
+  (节点4/命中3/未赋值1, 节点2/命中1/未赋值0)。全套 1290/1290
+  (1280+10), 未 live 复连, 像素对照仍待 (无 chromium)。未核清:
+  五疑死皮肤是否有 EXML/JS 外动态引用/chatBtnSkin 与 ChatBtnItem
+  链接/ButtonRoleSkin 宿主窗赋值。下一步候选 (只本体): 其余
+  common 小皮肤 (CheckBox/HSlider/ViewBgWin 组/SelectInput/
+  moneyPanel 等)/role 等本体面板/交互层/像素对照; 分发签名/UI
+  双套/网页版去留等楼主拍板项不擅自决定、不重复催问。
