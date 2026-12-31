@@ -8707,3 +8707,112 @@
   分发签名/UI 双套/网页版
   去留等楼主拍板项不擅自
   决定、不重复催问。
+- YY 超玩窗双宿主
+  YYChaoWanWinSkin+
+  YYChaoWanDailyItemSkin
+  1:1 赋值层+切片接线
+  (2026-12-31, 1:1 界面重写
+  第一百一十六步, tips/common
+  系统第三十五步):
+  PlayFunConfig id35
+  icon_chaowan 入口
+  (YYPlayFunConfig 无条目,
+  RuleIcon checkShowIcon
+  恒假入口永不挂)。dragDropUI
+  apay_bg2_png+CW_bt 标题+
+  closeBtn 61x57 内联
+  apay_x2+infoGrp 内
+  CW_banner/两 apay_tab_bg
+  scale9/CW_bg/CW_t1+
+  exchangeChaoWan CW_t2+
+  moreGift CW_t3+YYmemberGrp
+  (等级文案+chaowanLv)+
+  otherScroller otherList
+  复用大厅特权 GiftItem
+  (type4)+dailyScroller
+  dailyList DailyItem 横排
+  gap12+btnScroller tabBar
+  复用大厅特权 Tab (type3);
+  DailyItem YY_bg3_png+title+
+  YY_bg4 scale9+count+
+  receiveBtn 113x46
+  「立即领取」内联 btn_apay+
+  rewards ItemBase 双列+
+  redPoint。真实
+  GameVIPConfig={} 空表
+  (两组全缺, 两页均
+  replaceAll([]) 清空),
+  样本注入合成配置/
+  YYchaowanInfo/vip。
+  怪癖: RuleIcon 红点循环
+  只查 updateYYRed(3,1)
+  特权页、每日页 index2
+  永不查 (页签红点两页
+  都查); open 等级数字
+  chaowanLv 下划线可点,
+  exchangeChaoWan/moreGift/
+  chaowanLv 三处全
+  openChaoWanVip 第三方
+  开通页只透出绝不真执行;
+  updateCurInfo 不重赋
+  等级数字残留; 其余 idx
+  两 Scroller 全显两表
+  残留, config null 抛;
+  特权行已领再点照样
+  send_25_10 (不查已领位)、
+  未达只 disabled 且
+  enabled 保持 true;
+  DailyItem title 三色
+  Vlv-VmaxLv 专属
+  (maxLvArr=[5,8,10],
+  index4 拼 Vundefined)、
+  count 已领 0/1 未领 1/1
+  红点、等级不足 count
+  隐文案残留、receiveBtn
+  全程不改已领照常可点
+  弹 Tips100、info 缺
+  短路 Tips101 不抛、
+  info 真 data 缺抛;
+  send_25_10/11 只透出。
+  新增 13 项测试 (本文件
+  13 项), 切片
+  ?skin=yychaowan
+  skinpage0-2 (0=vip6
+  特权页点可领 send25_10
+  后切每日页点未领
+  send25_11, 1=info 缺
+  openChaoWanVip 透出+
+  每日点领取 Tips101,
+  2=已领特权行再点照样
+  send25_10 后 tabTouch5
+  两 Scroller 全显残留),
+  check
+  yychaowan=sample[0-2|-empty]。
+  真实核对: sample0-2
+  节点183/Image 命中67
+  缺失0/未赋值0/宿主缺失无/
+  越界0, otherList 3 行
+  content 657x357,
+  dailyList 3 项 content
+  642x365, tabBar 2 项
+  content 185x126;
+  sample-empty 节点31/
+  命中10/未赋值9;
+  yymember 回归不变
+  (sample0 节点180/命中81/
+  未赋值0)。全套
+  1342/1342, 未 live 复连,
+  像素对照仍待 (无 chromium)。
+  未核清: gIRYTi 基类调用序/
+  RedDotControl 内部/ItemBase
+  data setter/YYchaowanInfo
+  来源/openChaoWanVip
+  页内行为/getVip 档位语义。
+  下一步: allPlatformFuli
+  其余平台子窗 (QQ/4366 等,
+  外链只透出) 或其余
+  common 小皮肤
+  (bar1Skin/btn11Skin 等);
+  分发签名/UI 双套/网页版
+  去留等楼主拍板项不擅自
+  决定、不重复催问。

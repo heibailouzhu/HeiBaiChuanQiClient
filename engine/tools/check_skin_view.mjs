@@ -94,7 +94,8 @@
 //     yyfuli=sample[0-2|-empty] /
 //     yywxgift=sample[0-2|-empty] /
 //     yylobby=sample[0-2|-empty] /
-//     yymember=sample[0-2|-empty]:
+//     yymember=sample[0-2|-empty] /
+//     yychaowan=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -484,6 +485,10 @@ import { yyMemberSkinData,
   yyMemberListItemsFor,
   applyYyMemberSkinData }
   from "../src/yy_member_skin_data.mjs";
+import { yyChaoWanSkinData,
+  yyChaoWanListItemsFor,
+  applyYyChaoWanSkinData }
+  from "../src/yy_chaowan_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -768,7 +773,13 @@ const yyMemberArg =
   process.argv.find(
   (a) => a.startsWith(
     "yymember=sample"));
-const skinRel = yyMemberArg
+const yyChaoWanArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "yychaowan=sample"));
+const skinRel = yyChaoWanArg
+  ? "resource/eui_skins/web/allPlatformFuli/YY/YYChaoWan/YYChaoWanWinSkin.exml"
+  : yyMemberArg
   ? "resource/eui_skins/web/allPlatformFuli/YY/YYMember/YYMemberWinSkin.exml"
   : yyLobbyArg
   ? "resource/eui_skins/web/allPlatformFuli/YY/YYLobbyPrivileges/YYLobbyPrivilegesWinSkin.exml"
@@ -2767,6 +2778,86 @@ const yyMemberCase =
   ? -1
   : Number(yyMemberArg?.slice(
       "yymember=sample".length)) || 0;
+
+// yychaowan=
+// YYChaoWanWinSkin 双宿主
+// sample[0-2|-empty]:
+// -empty 未赋值空态
+// (0=vip6 特权页点可领
+// (0=vip6 特权页点可领
+// send25_10 后切每日页点
+// 未领 send25_11, 1=info 缺
+// exchangeChaoWan
+// openChaoWanVip 透出+每日
+// 页点领取 Tips101,
+// 2=已领特权行再点照样
+// send25_10 后 tabTouch5
+// 两 Scroller 全显残留;
+// 样本配置合成, 真实
+// GameVIPConfig 为空表)。
+const buildYyChaoWanSample =
+  (page) => {
+  if (page == null || page === -1)
+    return yyChaoWanSkinData({});
+  const cfg = {
+    vipGiftDisplay: {
+      a: { index: 1, viplvl: 1,
+        rewards: [{ id: 101, type: 0,
+          count: 1 }] },
+      b: { index: 2, viplvl: 3,
+        rewards: [{ id: 102, type: 0,
+          count: 1 },
+          { id: 103, type: 0, count: 2 }] },
+      c: { index: 3, viplvl: 9,
+        rewards: [{ id: 104, type: 0,
+          count: 1 }] } },
+    dailyGiftDisplay: {
+      a: { index: 1, viplvl: 1,
+        rewards: [{ id: 101, type: 0,
+          count: 1 }] },
+      b: { index: 2, viplvl: 3,
+        rewards: [{ id: 102, type: 0,
+          count: 1 }] },
+      c: { index: 3, viplvl: 9,
+        rewards: [{ id: 103, type: 0,
+          count: 1 }] } } };
+  const vipEnv = {
+    gameVipConfig: cfg,
+    yyChaowanInfo: {
+      vipGift: 1, dailyGift: 2 },
+    vip: 6 };
+  if (page === 1 || page === "1")
+    return yyChaoWanSkinData({
+      env: { gameVipConfig: cfg,
+        yyChaowanInfo: null, vip: 0 },
+      events: [{ type: "initUI" },
+        { type: "open" },
+        { type: "clickExchange" },
+        { type: "tabTouch", index: 1 },
+        { type: "clickDaily", index: 0 }] });
+  if (page === 2 || page === "2")
+    return yyChaoWanSkinData({
+      env: vipEnv,
+      events: [{ type: "initUI" },
+        { type: "open" },
+        { type: "clickGift", index: 0 },
+        { type: "tabTouch", index: 1 },
+        { type: "tabTouch", index: 5 }] });
+  return yyChaoWanSkinData({
+    env: vipEnv,
+    events: [{ type: "initUI" },
+      { type: "open" },
+      { type: "clickGift", index: 1 },
+      { type: "tabTouch", index: 1 },
+      { type: "clickDaily", index: 0 }] });
+};
+const yyChaoWanSample = !!yyChaoWanArg;
+const yyChaoWanCase =
+  yyChaoWanArg === "yychaowan=sample-empty"
+  ? -1
+  : Number(yyChaoWanArg?.slice(
+      "yychaowan=sample".length)) || 0;
+let yyChaoWanData = null;
 let yyMemberData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
@@ -6650,6 +6741,13 @@ if (yyMemberSample) {
     yyMemberListItemsFor(
       yyMemberData);
 }
+if (yyChaoWanSample) {
+  yyChaoWanData =
+    buildYyChaoWanSample(yyChaoWanCase);
+  effectiveListItemsFor =
+    yyChaoWanListItemsFor(
+      yyChaoWanData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -7101,6 +7199,11 @@ if (yyLobbyData) {
 if (yyMemberData) {
   applyYyMemberSkinData(probe,
     yyMemberData,
+    { resIndex });
+}
+if (yyChaoWanData) {
+  applyYyChaoWanSkinData(probe,
+    yyChaoWanData,
     { resIndex });
 }
 if (recycleWinData) {
@@ -7557,6 +7660,11 @@ const yyLobbyStats = yyLobbyData
 const yyMemberStats = yyMemberData
   ? applyYyMemberSkinData(list,
       yyMemberData,
+      { resIndex })
+  : null;
+const yyChaoWanStats = yyChaoWanData
+  ? applyYyChaoWanSkinData(list,
+      yyChaoWanData,
       { resIndex })
   : null;
 const recycleWinStats = recycleWinData
@@ -10519,6 +10627,35 @@ if (yyMemberStats) {
     + ` 未赋值`
     + ` ${yyMemberStats.unassigned}`
     + ` 宿主缺失 ${yyMemberStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (yyChaoWanStats) {
+  const fd = yyChaoWanData;
+  console.log(`yyChaoWan样本: case`
+    + ` ${yyChaoWanCase}`
+    + ` 宿主${fd.className}`
+    + ` 页签${fd.curIndex}`
+    + ` 等级${fd.chaowanLvText}`
+    + ` 红点${fd.tabBarReds}`
+    + ` 发送${fd.sendCount}`
+    + ` 末发${fd.lastSend ?? "无"}`
+    + ` 行动${fd.action}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`yyChaoWan赋值: source命中`
+    + ` ${yyChaoWanStats.sourceHit}`
+    + ` 缺失`
+    + ` ${yyChaoWanStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${yyChaoWanStats.unassigned}`
+    + ` 宿主缺失 ${yyChaoWanStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

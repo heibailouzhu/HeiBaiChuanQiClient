@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|yyfuli|yywxgift|yylobby|yymember 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|yyfuli|yywxgift|yylobby|yymember|yychaowan 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -688,6 +688,11 @@ import { yyMemberSkinData,
   applyYyMemberSkinData,
   yyMemberSkinSignature }
   from "../src/yy_member_skin_data.mjs";
+import { yyChaoWanSkinData,
+  yyChaoWanListItemsFor,
+  applyYyChaoWanSkinData,
+  yyChaoWanSkinSignature }
+  from "../src/yy_chaowan_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -886,7 +891,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "circletips", "commonview",
   "versionupdate", "activitycommon",
   "yyfuli", "yywxgift", "yylobby",
-  "yymember"]
+  "yymember", "yychaowan"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -5126,6 +5131,78 @@ const buildYyMemberSkinData =
       { type: "tabTouch", index: 1 },
       { type: "clickFuli", index: 0 }] });
 };
+// YY 超玩窗双宿主
+// YYChaoWanWinSkin 覆盖层
+// 数据: 无参数未赋值空态;
+// ?skinpage=0/1/2 样本
+// (0=vip6 特权页点可领
+// send25_10 后切每日页点
+// 未领 send25_11, 1=info 缺
+// exchangeChaoWan
+// openChaoWanVip 透出+每日
+// 页点领取 Tips101,
+// 2=已领特权行再点照样
+// send25_10 后 tabTouch5
+// 两 Scroller 全显残留;
+// 样本配置合成, 真实
+// GameVIPConfig 为空表)。
+const buildYyChaoWanSkinData =
+  (page) => {
+  if (page == null || page === -1)
+    return yyChaoWanSkinData({});
+  const cfg = {
+    vipGiftDisplay: {
+      a: { index: 1, viplvl: 1,
+        rewards: [{ id: 101, type: 0,
+          count: 1 }] },
+      b: { index: 2, viplvl: 3,
+        rewards: [{ id: 102, type: 0,
+          count: 1 },
+          { id: 103, type: 0, count: 2 }] },
+      c: { index: 3, viplvl: 9,
+        rewards: [{ id: 104, type: 0,
+          count: 1 }] } },
+    dailyGiftDisplay: {
+      a: { index: 1, viplvl: 1,
+        rewards: [{ id: 101, type: 0,
+          count: 1 }] },
+      b: { index: 2, viplvl: 3,
+        rewards: [{ id: 102, type: 0,
+          count: 1 }] },
+      c: { index: 3, viplvl: 9,
+        rewards: [{ id: 103, type: 0,
+          count: 1 }] } } };
+  const vipEnv = {
+    gameVipConfig: cfg,
+    yyChaowanInfo: {
+      vipGift: 1, dailyGift: 2 },
+    vip: 6 };
+  if (page === 1 || page === "1")
+    return yyChaoWanSkinData({
+      env: { gameVipConfig: cfg,
+        yyChaowanInfo: null, vip: 0 },
+      events: [{ type: "initUI" },
+        { type: "open" },
+        { type: "clickExchange" },
+        { type: "tabTouch", index: 1 },
+        { type: "clickDaily", index: 0 }] });
+  if (page === 2 || page === "2")
+    return yyChaoWanSkinData({
+      env: vipEnv,
+      events: [{ type: "initUI" },
+        { type: "open" },
+        { type: "clickGift", index: 0 },
+        { type: "tabTouch", index: 1 },
+        { type: "tabTouch", index: 5 }] });
+  return yyChaoWanSkinData({
+    env: vipEnv,
+    events: [{ type: "initUI" },
+      { type: "open" },
+      { type: "clickGift", index: 1 },
+      { type: "tabTouch", index: 1 },
+      { type: "clickDaily", index: 0 }] });
+};
+
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -5239,7 +5316,9 @@ const checkSkinRebuild = (now) => {
       || skinKind
         === "yylobby"
       || skinKind
-        === "yymember") {
+        === "yymember"
+      || skinKind
+        === "yychaowan") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -5431,6 +5510,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "yymember"
         ? buildYyMemberSkinData(
             params.get("skinpage"))
+      : skinKind === "yychaowan"
+        ? buildYyChaoWanSkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -5614,6 +5696,8 @@ const checkSkinRebuild = (now) => {
         ? yyLobbyPrivilegesSkinSignature(data)
       : skinKind === "yymember"
         ? yyMemberSkinSignature(data)
+      : skinKind === "yychaowan"
+        ? yyChaoWanSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -5843,6 +5927,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/allPlatformFuli/YY/YYLobbyPrivileges/YYLobbyPrivilegesWinSkin.exml"
                   : skinKind === "yymember"
                     ? "resource/eui_skins/web/allPlatformFuli/YY/YYMember/YYMemberWinSkin.exml"
+                  : skinKind === "yychaowan"
+                    ? "resource/eui_skins/web/allPlatformFuli/YY/YYChaoWan/YYChaoWanWinSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -6032,7 +6118,9 @@ if (skinInfo.enabled) {
       || skinKind
         === "yylobby"
       || skinKind
-        === "yymember") {
+        === "yymember"
+      || skinKind
+        === "yychaowan") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -6224,6 +6312,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "yymember"
           ? buildYyMemberSkinData(
+              params.get("skinpage"))
+        : skinKind === "yychaowan"
+          ? buildYyChaoWanSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -6455,6 +6546,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "yymember"
           ? yyMemberSkinSignature(
+              listData)
+        : skinKind === "yychaowan"
+          ? yyChaoWanSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -6724,6 +6818,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "yymember"
                     ? yyMemberListItemsFor(
+                        data)
+                  : skinKind === "yychaowan"
+                    ? yyChaoWanListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -7085,6 +7182,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "yymember"
                     ? applyYyMemberSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "yychaowan"
+                    ? applyYyChaoWanSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -7550,6 +7650,8 @@ if (skinInfo.enabled) {
                       ? "YyLobby"
                       : skinKind === "yymember"
                       ? "YyMember"
+                      : skinKind === "yychaowan"
+                      ? "YyChaoWan"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -8112,6 +8214,17 @@ if (skinInfo.enabled) {
           + ` tabBar${data.tabBarSelected}`
           + ` 等级图${data.yyLvSource}`
           + ` 红点${data.redPointVisible}`
+          + ` 发送${data.sendCount}`
+          + ` 行动${data.action}`
+          + ` 分支${data.branch}`
+          + (data.threw
+            ? ` 抛错${data.throwStage}` : "")
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "yychaowan" && data
+        ? ` yyChaoWan ${data.className}`
+          + ` 页签${data.curIndex}`
+          + ` 等级${data.chaowanLvText}`
+          + ` 红点${data.tabBarReds}`
           + ` 发送${data.sendCount}`
           + ` 行动${data.action}`
           + ` 分支${data.branch}`
