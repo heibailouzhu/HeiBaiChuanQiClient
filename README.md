@@ -9967,3 +9967,49 @@
   下一步候选 (只本体): 其余本体目录面板 (CreateRole/Warehouse/
   role 等未覆盖小组)/交互层/像素对照; 分发签名/UI 双套/网页版
   去留等楼主拍板项不擅自决定、不重复催问。
+- CreateRole 目录四皮肤 1:1 赋值层 (2027-01-01, 1:1 界面重写
+  第一百三十四步): CreateRole2Skin/SwitchPlayerSkin/
+  SwitchPlayerItemSkin/ChangeNameViewSkin (web/CreateRole 目录
+  全部皮肤, 此前仅 Btn23 组提及 CreateRoleView2 宿主行为,
+  本步补齐 src/create_role_skin_data.mjs)。盘点: EXML 共 615,
+  类名未在现有 src/tools/slice/test 提及者 282 (含
+  allPlatformFuli 渠道约 91 只登记不推进, 提及法高估剩余);
+  activityWelfare 三皮肤主窗 102 节点偏大, CreateRole 四窗
+  合计约 59 节点为剩余最小成组本体小组。四皮肤 EXML 引用均
+  0、JS skinName 赋值各 1。宿主核旧: CreateRole2
+  app.CreateRoleView2 (group 按舞台高缩放, job/boy/girl 构造
+  直写 selected.source, open closeButton 宽松等 1==arg0,
+  gameMode1 job1/3 隐+job2 借 label 与 login_zs_1 且 job 钮
+  点击只播音 return, diceBtn 无 break 落穿 nameInput,
+  closeButton 关窗传构造器 i, sendCreateRole 去空格只判定
+  发送原文、空名弹「角色名不能为空！」, updateTiem/
+  createRuselt 旧拼写倒计时自动建角、|code|==6 重随名,
+  close 不销毁 createMc, nameInput maxChars7);
+  SwitchPlayer app.SwitchPlayerView (标题/按钮「切换角色/
+  创建角色」, selectRolId 宽松等定位, 空列表 roles[idx].
+  select 抛错且标签未赋值, 角色>=3 Naoc 摘创建钮, 切换同
+  角色弹「当前角色无需切换」+close(i) 怪癖、异角色改
+  selectRolId 后 closesocket 重登只透出); SwitchPlayerItem
+  app.SwitchPlayerItem (data 空首行抛错, levelLabel 职业名+
+  转生+等级, hairImage name_<job>_<sex>, guildLabel 行会
+  空显「无」); ChangeName app.ChangeNameWin (标题「修改
+  名字」, open arg0 真值才设 itemID 传 0 残留, maxChars7,
+  sure itemID0 静默/空名弹 Tips71/物品缺失静默/否则
+  send_26_40 只透出, closeView 非 0 无事)。QQ/YY 文本过滤
+  与 reporting/外报只记 pending 不复刻。新增 10 项测试,
+  切片 ?skin=createrole skinpage0-2 (0=CreateRole2 open
+  法师女, 1=SwitchPlayerItem dataChanged, 2=ChangeName
+  open, 皮肤文件随页切换), check
+  createrole=sample[0-2|-empty]。真实核对: sample 节点53/
+  Image 命中12缺失0空串7/未赋值0/宿主缺失无/越界52
+  (percent100 设计0x0), sample1 节点7/命中4/未赋值0/
+  越界7, sample2 节点19/命中5/未赋值0/越界8,
+  sample-empty 未赋值11; SwitchPlayerSkin 真实文件节点23/
+  Image 命中4缺失0/越界5; euidefault 回归不变 (节点4/
+  命中2/未赋值0)。全套 1340/1340 (1330+10), 未 live 复连,
+  像素对照仍待 (无 chromium)。未核清: lEYZI.Naoc 摘除
+  细节/s_255_4 与 s_255_6 协议本体/roleMc 特效资源/
+  close(i) 实际关窗落点。下一步候选 (只本体): 其余本体
+  目录面板 (activityWelfare/boss MagicBoss/result 等未覆盖
+  小组)/交互层/像素对照; 分发签名/UI 双套/网页版去留等
+  楼主拍板项不擅自决定、不重复催问。

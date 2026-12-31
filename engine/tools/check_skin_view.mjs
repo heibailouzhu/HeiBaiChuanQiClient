@@ -94,6 +94,7 @@
 //     commoncontrol=sample[0-2|-empty] /
 //     rootskin=sample[0-2|-empty] /
 //     euidefault=sample[0-2|-empty] /
+//     createrole=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -479,6 +480,10 @@ import { euiDefaultSkinData,
   euiDefaultListItemsFor,
   applyEuiDefaultSkinData }
   from "../src/eui_default_skin_data.mjs";
+import { createRoleSkinData,
+  createRoleListItemsFor,
+  applyCreateRoleSkinData }
+  from "../src/create_role_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -806,7 +811,22 @@ const euiDefaultCaseEarly =
   ? -1
   : Number(euiDefaultArg?.slice(
       "euidefault=sample".length)) || 0;
-const skinRel = euiDefaultArg
+const createRoleArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "createrole=sample"));
+const createRoleCaseEarly =
+  createRoleArg === "createrole=sample-empty"
+  ? -1
+  : Number(createRoleArg?.slice(
+      "createrole=sample".length)) || 0;
+const skinRel = createRoleArg
+  ? (createRoleCaseEarly === 2
+    ? "resource/eui_skins/web/CreateRole/ChangeNameViewSkin.exml"
+    : createRoleCaseEarly === 1
+    ? "resource/eui_skins/web/CreateRole/SwitchPlayerItemSkin.exml"
+    : "resource/eui_skins/web/CreateRole/CreateRole2Skin.exml")
+  : euiDefaultArg
   ? (euiDefaultCaseEarly === 2
     ? "resource/eui_skins/ScrollerSkin.exml"
     : euiDefaultCaseEarly === 1
@@ -2811,6 +2831,37 @@ const buildEuiDefaultSample = (page) => {
     event: "setSelected",
     params: { selected: true,
       label: "自动" } });
+};
+// createrole=
+// sample[0-2|-empty]:
+// (0=CreateRole2 open 法师女,
+// 1=SwitchPlayerItem dataChanged,
+// 2=ChangeName open),
+// -empty 未赋值
+const createRoleSample = !!createRoleArg;
+const createRoleCase = createRoleCaseEarly;
+let createRoleDataV = null;
+const buildCreateRoleSample = (page) => {
+  if (page == null || page === -1)
+    return createRoleSkinData({});
+  if (page === 1)
+    return createRoleSkinData({
+      skin: "SwitchPlayerItemSkin",
+      event: "dataChanged",
+      params: { data: { name: "合成侠客",
+        job: 2, sex: 1, level: 80,
+        zsLevel: 3, guildName: "",
+        select: true } } });
+  if (page === 2)
+    return createRoleSkinData({
+      skin: "ChangeNameViewSkin",
+      event: "open",
+      params: { itemID: 99,
+        text: "新名字" } });
+  return createRoleSkinData({
+    event: "open",
+    params: { showClose: 1, job: 2,
+      sex: 1, nickName: "合成侠客" } });
 };
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
@@ -6534,6 +6585,12 @@ if (euiDefaultSample) {
   effectiveListItemsFor =
     euiDefaultListItemsFor(euiDefaultDataV);
 }
+if (createRoleSample) {
+  createRoleDataV =
+    buildCreateRoleSample(createRoleCase);
+  effectiveListItemsFor =
+    createRoleListItemsFor(createRoleDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -6978,6 +7035,10 @@ if (rootSkinDataV) {
 if (euiDefaultDataV) {
   applyEuiDefaultSkinData(probe,
     euiDefaultDataV, { resIndex });
+}
+if (createRoleDataV) {
+  applyCreateRoleSkinData(probe,
+    createRoleDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -7424,6 +7485,10 @@ const rootSkinStats = rootSkinDataV
 const euiDefaultStats = euiDefaultDataV
   ? applyEuiDefaultSkinData(list,
       euiDefaultDataV, { resIndex })
+  : null;
+const createRoleStats = createRoleDataV
+  ? applyCreateRoleSkinData(list,
+      createRoleDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -10323,6 +10388,31 @@ if (euiDefaultStats) {
     + ` 未赋值`
     + ` ${euiDefaultStats.unassigned}`
     + ` 宿主缺失 ${euiDefaultStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (createRoleStats) {
+  const fd = createRoleDataV;
+  console.log(`createrole样本: case`
+    + ` ${createRoleCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 职业${fd.selectJob}`
+    + ` 性别${fd.selectSex}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`createrole赋值: source命中`
+    + ` ${createRoleStats.sourceHit}`
+    + ` 缺失`
+    + ` ${createRoleStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${createRoleStats.unassigned}`
+    + ` 宿主缺失 ${createRoleStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
