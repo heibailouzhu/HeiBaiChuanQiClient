@@ -9638,3 +9638,31 @@
   platform4366.mjs (sys32 下行解码, 删了真实下发变未注册)、充值主窗+
   等待窗、游戏内 VIP/月卡。后续不做 allPlatformFuli 及一切外部渠道
   福利/特权窗, 只推进游戏本体界面与系统。全套测试 1450→1232/1232。
+- common 物品格皮肤组七皮肤 1:1 赋值层 (2026-12-31, 1:1 界面重写
+  第一百二十五步): ItemBaseSkin/ItemBaseSkin2/ItemSelectBaseSkin/
+  ItemSlotSkin/ItemSlotSkin2/ItemSlotSkin3/ImageBaseSkin，此前各窗
+  只引用皮肤名、无独立赋值层，本步补齐。宿主核旧: ItemBase 与
+  SynthesisItemBase 同 ItemBaseSkin 不同 dataChanged (后者
+  itemCount 永不显、count 原值不缩写、data 假 icon 残留);
+  ItemSelectBase 嵌套 itemData + isSelect (data 假残留默认显);
+  ItemSlot (setItem/resum/setEquipBg/setStengthenData/setGetProps,
+  ItemBaseSkin2 为 GodEquip 四格宿主、bg 赋 source 仍隐,
+  ItemSlotSkin3 为 GetProps 宿主、frame 赋 source 仍隐);
+  ItemSlot2 extends ItemSlot (ItemSlotSkin2 setData, bg 从不赋,
+  redDot type1 残留); ImageBase (ImageBaseSkin, buff_zz2 永不可见,
+  CD 灰滤镜/rect 高/updateRect 收尾)。overLength/GOODS_COLOR 照录,
+  sztgR/isSatisfyItemAct/buffCDInfo 注入未核清显形。新增 15 项测试,
+  切片 ?skin=itemcell skinpage0-2 (0=ItemBase userItem 星5极品,
+  1=SynthesisItemBase, 2=data 假清格), check
+  itemcell=sample[0-2|-empty]。真实核对: sample 节点8/Image 命中5
+  缺失0/未赋值0/宿主缺失无/越界0, sample1 未赋值2 (bestEquip/
+  starLabel 从不碰), sample2 命中3 缺失0 空串1/未赋值0,
+  sample-empty 未赋值6; 其余六皮肤真实文件节点6/10/9/8/5/4,
+  Image 命中3/6/4/4/2/2 缺失均0, 越界1/0/2/2/3/0 (Skin3 无宽
+  设计0x121)。全套 1247/1247 (1232+15), 未 live 复连, 像素对照
+  仍待 (无 chromium)。未核清: sztgR 内部映射/isSatisfyItemAct
+  内部/buffCDInfo 来源/ItemBaseSkin2 与 ItemSlotSkin3 是否有
+  EXML 外动态宿主。下一步候选 (只本体): 其余 common 小皮肤
+  (bar1-4Skin+RedDotSkin 组、Btn*Skin 组等)/role 等本体面板/
+  交互层/像素对照; 分发签名/UI 双套/网页版去留等楼主拍板项
+  不擅自决定、不重复催问。

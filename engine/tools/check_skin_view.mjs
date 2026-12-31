@@ -85,6 +85,7 @@
 //     commonview=sample[0-2|-empty] /
 //     versionupdate=sample[0-2|-empty] /
 //     activitycommon=sample[0-2|-empty] /
+//     itemcell=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -434,6 +435,10 @@ import { activityCommonSkinData,
   activityCommonListItemsFor,
   applyActivityCommonSkinData }
   from "../src/activity_common_skin_data.mjs";
+import { itemCellSkinData,
+  itemCellListItemsFor,
+  applyItemCellSkinData }
+  from "../src/item_cell_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -685,7 +690,13 @@ const activityCommonArg =
   process.argv.find(
   (a) => a.startsWith(
     "activitycommon=sample"));
-const skinRel = activityCommonArg
+const itemCellArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "itemcell=sample"));
+const skinRel = itemCellArg
+  ? "resource/eui_skins/web/common/ItemBaseSkin.exml"
+  : activityCommonArg
   ? "resource/eui_skins/web/common/ActivityCommonViewSkin.exml"
   : versionUpdateArg
   ? "resource/eui_skins/web/common/VersionUpdateSkin.exml"
@@ -2338,6 +2349,43 @@ const buildActivityCommonSample =
 
 
 
+// itemcell=
+// sample[0-2|-empty]:
+// (0=ItemBase userItem 星5极品,
+// 1=SynthesisItemBase count
+// 永不显, 2=data 假清格),
+// -empty 未赋值
+const itemCellSample = !!itemCellArg;
+const itemCellCase =
+  itemCellArg === "itemcell=sample-empty"
+  ? -1
+  : Number(itemCellArg?.slice(
+      "itemcell=sample".length)) || 0;
+let itemCellData = null;
+const buildItemCellSample = (page) => {
+  if (page == null || page === -1)
+    return itemCellSkinData({});
+  const stdItem = { showQuality: 3,
+    icon: 11001, iseffect: 1,
+    itemEff: 7, type: 1 };
+  if (page === 1 || page === "1")
+    return itemCellSkinData({
+      host: "SynthesisItemBase",
+      event: "dataChanged",
+      data: { id: 100, type: 0,
+        count: 123456 }, stdItem });
+  const prev = itemCellSkinData({
+    event: "dataChanged",
+    dataKind: "userItem",
+    data: { wStar: 5, wItemId: 100,
+      topLine: "x", btCount: 123456 },
+    stdItem });
+  if (page === 2 || page === "2")
+    return itemCellSkinData({
+      event: "dataChanged", data: null,
+      prev });
+  return prev;
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -6006,6 +6054,12 @@ if (activityCommonSample) {
     activityCommonListItemsFor(
       activityCommonData);
 }
+if (itemCellSample) {
+  itemCellData =
+    buildItemCellSample(itemCellCase);
+  effectiveListItemsFor =
+    itemCellListItemsFor(itemCellData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -6414,6 +6468,10 @@ if (activityCommonData) {
   applyActivityCommonSkinData(probe,
     activityCommonData,
     { resIndex });
+}
+if (itemCellData) {
+  applyItemCellSkinData(probe,
+    itemCellData, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -6824,6 +6882,10 @@ const activityCommonStats =
   ? applyActivityCommonSkinData(list,
       activityCommonData,
       { resIndex })
+  : null;
+const itemCellStats = itemCellData
+  ? applyItemCellSkinData(list,
+      itemCellData, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -9506,6 +9568,30 @@ if (activityCommonStats) {
     + ` 未赋值`
     + ` ${activityCommonStats.unassigned}`
     + ` 宿主缺失 ${activityCommonStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (itemCellStats) {
+  const fd = itemCellData;
+  console.log(`itemCell样本: case`
+    + ` ${itemCellCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`itemCell赋值: source命中`
+    + ` ${itemCellStats.sourceHit}`
+    + ` 缺失`
+    + ` ${itemCellStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${itemCellStats.unassigned}`
+    + ` 宿主缺失 ${itemCellStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
