@@ -9816,3 +9816,45 @@
   common 小皮肤 (CheckBox/HSlider/ViewBgWin 组/SelectInput/
   moneyPanel 等)/role 等本体面板/交互层/像素对照; 分发签名/UI
   双套/网页版去留等楼主拍板项不擅自决定、不重复催问。
+- common 窗框小皮肤组十一皮肤 1:1 赋值层 (2027-01-01, 1:1 界面重写
+  第一百三十步): ViewBgWinSkin/ViewBgWin1-7Skin/UIViewBgWinSkin/
+  UIViewFrameSkin/UIViewFrameSkin2 (各系统窗 dragDropUI 窗框),
+  此前各窗只引用皮肤名/宿主、无独立赋值层，本步补齐
+  (src/view_frame_skin_data.mjs)。宿主核旧: app.UIViewFrame
+  (extends eui.Component, 构造只设 touchEnabled, 无默认 skinName,
+  皮肤全由 EXML dragDropUI 给; ViewBgWin1 EXML17、5 EXML12、
+  7 EXML10、4 EXML7、6 EXML6、2/3/UIViewBgWin 各 EXML1
+  (Bag/Npc/Role), UIViewFrame EXML11 其中 1 处注释内有效 10
+  (currentState default5/13/12/9/7/6/10), Frame2 EXML2
+  (GetProps default/ShortcutKeySet default4); ViewBgWinSkin
+  七态合一版 EXML/JS 均无引用疑死皮肤照录, 实际用拆分单态版)。
+  怪癖: ViewBgWin2/3 与 Frame2 default4 的 txt_name 默认隐、
+  setTitle 赋了永不显 (背包/NPC/快捷键窗), setTitle 守卫缺失
+  静默跳过不抛, setFunc 定义但调用点 0、_func 恒空,
+  setCurrentState 默认参只认 undefined、null/states 外值照设,
+  Frame default 态 btn_close 隐而 btn_bg 只 default 显、
+  bg 只 default14 显、txt_name default3 无此部件/default9 隐,
+  Frame2 states 首态 default1 非 default, UIViewBgWin
+  btn_close 在左上外侧 x=-41.34, ViewBgWin2 皮肤高 570 与
+  Group 529、6 皮肤高 300 与 Group 301 不一致, partAdded 只
+  btn_close 挂 tap+begin 两监听、begin 只停冒泡、tap 播 VIEW
+  音效后按 _parent.parent 是否层关窗、_parent 空不关,
+  destroy 摘监听清 parent 回池但不清 _func, bg/btn_bg JS
+  无赋值恒默认图。新增 10 项测试, 切片 ?skin=viewframe
+  skinpage0-2 (0=ViewBgWin1 setTitle 首领, 1=UIViewFrame
+  default5+setTitle 成就, 2=Frame2 default4+setTitle 快捷键
+  隐标题, 皮肤文件随页切换), check
+  viewframe=sample[0-2|-empty]。真实核对: sample 节点8/Image
+  命中2 缺失0/未赋值1/宿主缺失无/越界5, sample1 节点13/
+  命中6/未赋值3/越界13 (Frame 无基础宽高设计0x0), sample2
+  节点10/命中3/未赋值2/越界3, sample-empty 未赋值2; 其余
+  八皮肤真实文件节点均8、Image 命中2 缺失0、越界5-7;
+  miscbtn/mainbtn 回归不变 (节点3/命中2/未赋值1, 节点4/
+  命中3/未赋值1)。全套 1300/1300 (1290+10), 未 live 复连,
+  像素对照仍待 (无 chromium)。未核清: ViewBgWinSkin 合一版
+  是否有 EXML/JS 外动态引用/currentState 设 states 外值时
+  EUI 实际落点/VbTul 层类本体。下一步候选 (只本体): 其余
+  common 小皮肤 (CheckBox/HSlider/SelectInput/moneyPanel/
+  ActWleFareTab/monsterTalk 等)/role 等本体面板/交互层/
+  像素对照; 分发签名/UI 双套/网页版去留等楼主拍板项不擅自
+  决定、不重复催问。
