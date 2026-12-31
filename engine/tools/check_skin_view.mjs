@@ -101,7 +101,8 @@
 //     fuli360=sample[0-2|-empty] /
 //     fuli7game=sample[0-2|-empty] /
 //     fulisogou=sample[0-2|-empty] /
-//     fulisogoumicro=sample[0-2|-empty]:
+//     fulisogoumicro=sample[0-2|-empty] /
+//     ku25supervip=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -519,6 +520,10 @@ import { fuliSogouMicroSkinData,
   fuliSogouMicroListItemsFor,
   applyFuliSogouMicroSkinData }
   from "../src/fuli_sogou_micro_skin_data.mjs";
+import { ku25SuperVipSkinData,
+  ku25SuperVipListItemsFor,
+  applyKu25SuperVipSkinData }
+  from "../src/ku25_super_vip_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -831,7 +836,13 @@ const fuliSogouMicroArg =
   process.argv.find(
   (a) => a.startsWith(
     "fulisogoumicro=sample"));
-const skinRel = fuliSogouMicroArg
+const ku25SuperVipArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "ku25supervip=sample"));
+const skinRel = ku25SuperVipArg
+  ? "resource/eui_skins/web/allPlatformFuli/Ku25/Ku25SuperVipSkin.exml"
+  : fuliSogouMicroArg
   ? "resource/eui_skins/web/allPlatformFuli/sogouFuli/FuliSogouMicroWinSkin.exml"
   : fuliSogouArg
   ? "resource/eui_skins/web/allPlatformFuli/sogouFuli/FuliSogouVipWinSkin.exml"
@@ -3257,6 +3268,50 @@ const fuliSogouMicroCase =
   : Number(fuliSogouMicroArg?.slice(
       "fulisogoumicro=sample".length)) || 0;
 let fuliSogouMicroData = null;
+// Ku25 超级 VIP 样本: 0=合成
+// limit 达标 qq 显复制成功+
+// onPay 只透出, 1=真实空表
+// limit undefined qq 恒隐复制
+// 弹 System98, 2=等号达标+
+// 手机版复制不支持。
+const buildKu25SuperVipSample =
+  (page) => {
+  if (page == null || page === -1)
+    return ku25SuperVipSkinData({});
+  if (page === 1 || page === "1")
+    return ku25SuperVipSkinData({
+      env: { config: {},
+        rechargeSum: 999999 },
+      events: [{ type: "initUI" },
+        { type: "open" },
+        { type: "clickCopy" }] });
+  if (page === 2 || page === "2")
+    return ku25SuperVipSkinData({
+      env: { config: { limit: 10000 },
+        rechargeSum: 10000,
+        kfQQ: "SYNTH-QQ",
+        isMobile: true },
+      events: [{ type: "initUI" },
+        { type: "open" },
+        { type: "clickCopy" }] });
+  return ku25SuperVipSkinData({
+    env: { config: { limit: 10000 },
+      rechargeSum: 15000,
+      kfQQ: "SYNTH-QQ" },
+    events: [{ type: "initUI" },
+      { type: "open" },
+      { type: "clickCopy" },
+      { type: "clickRecharge" }] });
+};
+const ku25SuperVipSample
+  = !!ku25SuperVipArg;
+const ku25SuperVipCase =
+  ku25SuperVipArg
+    === "ku25supervip=sample-empty"
+  ? -1
+  : Number(ku25SuperVipArg?.slice(
+      "ku25supervip=sample".length)) || 0;
+let ku25SuperVipData = null;
 
 let qqVipFuLiData = null;
 let qqLobbyData = null;
@@ -7187,6 +7242,14 @@ if (fuliSogouMicroSample) {
     fuliSogouMicroListItemsFor(
       fuliSogouMicroData);
 }
+if (ku25SuperVipSample) {
+  ku25SuperVipData =
+    buildKu25SuperVipSample(
+      ku25SuperVipCase);
+  effectiveListItemsFor =
+    ku25SuperVipListItemsFor(
+      ku25SuperVipData);
+}
 // FuLi360Win 大玩家窗皮肤
 // (认证窗 EXML 不引用,
 // 按 viewSkinClass 另建清单)
@@ -7747,6 +7810,10 @@ if (fuliSogouMicroData) {
   applyFuliSogouMicroSkinData(probe,
     fuliSogouMicroData, { resIndex });
 }
+if (ku25SuperVipData) {
+  applyKu25SuperVipSkinData(probe,
+    ku25SuperVipData, { resIndex });
+}
 if (qqVipFuLiData) {
   applyQqVipFuLiSkinData(probe,
     qqVipFuLiData,
@@ -8247,6 +8314,11 @@ const fuliSogouMicroStats
   = fuliSogouMicroData
   ? applyFuliSogouMicroSkinData(list,
       fuliSogouMicroData, { resIndex })
+  : null;
+const ku25SuperVipStats
+  = ku25SuperVipData
+  ? applyKu25SuperVipSkinData(list,
+      ku25SuperVipData, { resIndex })
   : null;
 const qqVipFuLiStats = qqVipFuLiData
   ? applyQqVipFuLiSkinData(list,
@@ -11380,6 +11452,28 @@ if (fuliSogouMicroStats) {
     + ` 子节点${fuliSogouMicroStats.subNodes}`
     + ` 宿主缺失`
     + ` ${fuliSogouMicroStats.hostMissing.join(",") || "无"}`);
+}
+if (ku25SuperVipStats) {
+  const fd = ku25SuperVipData;
+  console.log(`ku25supervip样本: case`
+    + ` ${ku25SuperVipCase}`
+    + ` 宿主${fd.className}`
+    + ` limit${fd.showLimit}`
+    + ` qq显${fd.qqVisible}`
+    + ` 提示${fd.tip}`
+    + ` 行动${fd.action}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`ku25supervip赋值: source命中`
+    + ` ${ku25SuperVipStats.sourceHit}`
+    + ` 缺失`
+    + ` ${ku25SuperVipStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${ku25SuperVipStats.unassigned}`
+    + ` 子节点${ku25SuperVipStats.subNodes}`
+    + ` 宿主缺失`
+    + ` ${ku25SuperVipStats.hostMissing.join(",") || "无"}`);
 }
 if (qqVipFuLiStats) {
   const fd = qqVipFuLiData;

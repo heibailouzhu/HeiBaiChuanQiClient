@@ -9477,3 +9477,91 @@
   (bar1Skin/btn11Skin 等);
   分发签名/UI
   双套/网页版去留等楼主拍板项不擅自决定、不重复催问。
+- Ku25 超级 VIP 窗
+  Ku25SuperVipSkin (1027x690,
+  单宿主+RuleIcon; Ku25 主窗
+  Ku25BoxRewardsWin id91 五页签
+  不在本步, 拆宿主先做超级 VIP)
+  1:1 赋值层+切片接线
+  (2026-12-31, 1:1 界面重写
+  第一百二十三步, tips/common
+  系统第四十二步): allPlatformFuli
+  盘点 QQ 蓝钻主窗+4 行偏大、
+  37 主窗+4 礼包、sogou 主窗+
+  礼包子窗、game2/tanwan/
+  shunwang 等单礼包依赖
+  PlatformFuli 通用基类、
+  鲁大师 VIP 码窗近乎纯静态,
+  Ku25 超级 VIP 为最小完整
+  独立子窗 (皮肤 1275B+旧类
+  约 2k 字符+RuleIcon);
+  PlayFunConfig id92
+  view=Ku25BoxSuperVipView
+  icon=icon_4366VIP 借图
+  pfIDArray[10001]。dragDropUI
+  apay_bg2_png+biaoti_chaojivip+
+  banner_ku25vip+bg_ku25vip_png+
+  closeBtn 内联 apay_x2+
+  rechargeBtn/copyBtn Btn26Skin
+  (copyBtn 0.75 缩放)+qqLabel
+  皮肤默认硬编码文本 (真号
+  不入仓)。真实
+  PlatformKU25Config={} 空表
+  limit 缺失 showLimit=
+  undefined 恒不达标 qq 恒隐,
+  样本合成 limit/kfQQ
+  (synthetic)。怪癖: open
+  不调 super.open, 绑
+  recharge/close/copy 三钮后
+  qq 先隐再读 config.limit
+  (config 缺在此抛三钮已绑),
+  累计充值>=limit (等号达标)
+  才赋 kfQQ 并显、未达标
+  text 不动皮肤默认残留隐藏;
+  copy 未显弹 language_System98、
+  显且手机版弹暂不支持、
+  显且非手机复制只透出弹
+  复制成功; rechargeBtn
+  onPay("") 空参支付只透出;
+  close 解绑三钮 qq 显隐/文本
+  不复位; RuleIcon
+  checkShowIcon 恒假红点恒 0
+  (id92 入口图标永不挂照录)。
+  新增 13 项测试 (本文件
+  13 项), 切片
+  ?skin=ku25supervip
+  skinpage0-2 (0=合成达标 qq
+  显复制成功+onPay 只透出,
+  1=真实空表 qq 恒隐复制弹
+  System98, 2=等号达标+手机版
+  复制不支持), check
+  ku25supervip=sample[0-2|-empty]。
+  真实核对: sample0 节点15/
+  Image 命中7 缺失0/未赋值0/
+  宿主缺失无/子节点0/越界0,
+  sample1 同节点15/命中7/
+  未赋值1 (qqLabel.text 未赋),
+  sample2 同 sample0,
+  sample-empty 节点15/命中7/
+  未赋值6; fulisogoumicro
+  回归不变 (sample0 节点36/
+  命中15/未赋值0/子节点0)。
+  全套 1437/1437, 未 live
+  复连, 像素对照仍待
+  (无 chromium)。未核清:
+  gIRYTi 基类调用序/limit
+  真实值 (现网空表)/
+  getRechargeSum 口径/kfQQ
+  注入来源/Btn26Skin 内部/
+  language_System98 文案/
+  icon_4366VIP 借图是残留
+  还是共用/RuleIcon 恒假时
+  id92 入口实际可达性。
+  下一步: allPlatformFuli
+  其余平台子窗 (QQ 蓝钻/37/
+  Ku25 主窗/sogou 主窗等,
+  外链只透出) 或其余 common
+  小皮肤 (bar1Skin/btn11Skin
+  等); 分发签名/UI 双套/
+  网页版去留等楼主拍板项
+  不擅自决定、不重复催问。

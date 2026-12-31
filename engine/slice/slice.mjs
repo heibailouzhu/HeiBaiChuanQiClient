@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|yyfuli|yywxgift|yylobby|yymember|yychaowan|qqlobby|qqvipfuli|fuli360|fuli7game|fulisogou|fulisogoumicro 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|yyfuli|yywxgift|yylobby|yymember|yychaowan|qqlobby|qqvipfuli|fuli360|fuli7game|fulisogou|fulisogoumicro|ku25supervip 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -723,6 +723,11 @@ import { fuliSogouMicroSkinData,
   applyFuliSogouMicroSkinData,
   fuliSogouMicroSkinSignature }
   from "../src/fuli_sogou_micro_skin_data.mjs";
+import { ku25SuperVipSkinData,
+  ku25SuperVipListItemsFor,
+  applyKu25SuperVipSkinData,
+  ku25SuperVipSkinSignature }
+  from "../src/ku25_super_vip_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -924,7 +929,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "yymember", "yychaowan", "qqlobby",
   "qqvipfuli", "fuli360",
   "fuli7game", "fulisogou",
-  "fulisogoumicro"]
+  "fulisogoumicro",
+  "ku25supervip"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -5553,6 +5559,46 @@ const buildFuliSogouMicroSkinData =
       { type: "clickReceive" }] });
 };
 
+// Ku25 超级 VIP 窗
+// Ku25SuperVipSkin 覆盖层
+// 数据: 无参数未赋值空态;
+// ?skinpage=0/1/2 样本
+// (0=合成 limit 达标 qq 显
+// 复制成功+onPay 只透出,
+// 1=真实空表 limit undefined
+// qq 恒隐复制弹 System98,
+// 2=等号达标+手机版复制
+// 不支持)。
+const buildKu25SuperVipSkinData =
+  (page) => {
+  if (page == null || page === -1)
+    return ku25SuperVipSkinData({});
+  if (page === 1 || page === "1")
+    return ku25SuperVipSkinData({
+      env: { config: {},
+        rechargeSum: 999999 },
+      events: [{ type: "initUI" },
+        { type: "open" },
+        { type: "clickCopy" }] });
+  if (page === 2 || page === "2")
+    return ku25SuperVipSkinData({
+      env: { config: { limit: 10000 },
+        rechargeSum: 10000,
+        kfQQ: "SYNTH-QQ",
+        isMobile: true },
+      events: [{ type: "initUI" },
+        { type: "open" },
+        { type: "clickCopy" }] });
+  return ku25SuperVipSkinData({
+    env: { config: { limit: 10000 },
+      rechargeSum: 15000,
+      kfQQ: "SYNTH-QQ" },
+    events: [{ type: "initUI" },
+      { type: "open" },
+      { type: "clickCopy" },
+      { type: "clickRecharge" }] });
+};
+
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -5680,7 +5726,9 @@ const checkSkinRebuild = (now) => {
       || skinKind
         === "fulisogou"
       || skinKind
-        === "fulisogoumicro") {
+        === "fulisogoumicro"
+      || skinKind
+        === "ku25supervip") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -5893,6 +5941,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "fulisogoumicro"
         ? buildFuliSogouMicroSkinData(
             params.get("skinpage"))
+      : skinKind === "ku25supervip"
+        ? buildKu25SuperVipSkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -6090,6 +6141,8 @@ const checkSkinRebuild = (now) => {
         ? fuliSogouSkinSignature(data)
       : skinKind === "fulisogoumicro"
         ? fuliSogouMicroSkinSignature(data)
+      : skinKind === "ku25supervip"
+        ? ku25SuperVipSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -6333,6 +6386,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/allPlatformFuli/sogouFuli/FuliSogouVipWinSkin.exml"
                   : skinKind === "fulisogoumicro"
                     ? "resource/eui_skins/web/allPlatformFuli/sogouFuli/FuliSogouMicroWinSkin.exml"
+                  : skinKind === "ku25supervip"
+                    ? "resource/eui_skins/web/allPlatformFuli/Ku25/Ku25SuperVipSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -6536,7 +6591,9 @@ if (skinInfo.enabled) {
       || skinKind
         === "fulisogou"
       || skinKind
-        === "fulisogoumicro") {
+        === "fulisogoumicro"
+      || skinKind
+        === "ku25supervip") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -6749,6 +6806,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "fulisogoumicro"
           ? buildFuliSogouMicroSkinData(
+              params.get("skinpage"))
+        : skinKind === "ku25supervip"
+          ? buildKu25SuperVipSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -7001,6 +7061,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "fulisogoumicro"
           ? fuliSogouMicroSkinSignature(
+              listData)
+        : skinKind === "ku25supervip"
+          ? ku25SuperVipSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -7291,6 +7354,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "fulisogoumicro"
                     ? fuliSogouMicroListItemsFor(
+                        data)
+                  : skinKind === "ku25supervip"
+                    ? ku25SuperVipListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -7737,6 +7803,9 @@ if (skinInfo.enabled) {
                             : null })
                   : skinKind === "fulisogoumicro"
                     ? applyFuliSogouMicroSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "ku25supervip"
+                    ? applyKu25SuperVipSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -8216,6 +8285,8 @@ if (skinInfo.enabled) {
                       ? "FuliSogou"
                       : skinKind === "fulisogoumicro"
                       ? "FuliSogouMicro"
+                      : skinKind === "ku25supervip"
+                      ? "Ku25SuperVip"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -8859,6 +8930,16 @@ if (skinInfo.enabled) {
           + ` 红点${data.redVisible}`
           + ` 已领图${data.receiveImgVisible}`
           + ` 奖励${data.rewardCount}`
+          + ` 行动${data.action}`
+          + ` 分支${data.branch}`
+          + (data.threw
+            ? ` 抛错${data.throwStage}` : "")
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "ku25supervip" && data
+        ? ` ku25supervip ${data.className}`
+          + ` limit${data.showLimit}`
+          + ` qq显${data.qqVisible}`
+          + ` 提示${data.tip}`
           + ` 行动${data.action}`
           + ` 分支${data.branch}`
           + (data.threw
