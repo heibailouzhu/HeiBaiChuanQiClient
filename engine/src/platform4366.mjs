@@ -236,6 +236,20 @@ export const PLATFORM_IDS = {
   10033: "pf2144", 10034: "kuaiwan",
   10036: "shunwang", 10037: "xunwan",
 };
+
+// pfKey -> 进图/打开查询 msg
+// (原 platform4366_panel.mjs,
+// 2026-12-31 渠道窗删除后
+// 协议映射移入本层)
+export const PLATFORM_QUERY_MSG = {
+  pf4366: 1, qq: 7, ludashi: 12,
+  hu37: 15, ku25: 35, sogou: 24,
+  qidian: 37, iqiyi: 39, yaodou: 41,
+  tanwan: 43, game2: 43,
+  pf2144: 47, kuaiwan: 50,
+  shunwang: 55, xunwan: 60,
+};
+
 export const platformKeyOf = (pfId) =>
   PLATFORM_IDS[pfId] ?? null;
 

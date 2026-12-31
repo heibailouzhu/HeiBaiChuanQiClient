@@ -20,8 +20,6 @@ import { Platform4366Store,
          platformKeyOf, valueAtBit,
          fuli4366Red, qqGiftRed }
   from "../src/platform4366.mjs";
-import { platform4366PanelStateFor }
-  from "../src/platform4366_panel.mjs";
 import { GameSession }
   from "../src/session.mjs";
 
@@ -346,32 +344,6 @@ test("会话派发+API 校验+按 pf 查询", () => {
     ses.requestPlatform4366(1), /in state/);
 });
 
-test("面板行/红点/未下发/查询 msg", () => {
-  const store = new Platform4366Store(
-    { pfId: 10004 });
-  let panel = platform4366PanelStateFor({
-    store, open: true });
-  assert.match(panel.summaryText, /未下发/);
-  assert.equal(panel.queryMsg, 1);
-  store.apply(32, 1, readerOf(
-    new Writer().i8(0).i8(0).i8(0)
-      .i16(3).u32(0).i8(0)));
-  store.apply(32, 35, readerOf(
-    new Writer().u32(10).i8(0).i8(0)
-      .i8(0).u32(0).i8(0)));
-  panel = platform4366PanelStateFor({
-    store, open: true, isBingPhone: 1 });
-  assert.equal(panel.rows.length, 2);
-  assert.equal(panel.rows[0].red, 1);
-  assert.match(panel.rows[0].display,
-               /4366 微信未领/);
-  assert.match(panel.rows[1].display,
-               /酷25 今日充值10/);
-  const sw = new Platform4366Store(
-    { pfId: 10036 });
-  assert.equal(platform4366PanelStateFor({
-    store: sw }).queryMsg, 55);
-});
 
 test("fixture 无 sys32 帧 (合成验证明示)", () => {
   const zero = JSON.parse(fs.readFileSync(

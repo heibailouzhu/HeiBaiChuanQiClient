@@ -25,7 +25,6 @@
 //     privatedeals=sample[0-2|-empty] /
 //     rolepet=sample[0-3|-empty] /
 //     rule=sample[0-2|-empty] /
-//     fuli4366=sample[0-2|-empty] /
 //     tradeline=sample[0-3|-empty] /
 //     fuben=sample[0-4|-empty] /
 //     activitycopies=sample[0-2|-empty] /
@@ -49,12 +48,7 @@
 //     shabakrewards=sample[0-2|-empty] /
 //     npc=sample[0-2|-empty] /
 //     recharge=sample[0-2|-empty] /
-//     rechargegamecat=sample[0-2|-empty] /
 //     rechargerequest=sample[0-2|-empty] /
-//     recharge4366=sample[0-2|-empty] /
-//     rechargeqrcode=sample[0-2|-empty] /
-//     rechargeqq=sample[0-2|-empty] /
-//     rechargef1=sample[0-2|-empty] /
 //     forge=sample[0-2|-empty] /
 //     forgerecord=sample[0-2|-empty] /
 //     forgerecycle=sample[0-2|-empty] /
@@ -91,19 +85,6 @@
 //     commonview=sample[0-2|-empty] /
 //     versionupdate=sample[0-2|-empty] /
 //     activitycommon=sample[0-2|-empty] /
-//     yyfuli=sample[0-2|-empty] /
-//     yywxgift=sample[0-2|-empty] /
-//     yylobby=sample[0-2|-empty] /
-//     yymember=sample[0-2|-empty] /
-//     yychaowan=sample[0-2|-empty] /
-//     qqlobby=sample[0-2|-empty] /
-//     qqvipfuli=sample[0-2|-empty] /
-//     fuli360=sample[0-2|-empty] /
-//     fuli7game=sample[0-2|-empty] /
-//     fulisogou=sample[0-2|-empty] /
-//     fulisogoumicro=sample[0-2|-empty] /
-//     ku25supervip=sample[0-2|-empty] /
-//     vipcode=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -220,10 +201,6 @@ import { rolePetSkinData,
 import { ruleSkinData, ruleListItemsFor,
   applyRuleSkinData }
   from "../src/rule_skin_data.mjs";
-import { fuli4366SkinData,
-  fuli4366ListItemsFor,
-  applyFuli4366SkinData }
-  from "../src/fuli4366_skin_data.mjs";
 import { tradeLineSkinData,
   tradeLineListItemsFor,
   applyTradeLineSkinData }
@@ -312,30 +289,10 @@ import { rechargeSkinData,
   rechargeListItemsFor,
   applyRechargeSkinData }
   from "../src/recharge_skin_data.mjs";
-import { rechargeGameCatSkinData,
-  rechargeGameCatListItemsFor,
-  applyRechargeGameCatSkinData }
-  from "../src/recharge_gamecat_skin_data.mjs";
 import { rechargeRequestSkinData,
   rechargeRequestListItemsFor,
   applyRechargeRequestSkinData }
   from "../src/recharge_request_skin_data.mjs";
-import { recharge4366SkinData,
-  recharge4366ListItemsFor,
-  applyRecharge4366SkinData }
-  from "../src/recharge_4366_skin_data.mjs";
-import { rechargeQrCodeSkinData,
-  rechargeQrCodeListItemsFor,
-  applyRechargeQrCodeSkinData }
-  from "../src/recharge_qrcode_skin_data.mjs";
-import { rechargeQqSkinData,
-  rechargeQqListItemsFor,
-  applyRechargeQqSkinData }
-  from "../src/recharge_qq_skin_data.mjs";
-import { rechargeF1SkinData,
-  rechargeF1ListItemsFor,
-  applyRechargeF1SkinData }
-  from "../src/recharge_f1_skin_data.mjs";
 import { forgeSkinData,
   forgeListItemsFor,
   applyForgeSkinData }
@@ -477,58 +434,6 @@ import { activityCommonSkinData,
   activityCommonListItemsFor,
   applyActivityCommonSkinData }
   from "../src/activity_common_skin_data.mjs";
-import { yyPlatformFuliSkinData,
-  yyPlatformFuliListItemsFor,
-  applyYyPlatformFuliSkinData }
-  from "../src/yy_platform_fuli_skin_data.mjs";
-import { yyWxGiftSkinData,
-  yyWxGiftListItemsFor,
-  applyYyWxGiftSkinData }
-  from "../src/yy_wx_gift_skin_data.mjs";
-import { yyLobbyPrivilegesSkinData,
-  yyLobbyPrivilegesListItemsFor,
-  applyYyLobbyPrivilegesSkinData }
-  from "../src/yy_lobby_privileges_skin_data.mjs";
-import { yyMemberSkinData,
-  yyMemberListItemsFor,
-  applyYyMemberSkinData }
-  from "../src/yy_member_skin_data.mjs";
-import { yyChaoWanSkinData,
-  yyChaoWanListItemsFor,
-  applyYyChaoWanSkinData }
-  from "../src/yy_chaowan_skin_data.mjs";
-import { qqLobbyPrivilegesSkinData,
-  qqLobbyListItemsFor,
-  applyQqLobbySkinData }
-  from "../src/qq_lobby_privileges_skin_data.mjs";
-import { qqVipFuLiSkinData,
-  qqVipFuLiListItemsFor,
-  applyQqVipFuLiSkinData }
-  from "../src/qq_vip_fuli_skin_data.mjs";
-import { fuli360SkinData,
-  fuli360ListItemsFor,
-  applyFuli360SkinData }
-  from "../src/fuli360_skin_data.mjs";
-import { fuli7gameSkinData,
-  fuli7gameListItemsFor,
-  applyFuli7gameSkinData }
-  from "../src/fuli7game_skin_data.mjs";
-import { fuliSogouSkinData,
-  fuliSogouListItemsFor,
-  applyFuliSogouSkinData }
-  from "../src/fuli_sogou_skin_data.mjs";
-import { fuliSogouMicroSkinData,
-  fuliSogouMicroListItemsFor,
-  applyFuliSogouMicroSkinData }
-  from "../src/fuli_sogou_micro_skin_data.mjs";
-import { ku25SuperVipSkinData,
-  ku25SuperVipListItemsFor,
-  applyKu25SuperVipSkinData }
-  from "../src/ku25_super_vip_skin_data.mjs";
-import { vipCodeSkinData,
-  vipCodeListItemsFor,
-  applyVipCodeSkinData }
-  from "../src/vip_code_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -595,8 +500,6 @@ const rolePetArg = process.argv.find(
   (a) => a.startsWith("rolepet=sample"));
 const ruleArg = process.argv.find(
   (a) => a.startsWith("rule=sample"));
-const fuliArg = process.argv.find(
-  (a) => a.startsWith("fuli4366=sample"));
 const tradeArg = process.argv.find(
   (a) => a.startsWith("tradeline=sample"));
 const fubenArg = process.argv.find(
@@ -650,24 +553,9 @@ const npcArg = process.argv.find(
   (a) => a.startsWith("npc=sample"));
 const rechargeArg = process.argv.find(
   (a) => a.startsWith("recharge=sample"));
-const rechargeGameCatArg = process.argv.find(
-  (a) => a.startsWith(
-    "rechargegamecat=sample"));
 const rechargeRequestArg = process.argv.find(
   (a) => a.startsWith(
     "rechargerequest=sample"));
-const recharge4366Arg = process.argv.find(
-  (a) => a.startsWith(
-    "recharge4366=sample"));
-const rechargeQrCodeArg = process.argv.find(
-  (a) => a.startsWith(
-    "rechargeqrcode=sample"));
-const rechargeQqArg = process.argv.find(
-  (a) => a.startsWith(
-    "rechargeqq=sample"));
-const rechargeF1Arg = process.argv.find(
-  (a) => a.startsWith(
-    "rechargef1=sample"));
 const forgeArg = process.argv.find(
   (a) => a.startsWith("forge=sample"));
 const forgeRecordArg = process.argv.find(
@@ -797,94 +685,7 @@ const activityCommonArg =
   process.argv.find(
   (a) => a.startsWith(
     "activitycommon=sample"));
-const yyFuliArg =
-  process.argv.find(
-  (a) => a.startsWith(
-    "yyfuli=sample"));
-const yyWxGiftArg =
-  process.argv.find(
-  (a) => a.startsWith(
-    "yywxgift=sample"));
-const yyLobbyArg =
-  process.argv.find(
-  (a) => a.startsWith(
-    "yylobby=sample"));
-const yyMemberArg =
-  process.argv.find(
-  (a) => a.startsWith(
-    "yymember=sample"));
-const yyChaoWanArg =
-  process.argv.find(
-  (a) => a.startsWith(
-    "yychaowan=sample"));
-const qqLobbyArg =
-  process.argv.find(
-  (a) => a.startsWith(
-    "qqlobby=sample"));
-const qqVipFuLiArg =
-  process.argv.find(
-  (a) => a.startsWith(
-    "qqvipfuli=sample"));
-const fuli360Arg =
-  process.argv.find(
-  (a) => a.startsWith(
-    "fuli360=sample"));
-const fuli7gameArg =
-  process.argv.find(
-  (a) => a.startsWith(
-    "fuli7game=sample"));
-const fuliSogouArg =
-  process.argv.find(
-  (a) => a.startsWith(
-    "fulisogou=sample"));
-const fuliSogouMicroArg =
-  process.argv.find(
-  (a) => a.startsWith(
-    "fulisogoumicro=sample"));
-const ku25SuperVipArg =
-  process.argv.find(
-  (a) => a.startsWith(
-    "ku25supervip=sample"));
-const vipCodeArg =
-  process.argv.find(
-  (a) => a.startsWith(
-    "vipcode=sample"));
-const vipCodeCaseEarly =
-  vipCodeArg === "vipcode=sample-empty"
-  ? -1
-  : Number(vipCodeArg?.slice(
-      "vipcode=sample".length)) || 0;
-const skinRel = vipCodeArg
-  ? (vipCodeCaseEarly === 1
-    ? "resource/eui_skins/web/allPlatformFuli/4366FuLi/VIP4366CodeSkin.exml"
-    : vipCodeCaseEarly === 2
-    ? "resource/eui_skins/web/allPlatformFuli/ludashi/FuliLuDaShiVipCodeSkin.exml"
-    : "resource/eui_skins/web/allPlatformFuli/QQFuli/QQVipCodeSkin.exml")
-  : ku25SuperVipArg
-  ? "resource/eui_skins/web/allPlatformFuli/Ku25/Ku25SuperVipSkin.exml"
-  : fuliSogouMicroArg
-  ? "resource/eui_skins/web/allPlatformFuli/sogouFuli/FuliSogouMicroWinSkin.exml"
-  : fuliSogouArg
-  ? "resource/eui_skins/web/allPlatformFuli/sogouFuli/FuliSogouVipWinSkin.exml"
-  : fuli7gameArg
-  ? "resource/eui_skins/web/allPlatformFuli/7gameFuli/Fuli7GameVipWinSkin.exml"
-  : fuli360Arg
-  ? "resource/eui_skins/web/allPlatformFuli/360Fuli/Fuli360AttestationWinSkin.exml"
-  : qqVipFuLiArg
-  ? "resource/eui_skins/web/allPlatformFuli/QQFuli/QQVipFuLiSkin.exml"
-  : qqLobbyArg
-  ? "resource/eui_skins/web/allPlatformFuli/QQFuli/QQLobbyPrivilegesWinSkin.exml"
-  : yyChaoWanArg
-  ? "resource/eui_skins/web/allPlatformFuli/YY/YYChaoWan/YYChaoWanWinSkin.exml"
-  : yyMemberArg
-  ? "resource/eui_skins/web/allPlatformFuli/YY/YYMember/YYMemberWinSkin.exml"
-  : yyLobbyArg
-  ? "resource/eui_skins/web/allPlatformFuli/YY/YYLobbyPrivileges/YYLobbyPrivilegesWinSkin.exml"
-  : yyWxGiftArg
-  ? "resource/eui_skins/web/allPlatformFuli/YY/YYWxGift/YYWxGiftWinSkin.exml"
-  : yyFuliArg
-  ? "resource/eui_skins/web/common/YYPlatformFuLiWinSkin.exml"
-  : activityCommonArg
+const skinRel = activityCommonArg
   ? "resource/eui_skins/web/common/ActivityCommonViewSkin.exml"
   : versionUpdateArg
   ? "resource/eui_skins/web/common/VersionUpdateSkin.exml"
@@ -956,18 +757,8 @@ const skinRel = vipCodeArg
   ? "resource/eui_skins/web/forge/ForgeRecordSkin.exml"
   : forgeArg
   ? "resource/eui_skins/web/forge/ForgeViewSkin.exml"
-  : rechargeF1Arg
-  ? "resource/eui_skins/web/recharge/RechargeF1Skin.exml"
-  : rechargeQqArg
-  ? "resource/eui_skins/web/recharge/RechargeQQSkin.exml"
-  : rechargeQrCodeArg
-  ? "resource/eui_skins/web/recharge/RechargeQRCodeSkin.exml"
-  : recharge4366Arg
-  ? "resource/eui_skins/web/recharge/Recharge4366Skin.exml"
   : rechargeRequestArg
   ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
-  : rechargeGameCatArg
-  ? "resource/eui_skins/web/recharge/RechargeGameCatSkin.exml"
   : rechargeArg
   ? "resource/eui_skins/web/recharge/RechargeSkin.exml"
   : npcArg
@@ -1016,8 +807,6 @@ const skinRel = vipCodeArg
   ? "resource/eui_skins/web/fuben/FubenSkin.exml"
   : tradeArg
   ? "resource/eui_skins/web/TradeLine/TradeLineWinSkin.exml"
-  : fuliArg
-  ? "resource/eui_skins/web/allPlatformFuli/4366FuLi/FuLi4366WinSkin.exml"
   : ruleArg
   ? "resource/eui_skins/web/rule/RuleViewSkin.exml"
   : rolePetArg
@@ -1368,21 +1157,6 @@ const ruleCase = ruleArg === "rule=sample-empty"
   ? -1
   : Number(ruleArg?.slice("rule=sample".length)) || 0;
 let ruleData = null;
-// fuli4366=sample[0-2|-empty]: 真实
-// Platform4366Config/Login4366Config
-// (真实两表为空对象) + 合成 gift4366
-// 喂 FuLi4366WinSkin (0=全未领五页签
-// 微信组, 1=合成配置行验物品/登录项
-// 展开+登录组 (真实表空, 合成行
-// 标注), 2=手机/认证已领+登录满
-// 只剩微信/加群两页签选加群组),
-// -empty 无 gift 验皮肤默认+计数;
-// 与其余样本互斥优先
-const fuliSample = !!fuliArg;
-const fuliCase = fuliArg === "fuli4366=sample-empty"
-  ? -1
-  : Number(fuliArg?.slice("fuli4366=sample".length)) || 0;
-let fuliData = null;
 // tradeline=sample[0-3|-empty]: 真实
 // TradeLineConfig/taxconfig/editionConf
 // + 合成 TradeLineStore (物品 id 取
@@ -1706,20 +1480,6 @@ const rechargeCase =
   : Number(rechargeArg?.slice(
       "recharge=sample".length)) || 0;
 let rechargeData = null;
-// rechargegamecat=sample[0-2|-empty]:
-// 真实 ProdItemMapConf 组喂
-// RechargeGameCatSkin (0=pf10001
-// 八档/1=pf10025 十档返利隐藏/
-// 2=pf99999 缺组清空), -empty 空态
-const rechargeGameCatSample =
-  !!rechargeGameCatArg;
-const rechargeGameCatCase =
-  rechargeGameCatArg
-    === "rechargegamecat=sample-empty"
-  ? -1
-  : Number(rechargeGameCatArg?.slice(
-      "rechargegamecat=sample".length)) || 0;
-let rechargeGameCatData = null;
 // rechargerequest=sample[0-2|-empty]:
 // 文案在 main.min.js 语言表不需
 // config (0=initUI 赋值/1=close
@@ -1733,57 +1493,6 @@ const rechargeRequestCase =
   : Number(rechargeRequestArg?.slice(
       "rechargerequest=sample".length)) || 0;
 let rechargeRequestData = null;
-// recharge4366=sample[0-2|-empty]:
-// 二维码外部请求不复刻 (0=open
-// pending/1=loaded/2=close 残留),
-// -empty 未 open 空态
-const recharge4366Sample =
-  !!recharge4366Arg;
-const recharge4366Case =
-  recharge4366Arg
-    === "recharge4366=sample-empty"
-  ? -1
-  : Number(recharge4366Arg?.slice(
-      "recharge4366=sample".length)) || 0;
-let recharge4366Data = null;
-// rechargeqrcode=sample[0-2|-empty]:
-// sougou 渠道样本 (0=open pending/
-// 1=loaded/2=close 残留), -empty
-// 未 open 空态; 外部请求不复刻
-const rechargeQrCodeSample =
-  !!rechargeQrCodeArg;
-const rechargeQrCodeCase =
-  rechargeQrCodeArg
-    === "rechargeqrcode=sample-empty"
-  ? -1
-  : Number(rechargeQrCodeArg?.slice(
-      "rechargeqrcode=sample".length)) || 0;
-let rechargeQrCodeData = null;
-// rechargeqq=sample[0-2|-empty]:
-// 真实 config 组样本 (0=pf10006 QQ
-// 八档/1=pf10007 十档溢出/2=
-// pf99999 缺组残留), -empty 未
-// open 空态; qqPay/openBlue 不复刻
-const rechargeQqSample = !!rechargeQqArg;
-const rechargeQqCase = rechargeQqArg
-    === "rechargeqq=sample-empty"
-  ? -1
-  : Number(rechargeQqArg?.slice(
-      "rechargeqq=sample".length)) || 0;
-let rechargeQqData = null;
-// rechargef1=sample[0-2|-empty]:
-// 真实 config 组样本 (0=pf10007 F1
-// 十档/1=pf10008 Comi 同皮肤十档/
-// 2=pf99999 缺组残留), -empty 未
-// open 空态; 9/10 死按钮照录,
-// 签名请求/支付回调不复刻
-const rechargeF1Sample = !!rechargeF1Arg;
-const rechargeF1Case = rechargeF1Arg
-    === "rechargef1=sample-empty"
-  ? -1
-  : Number(rechargeF1Arg?.slice(
-      "rechargef1=sample".length)) || 0;
-let rechargeF1Data = null;
 // forge=sample[0-2|-empty]: 真实
 // config 样本 (0=概率档1 展示19件/
 // 1=概率档3 展示25件+十件奖励/
@@ -2626,745 +2335,9 @@ const buildActivityCommonSample =
         config: { description:
           "活动说明样本" } }] });
 };
-// yyfuli=
-// sample[0-2|-empty]:
-// (0=三钮全在+红点展开,
-// 1=id1全领/id3活动缺只剩
-// 会员钮并透出关窗,
-// 2=点子钮 YYClick 置位后
-// RuleIcon 点击被吞不收起),
-// -empty 未赋值
-const yyFuliSample = !!yyFuliArg;
-const yyFuliCase =
-  yyFuliArg === "yyfuli=sample-empty"
-  ? -1
-  : Number(yyFuliArg?.slice(
-      "yyfuli=sample".length)) || 0;
-let yyFuliData = null;
-const buildYyFuliSample = (page) => {
-  if (page == null || page === -1)
-    return yyPlatformFuliSkinData({});
-  if (page === 1 || page === "1")
-    return yyPlatformFuliSkinData({
-      env: {
-        yyInfo: { YYNoviceGift: 1 },
-        activity10027: null,
-        openWins: {
-          YYWxGiftWin: true,
-          YYLobbyPrivilegesWin: true } },
-      events: [{ type: "createTar" },
-        { type: "clickRule" },
-        { type: "updateRule" }] });
-  if (page === 2 || page === "2")
-    return yyPlatformFuliSkinData({
-      env: { activity10027:
-        { id: 10027 } },
-      events: [{ type: "createTar" },
-        { type: "updateRule" },
-        { type: "clickRule" },
-        { type: "clickChild",
-          childType: 2 },
-        { type: "clickRule" }] });
-  return yyPlatformFuliSkinData({
-    env: { pfID: 10001, loginWay: 1,
-      yyInfo: { YYNoviceGift: 0 },
-      activity10027: { id: 10027 } },
-    events: [{ type: "createTar" },
-      { type: "clickRule" },
-      { type: "updateRule" }] });
-};
-// yywxgift=
-// YYWxGiftWinSkin 单宿主
-// sample[0-2|-empty]:
-// -empty 未赋值空态
-// (0=open赋492奖励+输入
-// 激活码点领取透出send26_63,
-// 1=配置缺itemData残留+
-// 纯空格静默return,
-// 2=post2680成功payResult+
-// updateCode死代码未知错误)。
-const buildYyWxGiftSample =
-  (page) => {
-  if (page == null || page === -1)
-    return yyWxGiftSkinData({});
-  if (page === 1 || page === "1") {
-    const first = yyWxGiftSkinData({
-      events: [{ type: "initUI" },
-        { type: "open" }] });
-    return yyWxGiftSkinData({
-      prev: first,
-      env: { activityConfig: null },
-      events: [{ type: "open" },
-        { type: "input",
-          value: "   " },
-        { type: "clickGet" }] });
-  }
-  if (page === 2 || page === "2")
-    return yyWxGiftSkinData({
-      events: [{ type: "initUI" },
-        { type: "open" },
-        { type: "post2680", code: 0 },
-        { type: "updateCode" }] });
-  return yyWxGiftSkinData({
-    events: [{ type: "initUI" },
-      { type: "open" },
-      { type: "input",
-        value: " YYCODE1 " },
-      { type: "clickGet" }] });
-};
-const yyWxGiftSample = !!yyWxGiftArg;
-const yyWxGiftCase =
-  yyWxGiftArg === "yywxgift=sample-empty"
-  ? -1
-  : Number(yyWxGiftArg?.slice(
-      "yywxgift=sample".length)) || 0;
-let yyWxGiftData = null;
-// yylobby=
-// YYLobbyPrivilegesWinSkin
-// 三宿主 sample[0-2|-empty]:
-// -empty 未赋值空态
-// (0=YY新手礼未领点领取透出
-// send25_3, 1=登录礼页三态+
-// 点行send25_4, 2=非YY贵族礼
-// 页+downImg透出+Tips94;
-// 样本配置合成, 真实为空表)。
-const buildYyLobbySample =
-  (page) => {
-  if (page == null || page === -1)
-    return yyLobbyPrivilegesSkinData({});
-  // 合成样本 env (真实
-  // YYMemberConfig 为空表)
-  const cfg = {
-    freshmanGift: [
-      { id: 1, type: 0, count: 1 },
-      { id: 2, type: 0, count: 2 }],
-    loginGift: {
-      a: [{ id: 3, type: 0, count: 1 }],
-      b: [{ id: 4, type: 0, count: 1 }],
-      c: [{ id: 5, type: 0, count: 1 }] },
-    nobleGift: {
-      a: [{ id: 8, type: 0, count: 1 }],
-      b: [{ id: 9, type: 0, count: 1 }],
-      c: [{ id: 10, type: 0, count: 1 }],
-      d: [{ id: 11, type: 0, count: 1 }] } };
-  const yyEnv = {
-    pfID: 10001, loginWay: "yy",
-    yyInfo: { YYNoviceGift: 0,
-      YYLoginDay: 2, YYLoginGift: 2,
-      YYLevelGift: 0, YYNobleGift: 0,
-      YYIdentity: 2 },
-    yyMemberConfig: cfg, level: 50,
-    redCounts: { "1_2": 2 } };
-  if (page === 1 || page === "1")
-    return yyLobbyPrivilegesSkinData({
-      env: yyEnv,
-      events: [{ type: "initUI" },
-        { type: "open" },
-        { type: "tabTouch", index: 1 },
-        { type: "clickGift", index: 0 }] });
-  if (page === 2 || page === "2")
-    return yyLobbyPrivilegesSkinData({
-      env: { yyMemberConfig: cfg },
-      events: [{ type: "initUI" },
-        { type: "open" },
-        { type: "clickDown" },
-        { type: "tabTouch", index: 3 },
-        { type: "clickReceive" }] });
-  return yyLobbyPrivilegesSkinData({
-    env: yyEnv,
-    events: [{ type: "initUI" },
-      { type: "open" },
-      { type: "clickReceive" }] });
-};
-const yyLobbySample = !!yyLobbyArg;
-const yyLobbyCase =
-  yyLobbyArg === "yylobby=sample-empty"
-  ? -1
-  : Number(yyLobbyArg?.slice(
-      "yylobby=sample".length)) || 0;
-let yyLobbyData = null;
-// yymember=
-// YYMemberWinSkin 三宿主
-// sample[0-2|-empty]:
-// -empty 未赋值空态
-// (0=会员5级新服页点可领
-// send25_7 后切日常福利点
-// 每日 send25_8, 1=非会员
-// 开通组+openYYVip 透出+
-// 每周页, 2=会员等级不足
-// 7~8级页点宿主 openYYVip
-// 透出; 样本配置合成, 真实
-// YYVIPConfig 为空表)。
-const buildYyMemberSample =
-  (page) => {
-  if (page == null || page === -1)
-    return yyMemberSkinData({});
-  const cfg = {
-    newServerGiftDisplay: {
-      0: [
-        { index: 1, viplvl: 1,
-          YYdesc: "会员专属",
-          itemDesc: "新服礼一",
-          item: { id: 101, type: 0, count: 1 } },
-        { index: 2, viplvl: 3,
-          itemDesc: "新服礼二",
-          titleImg: "YY_t_gift2" }],
-      1: [
-        { index: 3, viplvl: 4,
-          item: { id: 102, type: 0, count: 1 } },
-        { index: 4, viplvl: 6,
-          item: { id: 103, type: 0, count: 1 } }],
-      2: [
-        { index: 5, viplvl: 7,
-          item: { id: 104, type: 0, count: 1 } },
-        { index: 6, viplvl: 8,
-          item: { id: 105, type: 0, count: 1 } }] },
-    dailyGiftDisplay: {
-      a: { type: 1, index: 1, viplvl: 1,
-        item: { id: 101, type: 0, count: 1 },
-        itemDesc: "每日一", yyDesc: "会员价",
-        originalprice: 100, yb: 10 },
-      b: { type: 1, index: 2, viplvl: 3,
-        item: { id: 999, type: 0, count: 1 } },
-      c: { type: 1, index: 3, viplvl: 9,
-        item: { id: 102, type: 0, count: 1 } } },
-    weeklyGiftDisplay: {
-      a: { type: 2, index: 1, viplvl: 2,
-        item: { id: 103, type: 0, count: 1 },
-        yb: 50 },
-      b: { type: 2, index: 2, viplvl: 5,
-        item: { id: 104, type: 0, count: 1 } },
-      c: { type: 2, index: 3, viplvl: 1,
-        item: { id: 105, type: 0, count: 1 } } } };
-  const vipEnv = {
-    yyMemberInfo: { isYYVip: true,
-      YYVipLv: 5, newServerGift: 1,
-      everyDayGift: 2, everyWeekGift: 0 },
-    yyVipConfig: cfg,
-    stdItems: { 101: { name: "样本剑" },
-      102: { name: "样本甲" } } };
-  if (page === 1 || page === "1")
-    return yyMemberSkinData({
-      env: { yyMemberInfo:
-          { isYYVip: false, YYVipLv: 0 },
-        yyVipConfig: cfg,
-        stdItems: vipEnv.stdItems },
-      events: [{ type: "initUI" },
-        { type: "open" },
-        { type: "clickOpenYY" },
-        { type: "tabTouch", index: 1 },
-        { type: "tabBarChange", index: 1 }] });
-  if (page === 2 || page === "2")
-    return yyMemberSkinData({
-      env: vipEnv,
-      events: [{ type: "initUI" },
-        { type: "open" },
-        { type: "tabBarChange", index: 2 },
-        { type: "clickGift", index: 0 }] });
-  return yyMemberSkinData({
-    env: vipEnv,
-    events: [{ type: "initUI" },
-      { type: "open" },
-      { type: "clickGift", index: 1 },
-      { type: "tabTouch", index: 1 },
-      { type: "clickFuli", index: 0 }] });
-};
-const yyMemberSample = !!yyMemberArg;
-const yyMemberCase =
-  yyMemberArg === "yymember=sample-empty"
-  ? -1
-  : Number(yyMemberArg?.slice(
-      "yymember=sample".length)) || 0;
 
-// yychaowan=
-// YYChaoWanWinSkin 双宿主
-// sample[0-2|-empty]:
-// -empty 未赋值空态
-// (0=vip6 特权页点可领
-// (0=vip6 特权页点可领
-// send25_10 后切每日页点
-// 未领 send25_11, 1=info 缺
-// exchangeChaoWan
-// openChaoWanVip 透出+每日
-// 页点领取 Tips101,
-// 2=已领特权行再点照样
-// send25_10 后 tabTouch5
-// 两 Scroller 全显残留;
-// 样本配置合成, 真实
-// GameVIPConfig 为空表)。
-const buildYyChaoWanSample =
-  (page) => {
-  if (page == null || page === -1)
-    return yyChaoWanSkinData({});
-  const cfg = {
-    vipGiftDisplay: {
-      a: { index: 1, viplvl: 1,
-        rewards: [{ id: 101, type: 0,
-          count: 1 }] },
-      b: { index: 2, viplvl: 3,
-        rewards: [{ id: 102, type: 0,
-          count: 1 },
-          { id: 103, type: 0, count: 2 }] },
-      c: { index: 3, viplvl: 9,
-        rewards: [{ id: 104, type: 0,
-          count: 1 }] } },
-    dailyGiftDisplay: {
-      a: { index: 1, viplvl: 1,
-        rewards: [{ id: 101, type: 0,
-          count: 1 }] },
-      b: { index: 2, viplvl: 3,
-        rewards: [{ id: 102, type: 0,
-          count: 1 }] },
-      c: { index: 3, viplvl: 9,
-        rewards: [{ id: 103, type: 0,
-          count: 1 }] } } };
-  const vipEnv = {
-    gameVipConfig: cfg,
-    yyChaowanInfo: {
-      vipGift: 1, dailyGift: 2 },
-    vip: 6 };
-  if (page === 1 || page === "1")
-    return yyChaoWanSkinData({
-      env: { gameVipConfig: cfg,
-        yyChaowanInfo: null, vip: 0 },
-      events: [{ type: "initUI" },
-        { type: "open" },
-        { type: "clickExchange" },
-        { type: "tabTouch", index: 1 },
-        { type: "clickDaily", index: 0 }] });
-  if (page === 2 || page === "2")
-    return yyChaoWanSkinData({
-      env: vipEnv,
-      events: [{ type: "initUI" },
-        { type: "open" },
-        { type: "clickGift", index: 0 },
-        { type: "tabTouch", index: 1 },
-        { type: "tabTouch", index: 5 }] });
-  return yyChaoWanSkinData({
-    env: vipEnv,
-    events: [{ type: "initUI" },
-      { type: "open" },
-      { type: "clickGift", index: 1 },
-      { type: "tabTouch", index: 1 },
-      { type: "clickDaily", index: 0 }] });
-};
-const yyChaoWanSample = !!yyChaoWanArg;
-const yyChaoWanCase =
-  yyChaoWanArg === "yychaowan=sample-empty"
-  ? -1
-  : Number(yyChaoWanArg?.slice(
-      "yychaowan=sample".length)) || 0;
 
-// qqlobby=
-// QQLobbyPrivilegesWinSkin
-// 三宿主 sample[0-2|-empty]:
-// -empty 未赋值空态
-// (0=QQ level50 新手未领
-// clickReceive send32_8 后
-// 切成长页点已领行照样
-// send32_9, 1=真实 isQQpf
-// 恒假新手 disabled 点领取
-// Tips127 后切每日页,
-// 2=新手/每日全领已领图显
-// 后 tabTouch5 五件全隐
-// 残留; 样本配置合成, 真实
-// PlatformQQConfig/
-// LoginQQConfig 为空表、
-// isQQpf 写死恒假)。
-const buildQqLobbySample =
-  (page) => {
-  if (page == null || page === -1)
-    return qqLobbyPrivilegesSkinData({});
-  const env = {
-    platformQQConfig: {
-      reward1: [{ id: 101, type: 0,
-          count: 1 },
-        { id: 102, type: 0, count: 2 }],
-      reward2: [{ id: 103, type: 0,
-        count: 1 }] },
-    loginQQConfig: {
-      a: { id: 1, level: 10,
-        reward: [{ id: 101, type: 0,
-          count: 1 }] },
-      b: { id: 2, level: 30,
-        reward: [{ id: 102, type: 0,
-          count: 1 },
-          { id: 103, type: 0, count: 2 }] },
-      c: { id: 3, level: 99,
-        reward: [{ id: 104, type: 0,
-          count: 1 }] } },
-    qqGiftInfo: { ifRegisterGift: 0,
-      isActiveGift: 0, isLevelGift: 1 },
-    level: 50, isQQpf: true,
-    loginWay: 1 };
-  if (page === 1 || page === "1")
-    return qqLobbyPrivilegesSkinData({
-      env: { ...env, isQQpf: false },
-      events: [{ type: "initUI" },
-        { type: "open" },
-        { type: "clickReceive" },
-        { type: "tabTouch", index: 2 }] });
-  if (page === 2 || page === "2")
-    return qqLobbyPrivilegesSkinData({
-      env: { ...env, qqGiftInfo: {
-        ifRegisterGift: 1,
-        isActiveGift: 1,
-        isLevelGift: 7 } },
-      events: [{ type: "initUI" },
-        { type: "open" },
-        { type: "tabTouch", index: 2 },
-        { type: "tabTouch", index: 5 }] });
-  return qqLobbyPrivilegesSkinData({
-    env,
-    events: [{ type: "initUI" },
-      { type: "open" },
-      { type: "clickReceive" },
-      { type: "tabTouch", index: 1 },
-      { type: "clickGift", index: 0 }] });
-};
-const qqLobbySample = !!qqLobbyArg;
-const qqLobbyCase =
-  qqLobbyArg === "qqlobby=sample-empty"
-  ? -1
-  : Number(qqLobbyArg?.slice(
-      "qqlobby=sample".length)) || 0;
-// QQ 超级会员福利窗双宿主
-// QQVipFuLiSkin+QQVipCodeSkin
-// sample[0-2|-empty]:
-// -empty 未赋值空态
-// (0=累充12000 已达 open
-// clickCopy 只透出后
-// clickCode 开二维码子窗,
-// 1=累充3000 未达 lab 微信号
-// 文案 need7000 灰化点复制
-// 弹 System98, 2=累充9999
-// need1 点二维码弹 System98
-// 后点充值 onPay 空参;
-// kfQQ 合成样本)。
-const buildQqVipFuLiSample =
-  (page) => {
-  if (page == null || page === -1)
-    return qqVipFuLiSkinData({});
-  if (page === 1 || page === "1")
-    return qqVipFuLiSkinData({
-      env: { rechargeSum: 3000,
-        kfQQ: "10000" },
-      events: [{ type: "initUI" },
-        { type: "open" },
-        { type: "clickCopy" }] });
-  if (page === 2 || page === "2")
-    return qqVipFuLiSkinData({
-      env: { rechargeSum: 9999,
-        kfQQ: "10000" },
-      events: [{ type: "initUI" },
-        { type: "open" },
-        { type: "clickCode" },
-        { type: "clickRecharge" }] });
-  return qqVipFuLiSkinData({
-    env: { rechargeSum: 12000,
-      kfQQ: "10000" },
-    events: [{ type: "initUI" },
-      { type: "open" },
-      { type: "clickCopy" },
-      { type: "clickCode" }] });
-};
-const qqVipFuLiSample = !!qqVipFuLiArg;
-const qqVipFuLiCase =
-  qqVipFuLiArg === "qqvipfuli=sample-empty"
-  ? -1
-  : Number(qqVipFuLiArg?.slice(
-      "qqvipfuli=sample".length)) || 0;
-// 360 福利双宿主
-// FuLi360WinSkin+
-// Fuli360AttestationWinSkin
-// 核对样本: 无参数未赋值
-// 空态; sample[0-2|-empty] 样本
-// (0=合成配置未认证未领
-// clickAttestGet 走
-// ActorInfoFunction 只透出后
-// clickDawanjiaGet send32_11,
-// 1=已认证未领 clickAttestGet
-// send32_14(1,1), 2=真实空表
-// 双已领大玩家自动关窗
-// 隐钮点击弹 Tips152)。
-const buildFuli360Sample =
-  (page) => {
-  const synth = {
-    reward1: {
-      1: { id: 1001, count: 1 },
-      2: { id: 1002, count: 2 },
-      3: { id: 1003, count: 3 } },
-    authentication: [
-      { id: 2001, count: 1 },
-      { id: 2002, count: 1 } ] };
-  if (page == null || page === -1)
-    return fuli360SkinData({});
-  if (page === 1 || page === "1")
-    return fuli360SkinData({
-      env: { config: synth,
-        info: { dawanjiaFlag: 0,
-          fcm: 1, fcmGiftFlag: 0 } },
-      events: [{ type: "initUI" },
-        { type: "openAttest" },
-        { type: "openDawanjia" },
-        { type: "clickAttestGet" }] });
-  if (page === 2 || page === "2")
-    return fuli360SkinData({
-      env: { config: {},
-        info: { dawanjiaFlag: 1,
-          fcm: 1, fcmGiftFlag: 1 } },
-      events: [{ type: "initUI" },
-        { type: "openAttest" },
-        { type: "openDawanjia" },
-        { type: "clickAttestGet" }] });
-  return fuli360SkinData({
-    env: { config: synth,
-      info: { dawanjiaFlag: 0,
-        fcm: 0, fcmGiftFlag: 0 },
-      userCm: null },
-    events: [{ type: "initUI" },
-      { type: "openAttest" },
-      { type: "openDawanjia" },
-      { type: "clickAttestGet" },
-      { type: "clickDawanjiaGet" }] });
-};
-const fuli360Sample = !!fuli360Arg;
-const fuli360Case =
-  fuli360Arg === "fuli360=sample-empty"
-  ? -1
-  : Number(fuli360Arg?.slice(
-      "fuli360=sample".length)) || 0;
-let fuli360Data = null;
-// 7game 样本: 0=合成 limit
-// 未达标灰化 clickCopy 弹
-// System98+微信有码
-// send26_63+post26_80(0)
-// send32_11, 1=达标显 QQ
-// 复制只透出+已领弹 Tips124,
-// 2=真实空表 NaN 显 QQ+
-// post32_4 已领自动关微信窗。
-const buildFuli7gameSample =
-  (page) => {
-  if (page == null || page === -1)
-    return fuli7gameSkinData({});
-  if (page === 1 || page === "1")
-    return fuli7gameSkinData({
-      env: { config: { limit: 10000 },
-        rechargeSum: 10000,
-        info: { isWxGift: 1 } },
-      events: [{ type: "initUI" },
-        { type: "openVip" },
-        { type: "openWx" },
-        { type: "clickCopy" },
-        { type: "clickWxBuy",
-          input: "SYNTH-CODE" }] });
-  if (page === 2 || page === "2")
-    return fuli7gameSkinData({
-      env: { config: {},
-        rechargeSum: 0,
-        info: { isWxGift: 0 } },
-      events: [{ type: "initUI" },
-        { type: "openVip" },
-        { type: "openWx" },
-        { type: "post32_4",
-          info: { isWxGift: 1 } }] });
-  return fuli7gameSkinData({
-    env: { config: { limit: 10000 },
-      rechargeSum: 2500,
-      info: { isWxGift: 0 } },
-    events: [{ type: "initUI" },
-      { type: "openVip" },
-      { type: "openWx" },
-      { type: "clickCopy" },
-      { type: "clickWxBuy",
-        input: "SYNTH-CODE" },
-      { type: "post26_80", code: 0 }] });
-};
-const fuli7gameSample = !!fuli7gameArg;
-const fuli7gameCase =
-  fuli7gameArg === "fuli7game=sample-empty"
-  ? -1
-  : Number(fuli7gameArg?.slice(
-      "fuli7game=sample".length)) || 0;
-let fuli7gameData = null;
-// sogou 样本: 0=合成 limit
-// 未达标灰化 clickCopy 弹
-// System98+微信有码
-// send26_63+post26_80(0)
-// send32_24, 1=达标显 QQ
-// 复制只透出+已领弹 Tips124,
-// 2=真实空表 NaN 显 QQ+
-// postSogouGift 已领自动关。
-const buildFuliSogouSample =
-  (page) => {
-  if (page == null || page === -1)
-    return fuliSogouSkinData({});
-  if (page === 1 || page === "1")
-    return fuliSogouSkinData({
-      env: { config: { limit: 10000 },
-        rechargeSum: 10000,
-        info: { isWxGift: 1 } },
-      events: [{ type: "initUI" },
-        { type: "openVip" },
-        { type: "openWx" },
-        { type: "clickCopy" },
-        { type: "clickWxBuy",
-          input: "SYNTH-CODE" }] });
-  if (page === 2 || page === "2")
-    return fuliSogouSkinData({
-      env: { config: {},
-        rechargeSum: 0,
-        info: { isWxGift: 0 } },
-      events: [{ type: "initUI" },
-        { type: "openVip" },
-        { type: "openWx" },
-        { type: "postSogouGift",
-          info: { isWxGift: 1 } }] });
-  return fuliSogouSkinData({
-    env: { config: { limit: 10000 },
-      rechargeSum: 2500,
-      info: { isWxGift: 0 } },
-    events: [{ type: "initUI" },
-      { type: "openVip" },
-      { type: "openWx" },
-      { type: "clickCopy" },
-      { type: "clickWxBuy",
-        input: "SYNTH-CODE" },
-      { type: "post26_80", code: 0 }] });
-};
-const fuliSogouSample = !!fuliSogouArg;
-const fuliSogouCase =
-  fuliSogouArg === "fulisogou=sample-empty"
-  ? -1
-  : Number(fuliSogouArg?.slice(
-      "fulisogou=sample".length)) || 0;
-let fuliSogouData = null;
-// sogou 微端样本: 0=loginWay3
-// 未领显领取钮+红点合成
-// reward2 两行 clickReceive
-// send32_25, 1=非微端等级51
-// 显下载钮+红点真实空表
-// rewards 空 clickMicroDown
-// 只透出后关窗不再弹,
-// 2=已领 flag1 receiveImg 显
-// 红点隐已领照样 send32_25。
-const buildFuliSogouMicroSample =
-  (page) => {
-  if (page == null || page === -1)
-    return fuliSogouMicroSkinData({});
-  if (page === 1 || page === "1")
-    return fuliSogouMicroSkinData({
-      env: { config: {},
-        info: { microGiftFlag: 0 },
-        loginWay: 0, payerLevel: 51 },
-      events: [{ type: "initUI" },
-        { type: "open" },
-        { type: "clickMicroDown" },
-        { type: "clickClose" }] });
-  if (page === 2 || page === "2")
-    return fuliSogouMicroSkinData({
-      env: { config: {},
-        info: { microGiftFlag: 1 },
-        loginWay: 3 },
-      events: [{ type: "initUI" },
-        { type: "open" },
-        { type: "clickReceive" }] });
-  return fuliSogouMicroSkinData({
-    env: { config: { reward2: [
-        { type: 1, id: 1, count: 100 },
-        { type: 1, id: 2, count: 5 }] },
-      info: { microGiftFlag: 0 },
-      loginWay: 3 },
-    events: [{ type: "initUI" },
-      { type: "open" },
-      { type: "clickReceive" }] });
-};
-const fuliSogouMicroSample
-  = !!fuliSogouMicroArg;
-const fuliSogouMicroCase =
-  fuliSogouMicroArg
-    === "fulisogoumicro=sample-empty"
-  ? -1
-  : Number(fuliSogouMicroArg?.slice(
-      "fulisogoumicro=sample".length)) || 0;
-let fuliSogouMicroData = null;
-// Ku25 超级 VIP 样本: 0=合成
-// limit 达标 qq 显复制成功+
-// onPay 只透出, 1=真实空表
-// limit undefined qq 恒隐复制
-// 弹 System98, 2=等号达标+
-// 手机版复制不支持。
-const buildKu25SuperVipSample =
-  (page) => {
-  if (page == null || page === -1)
-    return ku25SuperVipSkinData({});
-  if (page === 1 || page === "1")
-    return ku25SuperVipSkinData({
-      env: { config: {},
-        rechargeSum: 999999 },
-      events: [{ type: "initUI" },
-        { type: "open" },
-        { type: "clickCopy" }] });
-  if (page === 2 || page === "2")
-    return ku25SuperVipSkinData({
-      env: { config: { limit: 10000 },
-        rechargeSum: 10000,
-        kfQQ: "SYNTH-QQ",
-        isMobile: true },
-      events: [{ type: "initUI" },
-        { type: "open" },
-        { type: "clickCopy" }] });
-  return ku25SuperVipSkinData({
-    env: { config: { limit: 10000 },
-      rechargeSum: 15000,
-      kfQQ: "SYNTH-QQ" },
-    events: [{ type: "initUI" },
-      { type: "open" },
-      { type: "clickCopy" },
-      { type: "clickRecharge" }] });
-};
-const ku25SuperVipSample
-  = !!ku25SuperVipArg;
-const ku25SuperVipCase =
-  ku25SuperVipArg
-    === "ku25supervip=sample-empty"
-  ? -1
-  : Number(ku25SuperVipArg?.slice(
-      "ku25supervip=sample".length)) || 0;
-let ku25SuperVipData = null;
-// VIP 二维码窗三宿主样本:
-// 0=QQ open, 1=4366 任意点击
-// 关窗, 2=鲁大师 close 游离
-// 表达式。
-const buildVipCodeSample =
-  (page) => {
-  if (page == null || page === -1)
-    return vipCodeSkinData({});
-  if (page === 1)
-    return vipCodeSkinData({
-      host: "f4366",
-      events: [{ type: "initUI" },
-        { type: "open" },
-        { type: "clickAny" }] });
-  if (page === 2)
-    return vipCodeSkinData({
-      host: "ludashi",
-      events: [{ type: "initUI" },
-        { type: "open" },
-        { type: "close" }] });
-  return vipCodeSkinData({
-    host: "qq",
-    events: [{ type: "initUI" },
-      { type: "open" }] });
-};
-const vipCodeSample = !!vipCodeArg;
-const vipCodeCase = vipCodeCaseEarly;
-let vipCodeData = null;
 
-let qqVipFuLiData = null;
-let qqLobbyData = null;
-let yyChaoWanData = null;
-let yyMemberData = null;
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -3376,7 +2349,7 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || taskSample || settingSample
   || chatSample || bossSample
   || dealsSample || rolePetSample
-  || ruleSample || fuliSample
+  || ruleSample
   || tradeSample || fubenSample
   || copiesSample || worshipSample
   || rankSample || flySample
@@ -3392,12 +2365,7 @@ const listItemsFor = buffSample || achieveSample || detailSample
   || violentSample || bossBoxSample
   || washRedSample || shabakSample
   || npcSample || rechargeSample
-  || rechargeGameCatSample
   || rechargeRequestSample
-  || recharge4366Sample
-  || rechargeQrCodeSample
-  || rechargeQqSample
-  || rechargeF1Sample
   || forgeSample
   || forgeRecordSample
   || forgeRecycleSample
@@ -3471,7 +2439,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || ghostSample || soulSample
     || taskSample || settingSample
     || bossSample || dealsSample || rolePetSample
-    || ruleSample || fuliSample
+    || ruleSample
     || tradeSample || fubenSample
     || copiesSample || worshipSample
     || rankSample || flySample
@@ -3487,9 +2455,6 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
     || violentSample || bossBoxSample
     || washRedSample || shabakSample
     || npcSample || rechargeSample
-        || rechargeGameCatSample
-        || rechargeQqSample
-        || rechargeF1Sample
         || forgeSample
         || forgeRecordSample
         || forgeRecycleSample
@@ -4609,69 +3574,6 @@ if (ruleSample) {
   effectiveListItemsFor =
     ruleListItemsFor(ruleData);
 }
-if (fuliSample) {
-  if (!configTables) {
-    console.error("fuli4366=sample 需 config.xml");
-    process.exit(2);
-  }
-  const giftAll = { isWxGift: 0,
-    isPhoneGift: 0, isCardGift: 0,
-    loginDayNum: 3, isLoginGift: 0,
-    isMicro: 0 };
-  let tables = configTables;
-  let synthetic = false;
-  if (fuliCase === 1) {
-    // 真实两表为空对象, 合成配置行
-    // (物品 id 取真实 StdItems 首行)
-    // 验物品/登录项展开与赋值路径
-    synthetic = true;
-    const itemId = [...configTables.items
-      .keys()][0];
-    tables = {
-      itemView: (id) =>
-        configTables.itemView(id),
-      costNameIcon: (t, id) =>
-        configTables.costNameIcon(t, id),
-      platform4366Rewards: () => ({
-        reward1: [{ type: 0, id: itemId,
-          count: 5 }],
-        reward2: [{ type: 0, id: itemId,
-          count: 1 },
-          { type: 4, id: 0, count: 100 }],
-        reward3: [{ type: 4, id: 0,
-          count: 50 }],
-        reward4: null, rewardClient: null }),
-      login4366Rows: () => [
-        { day: 1, reward: [{ type: 0,
-          id: itemId, count: 3 }] },
-        { day: 3, reward: [{ type: 4,
-          id: 0, count: 50 }] },
-        { day: 7, reward: [] }],
-    };
-  }
-  fuliData = fuliCase < 0
-    ? fuli4366SkinData({ tables })
-    : fuli4366SkinData({
-        gift: fuliCase === 2
-          ? { isWxGift: 1, isPhoneGift: 1,
-              isCardGift: 1, loginDayNum: 30,
-              isLoginGift: 127, isMicro: 1 }
-          : giftAll,
-        tables,
-        curIndex: fuliCase === 1 ? 3
-          : fuliCase === 2 ? 1 : 0,
-        userInfo: { isBingPhone: 1,
-          isBingcard: fuliCase === 2 ? 1 : 0 },
-      });
-  fuliData.sampleConf = {
-    synthetic,
-    platform: configTables
-      .platform4366Rewards(),
-    loginRows: configTables
-      .login4366Rows()?.length ?? null };
-  effectiveListItemsFor =
-    fuli4366ListItemsFor(fuliData);
-}
 if (tradeSample) {
   if (!configTables) {
     console.error("tradeline=sample 需 config.xml");
@@ -5597,37 +4499,6 @@ if (rechargeSample) {
   effectiveListItemsFor =
     rechargeListItemsFor(rechargeData);
 }
-if (rechargeGameCatSample) {
-  if (!configTables) {
-    console.error(
-      "rechargegamecat=sample 需 config.xml");
-    process.exit(2);
-  }
-  rechargeGameCatData =
-    rechargeGameCatCase < 0
-    ? rechargeGameCatSkinData({
-        tables: configTables,
-        opened: false })
-    : rechargeGameCatCase === 1
-    ? rechargeGameCatSkinData({
-        tables: configTables,
-        pfID: 10025 })
-    : rechargeGameCatCase === 2
-    ? rechargeGameCatSkinData({
-        tables: configTables,
-        pfID: 99999 })
-    : rechargeGameCatSkinData({
-        tables: configTables,
-        pfID: 10001 });
-  rechargeGameCatData.sampleConf = {
-    pfID: rechargeGameCatData.pfID,
-    items: rechargeGameCatData.items.map(
-      (x) => `${x.itemName}/${x.btnLab}`
-        + `/${x.iconSource}`) };
-  effectiveListItemsFor =
-    rechargeGameCatListItemsFor(
-      rechargeGameCatData);
-}
 if (rechargeRequestSample) {
   const first = rechargeRequestSkinData({});
   rechargeRequestData =
@@ -5644,90 +4515,6 @@ if (rechargeRequestSample) {
   effectiveListItemsFor =
     rechargeRequestListItemsFor(
       rechargeRequestData);
-}
-if (recharge4366Sample) {
-  const loaded = recharge4366SkinData({
-    qrState: "loaded" });
-  recharge4366Data =
-    recharge4366Case < 0
-    ? recharge4366SkinData({
-        opened: false })
-    : recharge4366Case === 1
-    ? loaded
-    : recharge4366Case === 2
-    ? recharge4366SkinData({
-        opened: false, prev: loaded })
-    : recharge4366SkinData({});
-  effectiveListItemsFor =
-    recharge4366ListItemsFor(
-      recharge4366Data);
-}
-if (rechargeQrCodeSample) {
-  const loaded = rechargeQrCodeSkinData({
-    qrState: "loaded" });
-  rechargeQrCodeData =
-    rechargeQrCodeCase < 0
-    ? rechargeQrCodeSkinData({
-        opened: false })
-    : rechargeQrCodeCase === 1
-    ? loaded
-    : rechargeQrCodeCase === 2
-    ? rechargeQrCodeSkinData({
-        opened: false, prev: loaded })
-    : rechargeQrCodeSkinData({});
-  effectiveListItemsFor =
-    rechargeQrCodeListItemsFor(
-      rechargeQrCodeData);
-}
-if (rechargeQqSample) {
-  if (!configTables) {
-    console.error(
-      "rechargeqq=sample 需 config.xml");
-    process.exit(2);
-  }
-  rechargeQqData = rechargeQqCase < 0
-    ? rechargeQqSkinData({
-        tables: configTables,
-        opened: false })
-    : rechargeQqCase === 1
-    ? rechargeQqSkinData({
-        tables: configTables,
-        pfID: 10007 })
-    : rechargeQqCase === 2
-    ? rechargeQqSkinData({
-        tables: configTables,
-        pfID: 99999 })
-    : rechargeQqSkinData({
-        tables: configTables,
-        pfID: 10006 });
-  effectiveListItemsFor =
-    rechargeQqListItemsFor(
-      rechargeQqData);
-}
-if (rechargeF1Sample) {
-  if (!configTables) {
-    console.error(
-      "rechargef1=sample 需 config.xml");
-    process.exit(2);
-  }
-  rechargeF1Data = rechargeF1Case < 0
-    ? rechargeF1SkinData({
-        tables: configTables,
-        opened: false })
-    : rechargeF1Case === 1
-    ? rechargeF1SkinData({
-        tables: configTables,
-        pfID: 10008, view: "comi" })
-    : rechargeF1Case === 2
-    ? rechargeF1SkinData({
-        tables: configTables,
-        pfID: 99999 })
-    : rechargeF1SkinData({
-        tables: configTables,
-        pfID: 10007 });
-  effectiveListItemsFor =
-    rechargeF1ListItemsFor(
-      rechargeF1Data);
 }
 if (forgeSample) {
   if (!configTables) {
@@ -7219,166 +6006,6 @@ if (activityCommonSample) {
     activityCommonListItemsFor(
       activityCommonData);
 }
-if (yyFuliSample) {
-  yyFuliData =
-    buildYyFuliSample(yyFuliCase);
-  effectiveListItemsFor =
-    yyPlatformFuliListItemsFor(
-      yyFuliData);
-}
-if (yyWxGiftSample) {
-  yyWxGiftData =
-    buildYyWxGiftSample(yyWxGiftCase);
-  effectiveListItemsFor =
-    yyWxGiftListItemsFor(
-      yyWxGiftData);
-}
-if (yyLobbySample) {
-  yyLobbyData =
-    buildYyLobbySample(yyLobbyCase);
-  effectiveListItemsFor =
-    yyLobbyPrivilegesListItemsFor(
-      yyLobbyData);
-}
-if (yyMemberSample) {
-  yyMemberData =
-    buildYyMemberSample(yyMemberCase);
-  effectiveListItemsFor =
-    yyMemberListItemsFor(
-      yyMemberData);
-}
-if (yyChaoWanSample) {
-  yyChaoWanData =
-    buildYyChaoWanSample(yyChaoWanCase);
-  effectiveListItemsFor =
-    yyChaoWanListItemsFor(
-      yyChaoWanData);
-}
-if (qqLobbySample) {
-  qqLobbyData =
-    buildQqLobbySample(qqLobbyCase);
-  effectiveListItemsFor =
-    qqLobbyListItemsFor(
-      qqLobbyData);
-}
-if (fuli360Sample) {
-  fuli360Data =
-    buildFuli360Sample(fuli360Case);
-  effectiveListItemsFor =
-    fuli360ListItemsFor(
-      fuli360Data);
-}
-if (fuli7gameSample) {
-  fuli7gameData =
-    buildFuli7gameSample(fuli7gameCase);
-  effectiveListItemsFor =
-    fuli7gameListItemsFor(
-      fuli7gameData);
-}
-if (fuliSogouSample) {
-  fuliSogouData =
-    buildFuliSogouSample(fuliSogouCase);
-  effectiveListItemsFor =
-    fuliSogouListItemsFor(
-      fuliSogouData);
-}
-if (fuliSogouMicroSample) {
-  fuliSogouMicroData =
-    buildFuliSogouMicroSample(
-      fuliSogouMicroCase);
-  effectiveListItemsFor =
-    fuliSogouMicroListItemsFor(
-      fuliSogouMicroData);
-}
-if (ku25SuperVipSample) {
-  ku25SuperVipData =
-    buildKu25SuperVipSample(
-      ku25SuperVipCase);
-  effectiveListItemsFor =
-    ku25SuperVipListItemsFor(
-      ku25SuperVipData);
-}
-if (vipCodeSample) {
-  vipCodeData =
-    buildVipCodeSample(vipCodeCase);
-  effectiveListItemsFor =
-    vipCodeListItemsFor(vipCodeData);
-}
-// FuLi360Win 大玩家窗皮肤
-// (认证窗 EXML 不引用,
-// 按 viewSkinClass 另建清单)
-const buildFuli360Sub = (
-    intrinsicFor = null) => {
-  const sub = fuli360Data?.viewSkinClass
-    ? skinFor(fuli360Data.viewSkinClass)
-    : null;
-  return sub
-    ? buildDrawList(sub, {
-        resIndex, skinFor,
-        listItemsFor:
-          effectiveListItemsFor,
-        ...(intrinsicFor
-          ? { intrinsicFor } : {}),
-      }) : null;
-};
-// Fuli7GameWXGiftWin 微信窗皮肤
-// (VIP 窗 EXML 不引用,
-// 按 viewSkinClass 另建清单)
-const buildFuli7gameSub = (
-    intrinsicFor = null) => {
-  const sub = fuli7gameData?.viewSkinClass
-    ? skinFor(fuli7gameData.viewSkinClass)
-    : null;
-  return sub
-    ? buildDrawList(sub, {
-        resIndex, skinFor,
-        listItemsFor:
-          effectiveListItemsFor,
-        ...(intrinsicFor
-          ? { intrinsicFor } : {}),
-      }) : null;
-};
-// FuliSogouWeixinWin 微信窗
-// 皮肤 (VIP 窗 EXML 不引用,
-// 按 viewSkinClass 另建清单)
-const buildFuliSogouSub = (
-    intrinsicFor = null) => {
-  const sub = fuliSogouData?.viewSkinClass
-    ? skinFor(fuliSogouData.viewSkinClass)
-    : null;
-  return sub
-    ? buildDrawList(sub, {
-        resIndex, skinFor,
-        listItemsFor:
-          effectiveListItemsFor,
-        ...(intrinsicFor
-          ? { intrinsicFor } : {}),
-      }) : null;
-};
-if (qqVipFuLiSample) {
-  qqVipFuLiData =
-    buildQqVipFuLiSample(qqVipFuLiCase);
-  effectiveListItemsFor =
-    qqVipFuLiListItemsFor(
-      qqVipFuLiData);
-}
-// QQVipCode 二维码子窗皮肤
-// (QQVipFuLiSkin EXML 不引用,
-// 按 viewSkinClass 另建清单)
-const buildQqVipCodeSub = (
-    intrinsicFor = null) => {
-  const sub = qqVipFuLiData?.viewSkinClass
-    ? skinFor(qqVipFuLiData.viewSkinClass)
-    : null;
-  return sub
-    ? buildDrawList(sub, {
-        resIndex, skinFor,
-        listItemsFor:
-          effectiveListItemsFor,
-        ...(intrinsicFor
-          ? { intrinsicFor } : {}),
-      }) : null;
-};
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -7537,10 +6164,6 @@ if (rolePetData) {
 if (ruleData) {
   applyRuleSkinData(probe, ruleData);
 }
-if (fuliData) {
-  applyFuli4366SkinData(probe, fuliData,
-    { resIndex });
-}
 if (tradeData) {
   applyTradeLineSkinData(probe, tradeData,
     { resIndex, subList: buildTradeSub() });
@@ -7629,29 +6252,9 @@ if (rechargeData) {
   applyRechargeSkinData(probe,
     rechargeData, { resIndex });
 }
-if (rechargeGameCatData) {
-  applyRechargeGameCatSkinData(probe,
-    rechargeGameCatData, { resIndex });
-}
 if (rechargeRequestData) {
   applyRechargeRequestSkinData(probe,
     rechargeRequestData, { resIndex });
-}
-if (recharge4366Data) {
-  applyRecharge4366SkinData(probe,
-    recharge4366Data, { resIndex });
-}
-if (rechargeQrCodeData) {
-  applyRechargeQrCodeSkinData(probe,
-    rechargeQrCodeData, { resIndex });
-}
-if (rechargeQqData) {
-  applyRechargeQqSkinData(probe,
-    rechargeQqData, { resIndex });
-}
-if (rechargeF1Data) {
-  applyRechargeF1SkinData(probe,
-    rechargeF1Data, { resIndex });
 }
 if (forgeData) {
   applyForgeSkinData(probe,
@@ -7812,72 +6415,6 @@ if (activityCommonData) {
     activityCommonData,
     { resIndex });
 }
-if (yyFuliData) {
-  applyYyPlatformFuliSkinData(probe,
-    yyFuliData,
-    { resIndex });
-}
-if (yyWxGiftData) {
-  applyYyWxGiftSkinData(probe,
-    yyWxGiftData,
-    { resIndex });
-}
-if (yyLobbyData) {
-  applyYyLobbyPrivilegesSkinData(probe,
-    yyLobbyData,
-    { resIndex });
-}
-if (yyMemberData) {
-  applyYyMemberSkinData(probe,
-    yyMemberData,
-    { resIndex });
-}
-if (yyChaoWanData) {
-  applyYyChaoWanSkinData(probe,
-    yyChaoWanData,
-    { resIndex });
-}
-if (qqLobbyData) {
-  applyQqLobbySkinData(probe,
-    qqLobbyData,
-    { resIndex });
-}
-if (fuli360Data) {
-  applyFuli360SkinData(probe,
-    fuli360Data,
-    { resIndex,
-      subList: buildFuli360Sub() });
-}
-if (fuli7gameData) {
-  applyFuli7gameSkinData(probe,
-    fuli7gameData,
-    { resIndex,
-      subList: buildFuli7gameSub() });
-}
-if (fuliSogouData) {
-  applyFuliSogouSkinData(probe,
-    fuliSogouData,
-    { resIndex,
-      subList: buildFuliSogouSub() });
-}
-if (fuliSogouMicroData) {
-  applyFuliSogouMicroSkinData(probe,
-    fuliSogouMicroData, { resIndex });
-}
-if (ku25SuperVipData) {
-  applyKu25SuperVipSkinData(probe,
-    ku25SuperVipData, { resIndex });
-}
-if (vipCodeData) {
-  applyVipCodeSkinData(probe,
-    vipCodeData, { resIndex });
-}
-if (qqVipFuLiData) {
-  applyQqVipFuLiSkinData(probe,
-    qqVipFuLiData,
-    { resIndex,
-      subList: buildQqVipCodeSub() });
-}
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
     recycleWinData,
@@ -8028,9 +6565,6 @@ const rolePetStats = rolePetData
       { resIndex }) : null;
 const ruleStats = ruleData
   ? applyRuleSkinData(list, ruleData) : null;
-const fuliStats = fuliData
-  ? applyFuli4366SkinData(list, fuliData,
-      { resIndex }) : null;
 const tradeStats = tradeData
   ? applyTradeLineSkinData(list, tradeData,
       { resIndex,
@@ -8100,33 +6634,10 @@ const npcStats = npcData
 const rechargeStats = rechargeData
   ? applyRechargeSkinData(list,
       rechargeData, { resIndex }) : null;
-const rechargeGameCatStats =
-  rechargeGameCatData
-  ? applyRechargeGameCatSkinData(list,
-      rechargeGameCatData,
-      { resIndex }) : null;
 const rechargeRequestStats =
   rechargeRequestData
   ? applyRechargeRequestSkinData(list,
       rechargeRequestData,
-      { resIndex }) : null;
-const recharge4366Stats =
-  recharge4366Data
-  ? applyRecharge4366SkinData(list,
-      recharge4366Data,
-      { resIndex }) : null;
-const rechargeQrCodeStats =
-  rechargeQrCodeData
-  ? applyRechargeQrCodeSkinData(list,
-      rechargeQrCodeData,
-      { resIndex }) : null;
-const rechargeQqStats = rechargeQqData
-  ? applyRechargeQqSkinData(list,
-      rechargeQqData,
-      { resIndex }) : null;
-const rechargeF1Stats = rechargeF1Data
-  ? applyRechargeF1SkinData(list,
-      rechargeF1Data,
       { resIndex }) : null;
 const forgeStats = forgeData
   ? applyForgeSkinData(list,
@@ -8314,83 +6825,6 @@ const activityCommonStats =
       activityCommonData,
       { resIndex })
   : null;
-const yyFuliStats = yyFuliData
-  ? applyYyPlatformFuliSkinData(list,
-      yyFuliData,
-      { resIndex })
-  : null;
-const yyWxGiftStats = yyWxGiftData
-  ? applyYyWxGiftSkinData(list,
-      yyWxGiftData,
-      { resIndex })
-  : null;
-const yyLobbyStats = yyLobbyData
-  ? applyYyLobbyPrivilegesSkinData(list,
-      yyLobbyData,
-      { resIndex })
-  : null;
-const yyMemberStats = yyMemberData
-  ? applyYyMemberSkinData(list,
-      yyMemberData,
-      { resIndex })
-  : null;
-const yyChaoWanStats = yyChaoWanData
-  ? applyYyChaoWanSkinData(list,
-      yyChaoWanData,
-      { resIndex })
-  : null;
-const qqLobbyStats = qqLobbyData
-  ? applyQqLobbySkinData(list,
-      qqLobbyData,
-      { resIndex })
-  : null;
-const fuli360Stats = fuli360Data
-  ? applyFuli360SkinData(list,
-      fuli360Data,
-      { resIndex,
-        subList: buildFuli360Sub(
-          (node, resolved) =>
-            intrinsicOf(resolved)) })
-  : null;
-const fuli7gameStats = fuli7gameData
-  ? applyFuli7gameSkinData(list,
-      fuli7gameData,
-      { resIndex,
-        subList: buildFuli7gameSub(
-          (node, resolved) =>
-            intrinsicOf(resolved)) })
-  : null;
-const fuliSogouStats = fuliSogouData
-  ? applyFuliSogouSkinData(list,
-      fuliSogouData,
-      { resIndex,
-        subList: buildFuliSogouSub(
-          (node, resolved) =>
-            intrinsicOf(resolved)) })
-  : null;
-const fuliSogouMicroStats
-  = fuliSogouMicroData
-  ? applyFuliSogouMicroSkinData(list,
-      fuliSogouMicroData, { resIndex })
-  : null;
-const ku25SuperVipStats
-  = ku25SuperVipData
-  ? applyKu25SuperVipSkinData(list,
-      ku25SuperVipData, { resIndex })
-  : null;
-const vipCodeStats
-  = vipCodeData
-  ? applyVipCodeSkinData(list,
-      vipCodeData, { resIndex })
-  : null;
-const qqVipFuLiStats = qqVipFuLiData
-  ? applyQqVipFuLiSkinData(list,
-      qqVipFuLiData,
-      { resIndex,
-        subList: buildQqVipCodeSub(
-          (node, resolved) =>
-            intrinsicOf(resolved)) })
-  : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
       recycleWinData,
@@ -8421,7 +6855,7 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || meridianData || skillData || ghostData
   || soulData || taskData || settingData
   || chatData || bossData || dealsData
-  || rolePetData || ruleData || fuliData
+  || rolePetData || ruleData
   || tradeData || fubenData
   || copiesData || worshipData
   || rankData || flyData
@@ -8437,12 +6871,7 @@ const labelRemeasure = (sampleData || achieveData || detailData
   || violentData || bossBoxData
   || washRedData || shabakData
   || npcData || rechargeData
-  || rechargeGameCatData
   || rechargeRequestData
-  || recharge4366Data
-  || rechargeQrCodeData
-  || rechargeQqData
-  || rechargeF1Data
   || forgeData
   || forgeRecordData
   || forgeRecycleData
@@ -8468,7 +6897,7 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || meridianData || skillData || ghostData
   || soulData || taskData || settingData
   || chatData || bossData || dealsData
-  || rolePetData || ruleData || fuliData
+  || rolePetData || ruleData
   || tradeData || fubenData
   || copiesData || worshipData
   || rankData || flyData
@@ -8484,10 +6913,7 @@ const imageRemeasure = (sampleData || achieveData || detailData
   || violentData || bossBoxData
   || washRedData || shabakData
   || npcData || rechargeData
-  || rechargeGameCatData
   || rechargeRequestData
-  || recharge4366Data
-  || rechargeQrCodeData
   || forgeData
   || forgeRecordData
   || forgeRecycleData
@@ -9432,34 +7858,6 @@ if (ruleStats) {
       + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
   }
 }
-if (fuliStats) {
-  const rd = fuliData;
-  console.log(`4366样本: case ${fuliCase}`
-    + ` loaded ${rd.loaded}`
-    + ` 页签 ${rd.tabs.map((t) => t.index).join("/") || "无"}`
-    + ` 选中 ${rd.selectedIndex}`
-    + `/组${rd.selectedTabIndex ?? "无"}`
-    + ` 红点 ${rd.redPoint1Visible ? 1 : 0}`
-    + `/${rd.redPoint2Visible ? 1 : 0}`
-    + ` conf ${JSON.stringify(rd.sampleConf)}`);
-  console.log(`4366赋值: 页签项 ${fuliStats.tabItems}`
-    + ` 手机项 ${fuliStats.phoneItems}`
-    + ` 认证项 ${fuliStats.cardItems}`
-    + ` 登录项 ${fuliStats.loginItems}`
-    + ` 奖励项 ${fuliStats.rewardItems}`
-    + ` 赋值source命中 ${fuliStats.sourceHit}`
-    + ` 未命中 ${fuliStats.sourceMissing}`
-    + ` 缺行 ${fuliStats.itemMissing}`
-    + ` red2Stale ${fuliStats.red2Stale}`
-    + ` 未赋值 ${fuliStats.unassigned}`
-    + ` 宿主缺失 ${fuliStats.hostMissing.join(",") || "无"}`);
-  for (const i of list.items.filter((x) => x.runtimeData)) {
-    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
-      + ` visible=${i.visible} eff=${i.effectiveVisible}`
-      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
-      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
-  }
-}
 if (tradeStats) {
   const rd = tradeData;
   console.log(`交易行样本: case ${tradeCase}`
@@ -10065,31 +8463,6 @@ if (rechargeStats) {
       + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
   }
 }
-if (rechargeGameCatStats) {
-  const rd = rechargeGameCatData;
-  console.log(`充值GameCat样本: case`
-    + ` ${rechargeGameCatCase}`
-    + ` pf${rd.pfID} 行${rd.rowCount}`
-    + ` 档位${rd.itemCount}`
-    + ` 返利文案${rd.rebateTxtVisible}`
-    + ` pf缺失${rd.pfMissing}`
-    + ` conf ${JSON.stringify(rd.sampleConf)}`);
-  console.log(`充值GameCat赋值: 档位`
-    + ` ${rechargeGameCatStats.itemsAssigned}`
-    + ` 赋值source命中`
-    + ` ${rechargeGameCatStats.sourceHit}`
-    + ` 未命中`
-    + ` ${rechargeGameCatStats.sourceMissing}`
-    + ` 未赋值 ${rechargeGameCatStats.unassigned}`
-    + ` 宿主缺失 ${rechargeGameCatStats.hostMissing.join(",") || "无"}`);
-  for (const i of list.items.filter(
-      (x) => x.runtimeData)) {
-    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
-      + ` visible=${i.visible} eff=${i.effectiveVisible}`
-      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
-      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
-  }
-}
 if (rechargeRequestStats) {
   const rd = rechargeRequestData;
   console.log(`充值Request样本: case`
@@ -10106,102 +8479,6 @@ if (rechargeRequestStats) {
     + ` ${rechargeRequestStats.sourceMissing}`
     + ` 未赋值 ${rechargeRequestStats.unassigned}`
     + ` 宿主缺失 ${rechargeRequestStats.hostMissing.join(",") || "无"}`);
-  for (const i of list.items.filter(
-      (x) => x.runtimeData)) {
-    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
-      + ` visible=${i.visible} eff=${i.effectiveVisible}`
-      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
-      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
-  }
-}
-if (recharge4366Stats) {
-  const rd = recharge4366Data;
-  console.log(`充值4366样本: case`
-    + ` ${recharge4366Case}`
-    + ` qr${rd.qrState}`
-    + ` img显${rd.imgVisible}`
-    + ` texture${rd.imgTextureSet}`
-    + ` 残留${rd.residual}`);
-  console.log(`充值4366赋值: 项`
-    + ` ${recharge4366Stats.itemsAssigned}`
-    + ` 赋值source命中`
-    + ` ${recharge4366Stats.sourceHit}`
-    + ` 未命中`
-    + ` ${recharge4366Stats.sourceMissing}`
-    + ` 未赋值 ${recharge4366Stats.unassigned}`
-    + ` 宿主缺失 ${recharge4366Stats.hostMissing.join(",") || "无"}`);
-  for (const i of list.items.filter(
-      (x) => x.runtimeData)) {
-    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
-      + ` visible=${i.visible} eff=${i.effectiveVisible}`
-      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
-      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
-  }
-}
-if (rechargeQrCodeStats) {
-  const rd = rechargeQrCodeData;
-  console.log(`充值QRCode样本: case`
-    + ` ${rechargeQrCodeCase}`
-    + ` 渠道${rd.channel}`
-    + ` qr${rd.qrState}`
-    + ` img显${rd.imgVisible}`
-    + ` texture${rd.imgTextureSet}`
-    + ` link显${rd.linkVisible}`
-    + ` x${rd.linkX}`
-    + ` 残留${rd.residual}`);
-  console.log(`充值QRCode赋值: 项`
-    + ` ${rechargeQrCodeStats.itemsAssigned}`
-    + ` 赋值source命中`
-    + ` ${rechargeQrCodeStats.sourceHit}`
-    + ` 未命中`
-    + ` ${rechargeQrCodeStats.sourceMissing}`
-    + ` 未赋值 ${rechargeQrCodeStats.unassigned}`
-    + ` 宿主缺失 ${rechargeQrCodeStats.hostMissing.join(",") || "无"}`);
-  for (const i of list.items.filter(
-      (x) => x.runtimeData)) {
-    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
-      + ` visible=${i.visible} eff=${i.effectiveVisible}`
-      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
-      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
-  }
-}
-if (rechargeQqStats) {
-  const rd = rechargeQqData;
-  console.log(`充值QQ样本: case`
-    + ` ${rechargeQqCase}`
-    + ` pf${rd.pfID}`
-    + ` 档${rd.assignedCount}/${rd.rowCount}`
-    + ` 缺组${rd.pfMissing}`
-    + ` 溢出${rd.overflowCount}`
-    + ` 首档${rd.slots[0].buttonLabel}`
-    + ` 末档${rd.slots[7].buttonLabel}`);
-  console.log(`充值QQ赋值: 槽`
-    + ` ${rechargeQqStats.slotsAssigned}`
-    + ` 未赋值 ${rechargeQqStats.unassigned}`
-    + ` 宿主缺失 ${rechargeQqStats.hostMissing.join(",") || "无"}`);
-  for (const i of list.items.filter(
-      (x) => x.runtimeData)) {
-    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
-      + ` visible=${i.visible} eff=${i.effectiveVisible}`
-      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
-      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
-  }
-}
-if (rechargeF1Stats) {
-  const rd = rechargeF1Data;
-  console.log(`充值F1样本: case`
-    + ` ${rechargeF1Case}`
-    + ` pf${rd.pfID} view${rd.view}`
-    + ` 档${rd.assignedCount}/${rd.rowCount}`
-    + ` 显${rd.visibleCount}`
-    + ` 死按钮${rd.deadButtonCount}`
-    + ` 缺组${rd.pfMissing}`
-    + ` 首档${rd.slots[0].buttonLabel}`
-    + ` 末档${rd.slots[9].buttonLabel}`);
-  console.log(`充值F1赋值: 槽`
-    + ` ${rechargeF1Stats.slotsAssigned}`
-    + ` 未赋值 ${rechargeF1Stats.unassigned}`
-    + ` 宿主缺失 ${rechargeF1Stats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
@@ -11229,357 +9506,6 @@ if (activityCommonStats) {
     + ` 未赋值`
     + ` ${activityCommonStats.unassigned}`
     + ` 宿主缺失 ${activityCommonStats.hostMissing.join(",") || "无"}`);
-  for (const i of list.items.filter(
-      (x) => x.runtimeData)) {
-    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
-      + ` visible=${i.visible} eff=${i.effectiveVisible}`
-      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
-      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
-  }
-}
-if (yyFuliStats) {
-  const fd = yyFuliData;
-  console.log(`yyFuli样本: case`
-    + ` ${yyFuliCase}`
-    + ` 宿主${fd.className}`
-    + ` 子钮${fd.buttons.map(
-        (b) => b.type).join("/") || "无"}`
-    + ` 跳过${fd.skipped.join("/") || "无"}`
-    + ` 红${fd.redReturn}`
-    + ` 父红${fd.parentRedVisible}`
-    + ` 展开${fd.iconGrpVisible}`
-    + ` YYClick${fd.yyClick}`
-    + ` 行动${fd.action}`
-    + ` 分支${fd.branch}`
-    + ` 抛错${fd.threw}`
-    + ` pending${fd.pendingSegments.join(",") || "无"}`);
-  console.log(`yyFuli赋值: source命中`
-    + ` ${yyFuliStats.sourceHit}`
-    + ` 缺失`
-    + ` ${yyFuliStats.sourceMissing}`
-    + ` 未赋值`
-    + ` ${yyFuliStats.unassigned}`
-    + ` 宿主缺失 ${yyFuliStats.hostMissing.join(",") || "无"}`);
-  for (const i of list.items.filter(
-      (x) => x.runtimeData)) {
-    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
-      + ` visible=${i.visible} eff=${i.effectiveVisible}`
-      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
-      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
-  }
-}
-if (yyWxGiftStats) {
-  const fd = yyWxGiftData;
-  console.log(`yyWxGift样本: case`
-    + ` ${yyWxGiftCase}`
-    + ` 宿主${fd.className}`
-    + ` 奖励${fd.itemData?.id ?? "无"}`
-    + ` 输入${JSON.stringify(fd.cdKeyText)}`
-    + ` 发送${fd.sendCount}`
-    + ` 末发${JSON.stringify(fd.lastSent)}`
-    + ` 提示${fd.tip ?? "无"}`
-    + ` payResult${fd.payResult}`
-    + ` 行动${fd.action}`
-    + ` 分支${fd.branch}`
-    + ` 抛错${fd.threw}`
-    + ` pending${fd.pendingSegments.join(",") || "无"}`);
-  console.log(`yyWxGift赋值: source命中`
-    + ` ${yyWxGiftStats.sourceHit}`
-    + ` 缺失`
-    + ` ${yyWxGiftStats.sourceMissing}`
-    + ` 未赋值`
-    + ` ${yyWxGiftStats.unassigned}`
-    + ` 宿主缺失 ${yyWxGiftStats.hostMissing.join(",") || "无"}`);
-  for (const i of list.items.filter(
-      (x) => x.runtimeData)) {
-    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
-      + ` visible=${i.visible} eff=${i.effectiveVisible}`
-      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
-      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
-  }
-}
-if (yyLobbyStats) {
-  const fd = yyLobbyData;
-  console.log(`yyLobby样本: case`
-    + ` ${yyLobbyCase}`
-    + ` 宿主${fd.className}`
-    + ` 页签${fd.curIndex}`
-    + ` 行${fd.otherData.length}`
-    + ` 新手${fd.noviceListData?.length ?? "无"}`
-    + ` 钮${fd.receiveBtnState}`
-    + ` 发送${fd.sendCount}`
-    + ` 末发${fd.lastSend ?? "无"}`
-    + ` 提示${fd.tip ?? "无"}`
-    + ` 行动${fd.action}`
-    + ` 分支${fd.branch}`
-    + ` 抛错${fd.threw}`
-    + ` pending${fd.pendingSegments.join(",") || "无"}`);
-  console.log(`yyLobby赋值: source命中`
-    + ` ${yyLobbyStats.sourceHit}`
-    + ` 缺失`
-    + ` ${yyLobbyStats.sourceMissing}`
-    + ` 未赋值`
-    + ` ${yyLobbyStats.unassigned}`
-    + ` 宿主缺失 ${yyLobbyStats.hostMissing.join(",") || "无"}`);
-  for (const i of list.items.filter(
-      (x) => x.runtimeData)) {
-    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
-      + ` visible=${i.visible} eff=${i.effectiveVisible}`
-      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
-      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
-  }
-}
-if (yyMemberStats) {
-  const fd = yyMemberData;
-  console.log(`yyMember样本: case`
-    + ` ${yyMemberCase}`
-    + ` 宿主${fd.className}`
-    + ` 页签${fd.curIndex}`
-    + ` tabBar${fd.tabBarSelected}`
-    + ` 等级图${fd.yyLvSource}`
-    + ` 红点${fd.redPointVisible}`
-    + ` 发送${fd.sendCount}`
-    + ` 末发${fd.lastSend ?? "无"}`
-    + ` 行动${fd.action}`
-    + ` 分支${fd.branch}`
-    + ` 抛错${fd.threw}`
-    + ` pending${fd.pendingSegments.join(",") || "无"}`);
-  console.log(`yyMember赋值: source命中`
-    + ` ${yyMemberStats.sourceHit}`
-    + ` 缺失`
-    + ` ${yyMemberStats.sourceMissing}`
-    + ` 未赋值`
-    + ` ${yyMemberStats.unassigned}`
-    + ` 宿主缺失 ${yyMemberStats.hostMissing.join(",") || "无"}`);
-  for (const i of list.items.filter(
-      (x) => x.runtimeData)) {
-    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
-      + ` visible=${i.visible} eff=${i.effectiveVisible}`
-      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
-      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
-  }
-}
-if (yyChaoWanStats) {
-  const fd = yyChaoWanData;
-  console.log(`yyChaoWan样本: case`
-    + ` ${yyChaoWanCase}`
-    + ` 宿主${fd.className}`
-    + ` 页签${fd.curIndex}`
-    + ` 等级${fd.chaowanLvText}`
-    + ` 红点${fd.tabBarReds}`
-    + ` 发送${fd.sendCount}`
-    + ` 末发${fd.lastSend ?? "无"}`
-    + ` 行动${fd.action}`
-    + ` 分支${fd.branch}`
-    + ` 抛错${fd.threw}`
-    + ` pending${fd.pendingSegments.join(",") || "无"}`);
-  console.log(`yyChaoWan赋值: source命中`
-    + ` ${yyChaoWanStats.sourceHit}`
-    + ` 缺失`
-    + ` ${yyChaoWanStats.sourceMissing}`
-    + ` 未赋值`
-    + ` ${yyChaoWanStats.unassigned}`
-    + ` 宿主缺失 ${yyChaoWanStats.hostMissing.join(",") || "无"}`);
-  for (const i of list.items.filter(
-      (x) => x.runtimeData)) {
-    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
-      + ` visible=${i.visible} eff=${i.effectiveVisible}`
-      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
-      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
-  }
-}
-if (qqLobbyStats) {
-  const fd = qqLobbyData;
-  console.log(`qqLobby样本: case`
-    + ` ${qqLobbyCase}`
-    + ` 宿主${fd.className}`
-    + ` 页签${fd.curIndex}`
-    + ` 标题${fd.noviceTitleSource}`
-    + ` 红点${fd.tabBarReds}`
-    + ` 发送${fd.sendCount}`
-    + ` 末发${fd.lastSend ?? "无"}`
-    + ` 行动${fd.action}`
-    + ` 分支${fd.branch}`
-    + ` 抛错${fd.threw}`
-    + ` pending${fd.pendingSegments.join(",") || "无"}`);
-  console.log(`qqLobby赋值: source命中`
-    + ` ${qqLobbyStats.sourceHit}`
-    + ` 缺失`
-    + ` ${qqLobbyStats.sourceMissing}`
-    + ` 未赋值`
-    + ` ${qqLobbyStats.unassigned}`
-    + ` 宿主缺失 ${qqLobbyStats.hostMissing.join(",") || "无"}`);
-  for (const i of list.items.filter(
-      (x) => x.runtimeData)) {
-    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
-      + ` visible=${i.visible} eff=${i.effectiveVisible}`
-      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
-      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
-  }
-}
-if (fuli360Stats) {
-  const fd = fuli360Data;
-  console.log(`fuli360样本: case`
-    + ` ${fuli360Case}`
-    + ` 宿主${fd.className}`
-    + ` 认证get显${fd.attGetVisible}`
-    + ` 已领图${fd.attReceiveVisible}`
-    + ` 认证红点${fd.attRedVisible}`
-    + ` 大玩家开${fd.dawOpen}`
-    + ` 自动关${fd.dawAutoClosed}`
-    + ` 行动${fd.action}`
-    + ` 分支${fd.branch}`
-    + ` 抛错${fd.threw}`
-    + ` pending${fd.pendingSegments.join(",") || "无"}`);
-  console.log(`fuli360赋值: source命中`
-    + ` ${fuli360Stats.sourceHit}`
-    + ` 缺失`
-    + ` ${fuli360Stats.sourceMissing}`
-    + ` 未赋值`
-    + ` ${fuli360Stats.unassigned}`
-    + ` 子节点${fuli360Stats.subNodes}`
-    + ` 宿主缺失`
-    + ` ${fuli360Stats.hostMissing.join(",") || "无"}`);
-}
-if (fuli7gameStats) {
-  const fd = fuli7gameData;
-  console.log(`fuli7game样本: case`
-    + ` ${fuli7gameCase}`
-    + ` 宿主${fd.className}`
-    + ` need${Number.isNaN(fd.need) ? "NaN" : fd.need}`
-    + ` lab显${fd.labVisible}`
-    + ` qq显${fd.qqVisible}`
-    + ` 灰化${fd.copyGray}`
-    + ` 微信开${fd.wxOpen}`
-    + ` 自动关${fd.wxAutoClosed}`
-    + ` 行动${fd.action}`
-    + ` 分支${fd.branch}`
-    + ` 抛错${fd.threw}`
-    + ` pending${fd.pendingSegments.join(",") || "无"}`);
-  console.log(`fuli7game赋值: source命中`
-    + ` ${fuli7gameStats.sourceHit}`
-    + ` 缺失`
-    + ` ${fuli7gameStats.sourceMissing}`
-    + ` 未赋值`
-    + ` ${fuli7gameStats.unassigned}`
-    + ` 子节点${fuli7gameStats.subNodes}`
-    + ` 宿主缺失`
-    + ` ${fuli7gameStats.hostMissing.join(",") || "无"}`);
-}
-if (fuliSogouStats) {
-  const fd = fuliSogouData;
-  console.log(`fulisogou样本: case`
-    + ` ${fuliSogouCase}`
-    + ` 宿主${fd.className}`
-    + ` need${Number.isNaN(fd.need) ? "NaN" : fd.need}`
-    + ` lab显${fd.labVisible}`
-    + ` qq显${fd.qqVisible}`
-    + ` 灰化${fd.copyGray}`
-    + ` 微信开${fd.wxOpen}`
-    + ` 自动关${fd.wxAutoClosed}`
-    + ` 行动${fd.action}`
-    + ` 分支${fd.branch}`
-    + ` 抛错${fd.threw}`
-    + ` pending${fd.pendingSegments.join(",") || "无"}`);
-  console.log(`fulisogou赋值: source命中`
-    + ` ${fuliSogouStats.sourceHit}`
-    + ` 缺失`
-    + ` ${fuliSogouStats.sourceMissing}`
-    + ` 未赋值`
-    + ` ${fuliSogouStats.unassigned}`
-    + ` 子节点${fuliSogouStats.subNodes}`
-    + ` 宿主缺失`
-    + ` ${fuliSogouStats.hostMissing.join(",") || "无"}`);
-}
-if (fuliSogouMicroStats) {
-  const fd = fuliSogouMicroData;
-  console.log(`fulisogoumicro样本: case`
-    + ` ${fuliSogouMicroCase}`
-    + ` 宿主${fd.className}`
-    + ` flag${fd.microGiftFlag}`
-    + ` 领取显${fd.receiveVisible}`
-    + ` 下载显${fd.microDownVisible}`
-    + ` 红点${fd.redVisible}`
-    + ` 已领图${fd.receiveImgVisible}`
-    + ` 奖励${fd.rewardCount}`
-    + ` 行动${fd.action}`
-    + ` 分支${fd.branch}`
-    + ` 抛错${fd.threw}`
-    + ` pending${fd.pendingSegments.join(",") || "无"}`);
-  console.log(`fulisogoumicro赋值: source命中`
-    + ` ${fuliSogouMicroStats.sourceHit}`
-    + ` 缺失`
-    + ` ${fuliSogouMicroStats.sourceMissing}`
-    + ` 未赋值`
-    + ` ${fuliSogouMicroStats.unassigned}`
-    + ` 子节点${fuliSogouMicroStats.subNodes}`
-    + ` 宿主缺失`
-    + ` ${fuliSogouMicroStats.hostMissing.join(",") || "无"}`);
-}
-if (ku25SuperVipStats) {
-  const fd = ku25SuperVipData;
-  console.log(`ku25supervip样本: case`
-    + ` ${ku25SuperVipCase}`
-    + ` 宿主${fd.className}`
-    + ` limit${fd.showLimit}`
-    + ` qq显${fd.qqVisible}`
-    + ` 提示${fd.tip}`
-    + ` 行动${fd.action}`
-    + ` 分支${fd.branch}`
-    + ` 抛错${fd.threw}`
-    + ` pending${fd.pendingSegments.join(",") || "无"}`);
-  console.log(`ku25supervip赋值: source命中`
-    + ` ${ku25SuperVipStats.sourceHit}`
-    + ` 缺失`
-    + ` ${ku25SuperVipStats.sourceMissing}`
-    + ` 未赋值`
-    + ` ${ku25SuperVipStats.unassigned}`
-    + ` 子节点${ku25SuperVipStats.subNodes}`
-    + ` 宿主缺失`
-    + ` ${ku25SuperVipStats.hostMissing.join(",") || "无"}`);
-}
-if (vipCodeStats) {
-  const fd = vipCodeData;
-  console.log(`vipcode样本: case`
-    + ` ${vipCodeCase}`
-    + ` 宿主${fd.className}`
-    + ` 绑钮${fd.boundClose}`
-    + ` 行动${fd.action}`
-    + ` 分支${fd.branch}`
-    + ` 抛错${fd.threw}`
-    + ` pending${fd.pendingSegments.join(",") || "无"}`);
-  console.log(`vipcode赋值: source命中`
-    + ` ${vipCodeStats.sourceHit}`
-    + ` 缺失`
-    + ` ${vipCodeStats.sourceMissing}`
-    + ` 未赋值`
-    + ` ${vipCodeStats.unassigned}`
-    + ` 子节点${vipCodeStats.subNodes}`
-    + ` 宿主缺失`
-    + ` ${vipCodeStats.hostMissing.join(",") || "无"}`);
-}
-if (qqVipFuLiStats) {
-  const fd = qqVipFuLiData;
-  console.log(`qqVipFuLi样本: case`
-    + ` ${qqVipFuLiCase}`
-    + ` 宿主${fd.className}`
-    + ` need${fd.need}`
-    + ` lab显${fd.labVisible}`
-    + ` qq显${fd.qqLabelVisible}`
-    + ` 灰化${fd.copyGray}/${fd.codeGray}`
-    + ` 子窗${fd.codeViewOpen}`
-    + ` 行动${fd.action}`
-    + ` 分支${fd.branch}`
-    + ` 抛错${fd.threw}`
-    + ` pending${fd.pendingSegments.join(",") || "无"}`);
-  console.log(`qqVipFuLi赋值: source命中`
-    + ` ${qqVipFuLiStats.sourceHit}`
-    + ` 缺失`
-    + ` ${qqVipFuLiStats.sourceMissing}`
-    + ` 未赋值`
-    + ` ${qqVipFuLiStats.unassigned}`
-    + ` 子节点${qqVipFuLiStats.subNodes}`
-    + ` 宿主缺失 ${qqVipFuLiStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

@@ -60,10 +60,9 @@ import { PetSettingStore,
 import { PkStore, nextPkModeCycle }
   from "./pk.mjs";
 import { KuafuStore } from "./kuafu.mjs";
-import { Platform4366Store }
+import { Platform4366Store,
+         PLATFORM_QUERY_MSG }
   from "./platform4366.mjs";
-import { PLATFORM_QUERY_MSG }
-  from "./platform4366_panel.mjs";
 import { UnknownDownlinkStore }
   from "./unknown_downlink.mjs";
 import { DIR_VECTORS, dirFromVector } from "./scene.mjs";
