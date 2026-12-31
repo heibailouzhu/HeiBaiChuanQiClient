@@ -8928,3 +8928,95 @@
   分发签名/UI 双套/网页版
   去留等楼主拍板项不擅自
   决定、不重复催问。
+- QQ 超级会员福利窗双宿主
+  QQVipFuLiSkin+QQVipCodeSkin
+  (二维码子窗主窗 EXML 不引用)
+  1:1 赋值层+切片接线
+  (2026-12-31, 1:1 界面重写
+  第一百一十八步, tips/common
+  系统第三十七步):
+  allPlatformFuli/QQFuli 盘点
+  剩蓝钻/QQVipFuLi/QQVipCode,
+  本步选最小 QQVipFuLi
+  (PlayFunConfig id77
+  icon_4366VIP level30
+  openDay1, 标题 biaoti_4366vip
+  与图标均复用 4366)。
+  dragDropUI apay_bg2_png+
+  banner_qqdating1+bg_qqvip_png+
+  rechargeBtn/copyBtn/codeBtn
+  三钮 137x56 Btn26Skin
+  (tq_btn+iconDisplay)+
+  lab/lab2/qqLabel+closeBtn
+  61x57 内联 apay_x2; 子窗
+  QQVipCodeSkin 无宽高
+  percent100 (dialogMask+
+  bg_tipstc2_png+titleLabel
+  vip客服微信二维码+
+  weixincode_qq_png+
+  dialogCloseBtn btn_guanbi3/4),
+  按 viewSkinClass 另建清单
+  合并。真实累充
+  getRechargeSum=AP_DRAW_YB_COUNT,
+  kfQQ 渠道注入样本合成。
+  怪癖: RuleIcon checkShowIcon
+  写死恒 false 入口永不挂;
+  showLimit=10000 恰达即显,
+  未达 lab 用 language_System102
+  「显示我的微信号」文案
+  (QQ 版 System96 未用),
+  qqLabel 未达也先赋 kfQQ
+  仅 visible 遮, copy/code
+  灰化 filters 但 enabled
+  不动点之弹 System98,
+  rechargeBtn 永不灰化
+  onPay("") 空参只透出;
+  复制/二维码以 qqLabel.visible
+  为门非直接查累充, 复制无
+  「复制成功」提示只透出,
+  皮肤默认 qqLabel 显 open
+  绑钮抛时门误开; lab 达标
+  隐 text 残留不清;
+  getPayer 缺 updateData 抛
+  (lab2/qqLabel 已赋)。
+  新增 14 项测试 (本文件
+  14 项), 切片
+  ?skin=qqvipfuli
+  skinpage0-2 (0=累充12000
+  已达 clickCopy 后 clickCode
+  开二维码子窗, 1=累充3000
+  need7000 灰化点复制弹
+  System98, 2=累充9999 need1
+  点二维码弹 System98 后
+  点充值 onPay), check
+  qqvipfuli=sample[0-2|-empty]。
+  真实核对: sample0
+  节点30/Image 命中12
+  缺失0/未赋值0/宿主缺失无/
+  子节点10/越界4 (子窗皮肤
+  无宽高靠 percent100, 清单
+  0 宽居中坐标负值),
+  Btn26 iconDisplay 空串占位3;
+  sample1/2 节点20/命中8/
+  未赋值1/越界0;
+  sample-empty 节点20/
+  命中8/未赋值8;
+  qqlobby 回归不变
+  (sample0 节点137/命中55/
+  未赋值0)。全套
+  1371/1371, 未 live 复连,
+  像素对照仍待 (无 chromium)。
+  未核清: gIRYTi 基类调用序/
+  kfQQ 注入来源/
+  AP_DRAW_YB_COUNT 口径/
+  Btn26Skin iconDisplay
+  赋值时机/checkShowIcon
+  恒假是渠道裁剪还是残留。
+  下一步: allPlatformFuli
+  其余平台子窗 (QQ 蓝钻/
+  360/37 等, 外链只透出)
+  或其余 common 小皮肤
+  (bar1Skin/btn11Skin 等);
+  分发签名/UI 双套/网页版
+  去留等楼主拍板项不擅自
+  决定、不重复催问。

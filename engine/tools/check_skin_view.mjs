@@ -96,7 +96,8 @@
 //     yylobby=sample[0-2|-empty] /
 //     yymember=sample[0-2|-empty] /
 //     yychaowan=sample[0-2|-empty] /
-//     qqlobby=sample[0-2|-empty]:
+//     qqlobby=sample[0-2|-empty] /
+//     qqvipfuli=sample[0-2|-empty]:
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -494,6 +495,10 @@ import { qqLobbyPrivilegesSkinData,
   qqLobbyListItemsFor,
   applyQqLobbySkinData }
   from "../src/qq_lobby_privileges_skin_data.mjs";
+import { qqVipFuLiSkinData,
+  qqVipFuLiListItemsFor,
+  applyQqVipFuLiSkinData }
+  from "../src/qq_vip_fuli_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -786,7 +791,13 @@ const qqLobbyArg =
   process.argv.find(
   (a) => a.startsWith(
     "qqlobby=sample"));
-const skinRel = qqLobbyArg
+const qqVipFuLiArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "qqvipfuli=sample"));
+const skinRel = qqVipFuLiArg
+  ? "resource/eui_skins/web/allPlatformFuli/QQFuli/QQVipFuLiSkin.exml"
+  : qqLobbyArg
   ? "resource/eui_skins/web/allPlatformFuli/QQFuli/QQLobbyPrivilegesWinSkin.exml"
   : yyChaoWanArg
   ? "resource/eui_skins/web/allPlatformFuli/YY/YYChaoWan/YYChaoWanWinSkin.exml"
@@ -2942,6 +2953,53 @@ const qqLobbyCase =
   ? -1
   : Number(qqLobbyArg?.slice(
       "qqlobby=sample".length)) || 0;
+// QQ 超级会员福利窗双宿主
+// QQVipFuLiSkin+QQVipCodeSkin
+// sample[0-2|-empty]:
+// -empty 未赋值空态
+// (0=累充12000 已达 open
+// clickCopy 只透出后
+// clickCode 开二维码子窗,
+// 1=累充3000 未达 lab 微信号
+// 文案 need7000 灰化点复制
+// 弹 System98, 2=累充9999
+// need1 点二维码弹 System98
+// 后点充值 onPay 空参;
+// kfQQ 合成样本)。
+const buildQqVipFuLiSample =
+  (page) => {
+  if (page == null || page === -1)
+    return qqVipFuLiSkinData({});
+  if (page === 1 || page === "1")
+    return qqVipFuLiSkinData({
+      env: { rechargeSum: 3000,
+        kfQQ: "10000" },
+      events: [{ type: "initUI" },
+        { type: "open" },
+        { type: "clickCopy" }] });
+  if (page === 2 || page === "2")
+    return qqVipFuLiSkinData({
+      env: { rechargeSum: 9999,
+        kfQQ: "10000" },
+      events: [{ type: "initUI" },
+        { type: "open" },
+        { type: "clickCode" },
+        { type: "clickRecharge" }] });
+  return qqVipFuLiSkinData({
+    env: { rechargeSum: 12000,
+      kfQQ: "10000" },
+    events: [{ type: "initUI" },
+      { type: "open" },
+      { type: "clickCopy" },
+      { type: "clickCode" }] });
+};
+const qqVipFuLiSample = !!qqVipFuLiArg;
+const qqVipFuLiCase =
+  qqVipFuLiArg === "qqvipfuli=sample-empty"
+  ? -1
+  : Number(qqVipFuLiArg?.slice(
+      "qqvipfuli=sample".length)) || 0;
+let qqVipFuLiData = null;
 let qqLobbyData = null;
 let yyChaoWanData = null;
 let yyMemberData = null;
@@ -6841,6 +6899,30 @@ if (qqLobbySample) {
     qqLobbyListItemsFor(
       qqLobbyData);
 }
+if (qqVipFuLiSample) {
+  qqVipFuLiData =
+    buildQqVipFuLiSample(qqVipFuLiCase);
+  effectiveListItemsFor =
+    qqVipFuLiListItemsFor(
+      qqVipFuLiData);
+}
+// QQVipCode 二维码子窗皮肤
+// (QQVipFuLiSkin EXML 不引用,
+// 按 viewSkinClass 另建清单)
+const buildQqVipCodeSub = (
+    intrinsicFor = null) => {
+  const sub = qqVipFuLiData?.viewSkinClass
+    ? skinFor(qqVipFuLiData.viewSkinClass)
+    : null;
+  return sub
+    ? buildDrawList(sub, {
+        resIndex, skinFor,
+        listItemsFor:
+          effectiveListItemsFor,
+        ...(intrinsicFor
+          ? { intrinsicFor } : {}),
+      }) : null;
+};
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -7303,6 +7385,12 @@ if (qqLobbyData) {
   applyQqLobbySkinData(probe,
     qqLobbyData,
     { resIndex });
+}
+if (qqVipFuLiData) {
+  applyQqVipFuLiSkinData(probe,
+    qqVipFuLiData,
+    { resIndex,
+      subList: buildQqVipCodeSub() });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -7769,6 +7857,14 @@ const qqLobbyStats = qqLobbyData
   ? applyQqLobbySkinData(list,
       qqLobbyData,
       { resIndex })
+  : null;
+const qqVipFuLiStats = qqVipFuLiData
+  ? applyQqVipFuLiSkinData(list,
+      qqVipFuLiData,
+      { resIndex,
+        subList: buildQqVipCodeSub(
+          (node, resolved) =>
+            intrinsicOf(resolved)) })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -10788,6 +10884,36 @@ if (qqLobbyStats) {
     + ` 未赋值`
     + ` ${qqLobbyStats.unassigned}`
     + ` 宿主缺失 ${qqLobbyStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (qqVipFuLiStats) {
+  const fd = qqVipFuLiData;
+  console.log(`qqVipFuLi样本: case`
+    + ` ${qqVipFuLiCase}`
+    + ` 宿主${fd.className}`
+    + ` need${fd.need}`
+    + ` lab显${fd.labVisible}`
+    + ` qq显${fd.qqLabelVisible}`
+    + ` 灰化${fd.copyGray}/${fd.codeGray}`
+    + ` 子窗${fd.codeViewOpen}`
+    + ` 行动${fd.action}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`qqVipFuLi赋值: source命中`
+    + ` ${qqVipFuLiStats.sourceHit}`
+    + ` 缺失`
+    + ` ${qqVipFuLiStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${qqVipFuLiStats.unassigned}`
+    + ` 子节点${qqVipFuLiStats.subNodes}`
+    + ` 宿主缺失 ${qqVipFuLiStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
