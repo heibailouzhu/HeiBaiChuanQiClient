@@ -92,6 +92,7 @@
 //     miscbtn=sample[0-2|-empty] /
 //     viewframe=sample[0-2|-empty] /
 //     commoncontrol=sample[0-2|-empty] /
+//     rootskin=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -469,6 +470,10 @@ import { commonControlSkinData,
   commonControlListItemsFor,
   applyCommonControlSkinData }
   from "../src/common_control_skin_data.mjs";
+import { rootSkinData,
+  rootListItemsFor,
+  applyRootSkinData }
+  from "../src/root_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -778,7 +783,22 @@ const commonControlCaseEarly =
   ? -1
   : Number(commonControlArg?.slice(
       "commoncontrol=sample".length)) || 0;
-const skinRel = commonControlArg
+const rootSkinArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "rootskin=sample"));
+const rootSkinCaseEarly =
+  rootSkinArg === "rootskin=sample-empty"
+  ? -1
+  : Number(rootSkinArg?.slice(
+      "rootskin=sample".length)) || 0;
+const skinRel = rootSkinArg
+  ? (rootSkinCaseEarly === 2
+    ? "resource/eui_skins/web/GameFightSceneSkin.exml"
+    : rootSkinCaseEarly === 1
+    ? "resource/eui_skins/web/bloodBarSkin5.exml"
+    : "resource/eui_skins/web/Btn23Skin.exml")
+  : commonControlArg
   ? (commonControlCaseEarly === 2
     ? "resource/eui_skins/web/common/monsterTalk/MonsterTalkSkin.exml"
     : commonControlCaseEarly === 1
@@ -2707,6 +2727,37 @@ const buildCommonControlSample = (page) => {
     event: "setSelected",
     params: { value: true,
       label: "CheckBox" } });
+};
+// rootskin=
+// sample[0-2|-empty]:
+// (0=Btn23 selectJob gameMode1,
+// 1=bloodBarSkin5 setValue,
+// 2=GameFightScene mapBg),
+// -empty 未赋值
+const rootSkinSample = !!rootSkinArg;
+const rootSkinCase = rootSkinCaseEarly;
+let rootSkinDataV = null;
+const buildRootSample = (page) => {
+  if (page == null || page === -1)
+    return rootSkinData({
+      skin: "Btn23Skin" });
+  if (page === 1)
+    return rootSkinData({
+      skin: "bloodBarSkin5",
+      event: "setValue",
+      params: { value: 58,
+        maximum: 199 } });
+  if (page === 2)
+    return rootSkinData({
+      skin: "GameFightSceneSkin",
+      event: "mapBg",
+      params: { visible: true,
+        x: 0, y: 0 } });
+  return rootSkinData({
+    skin: "Btn23Skin",
+    event: "selectJob",
+    params: { gameMode: 1,
+      borrowLabel: "战士" } });
 };
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
@@ -6418,6 +6469,12 @@ if (commonControlSample) {
   effectiveListItemsFor =
     commonControlListItemsFor(commonControlData);
 }
+if (rootSkinSample) {
+  rootSkinDataV =
+    buildRootSample(rootSkinCase);
+  effectiveListItemsFor =
+    rootListItemsFor(rootSkinDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -6854,6 +6911,10 @@ if (viewFrameData) {
 if (commonControlData) {
   applyCommonControlSkinData(probe,
     commonControlData, { resIndex });
+}
+if (rootSkinDataV) {
+  applyRootSkinData(probe,
+    rootSkinDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -7292,6 +7353,10 @@ const viewFrameStats = viewFrameData
 const commonControlStats = commonControlData
   ? applyCommonControlSkinData(list,
       commonControlData, { resIndex })
+  : null;
+const rootSkinStats = rootSkinDataV
+  ? applyRootSkinData(list,
+      rootSkinDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -10143,6 +10208,30 @@ if (commonControlStats) {
     + ` 未赋值`
     + ` ${commonControlStats.unassigned}`
     + ` 宿主缺失 ${commonControlStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (rootSkinStats) {
+  const fd = rootSkinDataV;
+  console.log(`rootskin样本: case`
+    + ` ${rootSkinCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 状态${fd.currentState}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`rootskin赋值: source命中`
+    + ` ${rootSkinStats.sourceHit}`
+    + ` 缺失`
+    + ` ${rootSkinStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${rootSkinStats.unassigned}`
+    + ` 宿主缺失 ${rootSkinStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

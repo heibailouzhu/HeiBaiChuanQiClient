@@ -9895,3 +9895,37 @@
   默认皮肤。下一步候选 (只本体): 根目录小皮肤 (bloodBar 组/Btn0/
   Btn11/Btn23/UIView2 等)/其余本体目录面板/交互层/像素对照;
   分发签名/UI 双套/网页版去留等楼主拍板项不擅自决定、不重复催问。
+- web 根目录小皮肤组十二皮肤 1:1 赋值层 (2027-01-01, 1:1 界面重写
+  第一百三十二步): Btn0Skin/Btn11Skin/Btn23Skin/GameFightSceneSkin/
+  UIView2Skin/bloodBarSkin/bloodBarSkin2-6/bloodyelskin (web/ 根目录
+  全部皮肤, 此前仅作其他宿主测试夹具引用, 本步补齐
+  src/root_skin_data.mjs)。宿主核旧: Btn0 EXML77 (渠道窗26只登记
+  不推进/本体51) e:Button 只有 iconDisplay 无 labelDisplay label
+  永不显; Btn11 EXML9 (UIView2 四钮+debugView 五钮) 无 iconDisplay
+  icon 永不显、底图恒空串; Btn23 EXML10 (CreateRole2/ZhuanZhi
+  job+boy/girl) 宿主 e:Button 非 ToggleButton, selected 态靠
+  CreateRoleView2.updateRole 手动设 currentState, gameMode1 时
+  job1/3 隐、job2 借 job1 label 且 selected.source=login_zs_1;
+  GameFightScene EXML0/JS1 app.GameSceneView (_mapgBgImge 旧拼写,
+  initUI 关 touch 挂 map, 滚动钳制 visible/x/y, source 不改);
+  UIView2 EXML0/JS0 疑死 (btn3-6 全隐、x302/445 溢出宽212);
+  bloodBar EXML0/JS1 app.CharNameLabel (构造建 ProgressBar 后立刻
+  设 labelDisplay.size, 只 addChild 名字标签 _hpBar 未见挂树,
+  updateHp 上限钳制无下限、updateMaxHp 不刷新 value);
+  bloodBar2 EXML6 无 labelDisplay, bloodBar3 EXML2/4 EXML1 label
+  visible=false 赋了不显, bloodBar5/6 EXML各1 默认文案 "58/199"
+  残留, ProgressBar 标签默认公式 value+" / "+maximum;
+  bloodyel EXML0/JS0 疑死黄条。新增 10 项测试, 切片 ?skin=rootskin
+  skinpage0-2 (0=Btn23 selectJob gameMode1, 1=bloodBarSkin5
+  setValue 58/199, 2=GameFightScene mapBg, 皮肤文件随页切换),
+  check rootskin=sample[0-2|-empty]。真实核对: sample 节点5/Image
+  命中3缺失0/未赋值1/宿主缺失无/越界2, sample1 节点3/命中1/
+  未赋值0/越界0, sample2 节点2/命中1/未赋值0/越界0,
+  sample-empty 未赋值3; 其余九皮肤真实文件节点1/3/5/3/2/3/3/3/3、
+  宿主缺失均无; commoncontrol 回归不变 (节点2/命中1/未赋值0)。
+  全套 1320/1320 (1310+10), 未 live 复连, 像素对照仍待
+  (无 chromium)。未核清: CharNameLabel _hpBar 是否别处挂树/
+  UIView2 与 bloodyelskin 动态引用/eui.Button 状态落点。下一步
+  候选 (只本体): 其余本体目录面板 (CreateRole/Warehouse/role 等)/
+  交互层/像素对照; 分发签名/UI 双套/网页版去留等楼主拍板项
+  不擅自决定、不重复催问。
