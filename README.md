@@ -8500,3 +8500,117 @@
   分发签名/UI 双套/网页版
   去留等楼主拍板项不擅自
   决定、不重复催问。
+- YY 大厅特权子窗三宿主
+  YYLobbyPrivilegesWinSkin+
+  YYLobbyPrivilegesTabSkin+
+  YYLobbyPrivilegesGiftItemSkin
+  (YYLobbyPrivilegesWin+
+  TabView+GiftItemView,
+  1027x690/185x59/657x115)
+  1:1 赋值层+切片接线
+  (2026-12-31, 1:1 界面重写
+  第一百一十四步, tips/common
+  系统第三十三步):
+  YYPlayFunConfig id1 icon_dttq
+  子窗。dragDropUI apay_bg2_png+
+  两 apay_tab_bg scale9+
+  closeBtn 61x57 内联 apay_x2+
+  infoGroup 内 YY_bt1 标题+
+  bgImage YY_banner2+downImg
+  YY_t_ljxz+otherScroller 内
+  otherList GiftItem 纵排+
+  noviceGrp 内 YY_bg2_png+
+  YY_t_xslb+receiveBtn 176x85
+  内联 YY_btn_ljlq+receiveImg+
+  redPoint+noviceList
+  ItemBase 横排, btnScroller 内
+  tabBar Tab 纵排 gap8; Tab
+  YY_yq_1/down YY_yq_2+
+  labelDisplay size25 bold+
+  redPoint YY_yq_jiang;
+  GiftItem apay_liebiao_bg_png+
+  curDay+rewards ItemBase 横排+
+  receiveBtn 113x46「领取奖励」
+  内联 btn_apay+receiveImg+
+  redPoint。真实配置
+  YYMemberConfig={} 空表
+  (四组全缺), 空表 noviceList
+  不赋值/otherData 空, 样本
+  注入合成配置/YYInfo。
+  怪癖: open 参数忽略、
+  _curIndex=0+四页签
+  (新手/登录/等级/YY贵族)+
+  setOpenIndex(0), updateCurInfo
+  _curIndex=-1 时 noop,
+  checkIsOpen 0-3 恒真其余
+  preventDefault; case0
+  freshmanGift 真才赋
+  noviceList (缺残留旧),
+  已领钮隐+已领图、未领
+  currentState="up"+红点、
+  非 YY "disabled"; case1-3
+  for..in 逐条 day 自增
+  (login rewards 原样/level
+  awards+lvl/noble yyLv=
+  [4,16,64][s-1] 第四条
+  undefined 文案替
+  undefined), 组缺照样
+  replaceAll 清空, default
+  无支只剩开头四赋值;
+  downImg 第三方下载函数+
+  reporting 只透出绝不真执行,
+  新手领取 send_25_3/行
+  send_25_4/5/6 只透出,
+  非 YY/无 YYInfo 弹 Tips94,
+  已领点钮静默 noop; Tab
+  四消息防抖 500ms 红点
+  updateYYRed>0, txt 空串
+  label 残留; GiftItem
+  type1-3 非 YY 支 enabled=
+  false 不设 currentState,
+  type3 判 YYIdentity>=day
+  不是 yyLv, type4 超玩不查
+  pfID、未达只 disabled 且
+  enabled 保持 true、vip 不足
+  弹 Tips95 (send_25_10
+  只透出), data 假残留。
+  新增 15 项测试 (本文件
+  15 项), 切片 ?skin=yylobby
+  skinpage0-2 (0=YY 新手礼
+  未领点领取透出 send25_3,
+  1=登录礼页可领/已领/未到
+  三态+点行 send25_4,
+  2=非 YY 贵族礼页四行+
+  downImg 透出+Tips94),
+  check yylobby=sample[0-2|-empty]。
+  真实核对: sample0 节点66/
+  Image 命中29 缺失0/未赋值0/
+  宿主缺失无/越界0,
+  noviceList 2 项 rect
+  549,425 126x60, tabBar 4 项
+  content 185x260; sample1
+  节点132/命中53/未赋值0,
+  otherList 3 行 content
+  662x360, 嵌套 rewards 各1项;
+  sample2 节点154/命中61/
+  未赋值0, otherList 4 行
+  content 662x481 (第4行出
+  Scroller 裁剪, 矩形越界18
+  为滚动内容); sample-empty
+  节点32/命中11/未赋值10;
+  yywxgift 回归不变 (节点24/
+  命中10/未赋值0)。全套
+  1313/1313, 未 live 复连,
+  像素对照仍待 (无 chromium)。
+  未核清: gIRYTi 基类调用序/
+  updateYYRed 内部计数/
+  MouseScroller/RedDotControl
+  内部/ItemBase data setter/
+  YYInfo 来源。下一步:
+  allPlatformFuli 其余子窗
+  (YYMemberWin/YYChaoWanWin)
+  或其余 common 小皮肤
+  (bar1Skin/btn11Skin 等);
+  分发签名/UI 双套/网页版
+  去留等楼主拍板项不擅自
+  决定、不重复催问。
