@@ -8816,3 +8816,115 @@
   分发签名/UI 双套/网页版
   去留等楼主拍板项不擅自
   决定、不重复催问。
+- QQ 大厅特权窗三宿主
+  QQLobbyPrivilegesWinSkin+
+  QQLobbyPrivilegesTabSkin+
+  YYLobbyPrivilegesGiftItemSkin
+  (行皮肤复用 YY 版)
+  1:1 赋值层+切片接线
+  (2026-12-31, 1:1 界面重写
+  第一百一十七步, tips/common
+  系统第三十六步):
+  allPlatformFuli 盘点:
+  YY 五窗+4366 窗已做,
+  其余平台子窗未做
+  (QQ/360/37/7game/Ku25/
+  ludashi/platformFuli/
+  sogou/tanwan 等 19 目录),
+  本步选 QQ 大厅特权
+  (PlayFunConfig id57
+  icon_qqdating 入口)。
+  dragDropUI apay_bg2_png+
+  biaoti_qqdating 标题+
+  banner_qqdating+两
+  com_bg_kuang_6 scale9+
+  btnScroller tabBar 复用
+  QQ Tab (185x59 qq_bt1/2)+
+  otherScroller otherList
+  复用 YY GiftItem 行皮肤+
+  noviceGrp (qqdt_meir_erji+
+  noviceTitleImg+receiveBtn
+  内联 fc_btn_2+receiveImg+
+  redPoint+noviceList
+  ItemBase 横排)+closeBtn
+  61x57 内联 apay_x2。
+  真实 PlatformQQConfig={}/
+  LoginQQConfig={} 双空表
+  (noviceList 不赋值残留、
+  成长页 replaceAll([])
+  清空), 样本注入合成配置/
+  QQGiftInfo/level/isQQpf/
+  loginWay。
+  怪癖: isQQpf() 旧代码
+  写死恒 false——RuleIcon
+  入口永不挂、updateQQRed
+  恒 0 页签红点永不亮、
+  新手/每日 receiveBtn 恒
+  disabled 态但 enabled
+  未置 false 点之弹 Tips127、
+  成长行只 enabled=false
+  currentState 保持 "";
+  open 末尾 send_32_7 只
+  透出; setOpenIndex 先全隐
+  五件, reward 缺 noviceList
+  残留上一页不清, 其余 idx
+  五件全隐两表残留,
+  PlatformQQConfig null
+  新手/每日页读 reward 抛
+  (标题已换) 成长页
+  LoginQQConfig null 有守卫
+  不抛; 礼包位非 0 非 1
+  显示/点击/红点三口径
+  不一致 (显示未领、点击
+  静默、红点不红);
+  成长行 onTouch 无守卫
+  已领照样 send_32_9,
+  type!=1 curDay 残留;
+  updateQQRed 成长位计数
+  逐条自增不看 id 与行按
+  day=id 判位可错位;
+  send_32_7/8/9/10 只透出。
+  新增 15 项测试 (本文件
+  15 项), 切片
+  ?skin=qqlobby
+  skinpage0-2 (0=QQ level50
+  新手未领 clickReceive
+  send32_8 后切成长页点
+  已领行照样 send32_9,
+  1=真实 isQQpf 恒假新手
+  disabled 点领取 Tips127
+  后切每日页, 2=全领已领图
+  显后 tabTouch5 五件全隐
+  残留), check
+  qqlobby=sample[0-2|-empty]。
+  真实核对: sample0
+  节点137/Image 命中55
+  缺失0/未赋值0/宿主缺失无/
+  越界1, tabBar 3 项
+  content 185x193,
+  otherList 3 行 content
+  662x360; sample1/2
+  节点53/命中21/未赋值0;
+  sample-empty 节点32/
+  命中10/未赋值10;
+  yychaowan 回归不变
+  (sample0 节点183/命中67/
+  未赋值0)。全套
+  1357/1357, 未 live 复连,
+  像素对照仍待 (无 chromium)。
+  未核清: gIRYTi 基类调用序/
+  RedDotControl 内部/ItemBase
+  data setter/QQGiftInfo
+  来源/propSet.mBjV() 语义/
+  MouseScroller 内部/isQQpf
+  写死恒假是渠道裁剪还是
+  残留。
+  下一步: allPlatformFuli
+  其余平台子窗 (QQ 蓝钻/
+  QQVipFuLi/360/37 等,
+  外链只透出) 或其余
+  common 小皮肤
+  (bar1Skin/btn11Skin 等);
+  分发签名/UI 双套/网页版
+  去留等楼主拍板项不擅自
+  决定、不重复催问。

@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|yyfuli|yywxgift|yylobby|yymember|yychaowan 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|fuli4366|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargegamecat|rechargerequest|recharge4366|rechargeqrcode|rechargeqq|rechargef1|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|yyfuli|yywxgift|yylobby|yymember|yychaowan|qqlobby 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -693,6 +693,11 @@ import { yyChaoWanSkinData,
   applyYyChaoWanSkinData,
   yyChaoWanSkinSignature }
   from "../src/yy_chaowan_skin_data.mjs";
+import { qqLobbyPrivilegesSkinData,
+  qqLobbyListItemsFor,
+  applyQqLobbySkinData,
+  qqLobbySkinSignature }
+  from "../src/qq_lobby_privileges_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -891,7 +896,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "circletips", "commonview",
   "versionupdate", "activitycommon",
   "yyfuli", "yywxgift", "yylobby",
-  "yymember", "yychaowan"]
+  "yymember", "yychaowan", "qqlobby"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -5203,6 +5208,75 @@ const buildYyChaoWanSkinData =
       { type: "clickDaily", index: 0 }] });
 };
 
+
+// QQ 大厅特权窗三宿主
+// QQLobbyPrivilegesWinSkin
+// 覆盖层数据: 无参数未赋值
+// 空态; ?skinpage=0/1/2 样本
+// (0=QQ level50 新手未领
+// clickReceive send32_8 后
+// 切成长页点已领行照样
+// send32_9, 1=真实 isQQpf
+// 恒假新手 disabled 点领取
+// Tips127 后切每日页,
+// 2=新手/每日全领已领图显
+// 后 tabTouch5 五件全隐
+// 残留; 样本配置合成, 真实
+// PlatformQQConfig/
+// LoginQQConfig 为空表、
+// isQQpf 写死恒假)。
+const buildQqLobbySkinData =
+  (page) => {
+  if (page == null || page === -1)
+    return qqLobbyPrivilegesSkinData({});
+  const env = {
+    platformQQConfig: {
+      reward1: [{ id: 101, type: 0,
+          count: 1 },
+        { id: 102, type: 0, count: 2 }],
+      reward2: [{ id: 103, type: 0,
+        count: 1 }] },
+    loginQQConfig: {
+      a: { id: 1, level: 10,
+        reward: [{ id: 101, type: 0,
+          count: 1 }] },
+      b: { id: 2, level: 30,
+        reward: [{ id: 102, type: 0,
+          count: 1 },
+          { id: 103, type: 0, count: 2 }] },
+      c: { id: 3, level: 99,
+        reward: [{ id: 104, type: 0,
+          count: 1 }] } },
+    qqGiftInfo: { ifRegisterGift: 0,
+      isActiveGift: 0, isLevelGift: 1 },
+    level: 50, isQQpf: true,
+    loginWay: 1 };
+  if (page === 1 || page === "1")
+    return qqLobbyPrivilegesSkinData({
+      env: { ...env, isQQpf: false },
+      events: [{ type: "initUI" },
+        { type: "open" },
+        { type: "clickReceive" },
+        { type: "tabTouch", index: 2 }] });
+  if (page === 2 || page === "2")
+    return qqLobbyPrivilegesSkinData({
+      env: { ...env, qqGiftInfo: {
+        ifRegisterGift: 1,
+        isActiveGift: 1,
+        isLevelGift: 7 } },
+      events: [{ type: "initUI" },
+        { type: "open" },
+        { type: "tabTouch", index: 2 },
+        { type: "tabTouch", index: 5 }] });
+  return qqLobbyPrivilegesSkinData({
+    env,
+    events: [{ type: "initUI" },
+      { type: "open" },
+      { type: "clickReceive" },
+      { type: "tabTouch", index: 1 },
+      { type: "clickGift", index: 0 }] });
+};
+
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -5318,7 +5392,9 @@ const checkSkinRebuild = (now) => {
       || skinKind
         === "yymember"
       || skinKind
-        === "yychaowan") {
+        === "yychaowan"
+      || skinKind
+        === "qqlobby") {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
       : skinKind === "mail" ? buildMailSkinData()
@@ -5513,6 +5589,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "yychaowan"
         ? buildYyChaoWanSkinData(
             params.get("skinpage"))
+      : skinKind === "qqlobby"
+        ? buildQqLobbySkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -5698,6 +5777,8 @@ const checkSkinRebuild = (now) => {
         ? yyMemberSkinSignature(data)
       : skinKind === "yychaowan"
         ? yyChaoWanSkinSignature(data)
+      : skinKind === "qqlobby"
+        ? qqLobbySkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -5929,6 +6010,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/allPlatformFuli/YY/YYMember/YYMemberWinSkin.exml"
                   : skinKind === "yychaowan"
                     ? "resource/eui_skins/web/allPlatformFuli/YY/YYChaoWan/YYChaoWanWinSkin.exml"
+                  : skinKind === "qqlobby"
+                    ? "resource/eui_skins/web/allPlatformFuli/QQFuli/QQLobbyPrivilegesWinSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "rechargegamecat"
@@ -6120,7 +6203,9 @@ if (skinInfo.enabled) {
       || skinKind
         === "yymember"
       || skinKind
-        === "yychaowan") {
+        === "yychaowan"
+      || skinKind
+        === "qqlobby") {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
         ? buildAchievementSkinData()
@@ -6315,6 +6400,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "yychaowan"
           ? buildYyChaoWanSkinData(
+              params.get("skinpage"))
+        : skinKind === "qqlobby"
+          ? buildQqLobbySkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -6549,6 +6637,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "yychaowan"
           ? yyChaoWanSkinSignature(
+              listData)
+        : skinKind === "qqlobby"
+          ? qqLobbySkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -6821,6 +6912,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "yychaowan"
                     ? yyChaoWanListItemsFor(
+                        data)
+                  : skinKind === "qqlobby"
+                    ? qqLobbyListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -7185,6 +7279,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "yychaowan"
                     ? applyYyChaoWanSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "qqlobby"
+                    ? applyQqLobbySkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -7652,6 +7749,8 @@ if (skinInfo.enabled) {
                       ? "YyMember"
                       : skinKind === "yychaowan"
                       ? "YyChaoWan"
+                      : skinKind === "qqlobby"
+                      ? "QqLobby"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -8224,6 +8323,16 @@ if (skinInfo.enabled) {
         ? ` yyChaoWan ${data.className}`
           + ` 页签${data.curIndex}`
           + ` 等级${data.chaowanLvText}`
+          + ` 红点${data.tabBarReds}`
+          + ` 发送${data.sendCount}`
+          + ` 行动${data.action}`
+          + ` 分支${data.branch}`
+          + (data.threw
+            ? ` 抛错${data.throwStage}` : "")
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "qqlobby" && data
+        ? ` qqLobby ${data.className}`
+          + ` 页签${data.curIndex}`
           + ` 红点${data.tabBarReds}`
           + ` 发送${data.sendCount}`
           + ` 行动${data.action}`
