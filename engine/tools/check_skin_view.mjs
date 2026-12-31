@@ -91,6 +91,7 @@
 //     mainbtn=sample[0-2|-empty] /
 //     miscbtn=sample[0-2|-empty] /
 //     viewframe=sample[0-2|-empty] /
+//     commoncontrol=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -464,6 +465,10 @@ import { viewFrameSkinData,
   viewFrameListItemsFor,
   applyViewFrameSkinData }
   from "../src/view_frame_skin_data.mjs";
+import { commonControlSkinData,
+  commonControlListItemsFor,
+  applyCommonControlSkinData }
+  from "../src/common_control_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -764,7 +769,22 @@ const viewFrameCaseEarly =
   ? -1
   : Number(viewFrameArg?.slice(
       "viewframe=sample".length)) || 0;
-const skinRel = viewFrameArg
+const commonControlArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "commoncontrol=sample"));
+const commonControlCaseEarly =
+  commonControlArg === "commoncontrol=sample-empty"
+  ? -1
+  : Number(commonControlArg?.slice(
+      "commoncontrol=sample".length)) || 0;
+const skinRel = commonControlArg
+  ? (commonControlCaseEarly === 2
+    ? "resource/eui_skins/web/common/monsterTalk/MonsterTalkSkin.exml"
+    : commonControlCaseEarly === 1
+    ? "resource/eui_skins/web/common/moneyPanelSkin.exml"
+    : "resource/eui_skins/web/common/CheckBox2.exml")
+  : viewFrameArg
   ? (viewFrameCaseEarly === 2
     ? "resource/eui_skins/web/common/UIViewFrameSkin2.exml"
     : viewFrameCaseEarly === 1
@@ -2653,6 +2673,40 @@ const buildViewFrameSample = (page) => {
   return viewFrameSkinData({
     event: "setTitle",
     params: { value: "首领" } });
+};
+// commoncontrol=
+// sample[0-2|-empty]:
+// (0=CheckBox2 selected,
+// 1=moneyPanel setData+setCount,
+// 2=MonsterTalk open),
+// -empty 未赋值
+const commonControlSample = !!commonControlArg;
+const commonControlCase = commonControlCaseEarly;
+let commonControlData = null;
+const buildCommonControlSample = (page) => {
+  if (page == null || page === -1)
+    return commonControlSkinData({});
+  if (page === 1)
+    return commonControlSkinData({
+      skin: "moneyPanelSkin",
+      event: "setCount",
+      params: { value: "1,000" },
+      prev: commonControlSkinData({
+        skin: "moneyPanelSkin",
+        event: "setData",
+        params: { value: 4, hover: true,
+          row: { id: 4, icon: "x",
+            description: "元宝" } } }) });
+  if (page === 2)
+    return commonControlSkinData({
+      skin: "MonsterTalkSkin",
+      event: "openTalk",
+      params: { text: "小心前方",
+        x: 100, y: 200 } });
+  return commonControlSkinData({
+    event: "setSelected",
+    params: { value: true,
+      label: "CheckBox" } });
 };
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
@@ -6358,6 +6412,12 @@ if (viewFrameSample) {
   effectiveListItemsFor =
     viewFrameListItemsFor(viewFrameData);
 }
+if (commonControlSample) {
+  commonControlData =
+    buildCommonControlSample(commonControlCase);
+  effectiveListItemsFor =
+    commonControlListItemsFor(commonControlData);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -6790,6 +6850,10 @@ if (miscBtnData) {
 if (viewFrameData) {
   applyViewFrameSkinData(probe,
     viewFrameData, { resIndex });
+}
+if (commonControlData) {
+  applyCommonControlSkinData(probe,
+    commonControlData, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -7224,6 +7288,10 @@ const miscBtnStats = miscBtnData
 const viewFrameStats = viewFrameData
   ? applyViewFrameSkinData(list,
       viewFrameData, { resIndex })
+  : null;
+const commonControlStats = commonControlData
+  ? applyCommonControlSkinData(list,
+      commonControlData, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -10051,6 +10119,30 @@ if (viewFrameStats) {
     + ` 未赋值`
     + ` ${viewFrameStats.unassigned}`
     + ` 宿主缺失 ${viewFrameStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (commonControlStats) {
+  const fd = commonControlData;
+  console.log(`commoncontrol样本: case`
+    + ` ${commonControlCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 状态${fd.currentState}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`commoncontrol赋值: source命中`
+    + ` ${commonControlStats.sourceHit}`
+    + ` 缺失`
+    + ` ${commonControlStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${commonControlStats.unassigned}`
+    + ` 宿主缺失 ${commonControlStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

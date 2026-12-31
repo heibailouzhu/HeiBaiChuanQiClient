@@ -9858,3 +9858,40 @@
   ActWleFareTab/monsterTalk 等)/role 等本体面板/交互层/
   像素对照; 分发签名/UI 双套/网页版去留等楼主拍板项不擅自
   决定、不重复催问。
+- common 其余控件小皮肤组七皮肤 1:1 赋值层 (2027-01-01, 1:1 界面重写
+  第一百三十一步): CheckBox2/CheckBox3/HSlider1Skin/SelectInputSkin/
+  moneyPanelSkin/ActWleFareTabSkin/MonsterTalkSkin (common 目录除外部
+  渠道 YYPlatformFuLiWinSkin 外剩余控件皮肤, 此前各宿主窗只引用皮肤
+  名/部件, 本步补齐 src/common_control_skin_data.mjs)。宿主核旧:
+  CheckBox2 EXML19/CheckBox3 EXML5 全 e:CheckBox (无 labelDisplay,
+  label 只存值永不显, disabled 图与 down 同为勾选图, CheckBox3
+  min34x36 大于皮肤 25x24); HSlider1Skin EXML5 设置页五条 e:HSlider
+  经 app.ComHSlider 包裹 (HsValue 标签 floor 取整、滑杆存原值,
+  onChange 只改标签、onChangeEnd 才派 SET_HSLIDER, 容器空不 init
+  赋值抛错, destory 旧拼写不清 hSlider/hsLab, 设置页 range 0/100
+  第5条 type21); SelectInputSkin EXML3 app:SelectInput (构造不设
+  skinName, dataProvider 包 ArrayCollection, itemRenderer 默认皮肤
+  MainSelectItem, onClikcItem 旧拼写回调后恒 hide, showView 一帧后
+  才挂 stage tap 防自关, direction 2==t 宽松等切 group top/bottom,
+  close 清回调回池 list 但 dataProvider 不清); moneyPanelSkin EXML9
+  +JS 代码建1 app:moneyPanel (setData 行缺残留不清, 1<=e<5 按行 id
+  查 iconArr 四图否则 n.icon 强转串, hover 重复挂监听, setCount
+  富文本原文透出, moneyMove 悬停 TIPS_MONEY); ActWleFareTabSkin
+  EXML1 活动福利 tabItem 渲染器 app.SignAwardTabItem (dataChanged
+  signData=data 后读 tabName, data 空抛错已置空, flqd_tab2 盖层
+  down 态隐, redPoint 无 skinName/img 子件 visible 真也不显图);
+  MonsterTalkSkin EXML0/JS1 app.MonsterTalkView (touch 全关, open
+  缺参 undefined 照赋, 8000ms 定时重复 open 不重置, close 残留
+  txtDesc)。新增 10 项测试, 切片 ?skin=commoncontrol skinpage0-2
+  (0=CheckBox2 selected, 1=moneyPanel setData+setCount, 2=MonsterTalk
+  open, 皮肤文件随页切换), check commoncontrol=sample[0-2|-empty]。
+  真实核对: sample 节点2/Image 命中1缺失0/未赋值0/宿主缺失无/越界1,
+  sample1 节点4/命中2/未赋值0/越界2, sample2 节点4/命中2/未赋值0/
+  越界4, sample-empty 未赋值1; 其余四皮肤真实文件节点1/2/3/4、
+  Image 全命中, 越界0/2/3/0; viewframe 回归不变 (节点8/命中2/
+  未赋值1)。全套 1310/1310 (1300+10), 未 live 复连, 像素对照仍待
+  (无 chromium)。未核清: eui.CheckBox/HSlider/TabBar 内部状态落点/
+  NumericalIcon 真实行/MainSelectItem 皮肤本体/RedDotControl 主题
+  默认皮肤。下一步候选 (只本体): 根目录小皮肤 (bloodBar 组/Btn0/
+  Btn11/Btn23/UIView2 等)/其余本体目录面板/交互层/像素对照;
+  分发签名/UI 双套/网页版去留等楼主拍板项不擅自决定、不重复催问。

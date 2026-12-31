@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -668,6 +668,11 @@ import { viewFrameSkinData,
   applyViewFrameSkinData,
   viewFrameSkinSignature }
   from "../src/view_frame_skin_data.mjs";
+import { commonControlSkinData,
+  commonControlListItemsFor,
+  applyCommonControlSkinData,
+  commonControlSkinSignature }
+  from "../src/common_control_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -863,7 +868,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "circletips", "commonview",
   "versionupdate", "activitycommon",
   "itemcell", "barreddot", "btn",
-  "mainbtn", "miscbtn", "viewframe"]
+  "mainbtn", "miscbtn", "viewframe",
+  "commoncontrol"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -4948,6 +4954,39 @@ const buildViewFrameSkinData =
     event: "setTitle",
     params: { value: "首领" } });
 };
+// common 其余控件小皮肤组
+// 七皮肤覆盖层数据: 无参数
+// 未赋值空态; ?skinpage=0/1/2
+// 样本 (0=CheckBox2 selected,
+// 1=moneyPanel setData+setCount,
+// 2=MonsterTalk open,
+// 皮肤文件随页切换)。
+const buildCommonControlSkinData =
+  (page) => {
+  if (page == null || page === -1)
+    return commonControlSkinData({});
+  if (page === 1 || page === "1")
+    return commonControlSkinData({
+      skin: "moneyPanelSkin",
+      event: "setCount",
+      params: { value: "1,000" },
+      prev: commonControlSkinData({
+        skin: "moneyPanelSkin",
+        event: "setData",
+        params: { value: 4, hover: true,
+          row: { id: 4, icon: "x",
+            description: "元宝" } } }) });
+  if (page === 2 || page === "2")
+    return commonControlSkinData({
+      skin: "MonsterTalkSkin",
+      event: "openTalk",
+      params: { text: "小心前方",
+        x: 100, y: 200 } });
+  return commonControlSkinData({
+    event: "setSelected",
+    params: { value: true,
+      label: "CheckBox" } });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -5060,6 +5099,8 @@ const checkSkinRebuild = (now) => {
         === "miscbtn"
       || skinKind
         === "viewframe"
+      || skinKind
+        === "commoncontrol"
       ) {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
@@ -5246,6 +5287,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "viewframe"
         ? buildViewFrameSkinData(
             params.get("skinpage"))
+      : skinKind === "commoncontrol"
+        ? buildCommonControlSkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -5421,6 +5465,8 @@ const checkSkinRebuild = (now) => {
         ? miscBtnSkinSignature(data)
       : skinKind === "viewframe"
         ? viewFrameSkinSignature(data)
+      : skinKind === "commoncontrol"
+        ? commonControlSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -5662,6 +5708,12 @@ if (skinInfo.enabled) {
                       : params.get("skinpage") === "1"
                       ? "resource/eui_skins/web/common/UIViewFrameSkin.exml"
                       : "resource/eui_skins/web/common/ViewBgWin1Skin.exml")
+                  : skinKind === "commoncontrol"
+                    ? (params.get("skinpage") === "2"
+                      ? "resource/eui_skins/web/common/monsterTalk/MonsterTalkSkin.exml"
+                      : params.get("skinpage") === "1"
+                      ? "resource/eui_skins/web/common/moneyPanelSkin.exml"
+                      : "resource/eui_skins/web/common/CheckBox2.exml")
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "recharge"
@@ -5848,6 +5900,8 @@ if (skinInfo.enabled) {
         === "miscbtn"
       || skinKind
         === "viewframe"
+      || skinKind
+        === "commoncontrol"
       ) {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
@@ -6034,6 +6088,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "viewframe"
           ? buildViewFrameSkinData(
+              params.get("skinpage"))
+        : skinKind === "commoncontrol"
+          ? buildCommonControlSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -6254,6 +6311,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "viewframe"
           ? viewFrameSkinSignature(
+              listData)
+        : skinKind === "commoncontrol"
+          ? commonControlSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -6512,6 +6572,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "viewframe"
                     ? viewFrameListItemsFor(
+                        data)
+                  : skinKind === "commoncontrol"
+                    ? commonControlListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -6864,6 +6927,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "viewframe"
                     ? applyViewFrameSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "commoncontrol"
+                    ? applyCommonControlSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -7318,6 +7384,8 @@ if (skinInfo.enabled) {
                       ? "MiscBtn"
                       : skinKind === "viewframe"
                       ? "ViewFrame"
+                      : skinKind === "commoncontrol"
+                      ? "CommonControl"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -7847,6 +7915,12 @@ if (skinInfo.enabled) {
           + ` 分支${data.branch}`
           + ` 状态${data.currentState}`
           + ` 标题${data.title}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "commoncontrol" && data
+        ? ` commoncontrol ${data.skinName}`
+          + ` 宿主${data.host}`
+          + ` 分支${data.branch}`
+          + ` 状态${data.currentState}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "recyclewin" && data
         ? ` 回收父壳标题${data.title}`
