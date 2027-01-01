@@ -114,6 +114,7 @@
 //     dimensionboss=sample[0-2|-empty] /
 //     activitywelfare=sample[0-2|-empty] /
 //     onlinerewardstips=sample[0-2|-empty] /
+//     vipprivilege=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -278,6 +279,10 @@ import { onlineRewardsSkinData,
   onlineRewardsTipsListItemsFor,
   applyOnlineRewardsTipsSkinData }
   from "../src/online_rewards_skin_data.mjs";
+import { vipPrivilegeSkinData,
+  vipPrivilegeListItemsFor,
+  applyVipPrivilegeSkinData }
+  from "../src/vip_privilege_skin_data.mjs";
 import { secretLandSkinData,
   secretLandListItemsFor,
   applySecretLandSkinData }
@@ -1103,7 +1108,19 @@ const onlinerewardstipsCaseEarly =
   ? -1
   : Number(onlinerewardstipsArg?.slice(
       "onlinerewardstips=sample".length)) || 0;
-const skinRel = onlinerewardstipsArg
+const vipprivilegeArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "vipprivilege=sample"));
+const vipprivilegeCaseEarly =
+  vipprivilegeArg
+    === "vipprivilege=sample-empty"
+  ? -1
+  : Number(vipprivilegeArg?.slice(
+      "vipprivilege=sample".length)) || 0;
+const skinRel = vipprivilegeArg
+  ? "resource/eui_skins/web/vipPrivilege/VipPrivilegeViewSkin.exml"
+  : onlinerewardstipsArg
   ? "resource/eui_skins/web/onlineRewards/OnlineRewardsTipsViewSkin.exml"
   : activitywelfareArg
   ? "resource/eui_skins/web/activityWelfare/ActivityWlelfareViewSkin.exml"
@@ -3929,6 +3946,27 @@ const buildOnlineRewardsTipsSample = (page) => {
         actInfo: { info: { index: 1,
           time: firstTime - 100 } } } }) });
 };
+// vipprivilege=sample[0-2|-empty]:
+// 真实 StdItems 表注入 (0=open 6
+// 橙星, 1=open 7 橙月, 2=open 8
+// 非6/7 默认残留合成)。
+const vipprivilegeSample = !!vipprivilegeArg;
+const vipprivilegeCase = vipprivilegeCaseEarly;
+let vipprivilegeDataV = null;
+const buildVipPrivilegeSample = (page) => {
+  if (page === -1)
+    return vipPrivilegeSkinData({});
+  const level = page === 1 ? 7
+    : page === 2 ? 8 : 6;
+  const raw = vipprivilegeRaw ?? {};
+  return vipPrivilegeSkinData({
+    event: "open",
+    prev: vipPrivilegeSkinData({
+      event: "initUI" }),
+    params: { level,
+      stdItems: page === 2
+        ? undefined : raw.StdItems } });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -4026,6 +4064,7 @@ let shopbatchbuyRaw = null;
 let dimensionbossRaw = null;
 let activitywelfareRaw = null;
 let onlinerewardstipsRaw = null;
+let vipprivilegeRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -4087,7 +4126,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || shopbatchbuySample
         || dimensionbossSample
         || activitywelfareSample
-        || onlinerewardstipsSample)
+        || onlinerewardstipsSample
+        || vipprivilegeSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4098,6 +4138,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   dimensionbossRaw = pkg.raw;
   activitywelfareRaw = pkg.raw;
   onlinerewardstipsRaw = pkg.raw;
+  vipprivilegeRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -7874,6 +7915,20 @@ if (onlinerewardstipsSample) {
     onlineRewardsTipsListItemsFor(
       onlinerewardstipsDataV);
 }
+if (vipprivilegeSample) {
+  if (vipprivilegeCase === 0
+      && !vipprivilegeRaw) {
+    console.error(
+      "vipprivilege=sample 需 config.xml");
+    process.exit(2);
+  }
+  vipprivilegeDataV =
+    buildVipPrivilegeSample(
+      vipprivilegeCase);
+  effectiveListItemsFor =
+    vipPrivilegeListItemsFor(
+      vipprivilegeDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -8400,6 +8455,10 @@ if (activitywelfareDataV) {
 if (onlinerewardstipsDataV) {
   applyOnlineRewardsTipsSkinData(probe,
     onlinerewardstipsDataV, { resIndex });
+}
+if (vipprivilegeDataV) {
+  applyVipPrivilegeSkinData(probe,
+    vipprivilegeDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -8929,6 +8988,11 @@ const onlinerewardstipsStats =
   onlinerewardstipsDataV
   ? applyOnlineRewardsTipsSkinData(list,
       onlinerewardstipsDataV, { resIndex })
+  : null;
+const vipprivilegeStats =
+  vipprivilegeDataV
+  ? applyVipPrivilegeSkinData(list,
+      vipprivilegeDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -12353,6 +12417,34 @@ if (onlinerewardstipsStats) {
     + ` 未赋值`
     + ` ${onlinerewardstipsStats.unassigned}`
     + ` 宿主缺失 ${onlinerewardstipsStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (vipprivilegeStats) {
+  const fd = vipprivilegeDataV;
+  console.log(`vipprivilege样本: case`
+    + ` ${vipprivilegeCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` 等级${fd.level}`
+    + ` 列表${fd.listItems?.length ?? 0}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`vipprivilege赋值: source命中`
+    + ` ${vipprivilegeStats.sourceHit}`
+    + ` 缺失`
+    + ` ${vipprivilegeStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${vipprivilegeStats.unassigned}`
+    + ` 特权项${vipprivilegeStats.privilegeItems}`
+    + ` 物品格${vipprivilegeStats.itemBaseItems}`
+    + ` 宿主缺失 ${vipprivilegeStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

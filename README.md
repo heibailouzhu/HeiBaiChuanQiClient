@@ -11093,3 +11093,70 @@
   像素对照; 分发签名/UI 双套/网页版
   去留等楼主拍板项不擅自决定、
   不重复催问。
+- vipPrivilege 目录两皮肤 1:1 赋值层
+  (2027-01-02, 1:1 界面重写
+  第一百五十四步): VipPrivilege-
+  ViewSkin+VipPrivilegeItemSkin
+  (web/vipPrivilege 目录全部皮肤,
+  本步收官, 本体 VIP6/7 会员特权
+  说明窗, vip 主窗 btnViptq 在
+  curentShowLv>5 时开窗传等级)。
+  盘点: EXML 共 615, 类名未在现有
+  src/tools/slice/test/README 提及者
+  本步前 207 (含 allPlatformFuli
+  渠道 64 只登记不推进, 提及法高估
+  剩余), 本步后 205
+  (vipPrivilege 2->0)。宿主核旧:
+  VipPrivilegeView (400x500, EXML
+  引用 0/JS 皮肤名 1, OPENVIEW_
+  CENTER) + VipPrivilegeItem
+  (宽350, EXML 引用 1/JS 0,
+  initUI 赋 itemRenderer 覆盖
+  EXML itemRendererSkinName)。
+  怪癖照录: open 不调 super.open,
+  6==/7== 松比较 ("6" 也进), 非
+  6/7 (含无参/8) 什么都不赋,
+  标题/描述皮肤默认残留文与
+  EXML 内嵌 5 个空项照显, 先开 6
+  再开 8 旧文案列表残留不清;
+  showVip6/7 标题同、描述与五项
+  豪礼硬编码 id/count 分档, 赋值
+  序标题->描述->列表缺失抛错后项
+  不到达; initUI btnClose 绑定
+  先行缺失抛错则滚动绑定/渲染器
+  赋值不到达; close 不调
+  super.close 无 $onClose, 依次
+  unbind/removeObserve/fEHj,
+  文案列表残留; 项 dataChanged
+  itemBase.data 先行, data 空/
+  itemBase 缺失抛错 labDesc 不赋。
+  现行真实配置 (check 注入, 不入仓):
+  StdItems 十个硬编码 id 全命中
+  无 stdMissing, 含 itemEff 行。
+  新增 17 项测试, 切片
+  ?skin=vipprivilege skinpage0-2
+  (0=open6 橙星, 1=open7 橙月,
+  2=open8 默认残留), check
+  vipprivilege=sample[0-2|-empty]
+  (0/1 真实 StdItems 注入)。真实
+  核对: sample 节点97/Image 命中28
+  缺失0/未赋值3/越界0 特权项5
+  物品格5, sample1 节点97/命中27/
+  未赋值3 特权项5, sample2 节点42/
+  命中6/未赋值8 列表0, sample-empty
+  节点42/命中6/未赋值11;
+  onlinerewardstips 回归不变
+  (节点10/命中3/未赋值0)。全套
+  1690/1690 (1673+17), 未 live
+  复连, 像素对照仍待 (无
+  chromium)。未核清: vKruVZ/fEHj/
+  MouseScroller 内层 (unbind 缺失
+  宿主是否抛错)、qYVI 分段语法、
+  ItemBaseSkin 展开/overLength
+  大数格式、curentShowLv 上限
+  是否恒 <=7。下一步候选
+  (只本体): 其余本体目录面板
+  (main 剩余13/role 子目录等未
+  覆盖小组)/交互层/像素对照; 分发
+  签名/UI 双套/网页版去留等楼主
+  拍板项不擅自决定、不重复催问。

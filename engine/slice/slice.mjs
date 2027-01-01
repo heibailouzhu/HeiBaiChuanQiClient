@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto|setupdropdown|teammainadd|crystalidentify|growway|timing|magicbossinfo|shopbatchbuy|dimensionboss|activitywelfare|onlinerewardstips 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto|setupdropdown|teammainadd|crystalidentify|growway|timing|magicbossinfo|shopbatchbuy|dimensionboss|activitywelfare|onlinerewardstips|vipprivilege 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -408,6 +408,11 @@ import { onlineRewardsSkinData,
   applyOnlineRewardsTipsSkinData,
   onlineRewardsTipsSkinSignature }
   from "../src/online_rewards_skin_data.mjs";
+import { vipPrivilegeSkinData,
+  vipPrivilegeListItemsFor,
+  applyVipPrivilegeSkinData,
+  vipPrivilegeSkinSignature }
+  from "../src/vip_privilege_skin_data.mjs";
 import { secretLandSkinData,
   secretLandListItemsFor,
   applySecretLandSkinData,
@@ -988,7 +993,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "crystalidentify", "growway",
   "timing", "magicbossinfo",
   "shopbatchbuy", "dimensionboss",
-  "activitywelfare", "onlinerewardstips"]
+  "activitywelfare", "onlinerewardstips",
+  "vipprivilege"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -5812,6 +5818,20 @@ const buildOnlineRewardsTipsSkinData = (page) => {
         actInfo: { info: { index: 1,
           time: 1700 } } } }) });
 };
+// vipprivilege 两皮肤覆盖层数据:
+// ?skinpage=0/1/2 样本 (0=open 6
+// 橙星, 1=open 7 橙月, 2=open 8
+// 非6/7 什么都不赋默认残留; 合成
+// StdItems, 真实表 check 注入)。
+const buildVipPrivilegeSkinData = (page) => {
+  const level = page === 1 || page === "1" ? 7
+    : page === 2 || page === "2" ? 8 : 6;
+  return vipPrivilegeSkinData({
+    event: "open",
+    prev: vipPrivilegeSkinData({
+      event: "initUI" }),
+    params: { level } });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -5970,6 +5990,8 @@ const checkSkinRebuild = (now) => {
         === "activitywelfare"
       || skinKind
         === "onlinerewardstips"
+      || skinKind
+        === "vipprivilege"
       ) {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
@@ -6225,6 +6247,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "onlinerewardstips"
         ? buildOnlineRewardsTipsSkinData(
             params.get("skinpage"))
+      : skinKind === "vipprivilege"
+        ? buildVipPrivilegeSkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -6446,6 +6471,8 @@ const checkSkinRebuild = (now) => {
         ? activityWelfareSkinSignature(data)
       : skinKind === "onlinerewardstips"
         ? onlineRewardsTipsSkinSignature(data)
+      : skinKind === "vipprivilege"
+        ? vipPrivilegeSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -6779,6 +6806,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/activityWelfare/ActivityWlelfareViewSkin.exml"
                   : skinKind === "onlinerewardstips"
                     ? "resource/eui_skins/web/onlineRewards/OnlineRewardsTipsViewSkin.exml"
+                  : skinKind === "vipprivilege"
+                    ? "resource/eui_skins/web/vipPrivilege/VipPrivilegeViewSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "recharge"
@@ -7011,6 +7040,8 @@ if (skinInfo.enabled) {
         === "activitywelfare"
       || skinKind
         === "onlinerewardstips"
+      || skinKind
+        === "vipprivilege"
       ) {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
@@ -7266,6 +7297,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "onlinerewardstips"
           ? buildOnlineRewardsTipsSkinData(
+              params.get("skinpage"))
+        : skinKind === "vipprivilege"
+          ? buildVipPrivilegeSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -7555,6 +7589,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "onlinerewardstips"
           ? onlineRewardsTipsSkinSignature(
+              listData)
+        : skinKind === "vipprivilege"
+          ? vipPrivilegeSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -7882,6 +7919,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "onlinerewardstips"
                     ? onlineRewardsTipsListItemsFor(
+                        data)
+                  : skinKind === "vipprivilege"
+                    ? vipPrivilegeListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -8303,6 +8343,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "onlinerewardstips"
                     ? applyOnlineRewardsTipsSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "vipprivilege"
+                    ? applyVipPrivilegeSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -8805,6 +8848,8 @@ if (skinInfo.enabled) {
                       ? "ActivityWelfare"
                       : skinKind === "onlinerewardstips"
                       ? "OnlineRewardsTips"
+                      : skinKind === "vipprivilege"
+                      ? "VipPrivilege"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -9488,6 +9533,13 @@ if (skinInfo.enabled) {
           + ` 分支${data.branch}`
           + ` 抛错${data.threw}`
           + ` 关闭${data.closed}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "vipprivilege" && data
+        ? ` vipprivilege ${data.skinName}`
+          + ` 宿主${data.host}`
+          + ` 分支${data.branch}`
+          + ` 等级${data.level}`
+          + ` 列表${data.listItems?.length ?? 0}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "recyclewin" && data
         ? ` 回收父壳标题${data.title}`
