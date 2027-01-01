@@ -10481,3 +10481,60 @@
   小组)/交互层/像素对照; 分发
   签名/UI 双套/网页版去留等楼主
   拍板项不擅自决定、不重复催问。
+- team 目录剩余两皮肤 1:1 赋值层
+  (2027-01-01, 1:1 界面重写
+  第一百四十五步): TeamMainViewSkin/
+  TeamAddViewSkin (web/team 目录此前
+  未覆盖的剩余两皮肤, team 目录收官,
+  本体主界面小队条+邀请组队输入窗)。
+  盘点: EXML 共 615, 类名未在现有
+  src/tools/slice/test/README 提及者
+  本步前 229 (含 allPlatformFuli
+  渠道 64 只登记不推进, 提及法高估
+  剩余), 本步后 227。宿主核旧:
+  TeamMainView (194x67, EXML 引用
+  0/JS 类名 4, bg visible=false,
+  gList TileLayout verticalGap2,
+  left5/top230) 全 JS 无 open 调用、
+  只有解散消息 close, 死小队条照录;
+  open 只挂四监听不刷列表, update
+  逐个 new TeamMainItemView+setData
+  但 setData 空函数, 每项恒皮肤旧文
+  「斩你个娃儿/4转125」, height=
+  37+gList.height 写 bg.height 但
+  bg 恒隐, close 清子项 teamArr=null
+  height 残留。TeamAddView (478x344,
+  EXML 引用 0/JS 类名 4, ViewBgWin5
+  框+TextInput+ConfirmBtn「确 定」)
+  initUI typeLb「请输入想要邀请入队
+  的玩家名字」, setTxt 空函数, open
+  不调父类、标题「邀请组队」+绑
+  ConfirmBtn、输入不清残留, confirm
+  trim 非空才 onSendInviteJoinTeam
+  (0,原文未 trim) 只透出+关窗, 空/
+  纯空白无提示不关窗; close destroy
+  dragDropUI 置 null, 二次 close/
+  再 open 旧抛错照录。调用方
+  TeamView addBtn 唯一打开处。新增
+  20 项测试, 切片 ?skin=teammainadd
+  skinpage0-2 (0=小队条三成员恒旧文,
+  1=邀请窗带空格确认原文透出,
+  2=纯空白确认无操作), check
+  teammainadd=sample[0-2|-empty]。
+  真实核对: sample 节点4/Image 命中
+  1缺失0/未赋值0/越界2, sample1
+  节点21/命中5/未赋值1/越界8,
+  sample2 节点21/命中5/未赋值1/
+  越界8, sample-empty 节点4/命中1/
+  未赋值2; setupdropdown 回归不变
+  (节点8/命中3/未赋值2)。全套
+  1503/1503 (1483+20), 未 live
+  复连, 像素对照仍待 (无 chromium)。
+  未核清: $onClose/HFTK/vKruVZ/fEHj
+  封装细节/TileLayout 实测 gList
+  高度/ViewBgWin5Skin 与 TextInputSkin
+  展开细节。下一步候选 (只本体):
+  其余本体目录面板 (main 剩余等未
+  覆盖小组)/交互层/像素对照; 分发
+  签名/UI 双套/网页版去留等楼主
+  拍板项不擅自决定、不重复催问。

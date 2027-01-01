@@ -105,6 +105,7 @@
 //     shacheng=sample[0-2|-empty] /
 //     ghostauto=sample[0-2|-empty] /
 //     setupdropdown=sample[0-2|-empty] /
+//     teammainadd=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -535,6 +536,10 @@ import { setupDropdownSkinData,
   setupDropdownListItemsFor,
   applySetupDropdownSkinData }
   from "../src/setup_dropdown_skin_data.mjs";
+import { teamMainAddSkinData,
+  teamMainAddListItemsFor,
+  applyTeamMainAddSkinData }
+  from "../src/team_main_add_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -969,7 +974,22 @@ const setupdropdownCaseEarly =
   ? -1
   : Number(setupdropdownArg?.slice(
       "setupdropdown=sample".length)) || 0;
-const skinRel = setupdropdownArg
+const teammainaddArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "teammainadd=sample"));
+const teammainaddCaseEarly =
+  teammainaddArg
+    === "teammainadd=sample-empty"
+  ? -1
+  : Number(teammainaddArg?.slice(
+      "teammainadd=sample".length)) || 0;
+const skinRel = teammainaddArg
+  ? (teammainaddCaseEarly === 1
+      || teammainaddCaseEarly === 2
+    ? "resource/eui_skins/web/team/TeamAddViewSkin.exml"
+    : "resource/eui_skins/web/team/TeamMainViewSkin.exml")
+  : setupdropdownArg
   ? (setupdropdownCaseEarly === 2
     ? "resource/eui_skins/web/setup/SetAIDropDownSkin.exml"
     : "resource/eui_skins/web/setup/SetDropDownSkin.exml")
@@ -3387,6 +3407,40 @@ const buildSetupdropdownSample = (page) => {
   return ev(d, "protectDefaults",
     { which: "hp1", stored: 58 });
 };
+// teammainadd=sample[0-2|-empty]:
+// (0=小队条 open+update 三成员
+// setData 空恒旧文, 1=邀请窗
+// 输入带空格确认原文发包透出,
+// 2=邀请窗纯空白确认无操作)。
+const teammainaddSample = !!teammainaddArg;
+const teammainaddCase = teammainaddCaseEarly;
+let teammainaddDataV = null;
+const buildTeammainaddSample = (page) => {
+  if (page == null || page === -1)
+    return teamMainAddSkinData({});
+  const ev = (d, event, params = {}) =>
+    teamMainAddSkinData({
+      skin: d.skinName, event, prev: d, params });
+  if (page === 1) {
+    let d = teamMainAddSkinData({
+      skin: "TeamAddViewSkin", event: "initUI" });
+    d = ev(d, "open");
+    d = ev(d, "input", { text: " 样本甲 " });
+    return ev(d, "confirm");
+  }
+  if (page === 2) {
+    let d = teamMainAddSkinData({
+      skin: "TeamAddViewSkin", event: "initUI" });
+    d = ev(d, "open");
+    d = ev(d, "input", { text: "   " });
+    return ev(d, "confirm");
+  }
+  let d = teamMainAddSkinData({ event: "initUI" });
+  d = ev(d, "open");
+  return ev(d, "updateNearTeamList", {
+    myTeamList: [{ roleId: 1 }, { roleId: 2 },
+      { roleId: 3 }] });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -3529,7 +3583,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || zhuanzhiSample
         || shachengSample
         || ghostautoSample
-        || setupdropdownSample)
+        || setupdropdownSample
+        || teammainaddSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -7197,6 +7252,14 @@ if (setupdropdownSample) {
     setupDropdownListItemsFor(
       setupdropdownDataV);
 }
+if (teammainaddSample) {
+  teammainaddDataV =
+    buildTeammainaddSample(
+      teammainaddCase);
+  effectiveListItemsFor =
+    teamMainAddListItemsFor(
+      teammainaddDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -7687,6 +7750,10 @@ if (ghostautoDataV) {
 if (setupdropdownDataV) {
   applySetupDropdownSkinData(probe,
     setupdropdownDataV, { resIndex });
+}
+if (teammainaddDataV) {
+  applyTeamMainAddSkinData(probe,
+    teammainaddDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -8179,6 +8246,10 @@ const ghostautoStats = ghostautoDataV
 const setupdropdownStats = setupdropdownDataV
   ? applySetupDropdownSkinData(list,
       setupdropdownDataV, { resIndex })
+  : null;
+const teammainaddStats = teammainaddDataV
+  ? applyTeamMainAddSkinData(list,
+      teammainaddDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -11335,6 +11406,33 @@ if (setupdropdownStats) {
     + ` 未赋值`
     + ` ${setupdropdownStats.unassigned}`
     + ` 宿主缺失 ${setupdropdownStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (teammainaddStats) {
+  const fd = teammainaddDataV;
+  console.log(`teammainadd样本: case`
+    + ` ${teammainaddCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 子项${fd.children}`
+    + ` 高${fd.height}`
+    + ` 标题${fd.title}`
+    + ` 关闭${fd.closed}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`teammainadd赋值: source命中`
+    + ` ${teammainaddStats.sourceHit}`
+    + ` 缺失`
+    + ` ${teammainaddStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${teammainaddStats.unassigned}`
+    + ` 宿主缺失 ${teammainaddStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
