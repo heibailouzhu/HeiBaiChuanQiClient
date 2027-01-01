@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto|setupdropdown|teammainadd|crystalidentify|growway|timing|magicbossinfo|shopbatchbuy|dimensionboss 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto|setupdropdown|teammainadd|crystalidentify|growway|timing|magicbossinfo|shopbatchbuy|dimensionboss|activitywelfare 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -774,6 +774,11 @@ import { dimensionBossSkinData,
   applyDimensionBossSkinData,
   dimensionBossSkinSignature }
   from "../src/dimension_boss_skin_data.mjs";
+import { activityWelfareSkinData,
+  activityWelfareListItemsFor,
+  applyActivityWelfareSkinData,
+  activityWelfareSkinSignature }
+  from "../src/activity_welfare_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -978,7 +983,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "setupdropdown", "teammainadd",
   "crystalidentify", "growway",
   "timing", "magicbossinfo",
-  "shopbatchbuy", "dimensionboss"]
+  "shopbatchbuy", "dimensionboss",
+  "activitywelfare"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -5745,6 +5751,29 @@ const buildDimensionBossSkinData = (page) => {
         hpMaxCount: 999, hpCurrent: 500,
         refreshTime: 0 } } } });
 };
+// activitywelfare 三皮肤覆盖层数据:
+// ?skinpage=0/1/2 样本 (0=主窗 open
+// 无参签到组, 1=主窗直开月卡10007
+// 赋值后关窗, 2=主窗摇钱树配置缺失
+// 抛错; 合成样本, 真实表 check 注入)。
+const buildActivityWelfareSkinData = (page) => {
+  const serverTimeMs =
+    new Date(2027, 0, 15).getTime();
+  if (page === 1 || page === "1")
+    return activityWelfareSkinData({
+      event: "open",
+      params: { serverTimeMs, args: [10007] } });
+  if (page === 2 || page === "2")
+    return activityWelfareSkinData({
+      event: "open",
+      params: { serverTimeMs, moneytree: null } });
+  return activityWelfareSkinData({
+    event: "open",
+    params: { serverTimeMs,
+      actInfo: { redDot: 2,
+        info: { signStates: 5, awardStates: 4,
+          signdays: 5 } } } });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -5899,6 +5928,8 @@ const checkSkinRebuild = (now) => {
         === "shopbatchbuy"
       || skinKind
         === "dimensionboss"
+      || skinKind
+        === "activitywelfare"
       ) {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
@@ -6148,6 +6179,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "dimensionboss"
         ? buildDimensionBossSkinData(
             params.get("skinpage"))
+      : skinKind === "activitywelfare"
+        ? buildActivityWelfareSkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -6365,6 +6399,8 @@ const checkSkinRebuild = (now) => {
         ? shopBatchBuySkinSignature(data)
       : skinKind === "dimensionboss"
         ? dimensionBossSkinSignature(data)
+      : skinKind === "activitywelfare"
+        ? activityWelfareSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -6694,6 +6730,8 @@ if (skinInfo.enabled) {
                     ? (params.get("skinpage") === "1"
                       ? "resource/eui_skins/web/dimensionBoss/DimensionBossRoleInfoSkin.exml"
                       : "resource/eui_skins/web/dimensionBoss/DimensionBossSkin.exml")
+                  : skinKind === "activitywelfare"
+                    ? "resource/eui_skins/web/activityWelfare/ActivityWlelfareViewSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "recharge"
@@ -6922,6 +6960,8 @@ if (skinInfo.enabled) {
         === "shopbatchbuy"
       || skinKind
         === "dimensionboss"
+        || skinKind
+        === "activitywelfare"
       ) {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
@@ -7171,6 +7211,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "dimensionboss"
           ? buildDimensionBossSkinData(
+              params.get("skinpage"))
+        : skinKind === "activitywelfare"
+          ? buildActivityWelfareSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -7454,6 +7497,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "dimensionboss"
           ? dimensionBossSkinSignature(
+              listData)
+        : skinKind === "activitywelfare"
+          ? activityWelfareSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -7775,6 +7821,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "dimensionboss"
                     ? dimensionBossListItemsFor(
+                        data)
+                  : skinKind === "activitywelfare"
+                    ? activityWelfareListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -8190,6 +8239,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "dimensionboss"
                     ? applyDimensionBossSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "activitywelfare"
+                    ? applyActivityWelfareSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -8688,6 +8740,8 @@ if (skinInfo.enabled) {
                       ? "ShopBatchBuy"
                       : skinKind === "dimensionboss"
                       ? "DimensionBoss"
+                      : skinKind === "activitywelfare"
+                      ? "ActivityWelfare"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -9356,6 +9410,14 @@ if (skinInfo.enabled) {
           + ` 分支${data.branch}`
           + ` 抛错${data.threw}`
           + ` hp${data.hpValue}/${data.hpMaximum}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "activitywelfare" && data
+        ? ` activitywelfare ${data.skinName}`
+          + ` 宿主${data.host}`
+          + ` 分支${data.branch}`
+          + ` 抛错${data.threw}`
+          + ` select${data.selectActivityId}`
+          + ` 关闭${data.closed}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "recyclewin" && data
         ? ` 回收父壳标题${data.title}`

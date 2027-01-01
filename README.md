@@ -10956,3 +10956,72 @@
   覆盖小组)/交互层/像素对照; 分发
   签名/UI 双套/网页版去留等楼主
   拍板项不擅自决定、不重复催问。
+- activityWelfare 目录三皮肤 1:1 赋值层
+  (2027-01-02, 1:1 界面重写
+  第一百五十二步): ActivityWlelfareViewSkin/
+  ActivityWlelfareCardItemView/
+  SignItemViewSkin (web/activityWelfare
+  目录三皮肤, 本步收官, 本体福利窗
+  签到/月卡/激活码/摇钱树, 非外部渠道,
+  拼写 Wlelfare 照旧)。盘点: EXML 共 615,
+  类名未在现有 src/tools/slice/test/README 提及者本步前
+  212 (含 allPlatformFuli 渠道 64
+  只登记不推进, 提及法高估剩余),
+  本步后 209 (activityWelfare 3->0)。宿主核
+  旧: ActivityWlelfareView (1027x690,
+  EXML 引用 0/JS 皮肤名 1),
+  ActivityWlelfareCardItem (宽400无高,
+  EXML/JS 引用 0/1, initUI 改 renderer 类),
+  SignItemView (96x95, EXML 引用 1
+  主窗 listCalenda, JS 皮肤名 0)。怪癖
+  照录: 现行 ActivityWelfareConf 只有
+  10005/10408/10149/10148/10011 五行,
+  直开月卡 10007-10010 与 "yqs" 摇钱树
+  先 setGroup/setData 赋值后无 view
+  行匹配关窗、signStates 反转串
+  s[day] 与 dayAwardInfo[GiftNums]
+  读位错位、state 从不重置、全领
+  awawardIndex 残留旧值、bmpLb_curM
+  赋文恒不显、btnSign/redDotSign/
+  lbDesc 恒不赋值、10008/10010
+  cardTimer 残留 lbDay「剩余NaN天」、
+  摇钱树奖励同 Opendaylimit 先行胜、
+  times 表 0 值被 objectToArray 吞、
+  激活码原长<5 才拒不 trim 发包、
+  close 后 dayAwardInfo=null、未 open
+  先 close tabList.removeAll 抛错。
+  现行真实配置 (check 注入, 不入仓):
+  Activity10005Config 5 档 GiftNums
+  2/5/10/18/26, Activity10007Config
+  4 行 name 各 3 行, SignPrizeConfig
+  31 行全 id826, Moneytree limit
+  zsLevel2。新增 27 项测试, 切片
+  ?skin=activitywelfare skinpage0-2
+  (0=无参签到组, 1=直开月卡10007
+  赋值后关窗, 2=摇钱树配置缺失抛错),
+  check activitywelfare=sample[0-2|-empty]
+  (0 真实表注入+合成 actInfo)。真实核对:
+  sample 节点524/Image 命中258 缺失0/
+  未赋值22/越界1 签到项31 页签6
+  奖励页签5 物品格6 (awaward5),
+  sample1 节点163/命中47/未赋值21/
+  越界1 卡项3 关闭true,
+  sample2 节点460/命中228/未赋值36/
+  越界1 抛错显形, sample-empty
+  节点105/命中24/未赋值45/越界1;
+  dimensionboss 回归不变 (节点216/
+  命中84/未赋值4)。全套
+  1659/1659 (1632+27), 未 live
+  复连, 像素对照仍待 (无
+  chromium)。未核清: vKruVZ/fEHj/
+  HFTK/Naoc/$onClose 封装、qYVI 与
+  ruleRichSegments 差异、MouseScroller/
+  RedDotControl/RuleTipsButton 内层、
+  getRedCashCow 判定、setView 子窗、
+  ItemBaseSkin 展开/overLength 大数
+  格式/剪贴板权限路径。下一步候选
+  (只本体): 其余本体目录面板
+  (main 剩余13/role 子目录等未
+  覆盖小组)/交互层/像素对照; 分发
+  签名/UI 双套/网页版去留等楼主
+  拍板项不擅自决定、不重复催问。

@@ -112,6 +112,7 @@
 //     magicbossinfo=sample[0-2|-empty] /
 //     shopbatchbuy=sample[0-2|-empty] /
 //     dimensionboss=sample[0-2|-empty] /
+//     activitywelfare=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -570,6 +571,10 @@ import { dimensionBossSkinData,
   dimensionBossListItemsFor,
   applyDimensionBossSkinData }
   from "../src/dimension_boss_skin_data.mjs";
+import { activityWelfareSkinData,
+  activityWelfareListItemsFor,
+  applyActivityWelfareSkinData }
+  from "../src/activity_welfare_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -1074,7 +1079,19 @@ const dimensionbossCaseEarly =
   ? -1
   : Number(dimensionbossArg?.slice(
       "dimensionboss=sample".length)) || 0;
-const skinRel = dimensionbossArg
+const activitywelfareArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "activitywelfare=sample"));
+const activitywelfareCaseEarly =
+  activitywelfareArg
+    === "activitywelfare=sample-empty"
+  ? -1
+  : Number(activitywelfareArg?.slice(
+      "activitywelfare=sample".length)) || 0;
+const skinRel = activitywelfareArg
+  ? "resource/eui_skins/web/activityWelfare/ActivityWlelfareViewSkin.exml"
+  : dimensionbossArg
   ? (dimensionbossCaseEarly === 1
     ? "resource/eui_skins/web/dimensionBoss/DimensionBossRoleInfoSkin.exml"
     : "resource/eui_skins/web/dimensionBoss/DimensionBossSkin.exml")
@@ -3801,6 +3818,53 @@ const buildDimensionBossSample = (page) => {
         hpMaxCount: 0, hpCurrent: 1400000,
         refreshTime: 0 } } } });
 };
+// activitywelfare=sample[0-2|-empty]:
+// 真实 ActivityWelfareConf/
+// Activity10005Config/Activity10007Config/
+// SignPrizeConfig/Moneytree*Config/
+// FunExhibitionConfig/StdItems/
+// NumericalIcon 表注入 (0=主窗 open
+// 无参签到组+合成 actInfo, 1=直开
+// 月卡10007 真实行赋值后关窗, 2=摇钱树
+// 配置缺失抛错合成)。
+const activitywelfareSample = !!activitywelfareArg;
+const activitywelfareCase = activitywelfareCaseEarly;
+let activitywelfareDataV = null;
+const buildActivityWelfareSample = (page) => {
+  const serverTimeMs =
+    new Date(2027, 0, 15).getTime();
+  if (page === -1)
+    return activityWelfareSkinData({});
+  if (page === 2)
+    return activityWelfareSkinData({
+      event: "open",
+      params: { serverTimeMs, moneytree: null } });
+  const raw = activitywelfareRaw ?? {};
+  const tables = {
+    welfareConf: raw.ActivityWelfareConf,
+    activity10005: raw.Activity10005Config,
+    activity10007: raw.Activity10007Config,
+    signPrize: raw.SignPrizeConfig,
+    moneytree: raw.MoneytreeconstConfig,
+    moneytreeReward: raw.MoneytreeRewardConfig,
+    funExhibition26:
+      raw.FunExhibitionConfig?.[26],
+    bagRemain4: raw.BagRemainConfig?.[4],
+    stdItems: raw.StdItems,
+    numericalIcon: raw.NumericalIcon };
+  if (page === 1)
+    return activityWelfareSkinData({
+      event: "open",
+      params: { ...tables, serverTimeMs,
+        args: [10007] } });
+  return activityWelfareSkinData({
+    event: "open",
+    params: { ...tables, serverTimeMs,
+      sectionOpenDay: 30,
+      actInfo: { redDot: 2,
+        info: { signStates: 5, awardStates: 4,
+          signdays: 5 } } } });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -3896,6 +3960,7 @@ let timingRaw = null;
 let magicbossinfoRaw = null;
 let shopbatchbuyRaw = null;
 let dimensionbossRaw = null;
+let activitywelfareRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -3955,7 +4020,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || timingSample
         || magicbossinfoSample
         || shopbatchbuySample
-        || dimensionbossSample)
+        || dimensionbossSample
+        || activitywelfareSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -3964,6 +4030,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   magicbossinfoRaw = pkg.raw;
   shopbatchbuyRaw = pkg.raw;
   dimensionbossRaw = pkg.raw;
+  activitywelfareRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -7712,6 +7779,20 @@ if (dimensionbossSample) {
     dimensionBossListItemsFor(
       dimensionbossDataV);
 }
+if (activitywelfareSample) {
+  if (activitywelfareCase === 0
+      && !activitywelfareRaw) {
+    console.error(
+      "activitywelfare=sample 需 config.xml");
+    process.exit(2);
+  }
+  activitywelfareDataV =
+    buildActivityWelfareSample(
+      activitywelfareCase);
+  effectiveListItemsFor =
+    activityWelfareListItemsFor(
+      activitywelfareDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -8230,6 +8311,10 @@ if (shopbatchbuyDataV) {
 if (dimensionbossDataV) {
   applyDimensionBossSkinData(probe,
     dimensionbossDataV, { resIndex });
+}
+if (activitywelfareDataV) {
+  applyActivityWelfareSkinData(probe,
+    activitywelfareDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -8750,6 +8835,10 @@ const shopbatchbuyStats = shopbatchbuyDataV
 const dimensionbossStats = dimensionbossDataV
   ? applyDimensionBossSkinData(list,
       dimensionbossDataV, { resIndex })
+  : null;
+const activitywelfareStats = activitywelfareDataV
+  ? applyActivityWelfareSkinData(list,
+      activitywelfareDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -12107,6 +12196,45 @@ if (dimensionbossStats) {
     + ` 物品格`
     + ` ${dimensionbossStats.itemBaseItems}`
     + ` 宿主缺失 ${dimensionbossStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (activitywelfareStats) {
+  const fd = activitywelfareDataV;
+  console.log(`activitywelfare样本: case`
+    + ` ${activitywelfareCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` select${fd.selectActivityId}`
+    + ` 关闭${fd.closed}`
+    + ` awaward${fd.awawardIndex}`
+    + ` tabs${fd.tabList?.length}`
+    + ` signDays${fd.signArrs?.length}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`activitywelfare赋值: source命中`
+    + ` ${activitywelfareStats.sourceHit}`
+    + ` 缺失`
+    + ` ${activitywelfareStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${activitywelfareStats.unassigned}`
+    + ` 签到项`
+    + ` ${activitywelfareStats.signItems}`
+    + ` 页签`
+    + ` ${activitywelfareStats.tabItems}`
+    + ` 奖励页签`
+    + ` ${activitywelfareStats.awardTabItems}`
+    + ` 卡项`
+    + ` ${activitywelfareStats.cardItems}`
+    + ` 物品格`
+    + ` ${activitywelfareStats.itemBaseItems}`
+    + ` 宿主缺失 ${activitywelfareStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
