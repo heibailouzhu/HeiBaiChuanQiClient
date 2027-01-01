@@ -549,3 +549,429 @@ export function applyOnlineRewardsSkinData(
   }
   return stats;
 }
+
+// ---- OnlineRewardsTipsViewSkin ----
+// (2027-01-02, 1:1 界面重写第一百
+// 五十三步): web/onlineRewards 目录
+// 剩余一皮肤 (主窗 OnlineRewards-
+// ViewSkin 第五十五步已做, 本目录
+// 至此收官)。盘点: EXML 共 615,
+// 类名未在现有 src/tools/slice/test/
+// README 提及者本步前 208 (含
+// allPlatformFuli 渠道 64 只登记
+// 不推进, 提及法高估剩余), 本步后
+// 207 (onlineRewards 1->0)。
+// 皮肤与宿主核旧 EXML + main.min.js
+// (引用数=EXML skinName 精确引用,
+// 不含自身 class):
+// - OnlineRewardsTipsViewSkin
+//   (426x301, 宿主 app.OnlineRewards-
+//   TipsView extends gIRYTi, EXML
+//   引用 0/JS skinName 1, reg 层
+//   yCIt.CtcxUT, 构造 skinName +
+//   setPostData(OPENVIEW_CENTER)):
+//   无 id 背景 Image bg_tipstc2_png
+//   (无尺寸/位置), descLabel 默认
+//   「是否消耗\t测试」测试残留文
+//   (y105/size22/0xE5DDCF/宽360
+//   居中), btn_close 宽60 无高
+//   right-39 top-7 越出皮肤右上,
+//   内联底图 btn_guanbi3/down+
+//   disabled btn_guanbi4; okButton
+//   skinName=Btn9Skin「前   往」
+//   x159 y239。无标题/无 states。
+//   open(...args 全忽略, 不调
+//   super.open): descLabel.text =
+//   language_Common_282「恭喜您
+//   在线时长已达标,请前往领取
+//   奖励」, 再 vKruVZ 绑 btn_close/
+//   okButton (赋值先行, descLabel
+//   缺失抛错则两钮不绑; btn_close
+//   缺失抛错则 okButton 不绑)。
+//   onClick: btn_close 只 close(this);
+//   okButton 先 open(ActivityWlelfare-
+//   View, Manager.actId) 后 close
+//   (this) (Wlelfare 拼写照录, 开窗
+//   抛错则关窗不到达; Manager 构造
+//   不初始化 actId, 未 init 时为
+//   undefined 照透); 未知 target
+//   无 default 照录 noop。close:
+//   super.close.call(this, argsArray)
+//   数组作单参不展开 + $onClose +
+//   fEHj 解绑 btn_close/okButton
+//   (btn_close 缺失抛错则 okButton
+//   不解绑), descLabel 文案残留
+//   不清, 重开 open 才覆盖。
+// - 调用方 OnlineRewardsManager
+//   (全 JS TipsView 引用仅此两处
+//   触发 + 类定义): init(actId) 首
+//   次挂 post_25_2/post_25_4/升级
+//   三监听, actId 变化才清
+//   _rewardNumMax, doNext(updateInfo)。
+//   updateInfo: 先 remove 1 秒
+//   updateGetTime 定时, 无活动
+//   info/福利表无 actId 行/index>
+//   rewardNumMax/reward[index] 缺失
+//   任一不满足都不重挂定时 (停摆
+//   至下次 post/升级照录); info.
+//   index 在判空前读 (actInfo 有而
+//   info 缺抛错), rewardNumMax
+//   getter 配置缺失 e.reward 抛错
+//   (缓存 0 为假值每次重算, 键
+//   parseInt 非数字 NaN 不入 max)。
+//   达标判定 info.time+floor(timer)
+//   >= reward.time, 上升沿
+//   (!_isCanGet) 才 open TipsView
+//   + rqDkE 10 秒后 ZbzdY 仍开才
+//   close (此路不发 25_2), 随后存
+//   _rewardIndex/Time/GetTime、
+//   _isCanGet=h、重挂 1 秒定时。
+//   updateGetTime (1 秒定时): 判定
+//   _rewardTime+floor(timer) >
+//   _rewardGetTime 严格大于 (比
+//   updateInfo 的 >= 晚 1 秒照录),
+//   上升沿才 _isCanGet=true + 先
+//   send_25_2(actId) + open TipsView
+//   + remove 本定时 + 10 秒自动关;
+//   未达标什么都不做定时续跑。
+//   10 秒自动关定时不随手动关窗
+//   取消: 关后 10 秒内重开, 旧定时
+//   到点仍 ZbzdY 为真会关掉新窗
+//   照录透出。数据来源/配置表同
+//   主窗: Activity10038Config
+//   [actId].reward[index].time +
+//   ActivityWelfareConf actId 行 +
+//   sys25 info {time,index}。
+// 第三方外报审计: TipsView 全类
+// 无 http/report/navigate/window.
+// open/ExternalInterface/location,
+// 只有开福利窗/关窗 intent 透出。
+// 未核清: vKruVZ/fEHj/$onClose/
+// ZbzdY/rqDkE/tBiJo 封装、Btn9Skin
+// 内层、OPENVIEW_CENTER 精确坐标。
+export const ONLINE_REWARDS_TIPS_SKINS = {
+  OnlineRewardsTipsViewSkin: {
+    width: 426, height: 301,
+    host: "app.OnlineRewardsTipsView",
+    refs: 0, exmlRefs: 0, jsRefs: 1,
+    parts: {
+      descLabel: { source: null,
+        text: "是否消耗\t测试", visible: true },
+      btn_close: { source: null,
+        text: "", visible: true },
+      okButton: { source: null,
+        text: "前   往", visible: true },
+    },
+  },
+};
+
+const TIPS_WANT = ["descLabel",
+  "btn_close", "okButton"];
+
+export function onlineRewardsTipsSkinData({
+  event = null, params = {},
+  hosts = {}, prev = null,
+} = {}) {
+  const meta =
+    ONLINE_REWARDS_TIPS_SKINS
+      .OnlineRewardsTipsViewSkin;
+  const st = prev ? structuredClone(prev) : {
+    skinName: "OnlineRewardsTipsViewSkin",
+    host: meta.host,
+    parts: {}, assigned: [],
+    branch: "empty", threw: false,
+    throwStage: null, effects: [],
+    pendingSegments: [],
+    hostVisible: true, closed: false,
+    actId: null, actIdSet: false,
+    managerInit: false, isCanGet: false,
+    rewardIndex: 0, rewardTime: 0,
+    rewardGetTime: 0, rewardNumMax: 0,
+    updateTimerArmed: false,
+    autoCloseTimers: 0, openCount: 0,
+  };
+  if (!prev) {
+    for (const [id, d]
+        of Object.entries(meta.parts))
+      st.parts[id] = { ...d };
+  }
+  const mark = (id) => {
+    if (!st.assigned.includes(id))
+      st.assigned.push(id);
+  };
+  const eff = (s) => st.effects.push(s);
+  const part = (id) =>
+    (hosts[id] ?? true) && st.parts[id]
+      ? st.parts[id] : null;
+  const openTips = () => {
+    st.openCount++;
+    st.closed = false;
+    st.hostVisible = true;
+    st.autoCloseTimers++;
+    eff("openOnlineRewardsTipsView透出");
+    eff("autoClose10s透出");
+  };
+
+  if (!event) {
+    st.branch = prev ? prev.branch : "empty";
+  } else if (event === "construct") {
+    st.branch = "OnlineRewardsTipsView.construct";
+    eff("skinNameSetInConstruct");
+    eff("setPostDataOPENVIEW_CENTER");
+  } else if (event === "open") {
+    st.branch = "OnlineRewardsTipsView.open";
+    st.closed = false;
+    st.hostVisible = true;
+    // args 全忽略, 不调 super.open;
+    // descLabel 赋值先行于绑钮
+    const desc = part("descLabel");
+    if (!desc) {
+      st.threw = true;
+      st.throwStage = "descLabel.text";
+    } else {
+      desc.text = "descText" in params
+        ? params.descText
+        : ONLINE_REWARDS_TIPS_TEXT;
+      mark("descLabel");
+      if (!part("btn_close")) {
+        st.threw = true;
+        st.throwStage = "vKruVZ:btn_close";
+      } else {
+        mark("btn_close");
+        eff("tapListen:btn_close");
+        if (!part("okButton")) {
+          st.threw = true;
+          st.throwStage = "vKruVZ:okButton";
+        } else {
+          mark("okButton");
+          eff("tapListen:okButton");
+        }
+      }
+    }
+  } else if (event === "tap") {
+    st.branch = "OnlineRewardsTipsView.onClick";
+    const target = params.target;
+    if (target === "btn_close") {
+      st.closed = true;
+      st.hostVisible = false;
+      eff("closeThis透出");
+    } else if (target === "okButton") {
+      // 先开福利窗后关本窗, actId 未
+      // init 时 undefined 照透 (null 显形)
+      st.openWelfareActId =
+        params.actId ?? st.actId;
+      st.openWelfareActIdSet =
+        params.actId != null || st.actIdSet;
+      eff("openActivityWlelfareView透出");
+      if (params.openThrows) {
+        st.threw = true;
+        st.throwStage = "openActivityWlelfareView";
+      } else {
+        st.closed = true;
+        st.hostVisible = false;
+        eff("closeThis透出");
+      }
+    } else {
+      eff("tapNoop");
+    }
+  } else if (event === "close") {
+    st.branch = "OnlineRewardsTipsView.close";
+    // super.close 数组作单参, 文案残留
+    eff("superCloseArrayArg");
+    eff("onClose");
+    st.closed = true;
+    st.hostVisible = false;
+    if (!part("btn_close")) {
+      st.threw = true;
+      st.throwStage = "fEHj:btn_close";
+    } else {
+      eff("unbind:btn_close");
+      if (!part("okButton")) {
+        st.threw = true;
+        st.throwStage = "fEHj:okButton";
+      } else {
+        eff("unbind:okButton");
+      }
+    }
+  } else if (event === "managerInit") {
+    st.branch = "OnlineRewardsManager.init";
+    if (!st.managerInit) {
+      st.managerInit = true;
+      eff("listen:post_25_2");
+      eff("listen:post_25_4");
+      eff("listen:post_updateLevel");
+    }
+    if (!st.actIdSet
+        || st.actId !== params.actId) {
+      st.actId = params.actId ?? null;
+      st.actIdSet = params.actId != null;
+      st.rewardNumMax = 0;
+    }
+    eff("doNextUpdateInfo透出");
+  } else if (event === "managerUpdateInfo") {
+    st.branch =
+      "OnlineRewardsManager.updateInfo";
+    st.updateTimerArmed = false;
+    eff("removeUpdateGetTimeTimer");
+    const actInfo = params.actInfo ?? null;
+    if (!actInfo || !params.welfareRow) {
+      // 不重挂 1 秒定时, 停摆照录
+      eff("noTimerRearm");
+    } else if (!actInfo.info) {
+      st.threw = true;
+      st.throwStage = "updateInfo:info.index";
+    } else {
+      const index = actInfo.info.index;
+      if (!st.rewardNumMax) {
+        const reward = params.reward ?? null;
+        if (!reward) {
+          st.threw = true;
+          st.throwStage = "rewardNumMax:e.reward";
+        } else {
+          for (const k of Object.keys(reward)) {
+            const n = parseInt(k);
+            if (n > st.rewardNumMax)
+              st.rewardNumMax = n;
+          }
+        }
+      }
+      if (!st.threw) {
+        const row = index <= st.rewardNumMax
+          ? params.reward?.[index] ?? null
+          : null;
+        if (!row) {
+          eff("noTimerRearm");
+        } else {
+          const h = actInfo.info.time
+            + Math.floor(params.timerSec ?? 0)
+            >= row.time;
+          if (!st.isCanGet && h) openTips();
+          st.rewardIndex = index;
+          st.rewardTime = actInfo.info.time;
+          st.rewardGetTime = row.time;
+          st.isCanGet = h;
+          st.updateTimerArmed = true;
+          eff("armUpdateGetTime1s透出");
+        }
+      }
+    }
+  } else if (event === "managerUpdateGetTime") {
+    st.branch =
+      "OnlineRewardsManager.updateGetTime";
+    // 严格大于, 比 updateInfo 晚 1 秒
+    const e = st.rewardTime
+      + Math.floor(params.timerSec ?? 0)
+      > st.rewardGetTime;
+    if (!st.isCanGet && e) {
+      st.isCanGet = true;
+      eff("send_25_2透出");
+      openTips();
+      st.updateTimerArmed = false;
+      eff("removeUpdateGetTimeTimer");
+    }
+  } else if (event === "autoClose") {
+    st.branch = "OnlineRewardsManager.autoClose10s";
+    if (st.autoCloseTimers > 0)
+      st.autoCloseTimers--;
+    if (params.isOpen) {
+      // 旧定时不随手动关窗取消,
+      // 重开后到点仍关新窗照录
+      if (params.reopened)
+        eff("staleTimerClosesReopened");
+      st.closed = true;
+      st.hostVisible = false;
+      eff("closeOnlineRewardsTipsView透出");
+    } else {
+      eff("autoCloseNoop");
+    }
+  } else {
+    if (!st.pendingSegments
+        .includes("unknownHostEvent"))
+      st.pendingSegments.push("unknownHostEvent");
+    st.branch = "unknownHostEvent";
+  }
+
+  st.unassigned = TIPS_WANT.filter(
+    (id) => !st.assigned.includes(id)).length;
+  st.redDots = 0;
+  return st;
+}
+
+export function onlineRewardsTipsListItemsFor() {
+  return () => null;
+}
+
+export function onlineRewardsTipsSkinSignature(data) {
+  return data ? JSON.stringify(data,
+    (k, v) => v === undefined ? "__undef" : v)
+    : "none";
+}
+
+export function applyOnlineRewardsTipsSkinData(
+    list, data, { resIndex = null } = {}) {
+  const stats = {
+    sourceHit: 0, sourceMissing: 0,
+    hostMissing: [],
+    unassigned: data.unassigned ?? 0,
+    pendingSegments: data.pendingSegments ?? [],
+  };
+  const byId = (id) =>
+    list.items.find((i) => i.id === id) ?? null;
+  for (const id of TIPS_WANT)
+    if (!byId(id)) stats.hostMissing.push(id);
+  for (const [id, p] of Object.entries(data.parts)) {
+    const item = byId(id);
+    if (!item || !p) continue;
+    if (p.text != null && item.label)
+      item.label = { ...item.label, text: p.text };
+    if (p.visible != null) item.visible = p.visible;
+    item.runtimeData = {
+      ...(item.runtimeData ?? {}),
+      text: p.text ?? null,
+      visible: item.visible,
+      hostVisible: data.hostVisible,
+      branch: data.branch,
+      closed: data.closed,
+      actId: data.actId,
+      isCanGet: data.isCanGet,
+      rewardIndex: data.rewardIndex,
+      rewardNumMax: data.rewardNumMax,
+      updateTimerArmed: data.updateTimerArmed,
+      autoCloseTimers: data.autoCloseTimers,
+      openCount: data.openCount };
+  }
+  if (resIndex) {
+    for (const item of list.items) {
+      const source = item.image?.source ?? item.source;
+      if (item.tag !== "Image" || !source) continue;
+      if (resolveSource(resIndex, source))
+        stats.sourceHit++;
+      else stats.sourceMissing++;
+    }
+  }
+  const byPath = new Map(
+    list.items.map((i) => [i.path, i]));
+  const parentPathOf = (path) => {
+    let p = path;
+    while (p.includes("/")) {
+      p = p.slice(0, p.lastIndexOf("/"));
+      if (byPath.has(p)) return p;
+      const at = p.lastIndexOf("@");
+      if (at > p.lastIndexOf("/")) {
+        const host = p.slice(0, at);
+        if (byPath.has(host)) return host;
+        p = host;
+      }
+    }
+    return null;
+  };
+  for (const item of list.items) {
+    const parentPath = parentPathOf(item.path);
+    const parent = parentPath
+      ? byPath.get(parentPath) : null;
+    item.effectiveVisible =
+      (parent ? parent.effectiveVisible : true)
+      && item.visible;
+  }
+  return stats;
+}

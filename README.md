@@ -11025,3 +11025,71 @@
   覆盖小组)/交互层/像素对照; 分发
   签名/UI 双套/网页版去留等楼主
   拍板项不擅自决定、不重复催问。
+- onlineRewards 目录剩余一皮肤 1:1 赋值层
+  (2027-01-02, 1:1 界面重写
+  第一百五十三步): OnlineRewards-
+  TipsViewSkin (web/onlineRewards
+  目录剩余一皮肤, 主窗第五十五步
+  已做, 本步收官, 本体在线奖励
+  达标提示窗)。盘点: EXML 共 615,
+  类名未在现有 src/tools/slice/test/README 提及者本步前
+  208 (含 allPlatformFuli 渠道 64
+  只登记不推进, 提及法高估剩余),
+  本步后 207 (onlineRewards 1->0)。
+  宿主核旧: OnlineRewardsTipsView
+  (426x301, EXML 引用 0/JS 皮肤名 1,
+  构造 skinName+OPENVIEW_CENTER),
+  调用方仅 OnlineRewardsManager
+  两处触发。怪癖照录: descLabel
+  皮肤默认「是否消耗\t测试」残留文、
+  btn_close right-39/top-7 越出
+  皮肤、open args 全忽略不调
+  super.open 且赋值先行 (descLabel
+  缺失抛错两钮不绑、btn_close 缺失
+  okButton 不绑)、okButton 先 open
+  ActivityWlelfareView (拼写照录,
+  Manager actId 未 init 为 undefined
+  照透) 后 close 开窗抛错关窗不
+  到达、close super 数组作单参+
+  解绑序 btn_close 先缺失则
+  okButton 不解、文案残留不清;
+  Manager updateInfo 判定 >= 恰
+  达标开窗不发 25_2, updateGetTime
+  判定严格 > 晚 1 秒先发 25_2 再
+  开窗, 条件不满足不重挂 1 秒
+  定时停摆、info.index/rewardNumMax
+  配置缺失判空前抛错、10 秒自动关
+  定时不随手动关窗取消 (重开后
+  到点仍关新窗)。现行真实配置
+  (check 注入, 不入仓):
+  Activity10038Config[10408].reward
+  6 档 max6, ActivityWelfareConf
+  有 actId10408 行。新增 14 项测试
+  (扩展既有 online_rewards 文件,
+  非新建), 切片
+  ?skin=onlinerewardstips skinpage0-2
+  (onlinerewards 已被主窗占用;
+  0=updateInfo 恰达标开窗, 1=tap
+  okButton, 2=配置缺失抛错), check
+  onlinerewardstips=sample[0-2|-empty]
+  (0 真实 reward/福利行注入+合成
+  info)。真实核对: sample 节点10/
+  Image 命中3 缺失0/未赋值0/越界5
+  isCanGet true max6 openCount1,
+  sample1 节点10/命中3/未赋值0/
+  越界5 关闭true, sample2 节点10/
+  命中3/未赋值3/越界5 抛错显形,
+  sample-empty 节点10/命中3/未赋值3/
+  越界5; activitywelfare 回归不变
+  (节点524/命中258/未赋值22/越界1)。
+  全套 1673/1673 (1659+14), 未 live
+  复连, 像素对照仍待 (无
+  chromium)。未核清: vKruVZ/fEHj/
+  $onClose/ZbzdY/rqDkE/tBiJo 封装、
+  Btn9Skin 内层、OPENVIEW_CENTER
+  精确坐标。下一步候选 (只本体):
+  其余本体目录面板 (main 剩余13/
+  role 子目录等未覆盖小组)/交互层/
+  像素对照; 分发签名/UI 双套/网页版
+  去留等楼主拍板项不擅自决定、
+  不重复催问。

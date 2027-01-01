@@ -113,6 +113,7 @@
 //     shopbatchbuy=sample[0-2|-empty] /
 //     dimensionboss=sample[0-2|-empty] /
 //     activitywelfare=sample[0-2|-empty] /
+//     onlinerewardstips=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -272,7 +273,10 @@ import { secondChargeSkinData,
   from "../src/second_charge_skin_data.mjs";
 import { onlineRewardsSkinData,
   onlineRewardsListItemsFor,
-  applyOnlineRewardsSkinData }
+  applyOnlineRewardsSkinData,
+  onlineRewardsTipsSkinData,
+  onlineRewardsTipsListItemsFor,
+  applyOnlineRewardsTipsSkinData }
   from "../src/online_rewards_skin_data.mjs";
 import { secretLandSkinData,
   secretLandListItemsFor,
@@ -1089,7 +1093,19 @@ const activitywelfareCaseEarly =
   ? -1
   : Number(activitywelfareArg?.slice(
       "activitywelfare=sample".length)) || 0;
-const skinRel = activitywelfareArg
+const onlinerewardstipsArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "onlinerewardstips=sample"));
+const onlinerewardstipsCaseEarly =
+  onlinerewardstipsArg
+    === "onlinerewardstips=sample-empty"
+  ? -1
+  : Number(onlinerewardstipsArg?.slice(
+      "onlinerewardstips=sample".length)) || 0;
+const skinRel = onlinerewardstipsArg
+  ? "resource/eui_skins/web/onlineRewards/OnlineRewardsTipsViewSkin.exml"
+  : activitywelfareArg
   ? "resource/eui_skins/web/activityWelfare/ActivityWlelfareViewSkin.exml"
   : dimensionbossArg
   ? (dimensionbossCaseEarly === 1
@@ -3865,6 +3881,54 @@ const buildActivityWelfareSample = (page) => {
         info: { signStates: 5, awardStates: 4,
           signdays: 5 } } } });
 };
+// onlinerewardstips=sample[0-2|-empty]:
+// 真实 Activity10038Config[10408].
+// reward + ActivityWelfareConf actId
+// 行注入 (0=updateInfo >=恰达标
+// 开窗+open, 合成 info/timer;
+// 1=open 后 tap okButton; 2=配置
+// 缺失抛错合成)。
+const onlinerewardstipsSample =
+  !!onlinerewardstipsArg;
+const onlinerewardstipsCase =
+  onlinerewardstipsCaseEarly;
+let onlinerewardstipsDataV = null;
+const buildOnlineRewardsTipsSample = (page) => {
+  if (page === -1)
+    return onlineRewardsTipsSkinData({});
+  if (page === 1)
+    return onlineRewardsTipsSkinData({
+      event: "tap",
+      prev: onlineRewardsTipsSkinData({
+        event: "open",
+        prev: onlineRewardsTipsSkinData({
+          event: "managerInit",
+          params: { actId: 10408 } }) }),
+      params: { target: "okButton" } });
+  if (page === 2)
+    return onlineRewardsTipsSkinData({
+      event: "managerUpdateInfo",
+      params: { welfareRow: true,
+        reward: null,
+        actInfo: { info: { index: 1,
+          time: 1700 } } } });
+  const raw = onlinerewardstipsRaw ?? {};
+  const reward =
+    raw.Activity10038Config?.[10408]?.reward
+    ?? null;
+  const welfareRow = Object.values(
+    raw.ActivityWelfareConf ?? {})
+    .some((r) => r?.actId == 10408);
+  const firstTime = reward?.[1]?.time ?? 1800;
+  return onlineRewardsTipsSkinData({
+    event: "open",
+    prev: onlineRewardsTipsSkinData({
+      event: "managerUpdateInfo",
+      params: { welfareRow, reward,
+        timerSec: 100,
+        actInfo: { info: { index: 1,
+          time: firstTime - 100 } } } }) });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -3961,6 +4025,7 @@ let magicbossinfoRaw = null;
 let shopbatchbuyRaw = null;
 let dimensionbossRaw = null;
 let activitywelfareRaw = null;
+let onlinerewardstipsRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -4021,7 +4086,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || magicbossinfoSample
         || shopbatchbuySample
         || dimensionbossSample
-        || activitywelfareSample)
+        || activitywelfareSample
+        || onlinerewardstipsSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4031,6 +4097,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   shopbatchbuyRaw = pkg.raw;
   dimensionbossRaw = pkg.raw;
   activitywelfareRaw = pkg.raw;
+  onlinerewardstipsRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -7793,6 +7860,20 @@ if (activitywelfareSample) {
     activityWelfareListItemsFor(
       activitywelfareDataV);
 }
+if (onlinerewardstipsSample) {
+  if (onlinerewardstipsCase === 0
+      && !onlinerewardstipsRaw) {
+    console.error(
+      "onlinerewardstips=sample 需 config.xml");
+    process.exit(2);
+  }
+  onlinerewardstipsDataV =
+    buildOnlineRewardsTipsSample(
+      onlinerewardstipsCase);
+  effectiveListItemsFor =
+    onlineRewardsTipsListItemsFor(
+      onlinerewardstipsDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -8315,6 +8396,10 @@ if (dimensionbossDataV) {
 if (activitywelfareDataV) {
   applyActivityWelfareSkinData(probe,
     activitywelfareDataV, { resIndex });
+}
+if (onlinerewardstipsDataV) {
+  applyOnlineRewardsTipsSkinData(probe,
+    onlinerewardstipsDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -8839,6 +8924,11 @@ const dimensionbossStats = dimensionbossDataV
 const activitywelfareStats = activitywelfareDataV
   ? applyActivityWelfareSkinData(list,
       activitywelfareDataV, { resIndex })
+  : null;
+const onlinerewardstipsStats =
+  onlinerewardstipsDataV
+  ? applyOnlineRewardsTipsSkinData(list,
+      onlinerewardstipsDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -12235,6 +12325,34 @@ if (activitywelfareStats) {
     + ` 物品格`
     + ` ${activitywelfareStats.itemBaseItems}`
     + ` 宿主缺失 ${activitywelfareStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (onlinerewardstipsStats) {
+  const fd = onlinerewardstipsDataV;
+  console.log(`onlinerewardstips样本: case`
+    + ` ${onlinerewardstipsCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` 关闭${fd.closed}`
+    + ` isCanGet${fd.isCanGet}`
+    + ` max${fd.rewardNumMax}`
+    + ` openCount${fd.openCount}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`onlinerewardstips赋值: source命中`
+    + ` ${onlinerewardstipsStats.sourceHit}`
+    + ` 缺失`
+    + ` ${onlinerewardstipsStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${onlinerewardstipsStats.unassigned}`
+    + ` 宿主缺失 ${onlinerewardstipsStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

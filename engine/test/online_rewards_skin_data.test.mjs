@@ -25,6 +25,12 @@ import {
   onlineFormat1, onlineFormat18,
   ONLINE_REWARDS_ACT_ID,
   ONLINE_REWARDS_OPERATE,
+  ONLINE_REWARDS_TIPS_SKINS,
+  ONLINE_REWARDS_TIPS_TEXT,
+  onlineRewardsTipsSkinData,
+  onlineRewardsTipsListItemsFor,
+  applyOnlineRewardsTipsSkinData,
+  onlineRewardsTipsSkinSignature,
 } from "../src/online_rewards_skin_data.mjs";
 
 const NOW = 1700000000; // epoch 秒样本
@@ -354,4 +360,311 @@ test("在线奖励赋值: 已领完/无 info 残留", () => {
     "");
   assert.equal(stats2.unassigned, 1);
   assert.equal(stats2.awardItems, 0);
+});
+
+// ---- OnlineRewardsTipsViewSkin ----
+// (第一百五十三步, check
+// onlinerewardstips=sample[0-2|-empty])
+const tipsReward = {
+  1: { time: 1800 }, 2: { time: 2700 },
+  3: { time: 3600 }, x: { time: 1 } };
+const tipsOpen = (extra = {}) =>
+  onlineRewardsTipsSkinData({
+    event: "open", ...extra });
+
+test("Tips 皮肤元数据: 426x301/宿主/引用/默认残留文", () => {
+  const m = ONLINE_REWARDS_TIPS_SKINS
+    .OnlineRewardsTipsViewSkin;
+  assert.equal(Object.keys(
+    ONLINE_REWARDS_TIPS_SKINS).length, 1);
+  assert.equal(m.width, 426);
+  assert.equal(m.height, 301);
+  assert.equal(m.host,
+    "app.OnlineRewardsTipsView");
+  assert.equal(m.exmlRefs, 0);
+  assert.equal(m.jsRefs, 1);
+  const d = onlineRewardsTipsSkinData({});
+  assert.equal(d.branch, "empty");
+  assert.equal(d.unassigned, 3);
+  assert.equal(d.parts.descLabel.text,
+    "是否消耗\t测试");
+  assert.equal(d.parts.okButton.text, "前   往");
+  assert.equal(d.actIdSet, false);
+});
+
+test("Tips construct 只设 skinName/居中, open 赋文绑两钮", () => {
+  const a = onlineRewardsTipsSkinData({
+    event: "construct" });
+  assert.equal(a.unassigned, 3);
+  assert.ok(a.effects.includes(
+    "setPostDataOPENVIEW_CENTER"));
+  const b = onlineRewardsTipsSkinData({
+    event: "open", prev: a,
+    params: { args: [999] } });
+  assert.equal(b.parts.descLabel.text,
+    ONLINE_REWARDS_TIPS_TEXT);
+  assert.deepEqual(b.assigned,
+    ["descLabel", "btn_close", "okButton"]);
+  assert.equal(b.unassigned, 0);
+  assert.equal(b.threw, false);
+});
+
+test("Tips open 缺 descLabel 抛错两钮不绑, 缺 btn_close ok 不绑", () => {
+  const a = tipsOpen({
+    hosts: { descLabel: false } });
+  assert.equal(a.threw, true);
+  assert.equal(a.throwStage, "descLabel.text");
+  assert.deepEqual(a.assigned, []);
+  assert.equal(a.unassigned, 3);
+  const b = tipsOpen({
+    hosts: { btn_close: false } });
+  assert.equal(b.throwStage, "vKruVZ:btn_close");
+  assert.deepEqual(b.assigned, ["descLabel"]);
+  const c = tipsOpen({
+    hosts: { okButton: false } });
+  assert.equal(c.throwStage, "vKruVZ:okButton");
+  assert.deepEqual(c.assigned,
+    ["descLabel", "btn_close"]);
+});
+
+test("Tips tap btn_close 只关, 未知 target noop", () => {
+  const a = onlineRewardsTipsSkinData({
+    event: "tap", prev: tipsOpen(),
+    params: { target: "btn_close" } });
+  assert.equal(a.closed, true);
+  assert.ok(!a.effects.some(
+    (e) => e.includes("Wlelfare")));
+  const b = onlineRewardsTipsSkinData({
+    event: "tap", prev: tipsOpen(),
+    params: { target: "descLabel" } });
+  assert.equal(b.closed, false);
+  assert.ok(b.effects.includes("tapNoop"));
+});
+
+test("Tips tap okButton 先开福利窗后关, actId 未 init 照透", () => {
+  const a = onlineRewardsTipsSkinData({
+    event: "tap", prev: tipsOpen(),
+    params: { target: "okButton" } });
+  assert.equal(a.openWelfareActId, null);
+  assert.equal(a.openWelfareActIdSet, false);
+  assert.equal(a.closed, true);
+  assert.ok(a.effects.indexOf(
+      "openActivityWlelfareView透出")
+    < a.effects.indexOf("closeThis透出"));
+  const init = onlineRewardsTipsSkinData({
+    event: "managerInit",
+    params: { actId: 10408 } });
+  const b = onlineRewardsTipsSkinData({
+    event: "tap",
+    prev: onlineRewardsTipsSkinData({
+      event: "open", prev: init }),
+    params: { target: "okButton" } });
+  assert.equal(b.openWelfareActId, 10408);
+  assert.equal(b.openWelfareActIdSet, true);
+});
+
+test("Tips okButton 开窗抛错关窗不到达", () => {
+  const a = onlineRewardsTipsSkinData({
+    event: "tap", prev: tipsOpen(),
+    params: { target: "okButton",
+      openThrows: true } });
+  assert.equal(a.threw, true);
+  assert.equal(a.throwStage,
+    "openActivityWlelfareView");
+  assert.equal(a.closed, false);
+});
+
+test("Tips close 数组单参/解绑序/文案残留, 缺 btn_close ok 不解", () => {
+  const a = onlineRewardsTipsSkinData({
+    event: "close", prev: tipsOpen() });
+  assert.equal(a.closed, true);
+  assert.equal(a.parts.descLabel.text,
+    ONLINE_REWARDS_TIPS_TEXT);
+  assert.ok(a.effects.includes(
+    "superCloseArrayArg"));
+  assert.ok(a.effects.indexOf("unbind:btn_close")
+    < a.effects.indexOf("unbind:okButton"));
+  const b = onlineRewardsTipsSkinData({
+    event: "close", prev: tipsOpen(),
+    hosts: { btn_close: false } });
+  assert.equal(b.throwStage, "fEHj:btn_close");
+  assert.ok(!b.effects.includes("unbind:okButton"));
+});
+
+test("Manager init 首挂三监听, actId 变才清 max", () => {
+  const a = onlineRewardsTipsSkinData({
+    event: "managerInit",
+    params: { actId: 10408 } });
+  assert.equal(a.actId, 10408);
+  assert.equal(a.effects.filter(
+    (e) => e.startsWith("listen:")).length, 3);
+  const seeded = { ...a, rewardNumMax: 3 };
+  const same = onlineRewardsTipsSkinData({
+    event: "managerInit", prev: seeded,
+    params: { actId: 10408 } });
+  assert.equal(same.rewardNumMax, 3);
+  assert.equal(same.effects.filter(
+    (e) => e.startsWith("listen:")).length, 3);
+  const diff = onlineRewardsTipsSkinData({
+    event: "managerInit", prev: seeded,
+    params: { actId: 10005 } });
+  assert.equal(diff.rewardNumMax, 0);
+});
+
+test("Manager updateInfo >= 达标上升沿开窗不发 25_2, 重挂定时", () => {
+  const a = onlineRewardsTipsSkinData({
+    event: "managerUpdateInfo",
+    params: { welfareRow: true,
+      reward: tipsReward, timerSec: 100,
+      actInfo: { info: { index: 1,
+        time: 1700 } } } });
+  // 1700+100 >= 1800 恰达标
+  assert.equal(a.isCanGet, true);
+  assert.equal(a.openCount, 1);
+  assert.equal(a.autoCloseTimers, 1);
+  assert.equal(a.updateTimerArmed, true);
+  assert.equal(a.rewardNumMax, 3);
+  assert.ok(!a.effects.includes("send_25_2透出"));
+  // 已达标再 updateInfo 不重复开窗
+  const b = onlineRewardsTipsSkinData({
+    event: "managerUpdateInfo", prev: a,
+    params: { welfareRow: true,
+      reward: tipsReward, timerSec: 200,
+      actInfo: { info: { index: 1,
+        time: 1700 } } } });
+  assert.equal(b.openCount, 1);
+});
+
+test("Manager updateInfo 未达标存档挂定时, 条件缺不重挂停摆", () => {
+  const a = onlineRewardsTipsSkinData({
+    event: "managerUpdateInfo",
+    params: { welfareRow: true,
+      reward: tipsReward, timerSec: 0,
+      actInfo: { info: { index: 2,
+        time: 100 } } } });
+  assert.equal(a.isCanGet, false);
+  assert.equal(a.rewardGetTime, 2700);
+  assert.equal(a.updateTimerArmed, true);
+  for (const params of [
+    { welfareRow: true, reward: tipsReward,
+      actInfo: null },
+    { welfareRow: false, reward: tipsReward,
+      actInfo: { info: { index: 1, time: 0 } } },
+    { welfareRow: true, reward: tipsReward,
+      actInfo: { info: { index: 9, time: 0 } } },
+  ]) {
+    const d = onlineRewardsTipsSkinData({
+      event: "managerUpdateInfo", prev: a,
+      params });
+    assert.equal(d.updateTimerArmed, false);
+    assert.ok(d.effects.includes("noTimerRearm"));
+  }
+});
+
+test("Manager updateInfo info 缺/配置缺判空前抛错", () => {
+  const a = onlineRewardsTipsSkinData({
+    event: "managerUpdateInfo",
+    params: { welfareRow: true,
+      reward: tipsReward, actInfo: {} } });
+  assert.equal(a.throwStage,
+    "updateInfo:info.index");
+  const b = onlineRewardsTipsSkinData({
+    event: "managerUpdateInfo",
+    params: { welfareRow: true, reward: null,
+      actInfo: { info: { index: 1, time: 0 } } } });
+  assert.equal(b.throwStage, "rewardNumMax:e.reward");
+  assert.equal(b.updateTimerArmed, false);
+});
+
+test("Manager updateGetTime 严格 > 晚 1 秒, 先发 25_2 再开窗", () => {
+  const base = onlineRewardsTipsSkinData({
+    event: "managerUpdateInfo",
+    params: { welfareRow: true,
+      reward: tipsReward, timerSec: 0,
+      actInfo: { info: { index: 1,
+        time: 1700 } } } });
+  // 1700+100 == 1800 不 > , 不触发
+  const eq = onlineRewardsTipsSkinData({
+    event: "managerUpdateGetTime", prev: base,
+    params: { timerSec: 100 } });
+  assert.equal(eq.isCanGet, false);
+  assert.equal(eq.openCount, 0);
+  assert.equal(eq.updateTimerArmed, true);
+  const gt = onlineRewardsTipsSkinData({
+    event: "managerUpdateGetTime", prev: base,
+    params: { timerSec: 101 } });
+  assert.equal(gt.isCanGet, true);
+  assert.equal(gt.openCount, 1);
+  assert.equal(gt.updateTimerArmed, false);
+  assert.ok(gt.effects.indexOf("send_25_2透出")
+    < gt.effects.indexOf(
+      "openOnlineRewardsTipsView透出"));
+});
+
+test("Manager 10 秒自动关: 仍开才关, 已关 noop, 旧定时关重开窗", () => {
+  const opened = onlineRewardsTipsSkinData({
+    event: "managerUpdateInfo",
+    params: { welfareRow: true,
+      reward: tipsReward, timerSec: 100,
+      actInfo: { info: { index: 1,
+        time: 1700 } } } });
+  const a = onlineRewardsTipsSkinData({
+    event: "autoClose", prev: opened,
+    params: { isOpen: true } });
+  assert.equal(a.closed, true);
+  assert.equal(a.autoCloseTimers, 0);
+  const b = onlineRewardsTipsSkinData({
+    event: "autoClose", prev: opened,
+    params: { isOpen: false } });
+  assert.equal(b.closed, false);
+  assert.ok(b.effects.includes("autoCloseNoop"));
+  const c = onlineRewardsTipsSkinData({
+    event: "autoClose", prev: opened,
+    params: { isOpen: true, reopened: true } });
+  assert.equal(c.closed, true);
+  assert.ok(c.effects.includes(
+    "staleTimerClosesReopened"));
+});
+
+test("Tips apply 到皮肤镜像: 文案/宿主缺失/签名", () => {
+  const skin = parseExmlSkin(`<e:Skin `
+    + `class="OnlineRewardsTipsViewSkin" `
+    + `width="426" height="301" `
+    + `xmlns:e="http://ns.egret.com/eui">`
+    + `<e:Image source="bg_tipstc2_png" />`
+    + `<e:Label id="descLabel" `
+    + `text="是否消耗\t测试" y="105" />`
+    + `<e:Button id="btn_close" label="" `
+    + `width="60" right="-39" top="-7" />`
+    + `<e:Button id="okButton" `
+    + `label="前   往" y="239" x="159" />`
+    + `</e:Skin>`);
+  const data = tipsOpen();
+  const list = buildDrawList(skin, {
+    listItemsFor:
+      onlineRewardsTipsListItemsFor(data) });
+  const stats = applyOnlineRewardsTipsSkinData(
+    list, data);
+  const byId = (id) => list.items.find(
+    (i) => i.id === id);
+  assert.equal(byId("descLabel").label.text,
+    ONLINE_REWARDS_TIPS_TEXT);
+  assert.equal(byId("okButton").button.label,
+    "前   往");
+  assert.equal(byId("okButton")
+    .runtimeData.text, "前   往");
+  assert.equal(stats.unassigned, 0);
+  assert.deepEqual(stats.hostMissing, []);
+  assert.notEqual(
+    onlineRewardsTipsSkinSignature(data), "none");
+  const empty = onlineRewardsTipsSkinData({});
+  const list2 = buildDrawList(skin, {
+    listItemsFor:
+      onlineRewardsTipsListItemsFor(empty) });
+  const stats2 = applyOnlineRewardsTipsSkinData(
+    list2, empty);
+  assert.equal(stats2.unassigned, 3);
+  assert.equal(list2.items.find(
+    (i) => i.id === "descLabel").label.text,
+    "是否消耗\t测试");
 });
