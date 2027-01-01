@@ -10538,3 +10538,75 @@
   覆盖小组)/交互层/像素对照; 分发
   签名/UI 双套/网页版去留等楼主
   拍板项不擅自决定、不重复催问。
+- crystalIdentify 目录两皮肤 1:1 赋值层
+  (2027-01-01, 1:1 界面重写
+  第一百四十六步): CrystalIdentifyWinSkin/
+  CrystalIdentifyItemSkin (web/
+  crystalIdentify 目录全部两皮肤, 目录
+  收官, 本体活动-水晶鉴定窗+鉴定项)。
+  盘点: EXML 共 615, 类名未在现有
+  src/tools/slice/test/README 提及者
+  本步前 227 (含 allPlatformFuli
+  渠道 64 只登记不推进, 提及法高估
+  剩余), 本步后 225。宿主核旧:
+  CrystalIdentifyWin (912x646, EXML 引用
+  0/JS 类名 4, ViewBgWin1 框+RuleTips
+  ruleId31+playList TileLayout 2x2)
+  initUI 标题「水晶鉴定」, open 不调父类
+  挂六监听、args[0] 真才改 actID,
+  updateList 查 ActivitiesConf 系+
+  Activity<Type>Config+AppraisalMain
+  Config[type], isCheckOpen 假 push null
+  占位 idx 照递增, 任一缺失 dataProvider
+  残留; 现行配置 PActivitiesConf[3]
+  ActivityType2/Level999/isClosed1、
+  Activity2Config[3] openView 字符串+
+  999/999 无 buttoncolor、四行
+  serveropenday 全 999/999, 现行四项全
+  null 每项 allGrp 恒隐照录。appResult
+  issure0 才 send_25_2+payResultMC,
+  否则 Tips52 鉴定失败; close destroy+
+  双置 null, 二次 close/再 open 旧抛错
+  照录。CrystalIdentifyItemView (427x270,
+  EXML 引用 1/JS 类名 3, 构造不设
+  skinName 靠 itemRendererSkinName,
+  itemId=302 硬编码) dataChanged 空只隐
+  allGrp 残留, 真赋标题/数量/图标
+  (302 精力水晶 icon13158)/剩余次数
+  (id4 不限次数)/expLabel 取 data.tips,
+  info 缺失整段残留、item 缺行旧抛错;
+  gold 段红点须 buttoncolor 真 (现行无
+  恒不赋) 且仅 id1 可亮, consumeGrp
+  gold count>0 才显 (id1 为 0 恒隐),
+  moneyImg 绑金 icon13009、moneyNum
+  颜色白/红; txt_get 仅 idx0 每次重复
+  绑+隐藏+getPropsTxt 透出。onClick
+  次数不足 Tips53 先查, mexp 超 Tips56,
+  转生上限 Tips55, id!=1 只查材料不查
+  货币发 send_25_1(type,4,[id]), id1
+  useNum>=5 才查货币 (材料不够优先
+  Tips54, 货币不够 Tips58), 材料不足
+  onGetProps 开 GaimItemWin 透出。新增
+  20 项测试, 切片 ?skin=crystalidentify
+  skinpage0-2 (0=鉴定窗混合开放 null
+  占位, 1=项 id1 超值鉴定消耗隐,
+  2=项 id4 不限次数货币不足红), check
+  crystalidentify=sample[0-2|-empty]。
+  真实核对: sample 节点94/Image 命中30
+  缺失0/未赋值0/越界5, sample1 节点19/
+  命中7/未赋值2/越界2, sample2 节点19/
+  命中7/未赋值3/越界2, sample-empty
+  节点14/命中2/未赋值2/越界5;
+  teammainadd 回归不变 (节点4/命中1/
+  未赋值0)。全套 1523/1523 (1503+20),
+  未 live 复连, 像素对照仍待 (无
+  chromium)。未核清: HFTK/vKruVZ/
+  $onClose 封装细节/getPropsTxt/
+  setRedImg/payResultMC 展开/
+  ViewBgWin1Skin 与 Btn9Skin 展开细节/
+  isCheckOpen 全条件。下一步候选
+  (只本体): 其余本体目录面板 (main
+  剩余/growway/timing/boss 剩余等未覆盖
+  小组)/交互层/像素对照; 分发签名/
+  UI 双套/网页版去留等楼主拍板项不
+  擅自决定、不重复催问。

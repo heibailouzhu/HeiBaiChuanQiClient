@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto|setupdropdown|teammainadd 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto|setupdropdown|teammainadd|crystalidentify 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -744,6 +744,11 @@ import { teamMainAddSkinData,
   applyTeamMainAddSkinData,
   teamMainAddSkinSignature }
   from "../src/team_main_add_skin_data.mjs";
+import { crystalIdentifySkinData,
+  crystalIdentifyListItemsFor,
+  applyCrystalIdentifySkinData,
+  crystalIdentifySkinSignature }
+  from "../src/crystal_identify_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -945,7 +950,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "inspire", "changepowerful", "gonggao",
   "mainserverinfo", "caution", "guanzhi",
   "zhuanzhi", "shacheng", "ghostauto",
-  "setupdropdown", "teammainadd"]
+  "setupdropdown", "teammainadd",
+  "crystalidentify"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -5548,6 +5554,39 @@ const buildTeamMainAddSkinData = (page) => {
     myTeamList: [{ roleId: 1 }, { roleId: 2 },
       { roleId: 3 }] });
 };
+// crystalidentify 两皮肤覆盖层数据:
+// ?skinpage=0/1/2 样本 (0=鉴定窗
+// open actID3 混合开放 null 占位,
+// 1=鉴定项 id1 超值鉴定 gold0 消耗隐,
+// 2=鉴定项 id4 不限次数货币不足红)。
+const buildCrystalIdentifySkinData = (page) => {
+  if (page == null || page === -1)
+    return crystalIdentifySkinData({});
+  const ev = (d, event, params = {}) =>
+    crystalIdentifySkinData({
+      skin: d.skinName, event, prev: d, params });
+  if (page === 1 || page === "1") {
+    const d = crystalIdentifySkinData({
+      skin: "CrystalIdentifyItemSkin",
+      event: "childrenCreated" });
+    return ev(d, "dataChanged", {
+      data: { type: 3, id: 1, idx: 0,
+        tips: "可获得80万多倍经验" } });
+  }
+  if (page === 2 || page === "2") {
+    const d = crystalIdentifySkinData({
+      skin: "CrystalIdentifyItemSkin",
+      event: "childrenCreated" });
+    return ev(d, "dataChanged", {
+      data: { type: 3, id: 4, idx: 3,
+        tips: "可获得80万多倍经验" },
+      moneyBalance: 100 });
+  }
+  const d = crystalIdentifySkinData(
+    { event: "initUI" });
+  return ev(d, "open", { actID: 3,
+    checkOpen: [true, false, true, true] });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -5690,6 +5729,8 @@ const checkSkinRebuild = (now) => {
         === "setupdropdown"
       || skinKind
         === "teammainadd"
+      || skinKind
+        === "crystalidentify"
       ) {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
@@ -5921,6 +5962,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "teammainadd"
         ? buildTeamMainAddSkinData(
             params.get("skinpage"))
+      : skinKind === "crystalidentify"
+        ? buildCrystalIdentifySkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -6126,6 +6170,8 @@ const checkSkinRebuild = (now) => {
         ? setupDropdownSkinSignature(data)
       : skinKind === "teammainadd"
         ? teamMainAddSkinSignature(data)
+      : skinKind === "crystalidentify"
+        ? crystalIdentifySkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -6427,6 +6473,11 @@ if (skinInfo.enabled) {
                         || params.get("skinpage") === "2"
                       ? "resource/eui_skins/web/team/TeamAddViewSkin.exml"
                       : "resource/eui_skins/web/team/TeamMainViewSkin.exml")
+                  : skinKind === "crystalidentify"
+                    ? (params.get("skinpage") === "1"
+                        || params.get("skinpage") === "2"
+                      ? "resource/eui_skins/web/crystalIdentify/CrystalIdentifyItemSkin.exml"
+                      : "resource/eui_skins/web/crystalIdentify/CrystalIdentifyWinSkin.exml")
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "recharge"
@@ -6643,6 +6694,8 @@ if (skinInfo.enabled) {
         === "setupdropdown"
       || skinKind
         === "teammainadd"
+      || skinKind
+        === "crystalidentify"
       ) {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
@@ -6874,6 +6927,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "teammainadd"
           ? buildTeamMainAddSkinData(
+              params.get("skinpage"))
+        : skinKind === "crystalidentify"
+          ? buildCrystalIdentifySkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -7139,6 +7195,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "teammainadd"
           ? teamMainAddSkinSignature(
+              listData)
+        : skinKind === "crystalidentify"
+          ? crystalIdentifySkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -7442,6 +7501,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "teammainadd"
                     ? teamMainAddListItemsFor(
+                        data)
+                  : skinKind === "crystalidentify"
+                    ? crystalIdentifyListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -7839,6 +7901,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "teammainadd"
                     ? applyTeamMainAddSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "crystalidentify"
+                    ? applyCrystalIdentifySkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -8325,6 +8390,8 @@ if (skinInfo.enabled) {
                       ? "SetupDropdown"
                       : skinKind === "teammainadd"
                       ? "TeamMainAdd"
+                      : skinKind === "crystalidentify"
+                      ? "CrystalIdentify"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -8947,6 +9014,14 @@ if (skinInfo.enabled) {
           + ` 分支${data.branch}`
           + ` 子项${data.children}`
           + ` 高${data.height}`
+          + ` 标题${data.title}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "crystalidentify" && data
+        ? ` crystalidentify ${data.skinName}`
+          + ` 宿主${data.host}`
+          + ` 分支${data.branch}`
+          + ` actID${data.actID}`
+          + ` 项${data.items?.length ?? 0}`
           + ` 标题${data.title}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "recyclewin" && data

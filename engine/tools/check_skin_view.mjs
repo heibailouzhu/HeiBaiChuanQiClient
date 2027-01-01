@@ -106,6 +106,7 @@
 //     ghostauto=sample[0-2|-empty] /
 //     setupdropdown=sample[0-2|-empty] /
 //     teammainadd=sample[0-2|-empty] /
+//     crystalidentify=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -540,6 +541,10 @@ import { teamMainAddSkinData,
   teamMainAddListItemsFor,
   applyTeamMainAddSkinData }
   from "../src/team_main_add_skin_data.mjs";
+import { crystalIdentifySkinData,
+  crystalIdentifyListItemsFor,
+  applyCrystalIdentifySkinData }
+  from "../src/crystal_identify_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -984,7 +989,22 @@ const teammainaddCaseEarly =
   ? -1
   : Number(teammainaddArg?.slice(
       "teammainadd=sample".length)) || 0;
-const skinRel = teammainaddArg
+const crystalidentifyArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "crystalidentify=sample"));
+const crystalidentifyCaseEarly =
+  crystalidentifyArg
+    === "crystalidentify=sample-empty"
+  ? -1
+  : Number(crystalidentifyArg?.slice(
+      "crystalidentify=sample".length)) || 0;
+const skinRel = crystalidentifyArg
+  ? (crystalidentifyCaseEarly === 1
+      || crystalidentifyCaseEarly === 2
+    ? "resource/eui_skins/web/crystalIdentify/CrystalIdentifyItemSkin.exml"
+    : "resource/eui_skins/web/crystalIdentify/CrystalIdentifyWinSkin.exml")
+  : teammainaddArg
   ? (teammainaddCaseEarly === 1
       || teammainaddCaseEarly === 2
     ? "resource/eui_skins/web/team/TeamAddViewSkin.exml"
@@ -3441,6 +3461,42 @@ const buildTeammainaddSample = (page) => {
     myTeamList: [{ roleId: 1 }, { roleId: 2 },
       { roleId: 3 }] });
 };
+// crystalidentify=sample[0-2|-empty]:
+// (0=鉴定窗 open actID3 混合开放
+// null 占位, 1=鉴定项 id1 超值鉴定
+// gold0 消耗隐, 2=鉴定项 id4
+// 不限次数货币不足红)。
+const crystalidentifySample = !!crystalidentifyArg;
+const crystalidentifyCase = crystalidentifyCaseEarly;
+let crystalidentifyDataV = null;
+const buildCrystalidentifySample = (page) => {
+  if (page == null || page === -1)
+    return crystalIdentifySkinData({});
+  const ev = (d, event, params = {}) =>
+    crystalIdentifySkinData({
+      skin: d.skinName, event, prev: d, params });
+  if (page === 1) {
+    const d = crystalIdentifySkinData({
+      skin: "CrystalIdentifyItemSkin",
+      event: "childrenCreated" });
+    return ev(d, "dataChanged", {
+      data: { type: 3, id: 1, idx: 0,
+        tips: "可获得80万多倍经验" } });
+  }
+  if (page === 2) {
+    const d = crystalIdentifySkinData({
+      skin: "CrystalIdentifyItemSkin",
+      event: "childrenCreated" });
+    return ev(d, "dataChanged", {
+      data: { type: 3, id: 4, idx: 3,
+        tips: "可获得80万多倍经验" },
+      moneyBalance: 100 });
+  }
+  const d = crystalIdentifySkinData(
+    { event: "initUI" });
+  return ev(d, "open", { actID: 3,
+    checkOpen: [true, false, true, true] });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -3584,7 +3640,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || shachengSample
         || ghostautoSample
         || setupdropdownSample
-        || teammainaddSample)
+        || teammainaddSample
+        || crystalidentifySample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -7260,6 +7317,14 @@ if (teammainaddSample) {
     teamMainAddListItemsFor(
       teammainaddDataV);
 }
+if (crystalidentifySample) {
+  crystalidentifyDataV =
+    buildCrystalidentifySample(
+      crystalidentifyCase);
+  effectiveListItemsFor =
+    crystalIdentifyListItemsFor(
+      crystalidentifyDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -7754,6 +7819,10 @@ if (setupdropdownDataV) {
 if (teammainaddDataV) {
   applyTeamMainAddSkinData(probe,
     teammainaddDataV, { resIndex });
+}
+if (crystalidentifyDataV) {
+  applyCrystalIdentifySkinData(probe,
+    crystalidentifyDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -8250,6 +8319,10 @@ const setupdropdownStats = setupdropdownDataV
 const teammainaddStats = teammainaddDataV
   ? applyTeamMainAddSkinData(list,
       teammainaddDataV, { resIndex })
+  : null;
+const crystalidentifyStats = crystalidentifyDataV
+  ? applyCrystalIdentifySkinData(list,
+      crystalidentifyDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -11433,6 +11506,33 @@ if (teammainaddStats) {
     + ` 未赋值`
     + ` ${teammainaddStats.unassigned}`
     + ` 宿主缺失 ${teammainaddStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (crystalidentifyStats) {
+  const fd = crystalidentifyDataV;
+  console.log(`crystalidentify样本: case`
+    + ` ${crystalidentifyCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` actID${fd.actID}`
+    + ` 项${fd.items?.length ?? 0}`
+    + ` 标题${fd.title}`
+    + ` 关闭${fd.closed}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`crystalidentify赋值: source命中`
+    + ` ${crystalidentifyStats.sourceHit}`
+    + ` 缺失`
+    + ` ${crystalidentifyStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${crystalidentifyStats.unassigned}`
+    + ` 宿主缺失 ${crystalidentifyStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
