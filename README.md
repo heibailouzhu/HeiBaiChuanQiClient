@@ -11212,3 +11212,68 @@
   子目录等未覆盖小组)/交互层/像素对照;
   分发签名/UI 双套/网页版去留等楼主
   拍板项不擅自决定、不重复催问。
+- role/equip 目录剩余两皮肤 1:1 赋值层
+  (2027-01-02, 1:1 界面重写
+  第一百五十六步): RoleAttrItemSkin+
+  StateSkin (web/role/equip 其余皮肤
+  此前 role 步已覆盖, 本步收官该目录,
+  本体角色属性行+状态面板)。盘点:
+  EXML 共 615, 类名未提及者本步前 203
+  (含 allPlatformFuli 渠道 64 只登记
+  不推进), 本步后 201 (role/equip
+  2->0)。宿主核旧: StateView (194x573,
+  EXML 引用 0/JS 皮肤名 1, 全仓只有
+  定义无实例化为死宿主, 状态实际走
+  AttrView 内嵌 stateList) +
+  RoleAttrItemSkin 双宿主 (232x28,
+  EXML 0/JS 2): 活宿主 RoleAttrItemView
+  (AttrView 与 OtherPlayerAttrView 的
+  attrList 实际渲染器都是它) 与死宿主
+  OtherPlayerAttrtemView (无任何引用)。
+  怪癖照录: StateView init 先
+  refreshData 赋 16 行 (stateName 18 项
+  中 13 喇叭/15 活跃度 case 空跳过,
+  转生等级<50 跳过, editionConf 缺失
+  交易额度跳过, case18 行会等级永不达)
+  再绑 btn_close (缺失则行已赋后抛错
+  MouseScroller.bind 不到达), onClose
+  只发 ROLE_ATTR_CLOSE 无参不自关,
+  $onClose 后 collection 置 null 再
+  refreshData replaceAll 抛错; 属性行
+  活宿主名无冒号/addListener 空函数使
+  onClickHandler 与 func 恒死, 死宿主
+  名加全角冒号/tips 传原始字符串/恒绑
+  mouse 不分移动端, 皮肤默认文
+  「药品回复率:」「1000」残留; 状态行
+  复活加速特判不读 attr_value 重算
+  (-1 永久/0 时/>0 倒计时 pending)。
+  真实配置 (check 注入不入仓):
+  HumanAttrConfig 31 行 (物攻行带
+  tips), editionConf Button=0 故交易
+  额度行恒「无限制」。新增 22 项测试,
+  切片 ?skin=roleequip skinpage0-2
+  (0=StateSkin 状态16行, 1=属性行活
+  宿主, 2=同皮死宿主), check
+  roleequip=sample[0-2|-empty]。
+  真实核对: sample 节点58/Image 命中
+  2缺失0/未赋值0/越界33 (list 位置
+  356x200 x169y134 与 scroller 不对齐
+  照录) 状态项16, sample1 节点3/
+  命中1/未赋值0 属性项1 (物攻),
+  sample2 节点3/命中1/未赋值0
+  (物攻：), sample-empty 节点10/
+  命中2/未赋值4; roleexchange 回归
+  不变 (节点80/命中27/未赋值0)。
+  全套 1729/1729 (1707+22), 未 live
+  复连, 像素对照仍待 (无 chromium)。
+  未核清: qYVI 分段语法、MPDpiB 大数
+  格式化、MouseScroller/vKruVZ/Naoc
+  内层、复活加速 >0 倒计时格式、
+  serverAlias 来源。下一步候选
+  (只本体): role/title 三皮肤
+  (TitleAttribItemViewSkin/
+  TitleItemViewSkin/TitleItemViewSkin2)
+  或 char/CharSkin 等未覆盖小组/
+  交互层/像素对照; 分发签名/UI 双套/
+  网页版去留等楼主拍板项不擅自决定、
+  不重复催问。

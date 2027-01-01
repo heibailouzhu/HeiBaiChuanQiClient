@@ -116,6 +116,7 @@
 //     onlinerewardstips=sample[0-2|-empty] /
 //     vipprivilege=sample[0-2|-empty] /
 //     roleexchange=sample[0-2|-empty] /
+//     roleequip=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -288,6 +289,10 @@ import { roleExchangeSkinData,
   roleExchangeListItemsFor,
   applyRoleExchangeSkinData }
   from "../src/role_exchange_skin_data.mjs";
+import { roleEquipSkinData,
+  roleEquipListItemsFor,
+  applyRoleEquipSkinData }
+  from "../src/role_equip_skin_data.mjs";
 import { secretLandSkinData,
   secretLandListItemsFor,
   applySecretLandSkinData }
@@ -1133,7 +1138,22 @@ const roleexchangeCaseEarly =
   ? -1
   : Number(roleexchangeArg?.slice(
       "roleexchange=sample".length)) || 0;
-const skinRel = roleexchangeArg
+const roleequipArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "roleequip=sample"));
+const roleequipCaseEarly =
+  roleequipArg
+    === "roleequip=sample-empty"
+  ? -1
+  : Number(roleequipArg?.slice(
+      "roleequip=sample".length)) || 0;
+const skinRel = roleequipArg
+  ? (roleequipCaseEarly === 1
+    || roleequipCaseEarly === 2
+    ? "resource/eui_skins/web/role/equip/RoleAttrItemSkin.exml"
+    : "resource/eui_skins/web/role/equip/StateSkin.exml")
+  : roleexchangeArg
   ? "resource/eui_skins/web/role/exchange/RoleExchangSkin.exml"
   : vipprivilegeArg
   ? "resource/eui_skins/web/vipPrivilege/VipPrivilegeViewSkin.exml"
@@ -4020,6 +4040,42 @@ const buildRoleExchangeSample = (page) => {
       stdItems: page === 2 ? {} : raw.StdItems,
       numericalIcons: raw.NumericalIcon } });
 };
+// roleequip=sample[0-2|-empty]:
+// 真实 HumanAttrConfig/editionConf
+// 注入 (0=StateSkin 状态16行,
+// 1=RoleAttrItemSkin 活宿主,
+// 2=同皮死宿主加冒号)。
+const roleequipSample = !!roleequipArg;
+const roleequipCase = roleequipCaseEarly;
+let roleequipDataV = null;
+const buildRoleEquipSample = (page) => {
+  if (page === -1)
+    return roleEquipSkinData({});
+  const raw = roleequipRaw ?? {};
+  if (page === 1 || page === 2) {
+    const rows = Object.values(
+      raw.HumanAttrConfig ?? {})
+      .sort((a, b) => a.id - b.id);
+    const row = rows.find((r) => r.tips)
+      ?? rows[0] ?? {};
+    return roleEquipSkinData({
+      skin: "RoleAttrItemSkin",
+      host: page === 2
+        ? "app.OtherPlayerAttrtemView" : undefined,
+      event: "dataChanged",
+      params: { data: {
+        attr_name: row.attrName,
+        attr_value: "100-200",
+        attr_explain: "",
+        attrConfigVo: row.tips
+          ? { name: "", desc: row.tips }
+          : undefined } } });
+  }
+  return roleEquipSkinData({
+    event: "childrenCreated",
+    params: { editionButton:
+      raw.editionConf?.Button ?? 0 } });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -4119,6 +4175,7 @@ let activitywelfareRaw = null;
 let onlinerewardstipsRaw = null;
 let vipprivilegeRaw = null;
 let roleexchangeRaw = null;
+let roleequipRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -4182,7 +4239,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || activitywelfareSample
         || onlinerewardstipsSample
         || vipprivilegeSample
-        || roleexchangeSample)
+        || roleexchangeSample
+        || roleequipSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4195,6 +4253,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   onlinerewardstipsRaw = pkg.raw;
   vipprivilegeRaw = pkg.raw;
   roleexchangeRaw = pkg.raw;
+  roleequipRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -8000,6 +8059,20 @@ if (roleexchangeSample) {
     roleExchangeListItemsFor(
       roleexchangeDataV);
 }
+if (roleequipSample) {
+  if (roleequipCase !== -1
+      && !roleequipRaw) {
+    console.error(
+      "roleequip=sample 需 config.xml");
+    process.exit(2);
+  }
+  roleequipDataV =
+    buildRoleEquipSample(
+      roleequipCase);
+  effectiveListItemsFor =
+    roleEquipListItemsFor(
+      roleequipDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -8534,6 +8607,10 @@ if (vipprivilegeDataV) {
 if (roleexchangeDataV) {
   applyRoleExchangeSkinData(probe,
     roleexchangeDataV, { resIndex });
+}
+if (roleequipDataV) {
+  applyRoleEquipSkinData(probe,
+    roleequipDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -9073,6 +9150,11 @@ const roleexchangeStats =
   roleexchangeDataV
   ? applyRoleExchangeSkinData(list,
       roleexchangeDataV, { resIndex })
+  : null;
+const roleequipStats =
+  roleequipDataV
+  ? applyRoleEquipSkinData(list,
+      roleequipDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -12554,6 +12636,35 @@ if (roleexchangeStats) {
     + ` ${roleexchangeStats.unassigned}`
     + ` 兑换项${roleexchangeStats.exchangeItems}`
     + ` 宿主缺失 ${roleexchangeStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (roleequipStats) {
+  const fd = roleequipDataV;
+  console.log(`roleequip样本: case`
+    + ` ${roleequipCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` 列表${fd.listItems?.length ?? 0}`
+    + ` 行idx${(fd.listItems ?? [])
+      .map((v) => v.entry?.idx).join(",")}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`roleequip赋值: source命中`
+    + ` ${roleequipStats.sourceHit}`
+    + ` 缺失`
+    + ` ${roleequipStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${roleequipStats.unassigned}`
+    + ` 状态项${roleequipStats.stateItems}`
+    + ` 属性项${roleequipStats.attrItems}`
+    + ` 宿主缺失 ${roleequipStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
