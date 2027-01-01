@@ -110,6 +110,7 @@
 //     growway=sample[0-2|-empty] /
 //     timing=sample[0-2|-empty] /
 //     magicbossinfo=sample[0-2|-empty] /
+//     shopbatchbuy=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -560,6 +561,10 @@ import { magicBossInfoSkinData,
   magicBossInfoListItemsFor,
   applyMagicBossInfoSkinData }
   from "../src/magic_boss_info_skin_data.mjs";
+import { shopBatchBuySkinData,
+  shopBatchBuyListItemsFor,
+  applyShopBatchBuySkinData }
+  from "../src/shop_batch_buy_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -1044,7 +1049,21 @@ const magicbossinfoCaseEarly =
   ? -1
   : Number(magicbossinfoArg?.slice(
       "magicbossinfo=sample".length)) || 0;
-const skinRel = magicbossinfoArg
+const shopbatchbuyArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "shopbatchbuy=sample"));
+const shopbatchbuyCaseEarly =
+  shopbatchbuyArg
+    === "shopbatchbuy=sample-empty"
+  ? -1
+  : Number(shopbatchbuyArg?.slice(
+      "shopbatchbuy=sample".length)) || 0;
+const skinRel = shopbatchbuyArg
+  ? (shopbatchbuyCaseEarly === 1
+    ? "resource/eui_skins/web/shop/ShopTarBtnItemSkin.exml"
+    : "resource/eui_skins/web/shop/ShopBatchBuySkin.exml")
+  : magicbossinfoArg
   ? (magicbossinfoCaseEarly === 1
     ? "resource/eui_skins/web/boss/MagicBossInfoShowSkin3.exml"
     : magicbossinfoCaseEarly === 0
@@ -3676,6 +3695,49 @@ const buildMagicBossInfoSample = (page) => {
   return ev(d, "updatePlayerData",
     { monster, belong });
 };
+// shopbatchbuy=sample[0-2|-empty]:
+// 真实 ShopConfig/StdItems/NumericalIcon
+// 表注入 (0=批量窗 open 真实首个
+// batchbuy 行 limit-1+add10, 1=页签
+// down 态, 2=批量窗行缺失抛错合成)。
+const shopbatchbuySample = !!shopbatchbuyArg;
+const shopbatchbuyCase = shopbatchbuyCaseEarly;
+let shopbatchbuyDataV = null;
+const buildShopBatchBuySample = (page) => {
+  if (page === -1)
+    return shopBatchBuySkinData({});
+  if (page === 1)
+    return shopBatchBuySkinData({
+      skin: "ShopTarBtnItemSkin",
+      event: "state",
+      params: { selected: true } });
+  const ev = (d, event, params = {}) =>
+    shopBatchBuySkinData({
+      skin: d.skinName, event, prev: d, params });
+  let d = shopBatchBuySkinData({ event: "initUI" });
+  if (page === 2)
+    return ev(d, "open",
+      { args: [77, 1, 1, -1] });
+  const raw = shopbatchbuyRaw ?? {};
+  let found = null;
+  for (const [t, bySmall]
+      of Object.entries(raw.ShopConfig ?? {}))
+    for (const [st, byId]
+        of Object.entries(bySmall ?? {}))
+      for (const [id, row]
+          of Object.entries(byId ?? {}))
+        if (!found && row.batchbuy
+            && 0 == row.shop?.type)
+          found = [Number(id), Number(t),
+            Number(st)];
+  const args = found
+    ? [...found, -1] : [11, 1, 1, -1];
+  d = ev(d, "open", { args,
+    shopConfig: raw.ShopConfig,
+    stdItems: raw.StdItems,
+    numericalIcon: raw.NumericalIcon });
+  return ev(d, "onClick", { which: "btnAddadd" });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -3769,6 +3831,7 @@ let configTables = null;
 let growwayRaw = null;
 let timingRaw = null;
 let magicbossinfoRaw = null;
+let shopbatchbuyRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -3826,13 +3889,15 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || crystalidentifySample
         || growwaySample
         || timingSample
-        || magicbossinfoSample)
+        || magicbossinfoSample
+        || shopbatchbuySample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
   growwayRaw = pkg.raw;
   timingRaw = pkg.raw;
   magicbossinfoRaw = pkg.raw;
+  shopbatchbuyRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -7553,6 +7618,20 @@ if (magicbossinfoSample) {
     magicBossInfoListItemsFor(
       magicbossinfoDataV);
 }
+if (shopbatchbuySample) {
+  if (shopbatchbuyCase === 0
+      && !shopbatchbuyRaw) {
+    console.error(
+      "shopbatchbuy=sample 需 config.xml");
+    process.exit(2);
+  }
+  shopbatchbuyDataV =
+    buildShopBatchBuySample(
+      shopbatchbuyCase);
+  effectiveListItemsFor =
+    shopBatchBuyListItemsFor(
+      shopbatchbuyDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -8063,6 +8142,10 @@ if (timingDataV) {
 if (magicbossinfoDataV) {
   applyMagicBossInfoSkinData(probe,
     magicbossinfoDataV, { resIndex });
+}
+if (shopbatchbuyDataV) {
+  applyShopBatchBuySkinData(probe,
+    shopbatchbuyDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -8575,6 +8658,10 @@ const timingStats = timingDataV
 const magicbossinfoStats = magicbossinfoDataV
   ? applyMagicBossInfoSkinData(list,
       magicbossinfoDataV, { resIndex })
+  : null;
+const shopbatchbuyStats = shopbatchbuyDataV
+  ? applyShopBatchBuySkinData(list,
+      shopbatchbuyDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -11873,6 +11960,35 @@ if (magicbossinfoStats) {
     + ` 未赋值`
     + ` ${magicbossinfoStats.unassigned}`
     + ` 宿主缺失 ${magicbossinfoStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (shopbatchbuyStats) {
+  const fd = shopbatchbuyDataV;
+  console.log(`shopbatchbuy样本: case`
+    + ` ${shopbatchbuyCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` shopId${fd.shopId}`
+    + ` maxNum${fd.maxNum}`
+    + ` lbNum${fd.parts.lbNum?.text}`
+    + ` lbCount${fd.parts.lbCount?.text}`
+    + ` 名${fd.parts.itemName?.text}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`shopbatchbuy赋值: source命中`
+    + ` ${shopbatchbuyStats.sourceHit}`
+    + ` 缺失`
+    + ` ${shopbatchbuyStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${shopbatchbuyStats.unassigned}`
+    + ` 宿主缺失 ${shopbatchbuyStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

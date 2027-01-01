@@ -10826,3 +10826,68 @@
   分发签名/UI 双套/网页版去留等
   楼主拍板项不擅自决定、不重复
   催问。
+- shop 目录剩余两皮肤 1:1 赋值层
+  (2027-01-01, 1:1 界面重写
+  第一百五十步): ShopBatchBuySkin/
+  ShopTarBtnItemSkin (web/shop 目录
+  剩余两皮肤, 本步收官, 本体批量
+  购买窗+商店页签皮肤)。盘点: EXML
+  共 615, 类名未在现有 src/tools/
+  slice/test/README 提及者本步前
+  217 (含 allPlatformFuli 渠道 64
+  只登记不推进, 提及法高估剩余),
+  本步后 215 (shop 2->0)。宿主核
+  旧: ShopBatchBuyView (478x346,
+  EXML 引用 0/JS 皮肤名 1), 构造
+  itemID/currentNum 全类未用,
+  limitNum 默认 0; ShopTarBtnItemSkin
+  (140x63, EXML/JS 引用均 0) 无宿主
+  疑似孤儿皮肤, 只标 up/down 态、
+  labelDisplay 无宿主恒空文。怪癖
+  照录: open args[0] 假值残留旧四
+  字段、initViewData 先读 e.shop.id
+  后判空致配置行缺失首行抛错全不赋、
+  maxNum=limitNum>-1?limitNum:
+  Maxbatchbuy (无参首开 maxNum=0)、
+  lbNum 恒重置 1、价格图标行缺失
+  itemData 已赋后抛、type0 才
+  textFlow 覆盖名描 (id=0/货币商品
+  保留 sztgR 平文)、手输不钳制
+  (超限/空串照算, add 反降回
+  maxNum)、btnBuy 发包不关窗不校验、
+  close destroy dragDropUI 不重置
+  旧值。现行真实配置 (check 注入,
+  不入仓): ShopConfig 199 行,
+  batchbuy 真 143 行, Maxbatchbuy
+  1 共 93/99 共 21/999 共 29。新增
+  22 项测试, 切片 ?skin=shopbatchbuy
+  skinpage0-2 (0=批量窗合成行11+
+  add10, 1=页签 down 态, 2=行缺失
+  抛错), check
+  shopbatchbuy=sample[0-2|-empty]
+  (0 真实 ShopConfig 首个 batchbuy
+  type0 行注入)。真实核对: sample
+  节点51/Image 命中14 缺失0 空占位4/
+  未赋值7/越界5 (真实行 shopId93
+  maxNum999 lbNum11 总价968),
+  sample1 节点3/命中2/未赋值1/越界0,
+  sample2 节点51/命中14/未赋值15/
+  越界5 抛错显形, sample-empty
+  节点51/命中14/未赋值16/越界5;
+  magicbossinfo 回归不变 (节点29/
+  命中10/未赋值1)。全套
+  1609/1609 (1587+22), 未 live
+  复连, 像素对照仍待 (无
+  chromium)。未核清: vKruVZ/fEHj/
+  $onClose/MouseScroller 封装细节/
+  qYVI 与 ruleRichSegments 差异/
+  dragDropUI destroy 后 initUI 重跑/
+  ItemBaseSkin 展开细节/页签皮肤
+  历史宿主/overLength 大数格式。
+  下一步候选 (只本体): 其余本体
+  目录面板 (main 剩余13/
+  activityWelfare 3/dimensionBoss
+  3/role 子目录等未覆盖小组)/
+  交互层/像素对照; 分发签名/UI
+  双套/网页版去留等楼主拍板项
+  不擅自决定、不重复催问。
