@@ -10610,3 +10610,81 @@
   小组)/交互层/像素对照; 分发签名/
   UI 双套/网页版去留等楼主拍板项不
   擅自决定、不重复催问。
+- growway 目录两皮肤 1:1 赋值层
+  (2027-01-01, 1:1 界面重写
+  第一百四十七步): GrowWaySkin/
+  GrowWayRendererSkin (web/growway
+  目录全部两皮肤, 目录收官, 本体
+  成长之路窗+成长项渲染器)。盘点:
+  EXML 共 615, 类名未在现有
+  src/tools/slice/test/README 提及者
+  本步前 225 (含 allPlatformFuli
+  渠道 64 只登记不推进, 提及法高估
+  剩余), 本步后 223。宿主核旧:
+  GrowWayView (947x无height, EXML
+  引用 0/JS 类名 2, ViewBgWin1 框+
+  tab CommonTarBtnWinSkin2+btnList
+  TradeLineTabSkin+itemList
+  GrowWayRendererSkin+左右翻页钮)
+  initUI 标题「成长之路」, open 参数
+  全忽略, 遍历 GrowWayTabConfig
+  子行 title 末行胜出作页签数据,
+  tabIdxAry 不清空重开重复追加,
+  不设 tab.selectedIndex/不重置
+  tabIdx 照录; updatePag 按钮
+  {id:index,name:itemname,tabinfo
+  浅拷贝}, pagMax=s.length 恒
+  undefined 怪癖后被 updateItemList
+  覆写, tabinfo 缺失 slice 抛错
+  部分残留; updateItemList 页码钳制
+  (pagMax0 时 pagIdx=-1 页码 0/0)、
+  缺行 id 过滤、itemList 恒赋新集合
+  (按钮缺失空表页码残留); close
+  三 itemRenderer 置 null, 再 open
+  不重设残留显形。GrowWayItem-
+  Renderer (690x无height, EXML 引用
+  1/JS 类名 3) dataChanged 先 Naoc
+  移除 title/list/desc 三段, row=
+  GrowWayConfig[data] 缺失在
+  row.title 抛错三段已移除, title/
+  items/desc 真才逐段 textFlow/
+  ItemBase 列表重加 (空 title 不
+  重加), 内层 ItemBase 品质/图标/
+  数量/iseffect 派生、itemEff
+  pending。现行真实配置 (check
+  注入, 不入仓): 五页签
+  czzl_tab_0..4 按钮 6/7/5/6/3,
+  GrowWayConfig 46 行引用全命中
+  (19-21 缺无人引用), 首开 1/1
+  itemList=[1] 仅 desc, items 291
+  件全 type0/count1 StdItems 全
+  命中。新增 20 项测试, 切片
+  ?skin=growway skinpage0-2
+  (0=成长窗 open 首项仅 desc,
+  1=项标题+items, 2=项三段齐,
+  合成样本), check
+  growway=sample[0-2|-empty]
+  真实三表注入。真实核对: sample
+  节点86/Image 命中39 缺失0/
+  未赋值2/越界86 (皮肤无 height
+  设计高 0 口径), sample1 节点170/
+  命中72/未赋值1/越界168,
+  sample2 节点17/命中4/未赋值0/
+  越界15 pending itemEff,
+  sample-empty 节点28/命中7/
+  未赋值7/越界28; crystalidentify
+  回归不变 (节点94/命中30/
+  未赋值0)。全套 1543/1543
+  (1523+20), 未 live 复连, 像素
+  对照仍待 (无 chromium)。未核清:
+  addChangingEvent/vKruVZ/fEHj/
+  $onClose 封装细节/initUI 重跑与
+  tab.selectedIndex 默认值/
+  generateTextFlow1 差异/
+  overLength 大数格式/子皮肤展开
+  细节。下一步候选 (只本体): 其余
+  本体目录面板 (main 剩余/timing/
+  boss 剩余等未覆盖小组)/交互层/
+  像素对照; 分发签名/UI 双套/
+  网页版去留等楼主拍板项不擅自
+  决定、不重复催问。

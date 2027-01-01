@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto|setupdropdown|teammainadd|crystalidentify 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto|setupdropdown|teammainadd|crystalidentify|growway 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -749,6 +749,11 @@ import { crystalIdentifySkinData,
   applyCrystalIdentifySkinData,
   crystalIdentifySkinSignature }
   from "../src/crystal_identify_skin_data.mjs";
+import { growWaySkinData,
+  growWayListItemsFor,
+  applyGrowWaySkinData,
+  growWaySkinSignature }
+  from "../src/grow_way_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -951,7 +956,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "mainserverinfo", "caution", "guanzhi",
   "zhuanzhi", "shacheng", "ghostauto",
   "setupdropdown", "teammainadd",
-  "crystalidentify"]
+  "crystalidentify", "growway"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -5587,6 +5592,31 @@ const buildCrystalIdentifySkinData = (page) => {
   return ev(d, "open", { actID: 3,
     checkOpen: [true, false, true, true] });
 };
+// growway 两皮肤覆盖层数据:
+// ?skinpage=0/1/2 样本 (0=成长窗
+// open 首项仅 desc, 1=成长项
+// 标题+items, 2=成长项三段齐;
+// 合成样本配置, 真实表 check 注入)。
+const buildGrowWaySkinData = (page) => {
+  if (page == null || page === -1)
+    return growWaySkinData({});
+  const ev = (d, event, params = {}) =>
+    growWaySkinData({
+      skin: d.skinName, event, prev: d, params });
+  if (page === 1 || page === "1")
+    return growWaySkinData({
+      skin: "GrowWayRendererSkin",
+      event: "dataChanged",
+      params: { data: 3 } });
+  if (page === 2 || page === "2")
+    return growWaySkinData({
+      skin: "GrowWayRendererSkin",
+      event: "dataChanged",
+      params: { data: 5 } });
+  const d = growWaySkinData(
+    { event: "initUI" });
+  return ev(d, "open");
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -5731,6 +5761,8 @@ const checkSkinRebuild = (now) => {
         === "teammainadd"
       || skinKind
         === "crystalidentify"
+      || skinKind
+        === "growway"
       ) {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
@@ -5965,6 +5997,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "crystalidentify"
         ? buildCrystalIdentifySkinData(
             params.get("skinpage"))
+      : skinKind === "growway"
+        ? buildGrowWaySkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -6172,6 +6207,8 @@ const checkSkinRebuild = (now) => {
         ? teamMainAddSkinSignature(data)
       : skinKind === "crystalidentify"
         ? crystalIdentifySkinSignature(data)
+      : skinKind === "growway"
+        ? growWaySkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -6478,6 +6515,11 @@ if (skinInfo.enabled) {
                         || params.get("skinpage") === "2"
                       ? "resource/eui_skins/web/crystalIdentify/CrystalIdentifyItemSkin.exml"
                       : "resource/eui_skins/web/crystalIdentify/CrystalIdentifyWinSkin.exml")
+                  : skinKind === "growway"
+                    ? (params.get("skinpage") === "1"
+                        || params.get("skinpage") === "2"
+                      ? "resource/eui_skins/web/growway/GrowWayRendererSkin.exml"
+                      : "resource/eui_skins/web/growway/GrowWaySkin.exml")
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "recharge"
@@ -6696,6 +6738,8 @@ if (skinInfo.enabled) {
         === "teammainadd"
       || skinKind
         === "crystalidentify"
+      || skinKind
+        === "growway"
       ) {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
@@ -6930,6 +6974,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "crystalidentify"
           ? buildCrystalIdentifySkinData(
+              params.get("skinpage"))
+        : skinKind === "growway"
+          ? buildGrowWaySkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -7198,6 +7245,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "crystalidentify"
           ? crystalIdentifySkinSignature(
+              listData)
+        : skinKind === "growway"
+          ? growWaySkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -7504,6 +7554,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "crystalidentify"
                     ? crystalIdentifyListItemsFor(
+                        data)
+                  : skinKind === "growway"
+                    ? growWayListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -7904,6 +7957,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "crystalidentify"
                     ? applyCrystalIdentifySkinData(
+                        list, data, { resIndex })
+                  : skinKind === "growway"
+                    ? applyGrowWaySkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -8392,6 +8448,8 @@ if (skinInfo.enabled) {
                       ? "TeamMainAdd"
                       : skinKind === "crystalidentify"
                       ? "CrystalIdentify"
+                      : skinKind === "growway"
+                      ? "GrowWay"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -9021,6 +9079,14 @@ if (skinInfo.enabled) {
           + ` 宿主${data.host}`
           + ` 分支${data.branch}`
           + ` actID${data.actID}`
+          + ` 项${data.items?.length ?? 0}`
+          + ` 标题${data.title}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "growway" && data
+        ? ` growway ${data.skinName}`
+          + ` 宿主${data.host}`
+          + ` 分支${data.branch}`
+          + ` 页签${data.tabIdx}`
           + ` 项${data.items?.length ?? 0}`
           + ` 标题${data.title}`
           + ` 未赋值${data.unassigned}`

@@ -107,6 +107,7 @@
 //     setupdropdown=sample[0-2|-empty] /
 //     teammainadd=sample[0-2|-empty] /
 //     crystalidentify=sample[0-2|-empty] /
+//     growway=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -545,6 +546,10 @@ import { crystalIdentifySkinData,
   crystalIdentifyListItemsFor,
   applyCrystalIdentifySkinData }
   from "../src/crystal_identify_skin_data.mjs";
+import { growWaySkinData,
+  growWayListItemsFor,
+  applyGrowWaySkinData }
+  from "../src/grow_way_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -999,7 +1004,22 @@ const crystalidentifyCaseEarly =
   ? -1
   : Number(crystalidentifyArg?.slice(
       "crystalidentify=sample".length)) || 0;
-const skinRel = crystalidentifyArg
+const growwayArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "growway=sample"));
+const growwayCaseEarly =
+  growwayArg
+    === "growway=sample-empty"
+  ? -1
+  : Number(growwayArg?.slice(
+      "growway=sample".length)) || 0;
+const skinRel = growwayArg
+  ? (growwayCaseEarly === 1
+      || growwayCaseEarly === 2
+    ? "resource/eui_skins/web/growway/GrowWayRendererSkin.exml"
+    : "resource/eui_skins/web/growway/GrowWaySkin.exml")
+  : crystalidentifyArg
   ? (crystalidentifyCaseEarly === 1
       || crystalidentifyCaseEarly === 2
     ? "resource/eui_skins/web/crystalIdentify/CrystalIdentifyItemSkin.exml"
@@ -3497,6 +3517,39 @@ const buildCrystalidentifySample = (page) => {
   return ev(d, "open", { actID: 3,
     checkOpen: [true, false, true, true] });
 };
+// growway=sample[0-2|-empty]:
+// 真实 GrowWayTabConfig/GrowWayConfig/
+// StdItems 注入 (0=成长窗 open 首项
+// 仅 desc, 1=成长项 id6 标题+18 物品,
+// 2=成长项 id15 三段齐)。
+const growwaySample = !!growwayArg;
+const growwayCase = growwayCaseEarly;
+let growwayDataV = null;
+const buildGrowwaySample = (page) => {
+  if (page == null || page === -1)
+    return growWaySkinData({});
+  const params = {
+    tabConfig: growwayRaw?.GrowWayTabConfig,
+    growConfig: growwayRaw?.GrowWayConfig,
+    stdItems: growwayRaw?.StdItems };
+  const ev = (d, event, p = params) =>
+    growWaySkinData({
+      skin: d.skinName, event, prev: d,
+      params: p });
+  if (page === 1)
+    return growWaySkinData({
+      skin: "GrowWayRendererSkin",
+      event: "dataChanged",
+      params: { ...params, data: 6 } });
+  if (page === 2)
+    return growWaySkinData({
+      skin: "GrowWayRendererSkin",
+      event: "dataChanged",
+      params: { ...params, data: 15 } });
+  const d = growWaySkinData(
+    { event: "initUI", params });
+  return ev(d, "open");
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -3587,6 +3640,7 @@ const skinFor = (className) => {
 const isMainBottom = skin.className === "MainBottomSkin";
 let playFunConfig = null;
 let configTables = null;
+let growwayRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -3641,10 +3695,12 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || ghostautoSample
         || setupdropdownSample
         || teammainaddSample
-        || crystalidentifySample)
+        || crystalidentifySample
+        || growwaySample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
+  growwayRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -7325,6 +7381,18 @@ if (crystalidentifySample) {
     crystalIdentifyListItemsFor(
       crystalidentifyDataV);
 }
+if (growwaySample) {
+  if (growwayCase !== -1 && !growwayRaw) {
+    console.error("growway=sample 需 config.xml");
+    process.exit(2);
+  }
+  growwayDataV =
+    buildGrowwaySample(
+      growwayCase);
+  effectiveListItemsFor =
+    growWayListItemsFor(
+      growwayDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -7823,6 +7891,10 @@ if (teammainaddDataV) {
 if (crystalidentifyDataV) {
   applyCrystalIdentifySkinData(probe,
     crystalidentifyDataV, { resIndex });
+}
+if (growwayDataV) {
+  applyGrowWaySkinData(probe,
+    growwayDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -8323,6 +8395,10 @@ const teammainaddStats = teammainaddDataV
 const crystalidentifyStats = crystalidentifyDataV
   ? applyCrystalIdentifySkinData(list,
       crystalidentifyDataV, { resIndex })
+  : null;
+const growwayStats = growwayDataV
+  ? applyGrowWaySkinData(list,
+      growwayDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -11533,6 +11609,37 @@ if (crystalidentifyStats) {
     + ` 未赋值`
     + ` ${crystalidentifyStats.unassigned}`
     + ` 宿主缺失 ${crystalidentifyStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (growwayStats) {
+  const fd = growwayDataV;
+  console.log(`growway样本: case`
+    + ` ${growwayCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 页签${fd.tabIdx}`
+    + ` 项${fd.items?.length ?? 0}`
+    + ` 标题${fd.title}`
+    + ` 关闭${fd.closed}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`growway赋值: source命中`
+    + ` ${growwayStats.sourceHit}`
+    + ` 缺失`
+    + ` ${growwayStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${growwayStats.unassigned}`
+    + ` 页签项${growwayStats.tabItems}`
+    + ` 按钮项${growwayStats.btnItems}`
+    + ` 成长项${growwayStats.growItems}`
+    + ` 物品格${growwayStats.itemBaseItems}`
+    + ` 宿主缺失 ${growwayStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
