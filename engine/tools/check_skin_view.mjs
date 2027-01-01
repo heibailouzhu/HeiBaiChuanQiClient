@@ -118,6 +118,7 @@
 //     roleexchange=sample[0-2|-empty] /
 //     roleequip=sample[0-2|-empty] /
 //     newring=sample[0-2|-empty] /
+//     halidom=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -298,6 +299,10 @@ import { newRingSkinData,
   newRingListItemsFor,
   applyNewRingSkinData }
   from "../src/new_ring_skin_data.mjs";
+import { halidomSkinData,
+  halidomListItemsFor,
+  applyHalidomSkinData }
+  from "../src/halidom_skin_data.mjs";
 import { secretLandSkinData,
   secretLandListItemsFor,
   applySecretLandSkinData }
@@ -1163,7 +1168,21 @@ const newringCaseEarly =
   ? -1
   : Number(newringArg?.slice(
       "newring=sample".length)) || 0;
-const skinRel = newringArg
+const halidomArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "halidom=sample"));
+const halidomCaseEarly =
+  halidomArg
+    === "halidom=sample-empty"
+  ? -1
+  : Number(halidomArg?.slice(
+      "halidom=sample".length)) || 0;
+const skinRel = halidomArg
+  ? (halidomCaseEarly === 2
+    ? "resource/eui_skins/web/role/halidom/WeaponSoulItemViewSkin.exml"
+    : "resource/eui_skins/web/role/halidom/RoleWeaponSoulViewSkin.exml")
+  : newringArg
   ? (newringCaseEarly === 2
     ? "resource/eui_skins/web/role/newRing/NewRingTabItenSkin.exml"
     : "resource/eui_skins/web/role/newRing/NewRingSkin.exml")
@@ -4131,6 +4150,35 @@ const buildNewRingSample = (page) => {
       ? "app.OtherNewPlayerRingView" : undefined,
     event: "childrenCreated", params });
 };
+// halidom=sample[0-2|-empty]:
+// 真实 soulWptableConfig/
+// soulWeaponLorderConfig/SystemOpen 注入
+// (0=RoleWeaponSoulView 主宿主, 1=他宿主
+// 同皮, 2=WeaponSoulItemViewSkin 单件;
+// 四件阶数合成样本, 红点真)。
+const halidomSample = !!halidomArg;
+const halidomCase = halidomCaseEarly;
+let halidomDataV = null;
+const buildHalidomSample = (page) => {
+  if (page === -1)
+    return halidomSkinData({});
+  const raw = halidomRaw ?? {};
+  const params = {
+    soulWptableConfig: raw.soulWptableConfig,
+    soulWeaponLorderConfig:
+      raw.soulWeaponLorderConfig,
+    systemOpen: raw.SystemOpen,
+    weaponRed: 1 };
+  if (page === 2)
+    return halidomSkinData({
+      skin: "WeaponSoulItemViewSkin",
+      event: "setData",
+      params: { ...params, weaponID: 1, type: 1 } });
+  return halidomSkinData({
+    host: page === 1
+      ? "app.OtherRoleWeaponSoulView" : undefined,
+    event: "childrenCreated", params });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -4232,6 +4280,7 @@ let vipprivilegeRaw = null;
 let roleexchangeRaw = null;
 let roleequipRaw = null;
 let newringRaw = null;
+let halidomRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -4297,7 +4346,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || vipprivilegeSample
         || roleexchangeSample
         || roleequipSample
-        || newringSample)
+        || newringSample
+        || halidomSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4312,6 +4362,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   roleexchangeRaw = pkg.raw;
   roleequipRaw = pkg.raw;
   newringRaw = pkg.raw;
+  halidomRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -8145,6 +8196,20 @@ if (newringSample) {
     newRingListItemsFor(
       newringDataV);
 }
+if (halidomSample) {
+  if (halidomCase !== -1
+      && !halidomRaw) {
+    console.error(
+      "halidom=sample 需 config.xml");
+    process.exit(2);
+  }
+  halidomDataV =
+    buildHalidomSample(
+      halidomCase);
+  effectiveListItemsFor =
+    halidomListItemsFor(
+      halidomDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -8687,6 +8752,10 @@ if (roleequipDataV) {
 if (newringDataV) {
   applyNewRingSkinData(probe,
     newringDataV, { resIndex });
+}
+if (halidomDataV) {
+  applyHalidomSkinData(probe,
+    halidomDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -9236,6 +9305,11 @@ const newringStats =
   newringDataV
   ? applyNewRingSkinData(list,
       newringDataV, { resIndex })
+  : null;
+const halidomStats =
+  halidomDataV
+  ? applyHalidomSkinData(list,
+      halidomDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -12778,6 +12852,36 @@ if (newringStats) {
     + ` 消耗项${newringStats.costItems}`
     + ` 缺配置${newringStats.missingConf}`
     + ` 宿主缺失 ${newringStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (halidomStats) {
+  const fd = halidomDataV;
+  console.log(`halidom样本: case`
+    + ` ${halidomCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` 四件${fd.weaponItems?.length ?? 0}`
+    + ` 阶数${(fd.weaponItems ?? [])
+      .map((v) => v.orderText).join(",")}`
+    + ` 红点${fd.redVisible}`
+    + ` 配置类型${fd.configCounts?.soulWpTypes ?? "-"}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`halidom赋值: source命中`
+    + ` ${halidomStats.sourceHit}`
+    + ` 缺失`
+    + ` ${halidomStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${halidomStats.unassigned}`
+    + ` 四件项${halidomStats.weaponItems}`
+    + ` 宿主缺失 ${halidomStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

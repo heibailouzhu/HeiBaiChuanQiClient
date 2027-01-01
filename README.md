@@ -11350,3 +11350,67 @@
   交互层/像素对照; 分发签名/UI 双套/
   网页版去留等楼主拍板项不擅自决定、
   不重复催问。
+- role/halidom 目录两皮肤 1:1 赋值层
+  (2027-01-02, 1:1 界面重写
+  第一百五十八步): RoleWeaponSoulViewSkin+
+  WeaponSoulItemViewSkin (web/role/halidom
+  全部皮肤, 本步收官, 本体角色页兵魂四件
+  总览面板)。盘点: EXML 共 615, 类名
+  未提及者本步前复算 189 (含
+  allPlatformFuli 渠道 64 只登记
+  不推进; 上一步记 193 与子串复算差 4,
+  本目录两皮肤已因上一步下一步候选
+  被提及), 本步后 187 (下一步候选
+  顺带提及 openServerTreasure 两皮肤
+  -2)。宿主核旧: RoleWeaponSoulViewSkin
+  双宿主同皮 (379x443, EXML 引用 0/JS
+  皮肤名 2)——主宿主 RoleWeaponSoulView
+  与他宿主 OtherRoleWeaponSoulView
+  (标题同「兵魂」); WeaponSoulItemViewSkin
+  (无尺寸, EXML 引用 4 全在主皮内嵌四件/
+  JS 0, 项宿主不设 skinName 靠 EXML 赋皮)。
+  怪癖照录: 主宿主 childrenCreated 先
+  send_58_1(1) 再 init 按已有 weaponInfo
+  赋四件阶数, 不观察 post_58_1 回包不刷新
+  (重开才更新), 钱币 post_8_1/8_4/8_3
+  只刷红点, init 重调重复观察不去重;
+  他宿主不发不绑, goBtn/redPoint 恒隐,
+  无 onClick/updateRed 方法 (死按钮靠
+  隐藏); 项 setData 先赋名图/播特效后查
+  数据, 信息缺失显「零阶」, type 非 1
+  一律走他人路, 他人 weaponSoulInfo
+  缺失名图已赋后抛错, 阶数表外 (>99/负/
+  缺失) getCStr 空串只剩「阶」; 皮肤
+  默认 weaponName=role_bh_mc4/curOrder
+  「二十阶」残留 (真实最高阶恰 20);
+  项 $onRemoveFromStage 同 handler 重复
+  解绑两次, weaponInfo 死字段从不使用。
+  真实配置 (check 注入不入仓):
+  soulWptableConfig 4 行 type1-4,
+  soulWeaponLorderConfig 四件各阶 0-20,
+  SystemOpen 22 行 id20 circle/openCircle
+  均 3 (3 转开启)。新增 25 项测试, 切片
+  ?skin=halidom skinpage0-2 (0=主宿主
+  面板, 1=他宿主同皮, 2=单件皮肤),
+  check halidom=sample[0-2|-empty]。
+  真实核对: sample 节点35/Image 命中
+  14缺失0/未赋值0/越界12 四件4 阶数
+  二十/一/零/零 红点真, sample1 节点35/
+  命中14/未赋值0/越界12 阶数三/十二/
+  零/零 红点假, sample2 节点6/命中3/
+  未赋值1/越界6 (无设计尺寸), sample-
+  empty 节点35/命中14/未赋值6/越界12;
+  newring 回归不变 (节点85/命中29/
+  未赋值6/越界7)。全套 1778/1778
+  (1753+25), 未 live 复连, 像素对照
+  仍待 (无 chromium)。未核清:
+  getWeaponRed 内层、tipsGrp 双绑事件名、
+  eff_bh1-4 特效帧、RedDotControl 内层。
+  下一步候选 (只本体): role/ring 两皮肤
+  (RingIconItemSkin/RingIconItemSkin2) 或
+  openServerTreasure 两皮肤
+  (OpenServerTreasureViewSkin/
+  OpenServerTreasureWinSkin)/
+  交互层/像素对照; 分发签名/UI 双套/
+  网页版去留等楼主拍板项不擅自决定、
+  不重复催问。
