@@ -10092,3 +10092,39 @@
   下一步候选 (只本体): 其余本体目录面板 (gonggao/team
   剩余/setup 下拉等未覆盖小组)/交互层/像素对照; 分发签名/
   UI 双套/网页版去留等楼主拍板项不擅自决定、不重复催问。
+- gonggao 目录两皮肤 1:1 赋值层 (2027-01-01, 1:1 界面重写
+  第一百三十七步): GongGaoWinSkin/ShengQuNoticeWinSkin
+  (web/gonggao 目录全部皮肤, 此前无独立赋值层; main 目录
+  GongGaoView 公告页签窗不在本目录留待 main 组, 本步补齐
+  src/gonggao_skin_data.mjs)。盘点: EXML 共 615, 类名未在
+  现有 src/tools/slice/test 提及者 275 (含 allPlatformFuli
+  渠道 91 只登记不推进, 提及法高估剩余); 本目录两皮肤
+  合计约 7 节点为剩余最小完整本体目录。宿主核旧:
+  GongGaoWin (宽418/无 height 属性, EXML 引用 0/JS 1,
+  dragDropUI 是普通 Image bg_tipstc2_png 非 UIViewFrame,
+  initUI 只给 sureBtn/closeBtn 挂 onClick, open
+  if(arguments 数组) 恒真无参也赋 str.textFlow=
+  qYVI(e[0]) 且按 str.height+113 居中 x/y 不调
+  super.open, 调用方通知 type10 已开不重开, sure/close
+  任一 close(this) 只透出, close 传 arguments 数组);
+  ShengQuNoticeWin (426x300, EXML 引用 0/JS 1, initUI
+  setParent+setTitle("公告")+noticeLab.text="" 清空
+  默认宵禁文案, open 空体/onChange 空体、JS 内无
+  open 调用点疑似死窗, close 同 arguments 数组)。
+  qYVI 假值回空/无 <u> 转义/按 | 分段解析已核, 本层
+  原文透出+纯文本粗提取记 pending。新增 11 项测试,
+  切片 ?skin=gonggao skinpage0-2 (0=GongGao open 合成
+  公告文, 1=ShengQu initUI 清空, 2=ShengQu 未 initUI
+  默认宵禁文案, 皮肤文件随页切换), check
+  gonggao=sample[0-2|-empty]。真实核对: sample 节点13/
+  Image 命中3缺失0/未赋值1 (dragDropUI 恒未赋)/宿主缺失
+  无/越界11 (皮肤无 height 设计高0), sample1 节点10/
+  命中2/未赋值0/越界7, sample2 节点10/命中2/未赋值2,
+  sample-empty 未赋值4; changepowerful 回归不变 (节点46/
+  命中11/未赋值0)。全套 1374/1374 (1363+11), 未 live
+  复连, 像素对照仍待 (无 chromium)。未核清: vKruVZ
+  监听包装/qYVI 分段语法/str.height 实测排版高/
+  ShengQuNoticeWin 实际触发方。下一步候选 (只本体):
+  其余本体目录面板 (team 剩余/setup 下拉/main 剩余等
+  未覆盖小组)/交互层/像素对照; 分发签名/UI 双套/
+  网页版去留等楼主拍板项不擅自决定、不重复催问。

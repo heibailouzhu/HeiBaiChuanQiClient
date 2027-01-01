@@ -97,6 +97,7 @@
 //     createrole=sample[0-2|-empty] /
 //     inspire=sample[0-2|-empty] /
 //     changepowerful=sample[0-2|-empty] /
+//     gonggao=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -495,6 +496,10 @@ import { changePowerfulSkinData,
   changePowerfulListItemsFor,
   applyChangePowerfulSkinData }
   from "../src/change_powerful_skin_data.mjs";
+import { gonggaoSkinData,
+  gonggaoListItemsFor,
+  applyGonggaoSkinData }
+  from "../src/gonggao_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -850,7 +855,21 @@ const changePowerfulCaseEarly =
   ? -1
   : Number(changePowerfulArg?.slice(
       "changepowerful=sample".length)) || 0;
-const skinRel = changePowerfulArg
+const gonggaoArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "gonggao=sample"));
+const gonggaoCaseEarly =
+  gonggaoArg === "gonggao=sample-empty"
+  ? -1
+  : Number(gonggaoArg?.slice(
+      "gonggao=sample".length)) || 0;
+const skinRel = gonggaoArg
+  ? (gonggaoCaseEarly === 1
+      || gonggaoCaseEarly === 2
+    ? "resource/eui_skins/web/gonggao/ShengQuNoticeWinSkin.exml"
+    : "resource/eui_skins/web/gonggao/GongGaoWinSkin.exml")
+  : changePowerfulArg
   ? (changePowerfulCaseEarly === 1
       || changePowerfulCaseEarly === 2
     ? "resource/eui_skins/web/changePowerful/ChangePowerfulItemSkin.exml"
@@ -2982,6 +3001,33 @@ const buildChangePowerfulSample =
     prev: changePowerfulSkinData({
       event: "initUI" }),
     params: { player: CP_PLAYER } });
+};
+// gonggao=
+// sample[0-2|-empty]:
+// (0=GongGao open 合成公告文,
+// 1=ShengQu initUI 清空,
+// 2=ShengQu 未 initUI 默认宵禁文案),
+// -empty 未赋值
+const gonggaoSample = !!gonggaoArg;
+const gonggaoCase = gonggaoCaseEarly;
+let gonggaoDataV = null;
+const buildGonggaoSample = (page) => {
+  if (page == null || page === -1)
+    return gonggaoSkinData({});
+  if (page === 1)
+    return gonggaoSkinData({
+      skin: "ShengQuNoticeWinSkin",
+      event: "initUI" });
+  if (page === 2)
+    return gonggaoSkinData({
+      skin: "ShengQuNoticeWinSkin" });
+  return gonggaoSkinData({
+    event: "open",
+    prev: gonggaoSkinData({
+      event: "initUI" }),
+    params: {
+      text: "|C:0x28ee01&T:样本公告|"
+        + "合成文本核对赋值" } });
 };
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
@@ -6725,6 +6771,12 @@ if (changePowerfulSample) {
     changePowerfulListItemsFor(
       changePowerfulDataV);
 }
+if (gonggaoSample) {
+  gonggaoDataV =
+    buildGonggaoSample(gonggaoCase);
+  effectiveListItemsFor =
+    gonggaoListItemsFor(gonggaoDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -7181,6 +7233,10 @@ if (inspireDataV) {
 if (changePowerfulDataV) {
   applyChangePowerfulSkinData(probe,
     changePowerfulDataV, { resIndex });
+}
+if (gonggaoDataV) {
+  applyGonggaoSkinData(probe,
+    gonggaoDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -7640,6 +7696,10 @@ const changePowerfulStats =
   changePowerfulDataV
   ? applyChangePowerfulSkinData(list,
       changePowerfulDataV, { resIndex })
+  : null;
+const gonggaoStats = gonggaoDataV
+  ? applyGonggaoSkinData(list,
+      gonggaoDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -10587,6 +10647,29 @@ if (inspireStats) {
     + ` 未赋值`
     + ` ${inspireStats.unassigned}`
     + ` 宿主缺失 ${inspireStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (gonggaoStats) {
+  const fd = gonggaoDataV;
+  console.log(`gonggao样本: case`
+    + ` ${gonggaoCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`gonggao赋值: source命中`
+    + ` ${gonggaoStats.sourceHit}`
+    + ` 缺失`
+    + ` ${gonggaoStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${gonggaoStats.unassigned}`
+    + ` 宿主缺失 ${gonggaoStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
