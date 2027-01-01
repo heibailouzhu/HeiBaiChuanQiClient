@@ -98,6 +98,7 @@
 //     inspire=sample[0-2|-empty] /
 //     changepowerful=sample[0-2|-empty] /
 //     gonggao=sample[0-2|-empty] /
+//     mainserverinfo=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -500,6 +501,10 @@ import { gonggaoSkinData,
   gonggaoListItemsFor,
   applyGonggaoSkinData }
   from "../src/gonggao_skin_data.mjs";
+import { mainServerInfoSkinData,
+  mainServerInfoListItemsFor,
+  applyMainServerInfoSkinData }
+  from "../src/main_server_info_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -864,7 +869,19 @@ const gonggaoCaseEarly =
   ? -1
   : Number(gonggaoArg?.slice(
       "gonggao=sample".length)) || 0;
-const skinRel = gonggaoArg
+const mainServerInfoArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "mainserverinfo=sample"));
+const mainServerInfoCaseEarly =
+  mainServerInfoArg
+    === "mainserverinfo=sample-empty"
+  ? -1
+  : Number(mainServerInfoArg?.slice(
+      "mainserverinfo=sample".length)) || 0;
+const skinRel = mainServerInfoArg
+  ? "resource/eui_skins/web/mainServerInfo/MainServerInfoWinSkin.exml"
+  : gonggaoArg
   ? (gonggaoCaseEarly === 1
       || gonggaoCaseEarly === 2
     ? "resource/eui_skins/web/gonggao/ShengQuNoticeWinSkin.exml"
@@ -3029,6 +3046,32 @@ const buildGonggaoSample = (page) => {
       text: "|C:0x28ee01&T:样本公告|"
         + "合成文本核对赋值" } });
 };
+// mainserverinfo=
+// sample[0-2|-empty]:
+// (0=开服30天合服1版25, 1=开服7天
+// 合服行不拼版1, 2=三字段全0空文),
+// 真实 ServerInfoConfig, -empty 未赋值
+const mainServerInfoSample = !!mainServerInfoArg;
+const mainServerInfoCase = mainServerInfoCaseEarly;
+let mainServerInfoDataV = null;
+const buildMainServerInfoSample = (page) => {
+  if (page == null || page === -1)
+    return mainServerInfoSkinData({});
+  const conf = configTables?.serverInfoConf ?? null;
+  const open = (params) => mainServerInfoSkinData({
+    event: "open",
+    prev: mainServerInfoSkinData({
+      event: "initUI" }),
+    params: { ...params,
+      serverInfoConfig: conf } });
+  if (page === 1)
+    return open({ serverID: 2,
+      sectionOpenDay: 7, combineServerCount: 3 });
+  if (page === 2)
+    return open({});
+  return open({ serverID: 2,
+    sectionOpenDay: 30, combineServerCount: 1 });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -3165,7 +3208,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || tipsUseItemSample
         || tipsUseItem2Sample
         || tipsGoodEquipSample
-        || tipsEquipFashionSample)
+        || tipsEquipFashionSample
+        || mainServerInfoSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -6777,6 +6821,14 @@ if (gonggaoSample) {
   effectiveListItemsFor =
     gonggaoListItemsFor(gonggaoDataV);
 }
+if (mainServerInfoSample) {
+  mainServerInfoDataV =
+    buildMainServerInfoSample(
+      mainServerInfoCase);
+  effectiveListItemsFor =
+    mainServerInfoListItemsFor(
+      mainServerInfoDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -7237,6 +7289,10 @@ if (changePowerfulDataV) {
 if (gonggaoDataV) {
   applyGonggaoSkinData(probe,
     gonggaoDataV, { resIndex });
+}
+if (mainServerInfoDataV) {
+  applyMainServerInfoSkinData(probe,
+    mainServerInfoDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -7700,6 +7756,10 @@ const changePowerfulStats =
 const gonggaoStats = gonggaoDataV
   ? applyGonggaoSkinData(list,
       gonggaoDataV, { resIndex })
+  : null;
+const mainServerInfoStats = mainServerInfoDataV
+  ? applyMainServerInfoSkinData(list,
+      mainServerInfoDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -10670,6 +10730,31 @@ if (gonggaoStats) {
     + ` 未赋值`
     + ` ${gonggaoStats.unassigned}`
     + ` 宿主缺失 ${gonggaoStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (mainServerInfoStats) {
+  const fd = mainServerInfoDataV;
+  console.log(`mainserverinfo样本: case`
+    + ` ${mainServerInfoCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 版本键${fd.pickedKey}`
+    + ` 缺表${fd.configMissing}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`mainserverinfo赋值: source命中`
+    + ` ${mainServerInfoStats.sourceHit}`
+    + ` 缺失`
+    + ` ${mainServerInfoStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${mainServerInfoStats.unassigned}`
+    + ` 宿主缺失 ${mainServerInfoStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

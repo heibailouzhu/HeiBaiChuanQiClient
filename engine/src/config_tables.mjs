@@ -110,6 +110,16 @@ export class ConfigTables {
        && typeof raw.editionConf
           === "object")
         ? raw.editionConf : null;
+    // 区服信息一表 (MainServerInfoWin):
+    // ServerInfoConfig[键]{openserverday,
+    // ServerInfo 富文本} 真实五键
+    // 1/8/25/50/85, 原表透出保 for-in
+    // 枚举序; 缺表 null 与空表区分。
+    this.serverInfoConf =
+      (raw.ServerInfoConfig
+       && typeof raw.ServerInfoConfig
+          === "object")
+        ? raw.ServerInfoConfig : null;
     // 设置配置 (sys17): ItemSetting
     // Config[idx]{idx,type,itemid,
     // openday?,value1,value2} 724 行;

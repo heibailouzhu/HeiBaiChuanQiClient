@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -704,6 +704,11 @@ import { gonggaoSkinData,
   applyGonggaoSkinData,
   gonggaoSkinSignature }
   from "../src/gonggao_skin_data.mjs";
+import { mainServerInfoSkinData,
+  mainServerInfoListItemsFor,
+  applyMainServerInfoSkinData,
+  mainServerInfoSkinSignature }
+  from "../src/main_server_info_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -902,7 +907,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "mainbtn", "miscbtn", "viewframe",
   "commoncontrol", "rootskin",
   "euidefault", "createrole",
-  "inspire", "changepowerful", "gonggao"]
+  "inspire", "changepowerful", "gonggao",
+  "mainserverinfo"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -5214,6 +5220,38 @@ const buildGonggaoSkinData = (page) => {
       text: "|C:0x28ee01&T:样本公告|"
         + "合成文本核对赋值" } });
 };
+// mainserverinfo 一皮肤覆盖层数据:
+// ?skinpage=0/1/2 样本 (0=开服30天
+// 合服1次版25, 1=开服7天合服行不拼
+// 版1, 2=三字段全0空文; 配置表真实
+// serverInfoConf, 未加载传 null 计数)。
+const MSI_CONF_FALLBACK = {
+  1: { openserverday: 1,
+    ServerInfo: "样本版本一" },
+  8: { openserverday: 8,
+    ServerInfo: "样本版本八" },
+  25: { openserverday: 25,
+    ServerInfo: "样本版本二十五" },
+};
+const buildMainServerInfoSkinData = (page) => {
+  if (page == null || page === -1)
+    return mainServerInfoSkinData({});
+  const conf = configTables?.serverInfoConf
+    ?? MSI_CONF_FALLBACK;
+  const open = (params) => mainServerInfoSkinData({
+    event: "open",
+    prev: mainServerInfoSkinData({
+      event: "initUI" }),
+    params: { ...params,
+      serverInfoConfig: conf } });
+  if (page === 1 || page === "1")
+    return open({ serverID: 2,
+      sectionOpenDay: 7, combineServerCount: 3 });
+  if (page === 2 || page === "2")
+    return open({});
+  return open({ serverID: 2,
+    sectionOpenDay: 30, combineServerCount: 1 });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -5340,6 +5378,8 @@ const checkSkinRebuild = (now) => {
         === "changepowerful"
       || skinKind
         === "gonggao"
+      || skinKind
+        === "mainserverinfo"
       ) {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
@@ -5547,6 +5587,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "gonggao"
         ? buildGonggaoSkinData(
             params.get("skinpage"))
+      : skinKind === "mainserverinfo"
+        ? buildMainServerInfoSkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -5736,6 +5779,8 @@ const checkSkinRebuild = (now) => {
         ? changePowerfulSkinSignature(data)
       : skinKind === "gonggao"
         ? gonggaoSkinSignature(data)
+      : skinKind === "mainserverinfo"
+        ? mainServerInfoSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -6016,6 +6061,8 @@ if (skinInfo.enabled) {
                         || params.get("skinpage") === "2"
                       ? "resource/eui_skins/web/gonggao/ShengQuNoticeWinSkin.exml"
                       : "resource/eui_skins/web/gonggao/GongGaoWinSkin.exml")
+                  : skinKind === "mainserverinfo"
+                    ? "resource/eui_skins/web/mainServerInfo/MainServerInfoWinSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "recharge"
@@ -6216,6 +6263,8 @@ if (skinInfo.enabled) {
         === "changepowerful"
       || skinKind
         === "gonggao"
+      || skinKind
+        === "mainserverinfo"
       ) {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
@@ -6423,6 +6472,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "gonggao"
           ? buildGonggaoSkinData(
+              params.get("skinpage"))
+        : skinKind === "mainserverinfo"
+          ? buildMainServerInfoSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -6664,6 +6716,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "gonggao"
           ? gonggaoSkinSignature(
+              listData)
+        : skinKind === "mainserverinfo"
+          ? mainServerInfoSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -6943,6 +6998,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "gonggao"
                     ? gonggaoListItemsFor(
+                        data)
+                  : skinKind === "mainserverinfo"
+                    ? mainServerInfoListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -7316,6 +7374,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "gonggao"
                     ? applyGonggaoSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "mainserverinfo"
+                    ? applyMainServerInfoSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -7784,6 +7845,8 @@ if (skinInfo.enabled) {
                       ? "ChangePowerful"
                       : skinKind === "gonggao"
                       ? "Gonggao"
+                      : skinKind === "mainserverinfo"
+                      ? "MainServerInfo"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -8352,6 +8415,12 @@ if (skinInfo.enabled) {
         ? ` gonggao ${data.skinName}`
           + ` 宿主${data.host}`
           + ` 分支${data.branch}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "mainserverinfo" && data
+        ? ` mainserverinfo ${data.skinName}`
+          + ` 宿主${data.host}`
+          + ` 分支${data.branch}`
+          + ` 版本键${data.pickedKey}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "recyclewin" && data
         ? ` 回收父壳标题${data.title}`

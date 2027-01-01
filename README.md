@@ -10128,3 +10128,34 @@
   其余本体目录面板 (team 剩余/setup 下拉/main 剩余等
   未覆盖小组)/交互层/像素对照; 分发签名/UI 双套/
   网页版去留等楼主拍板项不擅自决定、不重复催问。
+- mainServerInfo 目录一皮肤 1:1 赋值层 (2027-01-01, 1:1 界面重写
+  第一百三十八步): MainServerInfoWinSkin (web/mainServerInfo 目录
+  全部皮肤, 此前无独立赋值层; char/otherplayer 为空壳皮肤 JS 无
+  引用, 先做有宿主的区服信息窗)。盘点: EXML 共 615, 类名未提及
+  239 (含渠道只登记不推进, 提及法高估剩余)。宿主核旧:
+  MainServerInfoWin (660x677, EXML 引用 0/JS 1, OPENVIEW_CENTER,
+  initUI dragDropUI default7+setParent、title「区服信息」,
+  open 参数全忽略不调 super: serverID 真值拼「当前服务器：S<n>」、
+  sectionOpenDay 真值拼「开服天数：第|C:0x28ee01&T:<n>|天」、
+  combineServerCount 真值且天数>=8 拼「当前合服次数：<n>」,
+  再 for-in 遍历 ServerInfoConfig 后合格者覆盖 s (非最大阈值,
+  行 null 抛错、ServerInfo 缺失拼 undefined 照录), 全文
+  contentLabel.textFlow=qYVI(n); close 传 arguments 数组+
+  $onClose+dragDropUI.destroy 置 null)。GlobalData 三字段默认
+  0, serverID/sectionOpenDay 由 26/28 下发 (global.mjs 已接),
+  combineServerCount 全 JS 无赋值点合服行恒不显示。真实
+  ServerInfoConfig 五键 1/8/25/50/85 版本说明, config_tables
+  补 serverInfoConf 原表透出 (缺表 null 与空表区分)。入口
+  MainServerInfoRuleIcon 只设刷新订阅无 checkShowIcon 覆写。
+  新增 11 项测试, 切片 ?skin=mainserverinfo skinpage0-2
+  (0=开服30天合服1版25, 1=开服7天合服行不拼版1, 2=三字段
+  全0空文), check mainserverinfo=sample[0-2|-empty]。真实核对:
+  sample 节点20/Image 命中8缺失0/未赋值0/越界0/版本键25,
+  sample1 版本键1, sample2 版本键null, sample-empty 未赋值3;
+  gonggao 回归不变 (节点13/命中3/未赋值1)。全套 1385/1385
+  (1374+11), 未 live 复连, 像素对照仍待 (无 chromium)。
+  未核清: qYVI 分段语法/UIViewFrame default7 帧细节/
+  combineServerCount 外部注入方。下一步候选 (只本体):
+  其余本体目录面板 (caution/multiVersion/setup 下拉/team
+  剩余/main 剩余等未覆盖小组)/交互层/像素对照; 分发签名/
+  UI 双套/网页版去留等楼主拍板项不擅自决定、不重复催问。
