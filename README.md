@@ -10347,3 +10347,68 @@
   剩余等未覆盖小组)/交互层/像素对照;
   分发签名/UI 双套/网页版去留等楼主拍板
   项不擅自决定、不重复催问。
+- ghost 目录剩余一皮肤 1:1 赋值层
+  (2027-01-01, 1:1 界面重写
+  第一百四十三步): GhostAutoViewSkin
+  (web/ghost 目录五皮肤之一, 其余四
+  此前已覆盖; 本体神魔自动修炼目标
+  等级选择小窗, 本步补齐
+  src/ghost_auto_skin_data.mjs)。
+  盘点: EXML 共 615, 类名未在现有
+  src/tools/slice/test/README 提及者
+  本步前 233 (含 allPlatformFuli
+  渠道只登记不推进, 提及法高估剩余),
+  本步后 232。宿主核旧:
+  GhostAutoViewSkin (宽 470 无
+  height, 窗框 ViewBgWin5Skin
+  473x346, EXML 引用 0/JS 1);
+  initUI 标题「神魔」+ sureBtn
+  「确 定」/cancelBtn「取 消」
+  (皮肤旧文两钮同为「确 定」,
+  strLab 皮肤旧文「神魔字体」笔误
+  open 覆写); open(id,name,lvMin,
+  lvMax) curNum=lvMin, GhostView
+  不存在消耗名空串、checkYes 勾选
+  显「元宝」、未勾查
+  demonsbodyConfig[id][lvMin] 行
+  getItemIDByCost itemId2=首个
+  非 type2 cost id (真实恒 970
+  神魔结晶) 拼「消耗%s自动修炼
+  神魔之体」, typeLab=name+「升到」,
+  id 不在表旧抛错中断; add/jian
+  ±1 钳 [lvMin,lvMax], 未 open
+  先点 NaN 照录; sureBtn
+  GhostView 存在才 upPost2(id,
+  curNum) 只透出无论存在与否关窗,
+  cancelBtn 只关窗。调用方
+  ResonateItemRender 自动钮:
+  isAuto 时任意行点击停自动不查
+  id, 满级弹提示, 否则未开才
+  open(+id,name,nLv+1,10)
+  lvMax 硬编码; upPost2 后
+  150ms 定时 send_31_2 只透出,
+  元宝不足先停仍照发一拍怪癖
+  头注照录。新增 16 项测试, 切片
+  ?skin=ghostauto skinpage0-2
+  (0=未勾元宝神魔结晶+加两级,
+  1=勾元宝代替+下限钳制,
+  2=lvMin=lvMax=10+确定透出),
+  check ghostauto=sample[0-2|-empty]。
+  真实核对: sample0-2 节点29/
+  Image 命中5缺失0/未赋值2
+  (add/jian 静态钮)/宿主缺失无/
+  越界29 (皮肤无 height 设计高0
+  口径), sample-empty 节点29/
+  未赋值8; shacheng 回归不变
+  (节点170/命中69/未赋值0)。
+  全套 1463/1463 (1447+16), 未
+  live 复连, 像素对照仍待 (无
+  chromium)。未核清: qYVI 分段
+  语法/StdItems[0] 是否存在/
+  language_Tips85 全文。
+  下一步候选 (只本体): 其余本体
+  目录面板 (setup 下拉/team 剩余/
+  main 剩余等未覆盖小组)/交互层/
+  像素对照; 分发签名/UI 双套/
+  网页版去留等楼主拍板项不擅自
+  决定、不重复催问。

@@ -103,6 +103,7 @@
 //     guanzhi=sample[0-2|-empty] /
 //     zhuanzhi=sample[0-2|-empty] /
 //     shacheng=sample[0-2|-empty] /
+//     ghostauto=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -525,6 +526,10 @@ import { shachengSkinData,
   shachengListItemsFor,
   applyShachengSkinData }
   from "../src/shacheng_skin_data.mjs";
+import { ghostAutoSkinData,
+  ghostAutoListItemsFor,
+  applyGhostAutoSkinData }
+  from "../src/ghost_auto_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -939,7 +944,19 @@ const shachengCaseEarly =
   ? -1
   : Number(shachengArg?.slice(
       "shacheng=sample".length)) || 0;
-const skinRel = shachengArg
+const ghostautoArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "ghostauto=sample"));
+const ghostautoCaseEarly =
+  ghostautoArg
+    === "ghostauto=sample-empty"
+  ? -1
+  : Number(ghostautoArg?.slice(
+      "ghostauto=sample".length)) || 0;
+const skinRel = ghostautoArg
+  ? "resource/eui_skins/web/ghost/GhostAutoViewSkin.exml"
+  : shachengArg
   ? "resource/eui_skins/web/scStarcraft/ShaChengStarcraftWinSkin.exml"
   : zhuanzhiArg
   ? "resource/eui_skins/web/zhuanzhi/ZhuanZhiSkin.exml"
@@ -3276,6 +3293,43 @@ const buildShachengSample = (page) => {
       { type: 3, otherInfo: { name: "副丙" } },
     ] } });
 };
+// ghostauto=
+// sample[0-2|-empty]:
+// (0=未勾元宝神魔结晶+加两级,
+// 1=勾元宝代替+下限钳制,
+// 2=lvMin=lvMax=10+确定透出),
+// 真实 demons 配置, -empty 未赋值
+const ghostautoSample = !!ghostautoArg;
+const ghostautoCase = ghostautoCaseEarly;
+let ghostautoDataV = null;
+const buildGhostautoSample = (page) => {
+  if (page == null || page === -1)
+    return ghostAutoSkinData({});
+  const open = (params) =>
+    ghostAutoSkinData({ event: "open",
+      prev: ghostAutoSkinData(
+        { event: "initUI", params }),
+      params: { tables: configTables,
+        ...params } });
+  const tap = (d, target) =>
+    ghostAutoSkinData({ event: "tap",
+      prev: d, params: { target } });
+  if (page === 1) {
+    const d = open({ id: 2, name: "穿杨",
+      lvMin: 1, lvMax: 10, checkYes: true });
+    return tap(d, "jianBtn");
+  }
+  if (page === 2) {
+    let d = open({ id: 5, name: "强身",
+      lvMin: 10, lvMax: 10 });
+    d = tap(d, "addBtn");
+    return tap(d, "sureBtn");
+  }
+  let d = open({ id: 1, name: "嗜血",
+    lvMin: 3, lvMax: 10 });
+  d = tap(d, "addBtn");
+  return tap(d, "addBtn");
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -3416,7 +3470,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || mainServerInfoSample
         || guanzhiSample
         || zhuanzhiSample
-        || shachengSample)
+        || shachengSample
+        || ghostautoSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -7068,6 +7123,14 @@ if (shachengSample) {
     shachengListItemsFor(
       shachengDataV);
 }
+if (ghostautoSample) {
+  ghostautoDataV =
+    buildGhostautoSample(
+      ghostautoCase);
+  effectiveListItemsFor =
+    ghostAutoListItemsFor(
+      ghostautoDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -7548,6 +7611,10 @@ if (zhuanzhiDataV) {
 if (shachengDataV) {
   applyShachengSkinData(probe,
     shachengDataV, { resIndex });
+}
+if (ghostautoDataV) {
+  applyGhostAutoSkinData(probe,
+    ghostautoDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -8031,6 +8098,10 @@ const zhuanzhiStats = zhuanzhiDataV
 const shachengStats = shachengDataV
   ? applyShachengSkinData(list,
       shachengDataV, { resIndex })
+  : null;
+const ghostautoStats = ghostautoDataV
+  ? applyGhostAutoSkinData(list,
+      ghostautoDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -11133,6 +11204,33 @@ if (shachengStats) {
     + ` 未赋值`
     + ` ${shachengStats.unassigned}`
     + ` 宿主缺失 ${shachengStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (ghostautoStats) {
+  const fd = ghostautoDataV;
+  console.log(`ghostauto样本: case`
+    + ` ${ghostautoCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` id${fd.id}`
+    + ` 目标${fd.curNum}`
+    + ` 范围${fd.lvMin}-${fd.lvMax}`
+    + ` 消耗${fd.costName}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`ghostauto赋值: source命中`
+    + ` ${ghostautoStats.sourceHit}`
+    + ` 缺失`
+    + ` ${ghostautoStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${ghostautoStats.unassigned}`
+    + ` 宿主缺失 ${ghostautoStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
