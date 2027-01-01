@@ -108,6 +108,7 @@
 //     teammainadd=sample[0-2|-empty] /
 //     crystalidentify=sample[0-2|-empty] /
 //     growway=sample[0-2|-empty] /
+//     timing=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -550,6 +551,10 @@ import { growWaySkinData,
   growWayListItemsFor,
   applyGrowWaySkinData }
   from "../src/grow_way_skin_data.mjs";
+import { activityTimingSkinData,
+  activityTimingListItemsFor,
+  applyActivityTimingSkinData }
+  from "../src/activity_timing_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -1014,7 +1019,22 @@ const growwayCaseEarly =
   ? -1
   : Number(growwayArg?.slice(
       "growway=sample".length)) || 0;
-const skinRel = growwayArg
+const timingArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "timing=sample"));
+const timingCaseEarly =
+  timingArg
+    === "timing=sample-empty"
+  ? -1
+  : Number(timingArg?.slice(
+      "timing=sample".length)) || 0;
+const skinRel = timingArg
+  ? (timingCaseEarly === 0
+      || timingCaseEarly === 2
+    ? "resource/eui_skins/web/timing/ActivityTimingSkin2.exml"
+    : "resource/eui_skins/web/timing/ActivityTimingSkin1.exml")
+  : growwayArg
   ? (growwayCaseEarly === 1
       || growwayCaseEarly === 2
     ? "resource/eui_skins/web/growway/GrowWayRendererSkin.exml"
@@ -3550,6 +3570,35 @@ const buildGrowwaySample = (page) => {
     { event: "initUI", params });
   return ev(d, "open");
 };
+// timing=sample[0-2|-empty]:
+// 真实 PopupConfig/StdItems 注入
+// (0=Win2 真实行1 open, 1=Win1 合成
+// 行1 奖励两格 (真实表无 Win1 行),
+// 2=Win2 真实行2 open)。
+const timingSample = !!timingArg;
+const timingCase = timingCaseEarly;
+let timingDataV = null;
+const buildTimingSample = (page) => {
+  if (page == null || page === -1)
+    return activityTimingSkinData({});
+  const ev = (d, event, params) =>
+    activityTimingSkinData({
+      skin: d.skinName, event, prev: d,
+      params });
+  if (page === 1) {
+    const d = activityTimingSkinData(
+      { event: "initUI" });
+    return ev(d, "open", { popID: 1 });
+  }
+  const params = {
+    popupConfig: timingRaw?.PopupConfig,
+    stdItems: timingRaw?.StdItems };
+  const d = activityTimingSkinData({
+    skin: "ActivityTimingSkin2",
+    event: "initUI", params });
+  return ev(d, "open",
+    { ...params, popID: page === 2 ? 2 : 1 });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -3641,6 +3690,7 @@ const isMainBottom = skin.className === "MainBottomSkin";
 let playFunConfig = null;
 let configTables = null;
 let growwayRaw = null;
+let timingRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -3696,11 +3746,13 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || setupdropdownSample
         || teammainaddSample
         || crystalidentifySample
-        || growwaySample)
+        || growwaySample
+        || timingSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
   growwayRaw = pkg.raw;
+  timingRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -7393,6 +7445,19 @@ if (growwaySample) {
     growWayListItemsFor(
       growwayDataV);
 }
+if (timingSample) {
+  if (timingCase !== -1 && timingCase !== 1
+      && !timingRaw) {
+    console.error("timing=sample 需 config.xml");
+    process.exit(2);
+  }
+  timingDataV =
+    buildTimingSample(
+      timingCase);
+  effectiveListItemsFor =
+    activityTimingListItemsFor(
+      timingDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -7895,6 +7960,10 @@ if (crystalidentifyDataV) {
 if (growwayDataV) {
   applyGrowWaySkinData(probe,
     growwayDataV, { resIndex });
+}
+if (timingDataV) {
+  applyActivityTimingSkinData(probe,
+    timingDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -8399,6 +8468,10 @@ const crystalidentifyStats = crystalidentifyDataV
 const growwayStats = growwayDataV
   ? applyGrowWaySkinData(list,
       growwayDataV, { resIndex })
+  : null;
+const timingStats = timingDataV
+  ? applyActivityTimingSkinData(list,
+      timingDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -11640,6 +11713,35 @@ if (growwayStats) {
     + ` 成长项${growwayStats.growItems}`
     + ` 物品格${growwayStats.itemBaseItems}`
     + ` 宿主缺失 ${growwayStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (timingStats) {
+  const fd = timingDataV;
+  console.log(`timing样本: case`
+    + ` ${timingCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` popID${fd.popID}`
+    + ` closeCD${fd.closeCD}`
+    + ` cdLab${fd.parts.cdLab.text}`
+    + ` 奖励${fd.rewardViews?.length ?? 0}`
+    + ` 关闭${fd.closed}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`timing赋值: source命中`
+    + ` ${timingStats.sourceHit}`
+    + ` 缺失`
+    + ` ${timingStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${timingStats.unassigned}`
+    + ` 奖励格${timingStats.rewardItems}`
+    + ` 宿主缺失 ${timingStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

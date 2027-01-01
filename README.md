@@ -10688,3 +10688,74 @@
   像素对照; 分发签名/UI 双套/
   网页版去留等楼主拍板项不擅自
   决定、不重复催问。
+- timing 目录两皮肤 1:1 赋值层
+  (2027-01-01, 1:1 界面重写
+  第一百四十八步): ActivityTiming-
+  Skin1/Skin2 (web/timing 目录全部
+  两皮肤, 目录收官, 本体定时/等级
+  活动弹窗)。盘点: EXML 共 615,
+  类名未在现有 src/tools/slice/test/
+  README 提及者本步前 222 (含
+  allPlatformFuli 渠道 64 只登记
+  不推进, 提及法高估剩余), 本步后
+  220。宿主核旧: ActivityTimePop-
+  Win1 (452x579, EXML 引用 0/JS
+  类名 2, dragDropUI 为 Image
+  timing_bg1 非 UIViewFrame 宿主
+  从不赋值, itemList ItemBaseSkin
+  内嵌 4 空 Object 占位) 与
+  ActivityTimePopWin2 (506x405,
+  无 itemList), 构造 clickParam=
+  null/closeCD=30/popID=0。open
+  每次重绑两钮, args[0] 假值残留
+  旧 popID, PopupConfig 行真才赋
+  title/desc textFlow/goBtn.label=
+  buttondes+""/closeCD/(Win1)
+  rewards/clickParam, 缺行整段
+  残留; 末尾 updateTime 立即扣 1
+  秒再挂每秒定时器 (显示恒少 1),
+  closeCD 缺失 NaN 秒恒不自关,
+  closeCD=1 open 即自关但定时器
+  仍重挂。onClick goBtn 先
+  clickResult 后恒关窗, type1/2
+  Win1 ZbzdY 判重/Win2 直开差异
+  照录, type3 两窗判重, type4
+  空分支; close 不重置 popID/
+  clickParam/旧文。调用方
+  getPopViewData 按 ConditionType
+  分 time/levelData, 时分/等级
+  命中 isPop 一次性 open(view,id)。
+  现行真实配置 (check 注入, 不
+  入仓): PopupConfig 4 行全
+  Win2/ConditionType2/levellimit
+  999/closeCD60/rewards 空,
+  Win1 现行无行引用。新增 20 项
+  测试, 切片 ?skin=timing
+  skinpage0-2 (0=Win1 合成行1
+  奖励两格, 1=Win2 合成行2,
+  2=Win1 合成行3 type3), check
+  timing=sample[0-2|-empty]
+  (0/2 真实行 Win2, 1 合成 Win1)。
+  真实核对: sample 节点14/Image
+  命中3 缺失0/未赋值2/越界0
+  (cdLab 59秒), sample1 节点42/
+  命中13/未赋值2/越界0 奖励格2,
+  sample2 节点14/命中3/未赋值2/
+  越界0, sample-empty 节点60/
+  命中20/未赋值7/越界0 占位格4;
+  growway 回归不变 (节点86/
+  命中39/未赋值2)。全套
+  1563/1563 (1543+20), 未 live
+  复连, 像素对照仍待 (无
+  chromium)。未核清: vKruVZ/
+  fEHj/$onClose/KHNO 封装细节/
+  qYVI 与 ruleRichSegments 差异/
+  ArrayCollection(undefined) 语义/
+  overLength 大数格式/isCheckOpen
+  全条件/ItemBaseSkin 展开细节。
+  下一步候选 (只本体): 其余本体
+  目录面板 (main 剩余/shop 剩余
+  两皮肤/boss 剩余等未覆盖小组)/
+  交互层/像素对照; 分发签名/UI
+  双套/网页版去留等楼主拍板项
+  不擅自决定、不重复催问。
