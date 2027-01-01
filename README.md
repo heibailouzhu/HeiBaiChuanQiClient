@@ -10246,3 +10246,48 @@
   scStarcraft/setup 下拉/team 剩余/main 剩余等未覆盖
   小组)/交互层/像素对照; 分发签名/UI 双套/网页版去留等
   楼主拍板项不擅自决定、不重复催问。
+- zhuanzhi 目录一皮肤 1:1 赋值层 (2027-01-01, 1:1 界面重写
+  第一百四十一步): ZhuanZhiSkin (web/zhuanzhi 目录全部
+  皮肤, 此前无独立赋值层; 本体转职/转性窗单宿主双模式,
+  本步补齐 src/zhuanzhi_skin_data.mjs, config_tables 补
+  transferConfig 视图)。盘点: EXML 共 615, 类名未在
+  现有 src/tools/slice/test/README 提及者 235 (含
+  allPlatformFuli 渠道只登记不推进, 提及法高估剩余);
+  本目录一皮肤为剩余最小完整本体目录之一 (char/
+  otherplayer 空壳 JS 无引用, multiVersion 疑三端互通
+  留后, microterms 微端下载不推进)。宿主核旧:
+  ZhuanZhiSkin (1021x650, EXML 引用 0/JS 1, dragDropUI
+  纯底图 jobchange_bg 非 UIViewFrame, label2 皮肤旧文
+  initUI 被 tips2 覆写, strList ResonateItem2Skin,
+  job1-3/boy/girl Btn23Skin); ZhuanZhiView 构造
+  _selectJob=1/_selectSex=0, initUI 五钮 selected.source
+  login_*_1 + label2=tips2[gameMode] (只 initUI 赋残留)
+  + strList 渲染器 ResonateItem2Render; open 参数全忽略
+  不调 super, strList=tips1[gameMode].split(",") (模式
+  越界旧抛错中断), select 取当前职业性别, 模式1 建
+  roleMc/selectMc 入 roleGrp (重开累积), updateRole
+  选中态/职业介绍 language_Common_55/标题组显隐按模式
+  (模式1 job2/3 隐 + job1.x=job2.x, 回模式0 不恢复
+  残留照录, selectJob 越界旧抛错), CD=zhuanZhiCD
+  (0/3 尾 u32) 未到 cdTime textFlow 显、过期只隐
+  textFlow 残留; btn_operation 无修改弹 Tips187,
+  有修改 CautionView.show(189 拼性别职业+tips3) 回调
+  send_0_28 只透出 (客户端不查 CD/转职卡); close
+  模式1 才销毁模型 (未建过旧抛错)。真实
+  TransferConfig tips1/2/3 双模式、CD 86400、转职卡
+  1010/永久 1011。新增 16 项测试, 切片 ?skin=zhuanzhi
+  skinpage0-2 (0=模式0 法师女 CD 未到, 1=模式1 转性
+  隐职业组, 2=模式0 战士男无 CD), check
+  zhuanzhi=sample[0-2|-empty]。真实核对: sample 节点87/
+  Image 命中26缺失0/未赋值3 (dragDropUI/roleGrp/
+  label1 静态)/说明7条, sample1 节点72/命中21/
+  未赋值2/说明2条, sample2 节点87/命中26/未赋值3,
+  sample-empty 节点66/未赋值24; guanzhi 回归不变
+  (节点54/命中13/未赋值0)。全套 1427/1427
+  (1411+16), 未 live 复连, 像素对照仍待 (无
+  chromium)。未核清: qYVI 分段语法/gameMode 取值
+  来源/formatTimeNum 补零口径/create 模型资源落点。
+  下一步候选 (只本体): 其余本体目录面板 (scStarcraft/
+  ghost 剩余/setup 下拉/team 剩余/main 剩余等未覆盖
+  小组)/交互层/像素对照; 分发签名/UI 双套/网页版
+  去留等楼主拍板项不擅自决定、不重复催问。

@@ -924,6 +924,23 @@ export class ConfigTables {
         this.getItemRouteRows.set(
           row.itemid ?? Number(id), row);
     }
+    // 转职配置 (ZhuanZhiView): TransferConfig
+    // 扁平 {CD,ChangeVocation[],
+    // ChangeVocationforever[],tips1/2/3
+    // [gameMode]}, 缺表存 null 与空表区分,
+    // 核见 zhuanzhi_skin_data.mjs。
+    const tc = raw.TransferConfig;
+    this.transferConf = tc
+        && typeof tc === "object"
+        && !Array.isArray(tc)
+      ? { CD: tc.CD ?? null,
+          ChangeVocation: tc.ChangeVocation ?? null,
+          ChangeVocationforever:
+            tc.ChangeVocationforever ?? null,
+          tips1: tc.tips1 ?? null,
+          tips2: tc.tips2 ?? null,
+          tips3: tc.tips3 ?? null }
+      : null;
     const mt = raw.MoneytreeconstConfig;
     this.moneytreeConf = mt
         && typeof mt === "object"
@@ -1653,6 +1670,10 @@ export class ConfigTables {
   getItemRouteRow(itemId) {
     return this.getItemRouteRows.get(itemId)
       ?? null;
+  }
+  transferConfig() {
+    return this.transferConf
+      ? { ...this.transferConf } : null;
   }
   moneytreeConfig() {
     return this.moneytreeConf
