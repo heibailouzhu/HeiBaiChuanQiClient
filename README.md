@@ -11160,3 +11160,55 @@
   覆盖小组)/交互层/像素对照; 分发
   签名/UI 双套/网页版去留等楼主
   拍板项不擅自决定、不重复催问。
+- role/exchange 目录两皮肤 1:1 赋值层
+  (2027-01-02, 1:1 界面重写
+  第一百五十五步): RoleExchangSkin+
+  RoleExchangtemSkin (web/role/exchange
+  目录全部皮肤, 本步收官, 本体获得修为
+  兑换窗; sys11 协议 circle.mjs 此前已
+  接入)。盘点: EXML 共 615, 类名未在
+  现有 src/tools/slice/test/README 提及
+  者本步前 205 (含 allPlatformFuli
+  渠道 64 只登记不推进, 提及法高估
+  剩余), 本步后 203 (role/exchange
+  2->0)。宿主核旧: RoleExchangView
+  (381x460, EXML 引用 0/JS 皮肤名 1,
+  OPENVIEW_CENTER) + RoleExchangItemView
+  (337x115, EXML 0/JS 1, 渲染器由
+  ScrollViewContainer 赋值)。怪癖照录:
+  open 只 send_11_1 不直接 setData
+  (等 post_11_1/postPlayerChange),
+  close 把 dataAry 置 null 使重开后
+  setData 抛错, 未 open 先 close 滚动
+  容器缺失抛错; 兑换行 type2 按钮先设
+  「兑换」又被无条件覆盖「使用」(死
+  赋值, 三行同文案), StdItems/
+  NumericalIcon 缺行在 desc1 已赋后
+  抛错 desc2/3 不到达, 点击无次数/
+  余额拦截直接 send_11_3, 11/3 回包
+  不看码扣剩余次数钳制>=0。真实配置
+  (check 注入不入仓): ExchangCircle
+  Config 三行 type1/2/3、NumericalIcon
+  [5]/[9]、StdItems[259] 转生丹无
+  showQuality 故格底 quality_0。新增
+  17 项测试, 切片 ?skin=roleexchange
+  skinpage0-2 (0=三行混合红绿, 1=不足
+  useTimes0, 2=StdItems 缺行), check
+  roleexchange=sample[0-2|-empty]
+  (0/1 真实三表注入)。真实核对:
+  sample 节点80/Image 命中27缺失0/
+  未赋值0/越界3 兑换项3, sample1
+  节点80/命中27/未赋值0, sample2
+  节点80/命中26/未赋值0, sample-empty
+  节点20/命中6/未赋值2; vipprivilege
+  回归不变 (节点97/命中28/未赋值3)。
+  全套 1707/1707 (1690+17), 未 live
+  复连, 像素对照仍待 (无 chromium)。
+  未核清: ScrollViewContainer/
+  UIViewFrame 内层、qYVI 分段语法、
+  replaceItemAt 越界/-1 语义、ItemSlot
+  特效 MovieClip。下一步候选 (只本体):
+  其余本体目录面板 (main 剩余13/role
+  子目录等未覆盖小组)/交互层/像素对照;
+  分发签名/UI 双套/网页版去留等楼主
+  拍板项不擅自决定、不重复催问。

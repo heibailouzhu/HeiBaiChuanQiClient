@@ -115,6 +115,7 @@
 //     activitywelfare=sample[0-2|-empty] /
 //     onlinerewardstips=sample[0-2|-empty] /
 //     vipprivilege=sample[0-2|-empty] /
+//     roleexchange=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -283,6 +284,10 @@ import { vipPrivilegeSkinData,
   vipPrivilegeListItemsFor,
   applyVipPrivilegeSkinData }
   from "../src/vip_privilege_skin_data.mjs";
+import { roleExchangeSkinData,
+  roleExchangeListItemsFor,
+  applyRoleExchangeSkinData }
+  from "../src/role_exchange_skin_data.mjs";
 import { secretLandSkinData,
   secretLandListItemsFor,
   applySecretLandSkinData }
@@ -1118,7 +1123,19 @@ const vipprivilegeCaseEarly =
   ? -1
   : Number(vipprivilegeArg?.slice(
       "vipprivilege=sample".length)) || 0;
-const skinRel = vipprivilegeArg
+const roleexchangeArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "roleexchange=sample"));
+const roleexchangeCaseEarly =
+  roleexchangeArg
+    === "roleexchange=sample-empty"
+  ? -1
+  : Number(roleexchangeArg?.slice(
+      "roleexchange=sample".length)) || 0;
+const skinRel = roleexchangeArg
+  ? "resource/eui_skins/web/role/exchange/RoleExchangSkin.exml"
+  : vipprivilegeArg
   ? "resource/eui_skins/web/vipPrivilege/VipPrivilegeViewSkin.exml"
   : onlinerewardstipsArg
   ? "resource/eui_skins/web/onlineRewards/OnlineRewardsTipsViewSkin.exml"
@@ -3967,6 +3984,42 @@ const buildVipPrivilegeSample = (page) => {
       stdItems: page === 2
         ? undefined : raw.StdItems } });
 };
+// roleexchange=sample[0-2|-empty]:
+// 真实 ExchangCircleConfig/StdItems/
+// NumericalIcon 注入 (0=三行混合红绿,
+// 1=经验/物品不足 useTimes0,
+// 2=StdItems 缺行首项抛错合成)。
+const roleexchangeSample = !!roleexchangeArg;
+const roleexchangeCase = roleexchangeCaseEarly;
+let roleexchangeDataV = null;
+const buildRoleExchangeSample = (page) => {
+  if (page === -1)
+    return roleExchangeSkinData({});
+  const raw = roleexchangeRaw ?? {};
+  const rows = Object.values(
+    raw.ExchangCircleConfig ?? {})
+    .sort((a, b) => a.type - b.type);
+  let entries = rows.map((row, idx) => ({
+    idx, type: row.type, value: row.value,
+    cost: row.cost, useTimes: row.useLimit,
+    useLimit: row.useLimit,
+    id: row.type === 1 ? 259 : 0 }));
+  if (page === 1)
+    entries = entries.map(
+      (e) => ({ ...e, useTimes: 0 }));
+  const open = roleExchangeSkinData({
+    event: "open" });
+  return roleExchangeSkinData({
+    event: "setData", prev: open,
+    params: {
+      entries: page === 2 && !entries.length
+        ? undefined : entries,
+      exp: page === 1 ? 0 : 300000,
+      recycleIntegral: page === 1 ? 99 : 10,
+      itemCounts: page === 1 ? {} : { 259: 3 },
+      stdItems: page === 2 ? {} : raw.StdItems,
+      numericalIcons: raw.NumericalIcon } });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -4065,6 +4118,7 @@ let dimensionbossRaw = null;
 let activitywelfareRaw = null;
 let onlinerewardstipsRaw = null;
 let vipprivilegeRaw = null;
+let roleexchangeRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -4127,7 +4181,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || dimensionbossSample
         || activitywelfareSample
         || onlinerewardstipsSample
-        || vipprivilegeSample)
+        || vipprivilegeSample
+        || roleexchangeSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4139,6 +4194,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   activitywelfareRaw = pkg.raw;
   onlinerewardstipsRaw = pkg.raw;
   vipprivilegeRaw = pkg.raw;
+  roleexchangeRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -7929,6 +7985,21 @@ if (vipprivilegeSample) {
     vipPrivilegeListItemsFor(
       vipprivilegeDataV);
 }
+if (roleexchangeSample) {
+  if (roleexchangeCase !== 2
+      && roleexchangeCase !== -1
+      && !roleexchangeRaw) {
+    console.error(
+      "roleexchange=sample 需 config.xml");
+    process.exit(2);
+  }
+  roleexchangeDataV =
+    buildRoleExchangeSample(
+      roleexchangeCase);
+  effectiveListItemsFor =
+    roleExchangeListItemsFor(
+      roleexchangeDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -8459,6 +8530,10 @@ if (onlinerewardstipsDataV) {
 if (vipprivilegeDataV) {
   applyVipPrivilegeSkinData(probe,
     vipprivilegeDataV, { resIndex });
+}
+if (roleexchangeDataV) {
+  applyRoleExchangeSkinData(probe,
+    roleexchangeDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -8993,6 +9068,11 @@ const vipprivilegeStats =
   vipprivilegeDataV
   ? applyVipPrivilegeSkinData(list,
       vipprivilegeDataV, { resIndex })
+  : null;
+const roleexchangeStats =
+  roleexchangeDataV
+  ? applyRoleExchangeSkinData(list,
+      roleexchangeDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -12445,6 +12525,35 @@ if (vipprivilegeStats) {
     + ` 特权项${vipprivilegeStats.privilegeItems}`
     + ` 物品格${vipprivilegeStats.itemBaseItems}`
     + ` 宿主缺失 ${vipprivilegeStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (roleexchangeStats) {
+  const fd = roleexchangeDataV;
+  console.log(`roleexchange样本: case`
+    + ` ${roleexchangeCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` 标题${fd.title}`
+    + ` 列表${fd.listItems?.length ?? 0}`
+    + ` 行分支${(fd.listItems ?? [])
+      .map((v) => v.branch).join(",")}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`roleexchange赋值: source命中`
+    + ` ${roleexchangeStats.sourceHit}`
+    + ` 缺失`
+    + ` ${roleexchangeStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${roleexchangeStats.unassigned}`
+    + ` 兑换项${roleexchangeStats.exchangeItems}`
+    + ` 宿主缺失 ${roleexchangeStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
