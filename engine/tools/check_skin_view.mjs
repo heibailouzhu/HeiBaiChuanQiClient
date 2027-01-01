@@ -111,6 +111,7 @@
 //     timing=sample[0-2|-empty] /
 //     magicbossinfo=sample[0-2|-empty] /
 //     shopbatchbuy=sample[0-2|-empty] /
+//     dimensionboss=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -565,6 +566,10 @@ import { shopBatchBuySkinData,
   shopBatchBuyListItemsFor,
   applyShopBatchBuySkinData }
   from "../src/shop_batch_buy_skin_data.mjs";
+import { dimensionBossSkinData,
+  dimensionBossListItemsFor,
+  applyDimensionBossSkinData }
+  from "../src/dimension_boss_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -1059,7 +1064,21 @@ const shopbatchbuyCaseEarly =
   ? -1
   : Number(shopbatchbuyArg?.slice(
       "shopbatchbuy=sample".length)) || 0;
-const skinRel = shopbatchbuyArg
+const dimensionbossArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "dimensionboss=sample"));
+const dimensionbossCaseEarly =
+  dimensionbossArg
+    === "dimensionboss=sample-empty"
+  ? -1
+  : Number(dimensionbossArg?.slice(
+      "dimensionboss=sample".length)) || 0;
+const skinRel = dimensionbossArg
+  ? (dimensionbossCaseEarly === 1
+    ? "resource/eui_skins/web/dimensionBoss/DimensionBossRoleInfoSkin.exml"
+    : "resource/eui_skins/web/dimensionBoss/DimensionBossSkin.exml")
+  : shopbatchbuyArg
   ? (shopbatchbuyCaseEarly === 1
     ? "resource/eui_skins/web/shop/ShopTarBtnItemSkin.exml"
     : "resource/eui_skins/web/shop/ShopBatchBuySkin.exml")
@@ -3738,6 +3757,50 @@ const buildShopBatchBuySample = (page) => {
     numericalIcon: raw.NumericalIcon });
   return ev(d, "onClick", { which: "btnAddadd" });
 };
+// dimensionboss=sample[0-2|-empty]:
+// 真实 BossConfig/Monster/Props/
+// StdItems/NumericalIcon 表注入
+// (0=主窗 open 真实 mold7 行活动时段内
+// +合成活怪 hpMax0 走 Monster/Props
+// 兜底, 1=人数牌 open 真实首行+合成
+// 实体, 2=主窗表空抛错合成)。
+const dimensionbossSample = !!dimensionbossArg;
+const dimensionbossCase = dimensionbossCaseEarly;
+let dimensionbossDataV = null;
+const buildDimensionBossSample = (page) => {
+  if (page === -1)
+    return dimensionBossSkinData({});
+  if (page === 2)
+    return dimensionBossSkinData({
+      event: "open",
+      params: { cfgList: [],
+        serverSecOfDay: 38000 } });
+  const raw = dimensionbossRaw ?? {};
+  const cfgList = Object.values(
+    raw.BossConfig ?? {})
+    .filter((r) => 7 == r.mold);
+  const tables = {
+    cfgList: cfgList.length ? cfgList : undefined,
+    stdItems: raw.StdItems,
+    numericalIcon: raw.NumericalIcon,
+    monster: raw.Monster,
+    props: raw.Props };
+  if (page === 1)
+    return dimensionBossSkinData({
+      skin: "DimensionBossRoleInfoSkin",
+      event: "open",
+      params: { ...tables, entities: {
+        a: { isCharRole: true },
+        b: { isCharRole: false },
+        c: { isCharRole: true } } } });
+  return dimensionBossSkinData({
+    event: "open",
+    params: { ...tables,
+      serverSecOfDay: 38000,
+      bossInfo: { bossVo: {
+        hpMaxCount: 0, hpCurrent: 1400000,
+        refreshTime: 0 } } } });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -3832,6 +3895,7 @@ let growwayRaw = null;
 let timingRaw = null;
 let magicbossinfoRaw = null;
 let shopbatchbuyRaw = null;
+let dimensionbossRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -3890,7 +3954,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || growwaySample
         || timingSample
         || magicbossinfoSample
-        || shopbatchbuySample)
+        || shopbatchbuySample
+        || dimensionbossSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -3898,6 +3963,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   timingRaw = pkg.raw;
   magicbossinfoRaw = pkg.raw;
   shopbatchbuyRaw = pkg.raw;
+  dimensionbossRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -7632,6 +7698,20 @@ if (shopbatchbuySample) {
     shopBatchBuyListItemsFor(
       shopbatchbuyDataV);
 }
+if (dimensionbossSample) {
+  if (dimensionbossCase === 0
+      && !dimensionbossRaw) {
+    console.error(
+      "dimensionboss=sample 需 config.xml");
+    process.exit(2);
+  }
+  dimensionbossDataV =
+    buildDimensionBossSample(
+      dimensionbossCase);
+  effectiveListItemsFor =
+    dimensionBossListItemsFor(
+      dimensionbossDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -8146,6 +8226,10 @@ if (magicbossinfoDataV) {
 if (shopbatchbuyDataV) {
   applyShopBatchBuySkinData(probe,
     shopbatchbuyDataV, { resIndex });
+}
+if (dimensionbossDataV) {
+  applyDimensionBossSkinData(probe,
+    dimensionbossDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -8662,6 +8746,10 @@ const magicbossinfoStats = magicbossinfoDataV
 const shopbatchbuyStats = shopbatchbuyDataV
   ? applyShopBatchBuySkinData(list,
       shopbatchbuyDataV, { resIndex })
+  : null;
+const dimensionbossStats = dimensionbossDataV
+  ? applyDimensionBossSkinData(list,
+      dimensionbossDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -11989,6 +12077,36 @@ if (shopbatchbuyStats) {
     + ` 未赋值`
     + ` ${shopbatchbuyStats.unassigned}`
     + ` 宿主缺失 ${shopbatchbuyStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (dimensionbossStats) {
+  const fd = dimensionbossDataV;
+  console.log(`dimensionboss样本: case`
+    + ` ${dimensionbossCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` Serial${fd.bossConfig?.Serial}`
+    + ` hp${fd.hpValue}/${fd.hpMaximum}`
+    + ` actTime${fd.parts.actTime?.text}`
+    + ` 人数${fd.roleCount}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`dimensionboss赋值: source命中`
+    + ` ${dimensionbossStats.sourceHit}`
+    + ` 缺失`
+    + ` ${dimensionbossStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${dimensionbossStats.unassigned}`
+    + ` 物品格`
+    + ` ${dimensionbossStats.itemBaseItems}`
+    + ` 宿主缺失 ${dimensionbossStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

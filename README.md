@@ -10891,3 +10891,68 @@
   交互层/像素对照; 分发签名/UI
   双套/网页版去留等楼主拍板项
   不擅自决定、不重复催问。
+- dimensionBoss 目录三皮肤 1:1 赋值层
+  (2027-01-02, 1:1 界面重写
+  第一百五十一步): DimensionBossSkin/
+  DimensionBossListItemSkin/
+  DimensionBossRoleInfoSkin
+  (web/dimensionBoss 目录三皮肤, 本步
+  收官, 本体次元首领窗+奖励项+人数牌)。
+  盘点: EXML 共 615, 类名未在现有
+  src/tools/slice/test/README 提及者本步前
+  215 (含 allPlatformFuli 渠道 64
+  只登记不推进, 提及法高估剩余),
+  本步后 212 (dimensionBoss 3->0)。宿主核
+  旧: DimensionBossView (984x676,
+  EXML 引用 0/JS 皮肤名 1),
+  DimensionBossListItem (270x182,
+  EXML 引用 3 全在主窗 rewardItem1/2/3),
+  DimensionBossRoleInfo (225x300,
+  EXML 引用 0/JS 皮肤名 1)。怪癖
+  照录: Serial 找不到残留旧
+  bossConfig、表空首开 btn_go 已赋后
+  bossConfig.timeslot 抛错、非活动时段
+  actTime 空文、chanceshowbrave 真实
+  缺失 replaceAll(undefined) 清空、
+  onRefreshData 四重置后 bossVo/
+  Monster/Props 缺失抛错、倒计时初始
+  1 秒 update 后变 0 不挂定时器不发包、
+  onEnterMap 行缺失 n.mold 先抛 &&n
+  死判空、btn_go 发 49_2 不查时段、
+  imgBossName/helpBtn 恒不赋值、
+  RoleInfo 恒取 cfgList 首行且皮肤
+  默认文与实赋文不一致。现行真实配置
+  (check 注入, 不入仓): BossConfig
+  51 行, mold7 仅 1 行 Serial31
+  entityid386, timeslot 3 段,
+  Monster[386] propid369,
+  Props nMaxHpAdd 2800000。新增
+  23 项测试, 切片 ?skin=dimensionboss
+  skinpage0-2 (0=主窗活动时段内+活怪,
+  1=人数牌 open, 2=表空抛错), check
+  dimensionboss=sample[0-2|-empty]
+  (0 真实 mold7 行注入 hpMax0 走
+  Monster/Props 兜底)。真实核对: sample
+  节点216/Image 命中84 缺失0/
+  未赋值4/越界0 物品格13 (真实行
+  Serial31 hp1400000/2800000),
+  sample1 节点52/命中20/未赋值0/越界0,
+  sample2 节点99/命中19/未赋值15/
+  越界0 抛错显形, sample-empty
+  节点99/命中19/未赋值16/越界0;
+  shopbatchbuy 回归不变 (节点51/
+  命中14/未赋值7)。全套
+  1632/1632 (1609+23), 未 live
+  复连, 像素对照仍待 (无
+  chromium)。未核清: vKruVZ/fEHj/
+  HFTK/Naoc/$onClose 封装、qYVI 与
+  ruleRichSegments 差异、平台位置
+  判定/YUwhM 键序/ItemBaseSkin 展开/
+  RedDotControl 与 RuleTipsButton
+  内层/overLength 大数格式。
+  下一步候选 (只本体): 其余本体
+  目录面板 (main 剩余13/
+  activityWelfare 3/role 子目录等未
+  覆盖小组)/交互层/像素对照; 分发
+  签名/UI 双套/网页版去留等楼主
+  拍板项不擅自决定、不重复催问。
