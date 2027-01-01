@@ -102,6 +102,7 @@
 //     caution=sample[0-2|-empty] /
 //     guanzhi=sample[0-2|-empty] /
 //     zhuanzhi=sample[0-2|-empty] /
+//     shacheng=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -520,6 +521,10 @@ import { zhuanzhiSkinData,
   zhuanzhiListItemsFor,
   applyZhuanzhiSkinData }
   from "../src/zhuanzhi_skin_data.mjs";
+import { shachengSkinData,
+  shachengListItemsFor,
+  applyShachengSkinData }
+  from "../src/shacheng_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -924,7 +929,19 @@ const zhuanzhiCaseEarly =
   ? -1
   : Number(zhuanzhiArg?.slice(
       "zhuanzhi=sample".length)) || 0;
-const skinRel = zhuanzhiArg
+const shachengArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "shacheng=sample"));
+const shachengCaseEarly =
+  shachengArg
+    === "shacheng=sample-empty"
+  ? -1
+  : Number(shachengArg?.slice(
+      "shacheng=sample".length)) || 0;
+const skinRel = shachengArg
+  ? "resource/eui_skins/web/scStarcraft/ShaChengStarcraftWinSkin.exml"
+  : zhuanzhiArg
   ? "resource/eui_skins/web/zhuanzhi/ZhuanZhiSkin.exml"
   : guanzhiArg
   ? "resource/eui_skins/web/role/guanzhi/GuanZhiSkin.exml"
@@ -3220,6 +3237,45 @@ const buildZhuanzhiSample = (page) => {
     curSex: 1, zhuanZhiCD: nowSec + 90061,
     serverTimeSec: nowSec });
 };
+// shacheng=
+// sample[0-2|-empty]:
+// (0=act13 周三 CD+城主双副位,
+// 1=act41 首沙, 2=act26 跨服周日),
+// 真实活动配置, -empty 未赋值
+const shachengSample = !!shachengArg;
+const shachengCase = shachengCaseEarly;
+let shachengDataV = null;
+const buildShachengSample = (page) => {
+  if (page == null || page === -1)
+    return shachengSkinData({});
+  const open = (params) =>
+    shachengSkinData({ event: "open",
+      prev: shachengSkinData(
+        { event: "initUI", params }),
+      params: { tables: configTables,
+        ...params } });
+  if (page === 1)
+    return open({ sectionOpenDay: 3, level: 60,
+      serverTimeMs:
+        new Date(2027, 0, 4, 19, 10).getTime() });
+  if (page === 2)
+    return open({ sectionOpenDay: 30, level: 1,
+      isCross: true,
+      serverTimeMs:
+        new Date(2027, 0, 3, 19, 10).getTime() });
+  let d = open({ sectionOpenDay: 10, level: 60,
+    serverTimeMs:
+      new Date(2026, 11, 30, 19, 10).getTime() });
+  d = shachengSkinData({ event: "updateName",
+    prev: d, params: { guildName: "黑白楼" } });
+  return shachengSkinData({
+    event: "updateTab1Info", prev: d,
+    params: { entries: [
+      { type: 4, otherInfo: { name: "城主甲" } },
+      { type: 3, otherInfo: { name: "副乙" } },
+      { type: 3, otherInfo: { name: "副丙" } },
+    ] } });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -3359,7 +3415,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || tipsEquipFashionSample
         || mainServerInfoSample
         || guanzhiSample
-        || zhuanzhiSample)
+        || zhuanzhiSample
+        || shachengSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -7003,6 +7060,14 @@ if (zhuanzhiSample) {
     zhuanzhiListItemsFor(
       zhuanzhiDataV);
 }
+if (shachengSample) {
+  shachengDataV =
+    buildShachengSample(
+      shachengCase);
+  effectiveListItemsFor =
+    shachengListItemsFor(
+      shachengDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -7479,6 +7544,10 @@ if (guanzhiDataV) {
 if (zhuanzhiDataV) {
   applyZhuanzhiSkinData(probe,
     zhuanzhiDataV, { resIndex });
+}
+if (shachengDataV) {
+  applyShachengSkinData(probe,
+    shachengDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -7958,6 +8027,10 @@ const guanzhiStats = guanzhiDataV
 const zhuanzhiStats = zhuanzhiDataV
   ? applyZhuanzhiSkinData(list,
       zhuanzhiDataV, { resIndex })
+  : null;
+const shachengStats = shachengDataV
+  ? applyShachengSkinData(list,
+      shachengDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -11033,6 +11106,33 @@ if (zhuanzhiStats) {
     + ` 未赋值`
     + ` ${zhuanzhiStats.unassigned}`
     + ` 宿主缺失 ${zhuanzhiStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (shachengStats) {
+  const fd = shachengDataV;
+  console.log(`shacheng样本: case`
+    + ` ${shachengCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 活动${fd.actID}`
+    + ` 行会${fd.isHaveGuild}`
+    + ` 奖励${fd.rewards.length}/${fd.czRewards.length}`
+    + ` CD${fd.cdRemainMs}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`shacheng赋值: source命中`
+    + ` ${shachengStats.sourceHit}`
+    + ` 缺失`
+    + ` ${shachengStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${shachengStats.unassigned}`
+    + ` 宿主缺失 ${shachengStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

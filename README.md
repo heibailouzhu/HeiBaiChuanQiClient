@@ -10291,3 +10291,59 @@
   ghost 剩余/setup 下拉/team 剩余/main 剩余等未覆盖
   小组)/交互层/像素对照; 分发签名/UI 双套/网页版
   去留等楼主拍板项不擅自决定、不重复催问。
+- scStarcraft 目录一皮肤 1:1 赋值层
+  (2027-01-01, 1:1 界面重写
+  第一百四十二步): ShaChengStarcraftWinSkin
+  (web/scStarcraft 目录全部皮肤, 此前无独立
+  赋值层; 本体沙城争霸窗单宿主三活动,
+  本步补齐 src/shacheng_skin_data.mjs)。
+  盘点: EXML 共 615, 类名未在现有 src/tools/
+  slice/test/README 提及者 234 (含
+  allPlatformFuli 渠道只登记不推进, 提及法
+  高估剩余); 本目录一皮肤为剩余最小完整
+  本体目录之一。宿主核旧:
+  ShaChengStarcraftWinSkin (912x646, EXML
+  引用 0/JS 1); initUI 标题「沙城争霸」+
+  tabList TradeLineTabView/奖励 ItemBase
+  渲染器; open 参数全忽略不调 super,
+  actID=开服<=3?41 首沙:跨服?26:13,
+  三 RoleInnerModel 重开覆盖不销毁,
+  页签沙城争霸/活动说明, appoint/name
+  先隐 imgModel 不碰, send_10_25/
+  setActTimeCD/send_26_66/setTabGrp2Info/
+  updateList(0) 序照录; updateName 空
+  「沙城行会:暂无」isHaveGuild 不重置残留,
+  updateTab1Info type4 城主/type3 双副位
+  appoint 先显后隐、第三副位 imgModel3
+  旧抛错; setActTimeCD notice+isCheckOpen
+  +redDot「活动进行中」/TimeDetail 每日型
+  与周型 CD、周日硬编码 3 天、分钟相等
+  两支不入、未达 openDay 拼差可为负,
+  getShaBaKeCD 时分补零秒丢弃; 页签二
+  Ntipstext_2/3+rewards/czrewards
+  (dukeRewadr/receliveBtn 拼写照录);
+  receliveBtn send_10_24 只透出, goBtn
+  恒弹「确定前往沙巴克？」toflyid 真值
+  才 s_1_6+关窗只透出 (跨服 26 无
+  toflyid); close 三 model destory 未
+  open 旧抛错。真实活动 13/41 奖励 6/3
+  toflyid 5/69、26 奖励 5/1。新增 20 项
+  测试, 切片 ?skin=shacheng skinpage0-2
+  (0=act13 周三 CD+城主双副位, 1=act41
+  首沙, 2=act26 跨服周日), check
+  shacheng=sample[0-2|-empty]。真实核对:
+  sample 节点170/Image 命中69缺失0/
+  未赋值0/宿主缺失无/越界14 (模型组窗框
+  设计), sample1 节点170/命中69/未赋值4,
+  sample2 节点143/命中54/未赋值4,
+  sample-empty 节点81/未赋值23; zhuanzhi
+  回归不变 (节点87/命中26/未赋值3)。
+  全套 1447/1447 (1427+20), 未 live 复连,
+  像素对照仍待 (无 chromium)。未核清:
+  qYVI 分段语法/RoleInnerModel 内部/
+  post_10_26 完整布局/redDot 来源。
+  下一步候选 (只本体): 其余本体目录面板
+  (ghost 剩余/setup 下拉/team 剩余/main
+  剩余等未覆盖小组)/交互层/像素对照;
+  分发签名/UI 双套/网页版去留等楼主拍板
+  项不擅自决定、不重复催问。

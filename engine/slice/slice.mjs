@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -724,6 +724,11 @@ import { zhuanzhiSkinData,
   applyZhuanzhiSkinData,
   zhuanzhiSkinSignature }
   from "../src/zhuanzhi_skin_data.mjs";
+import { shachengSkinData,
+  shachengListItemsFor,
+  applyShachengSkinData,
+  shachengSkinSignature }
+  from "../src/shacheng_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -924,7 +929,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "euidefault", "createrole",
   "inspire", "changepowerful", "gonggao",
   "mainserverinfo", "caution", "guanzhi",
-  "zhuanzhi"]
+  "zhuanzhi", "shacheng"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -5390,6 +5395,42 @@ const buildZhuanzhiSkinData = (page) => {
     curSex: 1, zhuanZhiCD: nowSec + 90061,
     serverTimeSec: nowSec });
 };
+// shacheng 一皮肤覆盖层数据:
+// ?skinpage=0/1/2 样本 (0=act13 沙巴克
+// 周三 CD+城主双副位, 1=act41 首沙,
+// 2=act26 跨服周日; 配置表真实活动行,
+// 未加载用真实值兜底)。
+const buildShachengSkinData = (page) => {
+  if (page == null || page === -1)
+    return shachengSkinData({});
+  const open = (params) =>
+    shachengSkinData({ event: "open",
+      prev: shachengSkinData(
+        { event: "initUI", params }),
+      params: { tables: configTables,
+        ...params } });
+  if (page === 1 || page === "1")
+    return open({ sectionOpenDay: 3, level: 60,
+      serverTimeMs:
+        new Date(2027, 0, 4, 19, 10).getTime() });
+  if (page === 2 || page === "2")
+    return open({ sectionOpenDay: 30, level: 1,
+      isCross: true,
+      serverTimeMs:
+        new Date(2027, 0, 3, 19, 10).getTime() });
+  let d = open({ sectionOpenDay: 10, level: 60,
+    serverTimeMs:
+      new Date(2026, 11, 30, 19, 10).getTime() });
+  d = shachengSkinData({ event: "updateName",
+    prev: d, params: { guildName: "黑白楼" } });
+  return shachengSkinData({
+    event: "updateTab1Info", prev: d,
+    params: { entries: [
+      { type: 4, otherInfo: { name: "城主甲" } },
+      { type: 3, otherInfo: { name: "副乙" } },
+      { type: 3, otherInfo: { name: "副丙" } },
+    ] } });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -5524,6 +5565,8 @@ const checkSkinRebuild = (now) => {
         === "guanzhi"
       || skinKind
         === "zhuanzhi"
+      || skinKind
+        === "shacheng"
       ) {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
@@ -5743,6 +5786,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "zhuanzhi"
         ? buildZhuanzhiSkinData(
             params.get("skinpage"))
+      : skinKind === "shacheng"
+        ? buildShachengSkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -5940,6 +5986,8 @@ const checkSkinRebuild = (now) => {
         ? guanzhiSkinSignature(data)
       : skinKind === "zhuanzhi"
         ? zhuanzhiSkinSignature(data)
+      : skinKind === "shacheng"
+        ? shachengSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -6228,6 +6276,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/role/guanzhi/GuanZhiSkin.exml"
                   : skinKind === "zhuanzhi"
                     ? "resource/eui_skins/web/zhuanzhi/ZhuanZhiSkin.exml"
+                  : skinKind === "shacheng"
+                    ? "resource/eui_skins/web/scStarcraft/ShaChengStarcraftWinSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "recharge"
@@ -6436,6 +6486,8 @@ if (skinInfo.enabled) {
         === "guanzhi"
         || skinKind
         === "zhuanzhi"
+        || skinKind
+        === "shacheng"
       ) {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
@@ -6655,6 +6707,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "zhuanzhi"
           ? buildZhuanzhiSkinData(
+              params.get("skinpage"))
+        : skinKind === "shacheng"
+          ? buildShachengSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -6908,6 +6963,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "zhuanzhi"
           ? zhuanzhiSkinSignature(
+              listData)
+        : skinKind === "shacheng"
+          ? shachengSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -7199,6 +7257,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "zhuanzhi"
                     ? zhuanzhiListItemsFor(
+                        data)
+                  : skinKind === "shacheng"
+                    ? shachengListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -7584,6 +7645,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "zhuanzhi"
                     ? applyZhuanzhiSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "shacheng"
+                    ? applyShachengSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -8060,6 +8124,8 @@ if (skinInfo.enabled) {
                       ? "Guanzhi"
                       : skinKind === "zhuanzhi"
                       ? "Zhuanzhi"
+                      : skinKind === "shacheng"
+                      ? "Shacheng"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -8653,6 +8719,13 @@ if (skinInfo.enabled) {
           + ` 分支${data.branch}`
           + ` 模式${data.gameMode}`
           + ` 职业${data.selectJob}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "shacheng" && data
+        ? ` shacheng ${data.skinName}`
+          + ` 宿主${data.host}`
+          + ` 分支${data.branch}`
+          + ` 活动${data.actID}`
+          + ` 奖励${data.rewards.length}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "recyclewin" && data
         ? ` 回收父壳标题${data.title}`
