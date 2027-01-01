@@ -11277,3 +11277,76 @@
   交互层/像素对照; 分发签名/UI 双套/
   网页版去留等楼主拍板项不擅自决定、
   不重复催问。
+- role/newRing 目录两皮肤 1:1 赋值层
+  (2027-01-02, 1:1 界面重写
+  第一百五十七步): NewRingSkin+
+  NewRingTabItenSkin (web/role/newRing
+  全部皮肤, 本步收官, 本体神戒升级/
+  激活面板)。盘点: EXML 共 615, 类名
+  未提及者本步前复算 197 (含
+  allPlatformFuli 渠道 64 只登记
+  不推进; 上一轮记 201 为 203-2 推算
+  未复算, 与子串复算差 4), 本步后 193
+  (role/newRing 2->0, 另 RingAttrItem
+  Skin 头注顺带提及 -1、RingSkin 为
+  NewRingSkin 子串误提 -1)。宿主核旧:
+  NewRingSkin 双宿主同皮 (384x556,
+  EXML 引用 0/JS 皮肤名 2)——主宿主
+  NewRingView 与他宿主
+  OtherNewPlayerRingView (标题同
+  「神戒」); NewRingTabItenSkin
+  (无尺寸, EXML 引用 1/JS 0, 两页签
+  宿主均不设 skinName 靠 iconList
+  itemRendererSkinName 赋皮)。
+  怪癖照录: 主宿主 init 按 index sort、
+  他宿主不 sort (真实页签序
+  1,2,4,5,6,3 vs 1,2,3,4,5,6);
+  他宿主 btn_strengthen 从不绑定
+  onTouchAp 死、setCostList 从不调用
+  死、updateData 默认按钮/消耗/获取
+  全隐且满级不反设, 未拥有 type2
+  txt_max「未激活」(主宿主不显);
+  主宿主 txt_get 先隐后 updateData
+  设回显 (满级除外), open id=0 忽略,
+  setRuleId 找不到落 0 松比较;
+  itemList 恒隐空 itemArr、img_money/
+  txt_consume/tabBar 整组从不赋值
+  残留 (未赋值 6), bt_lv 默认「5」/
+  按钮「升 级」残留; 页签他宿主红点
+  恒隐, 主宿主 getRingInfo 末中胜
+  不 break, tabImg 缺失拼
+  "undefined_d", 表缺失图标已赋后
+  抛错。真实配置 (check 注入不入仓):
+  RingTabConfig 6 行 (type1 四行/
+  type2 两行, id3 ringLimit=[2]),
+  SpecialRingConfig id1 381 级/id4 56/
+  id5 71/id6 51 无 LVlimit,
+  RingBuyJobConfig id2/id3 各 lv1
+  三职业。新增 24 项测试, 切片
+  ?skin=newring skinpage0-2 (0=主宿主
+  面板, 1=他宿主同皮, 2=页签皮肤),
+  check newring=sample[0-2|-empty]。
+  真实核对: sample 节点85/Image 命中
+  29缺失0/未赋值6/越界7 页签6 消耗2
+  红点5, sample1 节点77/命中27/
+  未赋值6/越界7 页签6 消耗0 红点0,
+  sample2 节点4/命中3/未赋值0/越界4
+  页签项1, sample-empty 节点47/
+  命中9/未赋值19/越界2; roleequip
+  回归不变 (节点58/命中2/未赋值0/
+  越界33)。全套 1753/1753
+  (1729+24), 未 live 复连, 像素对照
+  仍待 (无 chromium)。未核清:
+  getItemAttStrByType 本参数组合、
+  qYVI 分段、isCheckOpen/isRedDot
+  内层、getPropsTxt(421) 文案、特效
+  帧。下一步候选 (只本体):
+  role/halidom 两皮肤
+  (RoleWeaponSoulViewSkin/
+  WeaponSoulItemViewSkin) 或
+  role/ring 两皮肤
+  (RingIconItemSkin/RingIconItemSkin2)
+  或 openServerTreasure 两皮肤/
+  交互层/像素对照; 分发签名/UI 双套/
+  网页版去留等楼主拍板项不擅自决定、
+  不重复催问。

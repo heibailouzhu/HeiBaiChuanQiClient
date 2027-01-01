@@ -117,6 +117,7 @@
 //     vipprivilege=sample[0-2|-empty] /
 //     roleexchange=sample[0-2|-empty] /
 //     roleequip=sample[0-2|-empty] /
+//     newring=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -293,6 +294,10 @@ import { roleEquipSkinData,
   roleEquipListItemsFor,
   applyRoleEquipSkinData }
   from "../src/role_equip_skin_data.mjs";
+import { newRingSkinData,
+  newRingListItemsFor,
+  applyNewRingSkinData }
+  from "../src/new_ring_skin_data.mjs";
 import { secretLandSkinData,
   secretLandListItemsFor,
   applySecretLandSkinData }
@@ -1148,7 +1153,21 @@ const roleequipCaseEarly =
   ? -1
   : Number(roleequipArg?.slice(
       "roleequip=sample".length)) || 0;
-const skinRel = roleequipArg
+const newringArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "newring=sample"));
+const newringCaseEarly =
+  newringArg
+    === "newring=sample-empty"
+  ? -1
+  : Number(newringArg?.slice(
+      "newring=sample".length)) || 0;
+const skinRel = newringArg
+  ? (newringCaseEarly === 2
+    ? "resource/eui_skins/web/role/newRing/NewRingTabItenSkin.exml"
+    : "resource/eui_skins/web/role/newRing/NewRingSkin.exml")
+  : roleequipArg
   ? (roleequipCaseEarly === 1
     || roleequipCaseEarly === 2
     ? "resource/eui_skins/web/role/equip/RoleAttrItemSkin.exml"
@@ -4076,6 +4095,42 @@ const buildRoleEquipSample = (page) => {
     params: { editionButton:
       raw.editionConf?.Button ?? 0 } });
 };
+// newring=sample[0-2|-empty]:
+// 真实 RingTabConfig/SpecialRingConfig/
+// RingBuyJobConfig/StdItems/NumericalIcon
+// 注入 (0=NewRingView 主宿主, 1=他宿主
+// 同皮, 2=NewRingTabItenSkin 页签;
+// 合成 dic pos1 lv5/pos2 lv1 使
+// ringLimit 满足, checkOpen 全真)。
+const newringSample = !!newringArg;
+const newringCase = newringCaseEarly;
+let newringDataV = null;
+const buildNewRingSample = (page) => {
+  if (page === -1)
+    return newRingSkinData({});
+  const raw = newringRaw ?? {};
+  const params = {
+    playerJob: 1,
+    ringTabConfig: raw.RingTabConfig,
+    specialRingConfig: raw.SpecialRingConfig,
+    ringBuyJobConfig: raw.RingBuyJobConfig,
+    stdItems: raw.StdItems,
+    numericalIcons: raw.NumericalIcon,
+    strengthenDic: {
+      Special: [{ pos: 1, lv: 5 }],
+      RingJob: [{ pos: 2, lv: 1 }] },
+    checkOpen: () => true,
+    redDotCost: true,
+    balanceFor: () => 9 };
+  if (page === 2)
+    return newRingSkinData({
+      skin: "NewRingTabItenSkin",
+      event: "dataChanged", params });
+  return newRingSkinData({
+    host: page === 1
+      ? "app.OtherNewPlayerRingView" : undefined,
+    event: "childrenCreated", params });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -4176,6 +4231,7 @@ let onlinerewardstipsRaw = null;
 let vipprivilegeRaw = null;
 let roleexchangeRaw = null;
 let roleequipRaw = null;
+let newringRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -4240,7 +4296,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || onlinerewardstipsSample
         || vipprivilegeSample
         || roleexchangeSample
-        || roleequipSample)
+        || roleequipSample
+        || newringSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4254,6 +4311,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   vipprivilegeRaw = pkg.raw;
   roleexchangeRaw = pkg.raw;
   roleequipRaw = pkg.raw;
+  newringRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -8073,6 +8131,20 @@ if (roleequipSample) {
     roleEquipListItemsFor(
       roleequipDataV);
 }
+if (newringSample) {
+  if (newringCase !== -1
+      && !newringRaw) {
+    console.error(
+      "newring=sample 需 config.xml");
+    process.exit(2);
+  }
+  newringDataV =
+    buildNewRingSample(
+      newringCase);
+  effectiveListItemsFor =
+    newRingListItemsFor(
+      newringDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -8611,6 +8683,10 @@ if (roleexchangeDataV) {
 if (roleequipDataV) {
   applyRoleEquipSkinData(probe,
     roleequipDataV, { resIndex });
+}
+if (newringDataV) {
+  applyNewRingSkinData(probe,
+    newringDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -9155,6 +9231,11 @@ const roleequipStats =
   roleequipDataV
   ? applyRoleEquipSkinData(list,
       roleequipDataV, { resIndex })
+  : null;
+const newringStats =
+  newringDataV
+  ? applyNewRingSkinData(list,
+      newringDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -12665,6 +12746,38 @@ if (roleequipStats) {
     + ` 状态项${roleequipStats.stateItems}`
     + ` 属性项${roleequipStats.attrItems}`
     + ` 宿主缺失 ${roleequipStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (newringStats) {
+  const fd = newringDataV;
+  console.log(`newring样本: case`
+    + ` ${newringCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` 页签${fd.tabItems?.length ?? 0}`
+    + ` 页签id${(fd.tabs ?? [])
+      .map((v) => v.id).join(",")}`
+    + ` 消耗${fd.costItems?.length ?? 0}`
+    + ` 红点${fd.redDots}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`newring赋值: source命中`
+    + ` ${newringStats.sourceHit}`
+    + ` 缺失`
+    + ` ${newringStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${newringStats.unassigned}`
+    + ` 页签项${newringStats.tabItems}`
+    + ` 消耗项${newringStats.costItems}`
+    + ` 缺配置${newringStats.missingConf}`
+    + ` 宿主缺失 ${newringStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
