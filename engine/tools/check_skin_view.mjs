@@ -109,6 +109,7 @@
 //     crystalidentify=sample[0-2|-empty] /
 //     growway=sample[0-2|-empty] /
 //     timing=sample[0-2|-empty] /
+//     magicbossinfo=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -555,6 +556,10 @@ import { activityTimingSkinData,
   activityTimingListItemsFor,
   applyActivityTimingSkinData }
   from "../src/activity_timing_skin_data.mjs";
+import { magicBossInfoSkinData,
+  magicBossInfoListItemsFor,
+  applyMagicBossInfoSkinData }
+  from "../src/magic_boss_info_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -1029,7 +1034,23 @@ const timingCaseEarly =
   ? -1
   : Number(timingArg?.slice(
       "timing=sample".length)) || 0;
-const skinRel = timingArg
+const magicbossinfoArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "magicbossinfo=sample"));
+const magicbossinfoCaseEarly =
+  magicbossinfoArg
+    === "magicbossinfo=sample-empty"
+  ? -1
+  : Number(magicbossinfoArg?.slice(
+      "magicbossinfo=sample".length)) || 0;
+const skinRel = magicbossinfoArg
+  ? (magicbossinfoCaseEarly === 1
+    ? "resource/eui_skins/web/boss/MagicBossInfoShowSkin3.exml"
+    : magicbossinfoCaseEarly === 0
+    ? "resource/eui_skins/web/boss/MagicBossInfoShowSkin2.exml"
+    : "resource/eui_skins/web/boss/MagicBossInfoShowSkin.exml")
+  : timingArg
   ? (timingCaseEarly === 0
       || timingCaseEarly === 2
     ? "resource/eui_skins/web/timing/ActivityTimingSkin2.exml"
@@ -3599,6 +3620,62 @@ const buildTimingSample = (page) => {
   return ev(d, "open",
     { ...params, popID: page === 2 ? 2 : 1 });
 };
+// magicbossinfo=sample[0-2|-empty]:
+// 真实 Monster 表注入 (0=Skin2 View
+// open+真实归属怪+归属, 1=Skin3 View2
+// open+归属, 2=Skin1 open 缺部件抛错+
+// Boss 合成样本)。
+const magicbossinfoSample = !!magicbossinfoArg;
+const magicbossinfoCase = magicbossinfoCaseEarly;
+let magicbossinfoDataV = null;
+const buildMagicBossInfoSample = (page) => {
+  if (page == null || page === -1)
+    return magicBossInfoSkinData({
+      skin: "MagicBossInfoShowSkin" });
+  const ev = (d, event, params) =>
+    magicBossInfoSkinData({
+      skin: d.skinName, event, prev: d,
+      params });
+  if (page === 2) {
+    let d = magicBossInfoSkinData({
+      skin: "MagicBossInfoShowSkin",
+      event: "initUI" });
+    d = ev(d, "open");
+    return ev(d, "updateBossInfo", {
+      entities: [{ recog: 101,
+        charName: "合成教主", actorId: 9001,
+        hp: 123456, maxHp: 200000 }] });
+  }
+  const monster = magicbossinfoRaw?.Monster;
+  const hit = Object.entries(monster ?? {})
+    .find(([, r]) => 1 == r.ascriptionopen);
+  const actorId = hit ? Number(hit[0]) : 0;
+  const row = hit?.[1] ?? {};
+  const ent = [{ recog: 101,
+    charName: row.name ?? "真实归属怪",
+    actorId, hp: 123456, maxHp: 200000,
+    monsterAscriptionId: 55 }];
+  const belong = { isBelong: 1, recog: 201,
+    playerName: "合成归属者",
+    guildName: "合成行会", isSbk: 1,
+    job: 1, sex: 0, currentHp: 8888,
+    maxHp: 9999, nBossid: actorId };
+  if (page === 1) {
+    let d = magicBossInfoSkinData({
+      skin: "MagicBossInfoShowSkin3",
+      event: "initUI", params: { monster } });
+    d = ev(d, "open", { monster, entities: ent });
+    return ev(d, "updatePlayerData",
+      { monster, belong });
+  }
+  let d = magicBossInfoSkinData(
+    { event: "initUI", params: { monster } });
+  d = ev(d, "open", { monster });
+  d = ev(d, "updateBossInfo",
+    { monster, entities: ent });
+  return ev(d, "updatePlayerData",
+    { monster, belong });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -3691,6 +3768,7 @@ let playFunConfig = null;
 let configTables = null;
 let growwayRaw = null;
 let timingRaw = null;
+let magicbossinfoRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -3747,12 +3825,14 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || teammainaddSample
         || crystalidentifySample
         || growwaySample
-        || timingSample)
+        || timingSample
+        || magicbossinfoSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
   growwayRaw = pkg.raw;
   timingRaw = pkg.raw;
+  magicbossinfoRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -7458,6 +7538,21 @@ if (timingSample) {
     activityTimingListItemsFor(
       timingDataV);
 }
+if (magicbossinfoSample) {
+  if (magicbossinfoCase !== -1
+      && magicbossinfoCase !== 2
+      && !magicbossinfoRaw) {
+    console.error(
+      "magicbossinfo=sample 需 config.xml");
+    process.exit(2);
+  }
+  magicbossinfoDataV =
+    buildMagicBossInfoSample(
+      magicbossinfoCase);
+  effectiveListItemsFor =
+    magicBossInfoListItemsFor(
+      magicbossinfoDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -7964,6 +8059,10 @@ if (growwayDataV) {
 if (timingDataV) {
   applyActivityTimingSkinData(probe,
     timingDataV, { resIndex });
+}
+if (magicbossinfoDataV) {
+  applyMagicBossInfoSkinData(probe,
+    magicbossinfoDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -8472,6 +8571,10 @@ const growwayStats = growwayDataV
 const timingStats = timingDataV
   ? applyActivityTimingSkinData(list,
       timingDataV, { resIndex })
+  : null;
+const magicbossinfoStats = magicbossinfoDataV
+  ? applyMagicBossInfoSkinData(list,
+      magicbossinfoDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -11742,6 +11845,34 @@ if (timingStats) {
     + ` ${timingStats.unassigned}`
     + ` 奖励格${timingStats.rewardItems}`
     + ` 宿主缺失 ${timingStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (magicbossinfoStats) {
+  const fd = magicbossinfoDataV;
+  console.log(`magicbossinfo样本: case`
+    + ` ${magicbossinfoCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` boss名${fd.parts.bossName.text}`
+    + ` boss头像${fd.parts.bossAvatar.source}`
+    + ` 归属${fd.parts.playerName.text}`
+    + ` isPlayMc${fd.isPlayMc}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`magicbossinfo赋值: source命中`
+    + ` ${magicbossinfoStats.sourceHit}`
+    + ` 缺失`
+    + ` ${magicbossinfoStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${magicbossinfoStats.unassigned}`
+    + ` 宿主缺失 ${magicbossinfoStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

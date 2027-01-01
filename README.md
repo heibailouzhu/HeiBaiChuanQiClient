@@ -10759,3 +10759,70 @@
   交互层/像素对照; 分发签名/UI
   双套/网页版去留等楼主拍板项
   不擅自决定、不重复催问。
+- boss 目录剩余三皮肤 1:1 赋值层
+  (2027-01-01, 1:1 界面重写
+  第一百四十九步): MagicBossInfo-
+  ShowSkin/Skin2/Skin3 (web/boss
+  目录剩余三皮肤, 本步收官, 本体
+  归属 Boss 血条窗)。盘点: EXML
+  共 615, 类名未在现有 src/tools/
+  slice/test/README 提及者本步前
+  220 (含 allPlatformFuli 渠道 64
+  只登记不推进, 提及法高估剩余),
+  本步后 217 (boss 3->0)。宿主核
+  旧: MagicBossInfoShowView 构造
+  按 fubenID==23 选 Skin2 否则 Skin
+  (构造后不换), Skin 无 playerHp-
+  Label/btnBOSS/btnPlayer 三部件,
+  open/updatePlayerData 首行引
+  btnPlayer 即抛错后续全不执行;
+  MagicBossInfoShowView2 恒 Skin3,
+  无 close 覆盖。怪癖照录: View
+  扫实体表最后命中非宠物怪胜、
+  playerHpBar value 不取 min 可超
+  maximum、labelFunction boss 用
+  overLength 形玩家用原样形、
+  stopPlayerMc 误置 isPlayMc=true
+  玩家 Mc 只播一次永不重播、close
+  再 vKruVZ 重绑非解绑且不重置
+  recog/isPlayMc/旧文、本人无
+  propSet 早退 visible 不动、
+  snatchPlayer 提示后保持待 PK
+  模式; View2 bossAvatar/名字色
+  从不赋值恒皮肤默认、归属 id
+  相同不重发不隐藏、isBelong=0
+  整段忽略不隐藏。现行真实配置
+  (check 注入, 不入仓): Monster
+  467 行, ascriptionopen=1 共 11
+  行 (nameQuality 5 共 8/6 共 1/
+  缺失 2), modelid 全有值。新增
+  24 项测试, 切片 ?skin=magicboss-
+  info skinpage0-2 (0=Skin2 Boss+
+  归属, 1=Skin3 View2, 2=Skin
+  open 抛错+Boss, 合成样本), check
+  magicbossinfo=sample[0-2|-empty]
+  (0/1 真实 Monster 归属怪行注入,
+  2 合成)。真实核对: sample 节点
+  29/Image 命中10 缺失0 空占位1/
+  未赋值1/越界7, sample1 节点20/
+  命中10/未赋值1/越界0, sample2
+  节点18/命中5 空占位3/未赋值4/
+  越界0 抛错显形, sample-empty
+  节点18/命中5/未赋值9/越界0;
+  timing 回归不变 (节点14/命中3/
+  未赋值2)。全套 1587/1587
+  (1563+24), 未 live 复连, 像素
+  对照仍待 (无 chromium)。未核清:
+  vKruVZ/fEHj/$onClose/HFTK 封装
+  (含 Skin 缺部件传 undefined)、
+  YUwhM 键序/isRange 范围口径/
+  overLength 大数格式/bloodBar-
+  Skin 展开/CharPet 判定/关注好友
+  颜色源。下一步候选 (只本体):
+  其余本体目录面板 (main 剩余13/
+  activityWelfare 3/dimensionBoss
+  3/shop 剩余2/role 子目录等未
+  覆盖小组)/交互层/像素对照;
+  分发签名/UI 双套/网页版去留等
+  楼主拍板项不擅自决定、不重复
+  催问。
