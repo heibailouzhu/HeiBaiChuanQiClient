@@ -104,6 +104,7 @@
 //     zhuanzhi=sample[0-2|-empty] /
 //     shacheng=sample[0-2|-empty] /
 //     ghostauto=sample[0-2|-empty] /
+//     setupdropdown=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -530,6 +531,10 @@ import { ghostAutoSkinData,
   ghostAutoListItemsFor,
   applyGhostAutoSkinData }
   from "../src/ghost_auto_skin_data.mjs";
+import { setupDropdownSkinData,
+  setupDropdownListItemsFor,
+  applySetupDropdownSkinData }
+  from "../src/setup_dropdown_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -954,7 +959,21 @@ const ghostautoCaseEarly =
   ? -1
   : Number(ghostautoArg?.slice(
       "ghostauto=sample".length)) || 0;
-const skinRel = ghostautoArg
+const setupdropdownArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "setupdropdown=sample"));
+const setupdropdownCaseEarly =
+  setupdropdownArg
+    === "setupdropdown=sample-empty"
+  ? -1
+  : Number(setupdropdownArg?.slice(
+      "setupdropdown=sample".length)) || 0;
+const skinRel = setupdropdownArg
+  ? (setupdropdownCaseEarly === 2
+    ? "resource/eui_skins/web/setup/SetAIDropDownSkin.exml"
+    : "resource/eui_skins/web/setup/SetDropDownSkin.exml")
+  : ghostautoArg
   ? "resource/eui_skins/web/ghost/GhostAutoViewSkin.exml"
   : shachengArg
   ? "resource/eui_skins/web/scStarcraft/ShaChengStarcraftWinSkin.exml"
@@ -3330,6 +3349,44 @@ const buildGhostautoSample = (page) => {
   d = tap(d, "addBtn");
   return tap(d, "addBtn");
 };
+// setupdropdown=sample[0-2|-empty]:
+// (0=保护下拉 (0=保护下拉
+// hp1 写死回城+存量58纠正透出,
+// 1=保护下拉展开选随机 send_17_5
+// 透出, 2=AI 下拉展开选回城不发包;
+// 配置表真实 SkillConf 55/58,
+// 未加载用真实值兜底)。
+const setupdropdownSample = !!setupdropdownArg;
+const setupdropdownCase = setupdropdownCaseEarly;
+let setupdropdownDataV = null;
+const buildSetupdropdownSample = (page) => {
+  if (page == null || page === -1)
+    return setupDropdownSkinData({});
+  const ev = (d, event, params = {}) =>
+    setupDropdownSkinData({
+      skin: d.skinName, event, prev: d,
+      params: { tables: configTables,
+        ...params } });
+  if (page === 1 || page === "1") {
+    let d = setupDropdownSkinData(
+      { event: "init" });
+    d = ev(d, "setData", { items: [55, 58] });
+    d = ev(d, "tap");
+    return ev(d, "listSelect", { item: 58 });
+  }
+  if (page === 2 || page === "2") {
+    let d = setupDropdownSkinData({
+      skin: "SetAIDropDownSkin",
+      event: "init" });
+    d = ev(d, "setData", { items: [55, 58] });
+    d = ev(d, "tap");
+    return ev(d, "listSelect", { item: 55 });
+  }
+  const d = setupDropdownSkinData(
+    { event: "init" });
+  return ev(d, "protectDefaults",
+    { which: "hp1", stored: 58 });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -3471,7 +3528,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || guanzhiSample
         || zhuanzhiSample
         || shachengSample
-        || ghostautoSample)
+        || ghostautoSample
+        || setupdropdownSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -7131,6 +7189,14 @@ if (ghostautoSample) {
     ghostAutoListItemsFor(
       ghostautoDataV);
 }
+if (setupdropdownSample) {
+  setupdropdownDataV =
+    buildSetupdropdownSample(
+      setupdropdownCase);
+  effectiveListItemsFor =
+    setupDropdownListItemsFor(
+      setupdropdownDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -7221,7 +7287,9 @@ const buildTradeSub = (intrinsicFor = null) =>
     ...(intrinsicFor ? { intrinsicFor } : {}),
   }) : null;
 const probe = buildDrawList(skin,
-  { resIndex, skinFor, listItemsFor: effectiveListItemsFor });
+  { resIndex, skinFor,
+    state: setupdropdownDataV?.drawState ?? undefined,
+    listItemsFor: effectiveListItemsFor });
 if (isMainBottom) {
   applyMainBottomButtonIcons(probe, { resIndex, playFunConfig });
 }
@@ -7616,6 +7684,10 @@ if (ghostautoDataV) {
   applyGhostAutoSkinData(probe,
     ghostautoDataV, { resIndex });
 }
+if (setupdropdownDataV) {
+  applySetupDropdownSkinData(probe,
+    setupdropdownDataV, { resIndex });
+}
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
     recycleWinData,
@@ -7685,6 +7757,7 @@ const intrinsicOf = (resolved) => resolved?.kind === "sheet"
 const list = buildDrawList(skin, {
   resIndex,
   skinFor,
+  state: setupdropdownDataV?.drawState ?? undefined,
   listItemsFor: effectiveListItemsFor,
   intrinsicFor: (node, resolved) => intrinsicOf(resolved),
 });
@@ -8102,6 +8175,10 @@ const shachengStats = shachengDataV
 const ghostautoStats = ghostautoDataV
   ? applyGhostAutoSkinData(list,
       ghostautoDataV, { resIndex })
+  : null;
+const setupdropdownStats = setupdropdownDataV
+  ? applySetupDropdownSkinData(list,
+      setupdropdownDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -11231,6 +11308,33 @@ if (ghostautoStats) {
     + ` 未赋值`
     + ` ${ghostautoStats.unassigned}`
     + ` 宿主缺失 ${ghostautoStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (setupdropdownStats) {
+  const fd = setupdropdownDataV;
+  console.log(`setupdropdown样本: case`
+    + ` ${setupdropdownCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` dropIndex${fd.dropIndex}`
+    + ` 状态${fd.currentState}`
+    + ` 值${fd.getLabel}`
+    + ` 项${fd.items.length}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`setupdropdown赋值: source命中`
+    + ` ${setupdropdownStats.sourceHit}`
+    + ` 缺失`
+    + ` ${setupdropdownStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${setupdropdownStats.unassigned}`
+    + ` 宿主缺失 ${setupdropdownStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

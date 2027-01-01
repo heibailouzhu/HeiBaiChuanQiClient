@@ -10412,3 +10412,72 @@
   像素对照; 分发签名/UI 双套/
   网页版去留等楼主拍板项不擅自
   决定、不重复催问。
+- setup 目录下拉四皮肤 1:1 赋值层
+  (2027-01-01, 1:1 界面重写
+  第一百四十四步): SetDropDownSkin/
+  SetDropDownItemSkin/SetAIDropDown
+  Skin/SetAIDropDownItemSkin (web/
+  setup 目录此前未覆盖全部四皮肤,
+  本体设置-保护技能下拉+设置-AI
+  技能下拉, 本步补齐
+  src/setup_dropdown_skin_data.mjs)。
+  盘点: EXML 共 615, 类名未在现有
+  src/tools/slice/test/README 提及者
+  本步前 233 (含 allPlatformFuli
+  渠道只登记不推进, 提及法高估
+  剩余), 本步后 229。宿主核旧:
+  两宿主 SetDropDownView/
+  SetAIDropDownView 同构 (EXML
+  引用各 1/JS 类名各 5, states
+  up/down, value 皮肤旧文「回城
+  卷轴随」, 保护版 btn 恒隐/AI 版
+  btn 可见均 touchEnabled=false);
+  init up 态+list ITEM_TAP+本体
+  tap+REMOVED_FROM_STAGE, onTap
+  本体与 btn 状态各自独立翻转
+  (失同步照录)+stopPropagation+
+  stage 挂解, listSelect 查
+  SkillConf/SkillsLevelConf[id][1]
+  (不在表旧抛错/在表无 1 级行
+  静默), AI 版只改名不发包,
+  保护版名+图标+ywzle/send_17_5
+  (4,dropIndex,id) 只透出;
+  getEnabled=list.touchEnabled
+  (up 假/down 真); 两 ItemView
+  dataChanged 名(+图标) 守卫不中
+  残留, AI 版取 [1] 丢弃缺表仍
+  抛错。调用方死下拉怪癖:
+  hp1Drop/hp2Drop touchEnabled/
+  touchChildren=false 且全 JS 无
+  setData/setDropIndex 调用, list
+  恒空 dropIndex 恒 -1, 显示写死
+  55 回城 skillicon_ty2/58 随机
+  skillicon_ty5, 存量只纠正发包;
+  isAutoReleaseArr2 visible=false
+  且 JS 零引用整件死代码。新增
+  20 项测试, 切片 ?skin=
+  setupdropdown skinpage0-2
+  (0=hp1 写死回城+存量58纠正
+  透出, 1=保护下拉展开选随机,
+  2=AI 下拉展开选回城), check
+  setupdropdown=sample[0-2|-empty]
+  (drawState 透传 down 展开
+  list)。真实核对: sample 节点8/
+  Image 命中3缺失0/未赋值2/越界8
+  (皮肤无宽高设计0口径),
+  sample1 节点14/命中5/未赋值1/
+  越界14, sample2 节点11/命中2/
+  未赋值1/越界11, sample-empty
+  节点8/命中2/未赋值4; ghostauto
+  回归不变 (节点29/命中5/
+  未赋值2)。全套 1483/1483
+  (1463+20), 未 live 复连, 像素
+  对照仍待 (无 chromium)。未核清:
+  ITEM_TAP 后 tap 冒泡关下拉事件
+  序/Btn13Skin 展开/BaseView
+  监听封装细节。下一步候选
+  (只本体): 其余本体目录面板
+  (team 剩余/main 剩余等未覆盖
+  小组)/交互层/像素对照; 分发
+  签名/UI 双套/网页版去留等楼主
+  拍板项不擅自决定、不重复催问。

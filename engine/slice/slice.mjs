@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto|setupdropdown 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -734,6 +734,11 @@ import { ghostAutoSkinData,
   applyGhostAutoSkinData,
   ghostAutoSkinSignature }
   from "../src/ghost_auto_skin_data.mjs";
+import { setupDropdownSkinData,
+  setupDropdownListItemsFor,
+  applySetupDropdownSkinData,
+  setupDropdownSkinSignature }
+  from "../src/setup_dropdown_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -934,7 +939,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "euidefault", "createrole",
   "inspire", "changepowerful", "gonggao",
   "mainserverinfo", "caution", "guanzhi",
-  "zhuanzhi", "shacheng", "ghostauto"]
+  "zhuanzhi", "shacheng", "ghostauto",
+  "setupdropdown"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -5470,6 +5476,41 @@ const buildGhostAutoSkinData = (page) => {
   d = tap(d, "addBtn");
   return tap(d, "addBtn");
 };
+// setupdropdown 四皮肤覆盖层数据:
+// ?skinpage=0/1/2 样本 (0=保护下拉
+// hp1 写死回城+存量58纠正透出,
+// 1=保护下拉展开选随机 send_17_5
+// 透出, 2=AI 下拉展开选回城不发包;
+// 配置表真实 SkillConf 55/58,
+// 未加载用真实值兜底)。
+const buildSetupDropdownSkinData = (page) => {
+  if (page == null || page === -1)
+    return setupDropdownSkinData({});
+  const ev = (d, event, params = {}) =>
+    setupDropdownSkinData({
+      skin: d.skinName, event, prev: d,
+      params: { tables: configTables,
+        ...params } });
+  if (page === 1 || page === "1") {
+    let d = setupDropdownSkinData(
+      { event: "init" });
+    d = ev(d, "setData", { items: [55, 58] });
+    d = ev(d, "tap");
+    return ev(d, "listSelect", { item: 58 });
+  }
+  if (page === 2 || page === "2") {
+    let d = setupDropdownSkinData({
+      skin: "SetAIDropDownSkin",
+      event: "init" });
+    d = ev(d, "setData", { items: [55, 58] });
+    d = ev(d, "tap");
+    return ev(d, "listSelect", { item: 55 });
+  }
+  const d = setupDropdownSkinData(
+    { event: "init" });
+  return ev(d, "protectDefaults",
+    { which: "hp1", stored: 58 });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -5608,6 +5649,8 @@ const checkSkinRebuild = (now) => {
         === "shacheng"
       || skinKind
         === "ghostauto"
+      || skinKind
+        === "setupdropdown"
       ) {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
@@ -5833,6 +5876,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "ghostauto"
         ? buildGhostAutoSkinData(
             params.get("skinpage"))
+      : skinKind === "setupdropdown"
+        ? buildSetupDropdownSkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -6034,6 +6080,8 @@ const checkSkinRebuild = (now) => {
         ? shachengSkinSignature(data)
       : skinKind === "ghostauto"
         ? ghostAutoSkinSignature(data)
+      : skinKind === "setupdropdown"
+        ? setupDropdownSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -6326,6 +6374,10 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/scStarcraft/ShaChengStarcraftWinSkin.exml"
                   : skinKind === "ghostauto"
                     ? "resource/eui_skins/web/ghost/GhostAutoViewSkin.exml"
+                  : skinKind === "setupdropdown"
+                    ? (params.get("skinpage") === "2"
+                      ? "resource/eui_skins/web/setup/SetAIDropDownSkin.exml"
+                      : "resource/eui_skins/web/setup/SetDropDownSkin.exml")
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "recharge"
@@ -6538,6 +6590,8 @@ if (skinInfo.enabled) {
         === "shacheng"
         || skinKind
         === "ghostauto"
+        || skinKind
+        === "setupdropdown"
       ) {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
@@ -6763,6 +6817,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "ghostauto"
           ? buildGhostAutoSkinData(
+              params.get("skinpage"))
+        : skinKind === "setupdropdown"
+          ? buildSetupDropdownSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -7022,6 +7079,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "ghostauto"
           ? ghostAutoSkinSignature(
+              listData)
+        : skinKind === "setupdropdown"
+          ? setupDropdownSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -7319,6 +7379,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "ghostauto"
                     ? ghostAutoListItemsFor(
+                        data)
+                  : skinKind === "setupdropdown"
+                    ? setupDropdownListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -7711,6 +7774,9 @@ if (skinInfo.enabled) {
                   : skinKind === "ghostauto"
                     ? applyGhostAutoSkinData(
                         list, data, { resIndex })
+                  : skinKind === "setupdropdown"
+                    ? applySetupDropdownSkinData(
+                        list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
                         list, data, { resIndex,
@@ -7757,6 +7823,7 @@ if (skinInfo.enabled) {
     const ensureAtlases = async (data) => {
       const probe = buildDrawList(skin,
         { resIndex, skinFor, measureText,
+          state: data?.drawState ?? undefined,
           listItemsFor: listItemsForData(data) });
       applyData(probe, data);
       if (skinKind === "mainbottom") {
@@ -7815,6 +7882,7 @@ if (skinInfo.enabled) {
         resIndex,
         skinFor,
         measureText,
+        state: data?.drawState ?? undefined,
         listItemsFor: listItemsForData(data),
       intrinsicFor: (node, resolved) => intrinsicOf(resolved),
       });
@@ -8190,6 +8258,8 @@ if (skinInfo.enabled) {
                       ? "Shacheng"
                       : skinKind === "ghostauto"
                       ? "Ghostauto"
+                      : skinKind === "setupdropdown"
+                      ? "SetupDropdown"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -8797,6 +8867,14 @@ if (skinInfo.enabled) {
           + ` 分支${data.branch}`
           + ` 目标${data.curNum}`
           + ` 消耗${data.costName}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "setupdropdown" && data
+        ? ` setupdropdown ${data.skinName}`
+          + ` 宿主${data.host}`
+          + ` 分支${data.branch}`
+          + ` 状态${data.currentState}`
+          + ` 值${data.getLabel}`
+          + ` 项${data.items.length}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "recyclewin" && data
         ? ` 回收父壳标题${data.title}`
