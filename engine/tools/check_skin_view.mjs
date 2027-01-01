@@ -99,6 +99,7 @@
 //     changepowerful=sample[0-2|-empty] /
 //     gonggao=sample[0-2|-empty] /
 //     mainserverinfo=sample[0-2|-empty] /
+//     caution=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -505,6 +506,10 @@ import { mainServerInfoSkinData,
   mainServerInfoListItemsFor,
   applyMainServerInfoSkinData }
   from "../src/main_server_info_skin_data.mjs";
+import { cautionSkinData,
+  cautionListItemsFor,
+  applyCautionSkinData }
+  from "../src/caution_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -879,7 +884,19 @@ const mainServerInfoCaseEarly =
   ? -1
   : Number(mainServerInfoArg?.slice(
       "mainserverinfo=sample".length)) || 0;
-const skinRel = mainServerInfoArg
+const cautionArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "caution=sample"));
+const cautionCaseEarly =
+  cautionArg
+    === "caution=sample-empty"
+  ? -1
+  : Number(cautionArg?.slice(
+      "caution=sample".length)) || 0;
+const skinRel = cautionArg
+  ? "resource/eui_skins/web/caution/CautionViewSkin.exml"
+  : mainServerInfoArg
   ? "resource/eui_skins/web/mainServerInfo/MainServerInfoWinSkin.exml"
   : gonggaoArg
   ? (gonggaoCaseEarly === 1
@@ -3071,6 +3088,42 @@ const buildMainServerInfoSample = (page) => {
     return open({});
   return open({ serverID: 2,
     sectionOpenDay: 30, combineServerCount: 1 });
+};
+// caution=
+// sample[0-2|-empty]:
+// (0=普通确认 type0 check 隐, 1=合成
+// 确认 type1 check 显+钮名标题覆盖,
+// 2=content 子件 200x100 文案隐),
+// -empty 未赋值
+const cautionSample = !!cautionArg;
+const cautionCase = cautionCaseEarly;
+let cautionDataV = null;
+const buildCautionSample = (page) => {
+  if (page == null || page === -1)
+    return cautionSkinData({});
+  const opened = () => cautionSkinData({
+    event: "open",
+    prev: cautionSkinData({
+      event: "initUI" }) });
+  if (page === 1)
+    return cautionSkinData({
+      event: "show", prev: opened(),
+      params: { text: "样本合成确认文本",
+        cautionType: 1, callback: "composeFn",
+        options: { btnName: "合 成",
+          title: "合成提示" } } });
+  if (page === 2)
+    return cautionSkinData({
+      event: "setCautionContent",
+      prev: opened(),
+      params: { contentSkin: "SampleSkin",
+        contentWidth: 200, contentHeight: 100,
+        callback: "confirmFn" } });
+  return cautionSkinData({
+    event: "show", prev: opened(),
+    params: { text: "|C:0xFFFFFF&T:样本确认文本|",
+      callback: "confirmFn",
+      callback2: "cancelFn" } });
 };
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
@@ -6829,6 +6882,14 @@ if (mainServerInfoSample) {
     mainServerInfoListItemsFor(
       mainServerInfoDataV);
 }
+if (cautionSample) {
+  cautionDataV =
+    buildCautionSample(
+      cautionCase);
+  effectiveListItemsFor =
+    cautionListItemsFor(
+      cautionDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -7293,6 +7354,10 @@ if (gonggaoDataV) {
 if (mainServerInfoDataV) {
   applyMainServerInfoSkinData(probe,
     mainServerInfoDataV, { resIndex });
+}
+if (cautionDataV) {
+  applyCautionSkinData(probe,
+    cautionDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -7760,6 +7825,10 @@ const gonggaoStats = gonggaoDataV
 const mainServerInfoStats = mainServerInfoDataV
   ? applyMainServerInfoSkinData(list,
       mainServerInfoDataV, { resIndex })
+  : null;
+const cautionStats = cautionDataV
+  ? applyCautionSkinData(list,
+      cautionDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -10755,6 +10824,31 @@ if (mainServerInfoStats) {
     + ` 未赋值`
     + ` ${mainServerInfoStats.unassigned}`
     + ` 宿主缺失 ${mainServerInfoStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (cautionStats) {
+  const fd = cautionDataV;
+  console.log(`caution样本: case`
+    + ` ${cautionCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 类型${fd.cautionType}`
+    + ` 子件${fd.contentChildren.length}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`caution赋值: source命中`
+    + ` ${cautionStats.sourceHit}`
+    + ` 缺失`
+    + ` ${cautionStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${cautionStats.unassigned}`
+    + ` 宿主缺失 ${cautionStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

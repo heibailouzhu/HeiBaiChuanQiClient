@@ -10159,3 +10159,44 @@
   其余本体目录面板 (caution/multiVersion/setup 下拉/team
   剩余/main 剩余等未覆盖小组)/交互层/像素对照; 分发签名/
   UI 双套/网页版去留等楼主拍板项不擅自决定、不重复催问。
+- caution 目录一皮肤 1:1 赋值层 (2027-01-01, 1:1 界面重写
+  第一百三十九步): CautionViewSkin (web/caution 目录
+  全部皮肤, 此前无独立赋值层; 本体通用确认窗,
+  CautionView.show 全 JS 调用点 50 处, 本步补齐
+  src/caution_skin_data.mjs)。盘点: EXML 共 615, 类名未在
+  现有 src/tools/slice/test/README 提及者 237 (含
+  allPlatformFuli 渠道只登记不推进, 提及法高估剩余);
+  本目录一皮肤为剩余最小完整本体目录之一 (同为
+  一皮肤的 char/otherplayer 为空壳 JS 无引用,
+  multiVersion 疑三端互通留后)。宿主核旧:
+  CautionView (800x800, EXML 引用 0/JS 1, percent
+  100x100, skinName 只在 initUI 赋, 皮肤无 states 而
+  currentState="normal" 照设, open 参数全忽略不调
+  super 只绑三钮+checkBox 回调; 静态 show type 真值
+  先查内存 _cautionObj 不再提示 (无持久化/不上服),
+  已勾且回调非空直达回调不开窗, type 唯一非零
+  COMPOSE=1 合成两调用点其余默认 0; setCautionLabel
+  check 可见=type>0、string 才 qYVI 否则 textFlow
+  原样、options 钮名/标题真值才覆盖省略残留、
+  cautionLabel.visible 不恢复; showContent 无调用点,
+  setCautionContent 隐文案+子件按 480 宽居中累积
+  不移除、check/cautionType 残留; onTap confirm/
+  cancel 先回调后关窗 (抛错关窗不到达)、dialogClose
+  只关、checkBox 仅 type 真值写内存; close 解绑三钮
+  不解 checkBox、回调置 null 其余全残留)。
+  新增 13 项测试, 切片 ?skin=caution skinpage0-2
+  (0=普通确认 type0 check 隐, 1=合成确认 type1
+  check 显+钮名标题覆盖, 2=content 子件 200x100
+  文案隐), check caution=sample[0-2|-empty]。真实核对:
+  sample 节点26/Image 命中6缺失0/未赋值3
+  (dialogMask/bg/titleLabel 恒未赋)/宿主缺失无/越界0,
+  sample1 未赋值2, sample2 未赋值4 (checkLabel
+  残留未赋), sample-empty 未赋值9;
+  mainserverinfo 回归不变 (节点20/命中8/未赋值0)。
+  全套 1398/1398 (1385+13), 未 live 复连, 像素对照仍待
+  (无 chromium)。未核清: qYVI 分段语法/currentState
+  无 states 落点/SetUpCheckBoxEui selected 内部/
+  showContent 触发方。下一步候选 (只本体):
+  其余本体目录面板 (multiVersion/setup 下拉/team
+  剩余/main 剩余等未覆盖小组)/交互层/像素对照; 分发签名/
+  UI 双套/网页版去留等楼主拍板项不擅自决定、不重复催问。
