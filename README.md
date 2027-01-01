@@ -10051,3 +10051,44 @@
   gonggao/team/setup 下拉等未覆盖小组)/交互层/像素对照;
   分发签名/UI 双套/网页版去留等楼主拍板项不擅自决定、
   不重复催问。
+- changePowerful 目录两皮肤 1:1 赋值层 (2027-01-01, 1:1 界面重写
+  第一百三十六步): ChangePowerfulSkin/ChangePowerfulItemSkin
+  (web/changePowerful 目录全部皮肤, 此前仅 auto_revive 组提及
+  type6 打开 ChangePowerfulWin, 本步补齐
+  src/change_powerful_skin_data.mjs)。盘点: EXML 共 615, 类名未在
+  现有 src/tools/slice/test 提及者 278 (含 allPlatformFuli 渠道
+  只登记不推进, 提及法高估剩余); 优先候选 gonggao/
+  changePowerful 中本目录两皮肤合计约 11 节点、文件更小先补。
+  宿主核旧: ChangePowerfulWin (426x478, EXML 引用 0/JS 1,
+  构造 setPostData top55/left200, initUI itemRenderer=
+  ChangePowerfulItemView+ArrayCollection+dragDropUI.setParent
+  +setTitle(""), open 不调 super.open、MouseScroller.bind 后
+  replaceAll(getPowerList), getPowerList 只收 openparam 真值且
+  isCheckOpen 真的 tag、整数键升序 1/2/3/4 与配置书写序
+  1/2/4/3 不同, close 传 arguments 数组+post_gaimItemView
+  (10001) 只透出+unbind); ChangePowerfulItemView (369x98,
+  EXML 引用 1 在主窗 itemRendererSkinName/JS 0, 构造不设
+  skinName, power0-3 默认隐全挂 tap、移出舞台全摘,
+  dataChanged 先全隐四件、data 假值图标/powerID/textFlow
+  残留、tag 行缺图标残留、合格行 (isCheckOpen==1 且
+  isCheckClose==0) 依次填 power[n] 绿下划线/无 buttonUI
+  白字、超 4 件 power4 抛错前四件已赋, onTouch 以 powerID
+  查行 buttonUI 五 type 开窗只透出)。isCheckOpen/Close 本体
+  已核 (无玩家 open 恒假、阈值 0 跳过、close 达到即真)。
+  真实配置 GrowTipsTagConfig 4 tag icon bq_icon_5/1/3/2、
+  GrowTipsConfig tag1 六行 (zs<4 合格 1/2/3/4、zs>=4 换
+  2/3/5/6 仍恰四件)/tag2 两行/tag3 三行/tag4 三行。
+  新增 12 项测试, 切片 ?skin=changepowerful skinpage0-2
+  (0=主窗 open 真实配置四 tag, 1=Item tag1 zs0, 2=Item
+  tag1 zs4, 皮肤文件随页切换), check
+  changepowerful=sample[0-2|-empty]。真实核对: sample
+  节点46/Image 命中11缺失0/未赋值0/宿主缺失无/越界8
+  (列表展开四件子标签逐件赋值), sample1 节点7/命中2/
+  未赋值0/越界1, sample2 同, sample-empty 节点14/命中3/
+  未赋值3; inspire 回归不变 (节点14/命中8/未赋值0)。
+  全套 1363/1363 (1351+12), 未 live 复连, 像素对照仍待
+  (无 chromium)。未核清: vKruVZ/fEHj 监听包装/mAYZL.open
+  字符串 param1 解析类名/post_gaimItemView(10001) 消费方。
+  下一步候选 (只本体): 其余本体目录面板 (gonggao/team
+  剩余/setup 下拉等未覆盖小组)/交互层/像素对照; 分发签名/
+  UI 双套/网页版去留等楼主拍板项不擅自决定、不重复催问。

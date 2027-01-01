@@ -96,6 +96,7 @@
 //     euidefault=sample[0-2|-empty] /
 //     createrole=sample[0-2|-empty] /
 //     inspire=sample[0-2|-empty] /
+//     changepowerful=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -490,6 +491,10 @@ import { inspireSkinData,
   applyInspireSkinData,
   INSPIRE_REAL_COSTS }
   from "../src/inspire_skin_data.mjs";
+import { changePowerfulSkinData,
+  changePowerfulListItemsFor,
+  applyChangePowerfulSkinData }
+  from "../src/change_powerful_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -835,7 +840,22 @@ const inspireCaseEarly =
   ? -1
   : Number(inspireArg?.slice(
       "inspire=sample".length)) || 0;
-const skinRel = inspireArg
+const changePowerfulArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "changepowerful=sample"));
+const changePowerfulCaseEarly =
+  changePowerfulArg
+    === "changepowerful=sample-empty"
+  ? -1
+  : Number(changePowerfulArg?.slice(
+      "changepowerful=sample".length)) || 0;
+const skinRel = changePowerfulArg
+  ? (changePowerfulCaseEarly === 1
+      || changePowerfulCaseEarly === 2
+    ? "resource/eui_skins/web/changePowerful/ChangePowerfulItemSkin.exml"
+    : "resource/eui_skins/web/changePowerful/ChangePowerfulSkin.exml")
+  : inspireArg
   ? (inspireCaseEarly === 1
       || inspireCaseEarly === 2
     ? "resource/eui_skins/web/inspire/InspireItemSkin.exml"
@@ -2924,6 +2944,44 @@ const buildInspireSample = (page) => {
       infoItems: [
         { type: 1, value: 10, times: 5 },
         { type: 2, value: 10, times: 5 } ] } });
+};
+// changepowerful=
+// sample[0-2|-empty]:
+// (0=主窗 open 真实配置四
+// tag, 1=Item tag1 zs0,
+// 2=Item tag1 zs4), -empty
+// 未赋值
+const changePowerfulSample =
+  !!changePowerfulArg;
+const changePowerfulCase =
+  changePowerfulCaseEarly;
+let changePowerfulDataV = null;
+const CP_PLAYER = { level: 50,
+  zsLevel: 0, openDay: 10,
+  vip: 0, office: 0,
+  smLevel: 0, ngLevel: 0 };
+const buildChangePowerfulSample =
+  (page) => {
+  if (page == null || page === -1)
+    return changePowerfulSkinData({});
+  if (page === 1)
+    return changePowerfulSkinData({
+      skin: "ChangePowerfulItemSkin",
+      event: "dataChanged",
+      params: { data: 1,
+        player: CP_PLAYER } });
+  if (page === 2)
+    return changePowerfulSkinData({
+      skin: "ChangePowerfulItemSkin",
+      event: "dataChanged",
+      params: { data: 1,
+        player: { ...CP_PLAYER,
+          zsLevel: 4 } } });
+  return changePowerfulSkinData({
+    event: "open",
+    prev: changePowerfulSkinData({
+      event: "initUI" }),
+    params: { player: CP_PLAYER } });
 };
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
@@ -6659,6 +6717,14 @@ if (inspireSample) {
   effectiveListItemsFor =
     inspireListItemsFor(inspireDataV);
 }
+if (changePowerfulSample) {
+  changePowerfulDataV =
+    buildChangePowerfulSample(
+      changePowerfulCase);
+  effectiveListItemsFor =
+    changePowerfulListItemsFor(
+      changePowerfulDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -7111,6 +7177,10 @@ if (createRoleDataV) {
 if (inspireDataV) {
   applyInspireSkinData(probe,
     inspireDataV, { resIndex });
+}
+if (changePowerfulDataV) {
+  applyChangePowerfulSkinData(probe,
+    changePowerfulDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -7565,6 +7635,11 @@ const createRoleStats = createRoleDataV
 const inspireStats = inspireDataV
   ? applyInspireSkinData(list,
       inspireDataV, { resIndex })
+  : null;
+const changePowerfulStats =
+  changePowerfulDataV
+  ? applyChangePowerfulSkinData(list,
+      changePowerfulDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -10512,6 +10587,29 @@ if (inspireStats) {
     + ` 未赋值`
     + ` ${inspireStats.unassigned}`
     + ` 宿主缺失 ${inspireStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (changePowerfulStats) {
+  const fd = changePowerfulDataV;
+  console.log(`changepowerful样本: case`
+    + ` ${changePowerfulCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`changepowerful赋值: source命中`
+    + ` ${changePowerfulStats.sourceHit}`
+    + ` 缺失`
+    + ` ${changePowerfulStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${changePowerfulStats.unassigned}`
+    + ` 宿主缺失 ${changePowerfulStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
