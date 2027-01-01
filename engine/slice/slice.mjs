@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -714,6 +714,11 @@ import { cautionSkinData,
   applyCautionSkinData,
   cautionSkinSignature }
   from "../src/caution_skin_data.mjs";
+import { guanzhiSkinData,
+  guanzhiListItemsFor,
+  applyGuanzhiSkinData,
+  guanzhiSkinSignature }
+  from "../src/guanzhi_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -913,7 +918,7 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "commoncontrol", "rootskin",
   "euidefault", "createrole",
   "inspire", "changepowerful", "gonggao",
-  "mainserverinfo", "caution"]
+  "mainserverinfo", "caution", "guanzhi"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -5289,6 +5294,69 @@ const buildCautionSkinData = (page) => {
       callback: "confirmFn",
       callback2: "cancelFn" } });
 };
+// guanzhi 一皮肤覆盖层数据:
+// ?skinpage=0/1/2 样本 (0=自己官职1
+// 转生等级够红点显, 1=自己官职0无当前
+// 行等级不够, 2=他人官职28满级只读;
+// 配置表真实 OfficeConfig, 未加载用
+// 样本行兜底)。
+const GZ_ROWS_FALLBACK = {
+  1: { officelevel: 1, circle: 0,
+    levellimit: 30,
+    attribute: [{ type: 5, value: 20 },
+      { type: 76, value: 0 },
+      { type: 77, value: 1 },
+      { type: 141, value: 100 }],
+    consume: [{ type: 2, id: 2, count: 1000 },
+      { type: 0, id: 994, count: 5 }] },
+  2: { officelevel: 2, circle: 1,
+    levellimit: 40,
+    attribute: [{ type: 5, value: 45 },
+      { type: 76, value: 0 },
+      { type: 77, value: 2 },
+      { type: 141, value: 200 }],
+    consume: [{ type: 2, id: 2, count: 5000 },
+      { type: 0, id: 995, count: 6 }] },
+  28: { officelevel: 28, circle: 10,
+    levellimit: 120,
+    attribute: [{ type: 5, value: 2350 },
+      { type: 76, value: 23 },
+      { type: 77, value: 52 },
+      { type: 141, value: 3300 },
+      { type: 84, value: 1600 }],
+    consume: [{ type: 2, id: 2,
+      count: 1000000 }] },
+};
+const buildGuanzhiSkinData = (page) => {
+  if (page == null || page === -1)
+    return guanzhiSkinData({});
+  const tables = configTables ?? {
+    officeRow: (lv) =>
+      GZ_ROWS_FALLBACK[lv] ?? null,
+    getItemRouteRow: (id) => id === 932
+      ? { itemid: 932, Route: [13, 4, 10, 1],
+          itemstr: "获取绑金" } : null,
+    costNameIcon: (type, id) => ({
+      icon: type === 2 ? "icon_bindgold"
+        : `icon_${id}` }),
+  };
+  const open = (host, params) =>
+    guanzhiSkinData({ host, event: "open",
+      prev: guanzhiSkinData(
+        { host, event: "initUI" }),
+      params: { tables, ...params } });
+  if (page === 1 || page === "1")
+    return open("app.GuanZhiView",
+      { office: 0, circle: 0, level: 10,
+        balances: {} });
+  if (page === 2 || page === "2")
+    return open("app.OtherPlayerGuanZhiView",
+      { office: 28 });
+  return open("app.GuanZhiView",
+    { office: 1, circle: 1, level: 40,
+      balances: { "2:2": 5000,
+        "0:995": 6 } });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -5419,6 +5487,8 @@ const checkSkinRebuild = (now) => {
         === "mainserverinfo"
       || skinKind
         === "caution"
+      || skinKind
+        === "guanzhi"
       ) {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
@@ -5632,6 +5702,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "caution"
         ? buildCautionSkinData(
             params.get("skinpage"))
+      : skinKind === "guanzhi"
+        ? buildGuanzhiSkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -5825,6 +5898,8 @@ const checkSkinRebuild = (now) => {
         ? mainServerInfoSkinSignature(data)
       : skinKind === "caution"
         ? cautionSkinSignature(data)
+      : skinKind === "guanzhi"
+        ? guanzhiSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -6109,6 +6184,8 @@ if (skinInfo.enabled) {
                     ? "resource/eui_skins/web/mainServerInfo/MainServerInfoWinSkin.exml"
                   : skinKind === "caution"
                     ? "resource/eui_skins/web/caution/CautionViewSkin.exml"
+                  : skinKind === "guanzhi"
+                    ? "resource/eui_skins/web/role/guanzhi/GuanZhiSkin.exml"
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "recharge"
@@ -6313,6 +6390,8 @@ if (skinInfo.enabled) {
         === "mainserverinfo"
       || skinKind
         === "caution"
+      || skinKind
+        === "guanzhi"
       ) {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
@@ -6526,6 +6605,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "caution"
           ? buildCautionSkinData(
+              params.get("skinpage"))
+        : skinKind === "guanzhi"
+          ? buildGuanzhiSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -6773,6 +6855,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "caution"
           ? cautionSkinSignature(
+              listData)
+        : skinKind === "guanzhi"
+          ? guanzhiSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -7058,6 +7143,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "caution"
                     ? cautionListItemsFor(
+                        data)
+                  : skinKind === "guanzhi"
+                    ? guanzhiListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -7437,6 +7525,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "caution"
                     ? applyCautionSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "guanzhi"
+                    ? applyGuanzhiSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -7909,6 +8000,8 @@ if (skinInfo.enabled) {
                       ? "MainServerInfo"
                       : skinKind === "caution"
                       ? "Caution"
+                      : skinKind === "guanzhi"
+                      ? "Guanzhi"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -8489,6 +8582,12 @@ if (skinInfo.enabled) {
           + ` 宿主${data.host}`
           + ` 分支${data.branch}`
           + ` 类型${data.cautionType}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "guanzhi" && data
+        ? ` guanzhi ${data.skinName}`
+          + ` 宿主${data.host}`
+          + ` 分支${data.branch}`
+          + ` 官职${data.office}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "recyclewin" && data
         ? ` 回收父壳标题${data.title}`

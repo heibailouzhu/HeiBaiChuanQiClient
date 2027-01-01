@@ -100,6 +100,7 @@
 //     gonggao=sample[0-2|-empty] /
 //     mainserverinfo=sample[0-2|-empty] /
 //     caution=sample[0-2|-empty] /
+//     guanzhi=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -510,6 +511,10 @@ import { cautionSkinData,
   cautionListItemsFor,
   applyCautionSkinData }
   from "../src/caution_skin_data.mjs";
+import { guanzhiSkinData,
+  guanzhiListItemsFor,
+  applyGuanzhiSkinData }
+  from "../src/guanzhi_skin_data.mjs";
 import { forgeRecordSkinData,
   forgeRecordListItemsFor,
   applyForgeRecordSkinData,
@@ -894,7 +899,19 @@ const cautionCaseEarly =
   ? -1
   : Number(cautionArg?.slice(
       "caution=sample".length)) || 0;
-const skinRel = cautionArg
+const guanzhiArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "guanzhi=sample"));
+const guanzhiCaseEarly =
+  guanzhiArg
+    === "guanzhi=sample-empty"
+  ? -1
+  : Number(guanzhiArg?.slice(
+      "guanzhi=sample".length)) || 0;
+const skinRel = guanzhiArg
+  ? "resource/eui_skins/web/role/guanzhi/GuanZhiSkin.exml"
+  : cautionArg
   ? "resource/eui_skins/web/caution/CautionViewSkin.exml"
   : mainServerInfoArg
   ? "resource/eui_skins/web/mainServerInfo/MainServerInfoWinSkin.exml"
@@ -3125,6 +3142,36 @@ const buildCautionSample = (page) => {
       callback: "confirmFn",
       callback2: "cancelFn" } });
 };
+// guanzhi=
+// sample[0-2|-empty]:
+// (0=自己官职1转生等级够红点显,
+// 1=自己官职0无当前行等级不够,
+// 2=他人官职28满级只读),
+// 真实 OfficeConfig, -empty 未赋值
+const guanzhiSample = !!guanzhiArg;
+const guanzhiCase = guanzhiCaseEarly;
+let guanzhiDataV = null;
+const buildGuanzhiSample = (page) => {
+  if (page == null || page === -1)
+    return guanzhiSkinData({});
+  const open = (host, params) =>
+    guanzhiSkinData({ host, event: "open",
+      prev: guanzhiSkinData(
+        { host, event: "initUI" }),
+      params: { tables: configTables,
+        ...params } });
+  if (page === 1)
+    return open("app.GuanZhiView",
+      { office: 0, circle: 0, level: 10,
+        balances: {} });
+  if (page === 2)
+    return open("app.OtherPlayerGuanZhiView",
+      { office: 28 });
+  return open("app.GuanZhiView",
+    { office: 1, circle: 1, level: 40,
+      balances: { "2:2": 5000,
+        "0:995": 6 } });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -3262,7 +3309,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || tipsUseItem2Sample
         || tipsGoodEquipSample
         || tipsEquipFashionSample
-        || mainServerInfoSample)
+        || mainServerInfoSample
+        || guanzhiSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -6890,6 +6938,14 @@ if (cautionSample) {
     cautionListItemsFor(
       cautionDataV);
 }
+if (guanzhiSample) {
+  guanzhiDataV =
+    buildGuanzhiSample(
+      guanzhiCase);
+  effectiveListItemsFor =
+    guanzhiListItemsFor(
+      guanzhiDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -7358,6 +7414,10 @@ if (mainServerInfoDataV) {
 if (cautionDataV) {
   applyCautionSkinData(probe,
     cautionDataV, { resIndex });
+}
+if (guanzhiDataV) {
+  applyGuanzhiSkinData(probe,
+    guanzhiDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -7829,6 +7889,10 @@ const mainServerInfoStats = mainServerInfoDataV
 const cautionStats = cautionDataV
   ? applyCautionSkinData(list,
       cautionDataV, { resIndex })
+  : null;
+const guanzhiStats = guanzhiDataV
+  ? applyGuanzhiSkinData(list,
+      guanzhiDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -10849,6 +10913,33 @@ if (cautionStats) {
     + ` 未赋值`
     + ` ${cautionStats.unassigned}`
     + ` 宿主缺失 ${cautionStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (guanzhiStats) {
+  const fd = guanzhiDataV;
+  console.log(`guanzhi样本: case`
+    + ` ${guanzhiCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 官职${fd.office}`
+    + ` 属性${fd.curItems.length}`
+    + `/${fd.nextItems.length}`
+    + ` 消耗${fd.costs.length}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`guanzhi赋值: source命中`
+    + ` ${guanzhiStats.sourceHit}`
+    + ` 缺失`
+    + ` ${guanzhiStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${guanzhiStats.unassigned}`
+    + ` 宿主缺失 ${guanzhiStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

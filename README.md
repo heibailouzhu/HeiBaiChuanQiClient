@@ -10200,3 +10200,49 @@
   其余本体目录面板 (multiVersion/setup 下拉/team
   剩余/main 剩余等未覆盖小组)/交互层/像素对照; 分发签名/
   UI 双套/网页版去留等楼主拍板项不擅自决定、不重复催问。
+- guanzhi 目录一皮肤 1:1 赋值层 (2027-01-01, 1:1 界面重写
+  第一百四十步): GuanZhiSkin (web/role/guanzhi 目录全部
+  皮肤, 此前无独立赋值层; 本体官职窗双宿主同皮, 本步补齐
+  src/guanzhi_skin_data.mjs)。盘点: EXML 共 615, 类名未在
+  现有 src/tools/slice/test/README 提及者 236 (含
+  allPlatformFuli 渠道只登记不推进, 提及法高估剩余);
+  本目录一皮肤为剩余最小完整本体目录之一 (char/otherplayer
+  空壳 JS 无引用, multiVersion 疑三端互通留后, microterms
+  微端下载不推进)。宿主核旧: GuanZhiSkin (912x646, EXML
+  引用 0/JS 2, gNextList EXML itemRendererSkinName 亦写
+  FourImagesAttrItemCurSkin 照录、JS 换 Next 渲染器类);
+  GuanZhiView (自己) 与 OtherPlayerGuanZhiView (他人只读)
+  构造只设 skinName, initUI 只建 costArr; 自己 open 参数全
+  忽略不调 super, 标题「加官进爵」, 订阅 post_8_1/8_4/8_3/
+  post_g_0_7/postMoneyChange, getPropsTxt(txt_get,932) 后
+  textFlow 覆写「<u>获取道具<u>」未闭合照录且 visible 被
+  updateCostList 按下一官职行覆写; updateView 当前/下一
+  属性逐条 getItemAttStrByType(attr,attrs) 无 isNext,
+  双列同走当前分支全名、76 型空串过滤, office0 无当前行
+  cur 列隐/cur 图残留, levelLabel circle>0「需要等级：
+  <circle>转<levellimit>级」否则半角冒号「需要等级:
+  <levellimit>级」色不够 0xe50000 否则 0xe5ddcf, 满级
+  isMaxLab 显/箭头隐/curGzImage.x=366/gCurList.x=392
+  不恢复; updateCostList 红点=getOfficeRed、消耗
+  FourImagesCostItem 余额/需求; levelUp 不足 Tips119、
+  缺口 onGetProps 开 GaimItemWin (type2 缺口硬编码 932)
+  否则 send_26_67 只透出; 他人 open 无 txt_get 赋值/订阅/
+  updateCostList, costArr 恒空、txt_get 非满级默认显空文、
+  levelLabel/redPoint 不碰, close 只 super.close(arguments
+  数组), 自己 close 另摘监听解绑。真实 OfficeConfig 28 行。
+  新增 13 项测试, 切片 ?skin=guanzhi skinpage0-2
+  (0=自己官职1转生等级够红点显, 1=自己官职0无当前行
+  等级不够, 2=他人官职28满级只读), check
+  guanzhi=sample[0-2|-empty]。真实核对: sample 节点54/
+  Image 命中13缺失0/未赋值0/宿主缺失无/越界5 (空态同5,
+  窗框设计), 属性3/3 消耗2; sample1 节点45/命中10/
+  未赋值1 (curGzImage 残留), sample2 节点43/命中12/
+  未赋值1 (redPoint 不碰), sample-empty 节点31/未赋值14;
+  caution 回归不变 (节点26/命中6/未赋值3)。全套 1411/1411
+  (1398+13), 未 live 复连, 像素对照仍待 (无 chromium)。
+  未核清: qYVI 分段语法/RedDotControl 内部/
+  getOfficialPositicon 数据源/UIViewFrame 帧细节。
+  下一步候选 (只本体): 其余本体目录面板 (zhuanzhi/
+  scStarcraft/setup 下拉/team 剩余/main 剩余等未覆盖
+  小组)/交互层/像素对照; 分发签名/UI 双套/网页版去留等
+  楼主拍板项不擅自决定、不重复催问。
