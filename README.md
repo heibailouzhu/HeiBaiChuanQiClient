@@ -12084,3 +12084,93 @@
   像素对照; 分发签名/UI 双套/网页版
   去留等楼主拍板项不擅自决定、
   不重复催问。
+- web/activityWar 整目录八皮肤 1:1 赋值层
+  (2027-01-02, 1:1 界面重写第一百六十八步):
+  ActivityWarViewSkin+ActivityWarButtonSkin+
+  ActivityWarItemViewSkin+
+  ActivityWarTaskItemViewSkin+
+  ActivityWarGiftAdvViewSkin+
+  ActivityWarGiftAdvGoodsViewSkin+
+  ActivityWarGiftGoodsViewSkin+
+  WarShopItemViewSkin (玛法战令主窗/任务
+  页签钮/奖励等级项/任务项/黄金凭证窗/
+  买等级窗/至尊凭证窗/战令商店项; 本体
+  非渠道)。同目录此前无一做过, 本步整
+  目录收官; 共用 ActivityCommonViewSkin
+  (开服天数提示) 第111步已做只登记入口。
+  盘点: EXML 共 615, 上步后口径类名
+  未提及 161, 本步复算本步前 161 (含
+  allPlatformFuli 渠道 64 只登记不推进;
+  八皮肤全未提及, 提及法高估剩余),
+  本步后 153。
+  宿主核旧: ViewSkin (1027x690, EXML 0/
+  JS 1) ActivityWarView, RuleIcon 入口
+  +openCheck; ButtonSkin (130x40, 1/0)
+  ActivityWarTaskTabItemView; ItemViewSkin
+  (79x359, 1/0) ActivityWarItemView;
+  TaskItemViewSkin (703x115, 1/0)
+  ActivityWarTaskItemView; GiftAdvViewSkin
+  (315x405, 0/1) ActivityWarGiftAdvView;
+  GiftAdvGoodsViewSkin (576x452, 0/1)
+  ActivityWarGiftAdvGoodsView;
+  GiftGoodsViewSkin (576x452, 0/1)
+  ActivityWarGiftGoodsView 死宿主无人
+  open; WarShopItemViewSkin (271x136,
+  0/0) 死皮肤, 实际套 ShopItemViewSkin,
+  宿主 WarShopItemView 赋值通用。
+  怪癖照录: 主窗 btnHelp 绑定无 case/
+  btnHelp0 未绑、越界页签三钮全 up、
+  商店页 updateData 仍刷任务、翻页无
+  夹取负页清空、静态红字「战令币不会
+  被清零」与 NumericalIcon 描述相反、
+  getConfigList/findWarActInfo 查不到抛;
+  奖励项特效 x=y 自赋值、goodsCommondMc
+  拼写; 任务项 receiveImg 恒隐、
+  NumericalIcon 查了丢弃、state2 直发
+  领取; 黄金窗 open 不调 initData、
+  extrState 与 rewardCPrice 合计丢弃;
+  买等级窗 lbCount 回包重置、满级
+  initData 关窗、addLv 目标不越满级;
+  至尊窗两钮隐死钮、initData 无调用方、
+  rewardC 真实 0 行、价格 B 价 C 名错配、
+  actId 未赋值; 商店项 conf 缺失
+  batchbuy 处抛、buySell 原地改写、
+  配置错误原文不解析、remove 不解绑。
+  真实配置 (check 注入不入仓):
+  Activity14Config[50] 60 行/
+  Activity15Config[51] 9 行/set
+  proportion6/tab 三行/ShopConfig[6]
+  13 行/rewardC 0 行。
+  新增 33 项测试, 切片 ?skin=activitywar
+  skinpage0-7 (0=主窗页0, 1=页签钮,
+  2=奖励项, 3=任务项, 4=黄金窗,
+  5=买等级窗, 6=至尊死窗, 7=商店项),
+  check activitywar=sample[0-7|-empty]。
+  真实核对: sample 节点332/Image 命中132
+  缺失0/未赋值15/越界2 列表7, sample1
+  节点4/命中2/未赋值0/越界2, sample2
+  节点25/命中14/未赋值2/越界0,
+  sample3 节点12/命中3/未赋值1/越界0,
+  sample4 节点15/命中4/未赋值2/越界4,
+  sample5 节点55/命中18/未赋值5/越界3
+  列表1, sample6 节点31/命中10/未赋值4/
+  越界3, sample7 节点10/命中4/未赋值3/
+  越界0, sample-empty 节点135/命中28/
+  未赋值35/越界2; friendmisc 回归不变
+  (节点21/命中5/未赋值1/越界8)。
+  全套 2112/2112 (2079+33), 未 live
+  复连, 像素对照仍待 (无 chromium)。
+  未核清: qYVI 内层、ItemBase 项渲染、
+  setTitle 落点、HFTK 观察去重、
+  MouseScroller、CautionView 回调、
+  RedDotControl、MovieClip 特效资源、
+  ShopHotView/ShopBuyBtnView 内层、
+  convertItemIcon/findShopCnf/
+  findItemIcon/getBagCapacity/MPDpiB
+  内层、getWarCurrency 来源、
+  RuleTipsButton 内层、warActId 协议帧。
+  下一步候选 (只本体): 其余本体小皮肤
+  盘点 (activityCopies/guild/fourImages
+  等)/交互层/像素对照; 分发签名/UI
+  双套/网页版去留等楼主拍板项不擅自
+  决定、不重复催问。

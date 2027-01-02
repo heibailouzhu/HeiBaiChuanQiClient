@@ -128,6 +128,7 @@
 //     fubenrank=sample[0-4|-empty] /
 //     bagmisc=sample[0-4|-empty] /
 //     friendmisc=sample[0-8|-empty] /
+//     activitywar=sample[0-7|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -345,6 +346,10 @@ import { friendMiscSkinData,
   friendMiscListItemsFor,
   applyFriendMiscSkinData }
   from "../src/friend_misc_skin_data.mjs";
+import { activityWarSkinData,
+  activityWarListItemsFor,
+  applyActivityWarSkinData }
+  from "../src/activity_war_skin_data.mjs";
 import { sevenDayLoginSkinData,
   sevenDayLoginListItemsFor,
   applySevenDayLoginSkinData }
@@ -1314,7 +1319,33 @@ const friendmiscCaseEarly =
   ? -1
   : Number(friendmiscArg?.slice(
       "friendmisc=sample".length)) || 0;
-const skinRel = friendmiscArg
+const activitywarArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "activitywar=sample"));
+const activitywarCaseEarly =
+  activitywarArg
+    === "activitywar=sample-empty"
+  ? -1
+  : Number(activitywarArg?.slice(
+      "activitywar=sample".length)) || 0;
+const skinRel = activitywarArg
+  ? (activitywarCaseEarly === 1
+    ? "resource/eui_skins/web/activityWar/ActivityWarButtonSkin.exml"
+    : activitywarCaseEarly === 2
+    ? "resource/eui_skins/web/activityWar/ActivityWarItemViewSkin.exml"
+    : activitywarCaseEarly === 3
+    ? "resource/eui_skins/web/activityWar/ActivityWarTaskItemViewSkin.exml"
+    : activitywarCaseEarly === 4
+    ? "resource/eui_skins/web/activityWar/ActivityWarGiftAdvViewSkin.exml"
+    : activitywarCaseEarly === 5
+    ? "resource/eui_skins/web/activityWar/ActivityWarGiftAdvGoodsViewSkin.exml"
+    : activitywarCaseEarly === 6
+    ? "resource/eui_skins/web/activityWar/ActivityWarGiftGoodsViewSkin.exml"
+    : activitywarCaseEarly === 7
+    ? "resource/eui_skins/web/activityWar/WarShopItemViewSkin.exml"
+    : "resource/eui_skins/web/activityWar/ActivityWarViewSkin.exml")
+  : friendmiscArg
   ? (friendmiscCaseEarly === 1
     ? "resource/eui_skins/web/friend/FriendBlackListItemSkin.exml"
     : friendmiscCaseEarly === 2
@@ -4824,6 +4855,128 @@ const buildFriendMiscSample = (page) => {
     params: { arg: [1],
       configCounts: counts } });
 };
+// activitywar=sample[0-7|-empty]:
+// 真实 Activity14Config[50]/Activity15
+// Config[51]/ActivitysetConfig[50]/
+// Activity14tabConfig/ShopConfig[6] 注入
+// (0=主窗页0 tokenLv3, 1=页签钮,
+// 2=奖励项3级, 3=任务项首行, 4=黄金窗,
+// 5=买等级窗, 6=至尊死窗, 7=商店项首行)。
+const activitywarSample = !!activitywarArg;
+const activitywarCase = activitywarCaseEarly;
+let activitywarDataV = null;
+const buildActivityWarSample = (page) => {
+  if (page === -1)
+    return activityWarSkinData({});
+  const raw = activitywarRaw ?? {};
+  const configRows = Object.values(
+    raw.Activity14Config?.[50]?.[1] ?? {});
+  const taskRows = Object.values(
+    raw.Activity15Config?.[51]?.[1] ?? {});
+  const setConf = raw.ActivitysetConfig?.[50]?.[1]
+    ?? null;
+  const tabList = [51, 53, 54].map((id) =>
+    raw.Activity14tabConfig?.[id]).filter(Boolean);
+  const shopRows = Object.values(
+    raw.ShopConfig?.[6]?.[1] ?? {});
+  const counts = {
+    a14: configRows.length,
+    a15: taskRows.length,
+    tabs: tabList.length,
+    shop6: shopRows.length,
+    rewardC: configRows.filter(
+      (r) => r.rewardC).length,
+    proportion: setConf?.proportion ?? null };
+  const actInfo = {
+    endTime: 2000000000,
+    info: { tokenLv: 3, score: 350, warNum: 1,
+      goldState: 0, extrState: 0,
+      warArr: configRows.map((r) => ({
+        lv: r.tokenlevel,
+        state: r.tokenlevel < 3 ? 1
+          : r.tokenlevel === 3 ? 2 : 0,
+        state1: r.tokenlevel < 3 ? 1
+          : r.tokenlevel === 3 ? 2 : 0 })),
+      taskArr: taskRows.map((r, i) => ({
+        index: r.taskID, rate: i === 0 ? 1 : 0,
+        state: i === 0 ? 1 : 0 })) } };
+  const base = { warActId: 50, actInfo, configRows,
+    setConf, tabList, taskRows,
+    serverTimeSec: 1999000000, warCurrency: 12345,
+    configCounts: counts };
+  if (page === 1)
+    return activityWarSkinData({
+      skin: "ActivityWarButtonSkin",
+      event: "dataChanged",
+      params: { data: tabList[0],
+        configCounts: counts } });
+  if (page === 2)
+    return activityWarSkinData({
+      skin: "ActivityWarItemViewSkin",
+      event: "dataChanged",
+      params: { data: { data: configRows[2],
+          state: 2, state1: 2, goldState: 1 },
+        configCounts: counts } });
+  if (page === 3)
+    return activityWarSkinData({
+      skin: "ActivityWarTaskItemViewSkin",
+      event: "dataChanged",
+      params: { data: { data: taskRows[0],
+          rate: 1, state: 1 },
+        configCounts: counts } });
+  if (page === 4) {
+    const open = activityWarSkinData({
+      skin: "ActivityWarGiftAdvViewSkin",
+      event: "open", params: base });
+    return activityWarSkinData({
+      skin: "ActivityWarGiftAdvViewSkin",
+      event: "initData", params: base, prev: open });
+  }
+  if (page === 5) {
+    const init = activityWarSkinData({
+      skin: "ActivityWarGiftAdvGoodsViewSkin",
+      event: "initUI", params: base });
+    const open = activityWarSkinData({
+      skin: "ActivityWarGiftAdvGoodsViewSkin",
+      event: "open", params: base, prev: init });
+    return activityWarSkinData({
+      skin: "ActivityWarGiftAdvGoodsViewSkin",
+      event: "initData", params: base, prev: open });
+  }
+  if (page === 6) {
+    const init = activityWarSkinData({
+      skin: "ActivityWarGiftGoodsViewSkin",
+      event: "initUI", params: base });
+    return activityWarSkinData({
+      skin: "ActivityWarGiftGoodsViewSkin",
+      event: "open", params: base, prev: init });
+  }
+  if (page === 7) {
+    const row = shopRows[0] ?? {};
+    const std = raw.StdItems?.[row.shop?.id];
+    return activityWarSkinData({
+      skin: "WarShopItemViewSkin",
+      event: "dataChanged",
+      params: {
+        data: { shopId: row.shopid, shopType: 6,
+          shopSmallType: 1, buyLimitNum: 5,
+          buyCountNum: 2, buySell: 30 },
+        shopConf: { batchbuy: row.batchbuy ?? 0,
+          price: row.price, shop: row.shop },
+        shopItemIcon: std
+          ? { id: row.shop.id, icon: std.icon,
+              name: std.name }
+          : null,
+        priceIcon: raw.NumericalIcon?.[20]
+          ? { id: 20,
+              icon: raw.NumericalIcon[20].icon,
+              name: raw.NumericalIcon[20].name }
+          : null,
+        configCounts: counts } });
+  }
+  return activityWarSkinData({ event: "open",
+    params: { ...base, arg: [0] } });
+};
 // fubenrank=sample[0-4|-empty]:
 // 真实 ActivitiesConf/PActivitiesConf/
 // ActivitiesShowConf + Activity<Type>
@@ -5026,6 +5179,7 @@ let sevendayRaw = null;
 let fubenrankRaw = null;
 let bagmiscRaw = null;
 let friendmiscRaw = null;
+let activitywarRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -5101,7 +5255,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || sevendaySample
         || fubenrankSample
         || bagmiscSample
-        || friendmiscSample)
+        || friendmiscSample
+        || activitywarSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -5126,6 +5281,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   fubenrankRaw = pkg.raw;
   bagmiscRaw = pkg.raw;
   friendmiscRaw = pkg.raw;
+  activitywarRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -9085,6 +9241,20 @@ if (friendmiscSample) {
     friendMiscListItemsFor(
       friendmiscDataV);
 }
+if (activitywarSample) {
+  if (activitywarCase !== -1
+      && !activitywarRaw) {
+    console.error(
+      "activitywar=sample 需 config.xml");
+    process.exit(2);
+  }
+  activitywarDataV =
+    buildActivityWarSample(
+      activitywarCase);
+  effectiveListItemsFor =
+    activityWarListItemsFor(
+      activitywarDataV);
+}
 if (fubenrankSample) {
   if (fubenrankCase !== -1
       && !fubenrankRaw) {
@@ -9681,6 +9851,10 @@ if (bagmiscDataV) {
 if (friendmiscDataV) {
   applyFriendMiscSkinData(probe,
     friendmiscDataV, { resIndex });
+}
+if (activitywarDataV) {
+  applyActivityWarSkinData(probe,
+    activitywarDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -10280,6 +10454,11 @@ const friendmiscStats =
   friendmiscDataV
   ? applyFriendMiscSkinData(list,
       friendmiscDataV, { resIndex })
+  : null;
+const activitywarStats =
+  activitywarDataV
+  ? applyActivityWarSkinData(list,
+      activitywarDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -14139,6 +14318,33 @@ if (friendmiscStats) {
     + ` 未赋值`
     + ` ${friendmiscStats.unassigned}`
     + ` 宿主缺失 ${friendmiscStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (activitywarStats) {
+  const fd = activitywarDataV;
+  console.log(`activitywar样本: case`
+    + ` ${activitywarCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` 标题${fd.title ?? ""}`
+    + ` 列表${activitywarStats.listCount}`
+    + ` 配置${JSON.stringify(fd.configCounts)}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`activitywar赋值: source命中`
+    + ` ${activitywarStats.sourceHit}`
+    + ` 缺失`
+    + ` ${activitywarStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${activitywarStats.unassigned}`
+    + ` 宿主缺失 ${activitywarStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
