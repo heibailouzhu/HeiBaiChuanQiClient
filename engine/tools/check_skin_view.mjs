@@ -127,6 +127,7 @@
 //     sevenday=sample[0-2|-empty] /
 //     fubenrank=sample[0-4|-empty] /
 //     bagmisc=sample[0-4|-empty] /
+//     friendmisc=sample[0-8|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -340,6 +341,10 @@ import { bagMiscSkinData,
   bagMiscListItemsFor,
   applyBagMiscSkinData }
   from "../src/bag_misc_skin_data.mjs";
+import { friendMiscSkinData,
+  friendMiscListItemsFor,
+  applyFriendMiscSkinData }
+  from "../src/friend_misc_skin_data.mjs";
 import { sevenDayLoginSkinData,
   sevenDayLoginListItemsFor,
   applySevenDayLoginSkinData }
@@ -1299,7 +1304,35 @@ const bagmiscCaseEarly =
   ? -1
   : Number(bagmiscArg?.slice(
       "bagmisc=sample".length)) || 0;
-const skinRel = bagmiscArg
+const friendmiscArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "friendmisc=sample"));
+const friendmiscCaseEarly =
+  friendmiscArg
+    === "friendmisc=sample-empty"
+  ? -1
+  : Number(friendmiscArg?.slice(
+      "friendmisc=sample".length)) || 0;
+const skinRel = friendmiscArg
+  ? (friendmiscCaseEarly === 1
+    ? "resource/eui_skins/web/friend/FriendBlackListItemSkin.exml"
+    : friendmiscCaseEarly === 2
+    ? "resource/eui_skins/web/friend/FriendColorBtnSkin.exml"
+    : friendmiscCaseEarly === 3
+    ? "resource/eui_skins/web/friend/FriendColorMenuViewSkin.exml"
+    : friendmiscCaseEarly === 4
+    ? "resource/eui_skins/web/friend/FriendFunMenuBtnSkin.exml"
+    : friendmiscCaseEarly === 5
+    ? "resource/eui_skins/web/friend/FriendFunMenuViewSkin.exml"
+    : friendmiscCaseEarly === 6
+    ? "resource/eui_skins/web/friend/FriendHederSkin.exml"
+    : friendmiscCaseEarly === 7
+    ? "resource/eui_skins/web/friend/FriendQQItemSkin.exml"
+    : friendmiscCaseEarly === 8
+    ? "resource/eui_skins/web/friend/FriendViewPageSkin.exml"
+    : "resource/eui_skins/web/friend/FriendAddViewSkin.exml")
+  : bagmiscArg
   ? (bagmiscCaseEarly === 1
     || bagmiscCaseEarly === 4
     ? "resource/eui_skins/web/bag/BagGoldChangeSkin.exml"
@@ -4690,6 +4723,107 @@ const buildBagMiscSample = (page) => {
       stdItem: raw.StdItems?.[249] ?? null,
       configCounts: counts } });
 };
+// friendmisc=sample[0-8|-empty]:
+// 真实 Scenes 行注入 (0=添加好友窗,
+// 1=死黑名单项, 2=颜色钮 szys_3,
+// 3=颜色菜单三色, 4=菜单钮私聊,
+// 5=功能菜单 Common 好友 8 项,
+// 6=表头 setHeadTxt+setHead0,
+// 7=QQ 项本体好友, 8=好友页 tab0)。
+const friendmiscSample = !!friendmiscArg;
+const friendmiscCase = friendmiscCaseEarly;
+let friendmiscDataV = null;
+const buildFriendMiscSample = (page) => {
+  if (page === -1)
+    return friendMiscSkinData({});
+  const raw = friendmiscRaw ?? {};
+  const scenes = Object.values(raw.Scenes ?? {});
+  const scene = scenes.find((r) => r.scencename);
+  const counts = {
+    scenes: scenes.length,
+    sceneName: scene?.scencename ?? null };
+  if (page === 1)
+    return friendMiscSkinData({
+      skin: "FriendBlackListItemSkin",
+      event: "dataChanged",
+      params: { configCounts: counts } });
+  if (page === 2)
+    return friendMiscSkinData({
+      skin: "FriendColorBtnSkin",
+      event: "dataChanged",
+      params: { arg: "szys_3",
+        configCounts: counts } });
+  if (page === 3) {
+    const init = friendMiscSkinData({
+      skin: "FriendColorMenuViewSkin",
+      event: "initUI",
+      params: { configCounts: counts } });
+    return friendMiscSkinData({
+      skin: "FriendColorMenuViewSkin",
+      event: "open",
+      params: { arg: [{ x: 100, y: 500 }],
+        configCounts: counts },
+      prev: init });
+  }
+  if (page === 4)
+    return friendMiscSkinData({
+      skin: "FriendFunMenuBtnSkin",
+      event: "dataChanged",
+      params: { arg: { txt: "私聊",
+        name: "chatBtn" },
+        configCounts: counts } });
+  if (page === 5) {
+    const init = friendMiscSkinData({
+      skin: "FriendFunMenuViewSkin",
+      host: "app.CommonFunMenuView",
+      event: "initUI",
+      params: { configCounts: counts } });
+    return friendMiscSkinData({
+      skin: "FriendFunMenuViewSkin",
+      host: "app.CommonFunMenuView",
+      event: "open",
+      params: { arg: [{ x: 100, y: 700 },
+        { roleId: 101, nickName: "合成好友甲" }],
+        isFriend: true,
+        configCounts: counts },
+      prev: init });
+  }
+  if (page === 6) {
+    const txt = friendMiscSkinData({
+      skin: "FriendHederSkin",
+      event: "setHeadTxt",
+      params: { configCounts: counts } });
+    return friendMiscSkinData({
+      skin: "FriendHederSkin",
+      event: "setHead",
+      params: { arg: [0],
+        configCounts: counts },
+      prev: txt });
+  }
+  if (page === 7)
+    return friendMiscSkinData({
+      skin: "FriendQQItemSkin",
+      event: "dataChanged",
+      params: { itemIndex: 1,
+        sceneName: counts.sceneName,
+        configCounts: counts } });
+  if (page === 8) {
+    const init = friendMiscSkinData({
+      skin: "FriendViewPageSkin",
+      event: "init",
+      params: { configCounts: counts } });
+    return friendMiscSkinData({
+      skin: "FriendViewPageSkin",
+      event: "updateData",
+      params: { arg: [0],
+        sceneName: counts.sceneName,
+        configCounts: counts },
+      prev: init });
+  }
+  return friendMiscSkinData({ event: "open",
+    params: { arg: [1],
+      configCounts: counts } });
+};
 // fubenrank=sample[0-4|-empty]:
 // 真实 ActivitiesConf/PActivitiesConf/
 // ActivitiesShowConf + Activity<Type>
@@ -4891,6 +5025,7 @@ let investRaw = null;
 let sevendayRaw = null;
 let fubenrankRaw = null;
 let bagmiscRaw = null;
+let friendmiscRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -4965,7 +5100,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || investSample
         || sevendaySample
         || fubenrankSample
-        || bagmiscSample)
+        || bagmiscSample
+        || friendmiscSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4989,6 +5125,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   sevendayRaw = pkg.raw;
   fubenrankRaw = pkg.raw;
   bagmiscRaw = pkg.raw;
+  friendmiscRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -8934,6 +9071,20 @@ if (bagmiscSample) {
     bagMiscListItemsFor(
       bagmiscDataV);
 }
+if (friendmiscSample) {
+  if (friendmiscCase !== -1
+      && !friendmiscRaw) {
+    console.error(
+      "friendmisc=sample 需 config.xml");
+    process.exit(2);
+  }
+  friendmiscDataV =
+    buildFriendMiscSample(
+      friendmiscCase);
+  effectiveListItemsFor =
+    friendMiscListItemsFor(
+      friendmiscDataV);
+}
 if (fubenrankSample) {
   if (fubenrankCase !== -1
       && !fubenrankRaw) {
@@ -9526,6 +9677,10 @@ if (fubenrankDataV) {
 if (bagmiscDataV) {
   applyBagMiscSkinData(probe,
     bagmiscDataV, { resIndex });
+}
+if (friendmiscDataV) {
+  applyFriendMiscSkinData(probe,
+    friendmiscDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -10120,6 +10275,11 @@ const bagmiscStats =
   bagmiscDataV
   ? applyBagMiscSkinData(list,
       bagmiscDataV, { resIndex })
+  : null;
+const friendmiscStats =
+  friendmiscDataV
+  ? applyFriendMiscSkinData(list,
+      friendmiscDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -13952,6 +14112,33 @@ if (bagmiscStats) {
     + ` 未赋值`
     + ` ${bagmiscStats.unassigned}`
     + ` 宿主缺失 ${bagmiscStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (friendmiscStats) {
+  const fd = friendmiscDataV;
+  console.log(`friendmisc样本: case`
+    + ` ${friendmiscCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` 标题${fd.title ?? ""}`
+    + ` 列表${friendmiscStats.listCount}`
+    + ` 配置${JSON.stringify(fd.configCounts)}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`friendmisc赋值: source命中`
+    + ` ${friendmiscStats.sourceHit}`
+    + ` 缺失`
+    + ` ${friendmiscStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${friendmiscStats.unassigned}`
+    + ` 宿主缺失 ${friendmiscStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

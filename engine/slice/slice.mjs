@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto|setupdropdown|teammainadd|crystalidentify|growway|timing|magicbossinfo|shopbatchbuy|dimensionboss|activitywelfare|onlinerewardstips|vipprivilege|roleexchange|roleequip|newring|halidom|ringicon|opentreasure|opensports|opengift|invest|sevenday|fubenrank|bagmisc 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto|setupdropdown|teammainadd|crystalidentify|growway|timing|magicbossinfo|shopbatchbuy|dimensionboss|activitywelfare|onlinerewardstips|vipprivilege|roleexchange|roleequip|newring|halidom|ringicon|opentreasure|opensports|opengift|invest|sevenday|fubenrank|bagmisc|friendmisc 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -470,6 +470,11 @@ import { bagMiscSkinData,
   applyBagMiscSkinData,
   bagMiscSkinSignature }
   from "../src/bag_misc_skin_data.mjs";
+import { friendMiscSkinData,
+  friendMiscListItemsFor,
+  applyFriendMiscSkinData,
+  friendMiscSkinSignature }
+  from "../src/friend_misc_skin_data.mjs";
 import { sevenDayLoginSkinData,
   sevenDayLoginListItemsFor,
   applySevenDayLoginSkinData,
@@ -1067,7 +1072,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "invest",
   "sevenday",
   "fubenrank",
-  "bagmisc"]
+  "bagmisc",
+  "friendmisc"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -6174,6 +6180,80 @@ const buildBagMiscSkinData = (page) => {
     params: { arg: [249,
       { btCount: 20, series: {} }] } });
 };
+// friendmisc 九皮肤覆盖层数据:
+// ?skinpage=0-8 样本 (0=添加好友窗,
+// 1=死黑名单项, 2=颜色钮, 3=颜色菜单,
+// 4=菜单钮, 5=功能菜单 Common 宿主,
+// 6=表头, 7=QQ 项本体, 8=好友页;
+// 真实 Scenes check 注入, 蓝钻只登记)。
+const buildFriendMiscSkinData = (page) => {
+  const p = ["1","2","3","4","5","6","7","8"]
+    .includes(String(page)) ? Number(page) : 0;
+  if (p === 1)
+    return friendMiscSkinData({
+      skin: "FriendBlackListItemSkin",
+      event: "dataChanged" });
+  if (p === 2)
+    return friendMiscSkinData({
+      skin: "FriendColorBtnSkin",
+      event: "dataChanged",
+      params: { arg: "szys_3" } });
+  if (p === 3) {
+    const init = friendMiscSkinData({
+      skin: "FriendColorMenuViewSkin",
+      event: "initUI" });
+    return friendMiscSkinData({
+      skin: "FriendColorMenuViewSkin",
+      event: "open",
+      params: { arg: [{ x: 100, y: 500 }] },
+      prev: init });
+  }
+  if (p === 4)
+    return friendMiscSkinData({
+      skin: "FriendFunMenuBtnSkin",
+      event: "dataChanged",
+      params: { arg: { txt: "私聊",
+        name: "chatBtn" } } });
+  if (p === 5) {
+    const init = friendMiscSkinData({
+      skin: "FriendFunMenuViewSkin",
+      host: "app.CommonFunMenuView",
+      event: "initUI" });
+    return friendMiscSkinData({
+      skin: "FriendFunMenuViewSkin",
+      host: "app.CommonFunMenuView",
+      event: "open",
+      params: { arg: [{ x: 100, y: 700 },
+        { roleId: 101, nickName: "合成好友甲" }],
+        isFriend: true },
+      prev: init });
+  }
+  if (p === 6) {
+    const txt = friendMiscSkinData({
+      skin: "FriendHederSkin",
+      event: "setHeadTxt" });
+    return friendMiscSkinData({
+      skin: "FriendHederSkin",
+      event: "setHead",
+      params: { arg: [0] }, prev: txt });
+  }
+  if (p === 7)
+    return friendMiscSkinData({
+      skin: "FriendQQItemSkin",
+      event: "dataChanged",
+      params: { itemIndex: 1 } });
+  if (p === 8) {
+    const init = friendMiscSkinData({
+      skin: "FriendViewPageSkin",
+      event: "init" });
+    return friendMiscSkinData({
+      skin: "FriendViewPageSkin",
+      event: "updateData",
+      params: { arg: [0] }, prev: init });
+  }
+  return friendMiscSkinData({ event: "open",
+    params: { arg: [1] } });
+};
 // fubenrank 五皮肤覆盖层数据:
 // ?skinpage=0-4 样本 (0=父窗 actId38,
 // 1=排行页四行, 2=奖励页 rankAward 行,
@@ -6412,6 +6492,8 @@ const checkSkinRebuild = (now) => {
         === "fubenrank"
       || skinKind
         === "bagmisc"
+      || skinKind
+        === "friendmisc"
       ) {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
@@ -6706,6 +6788,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "bagmisc"
         ? buildBagMiscSkinData(
             params.get("skinpage"))
+      : skinKind === "friendmisc"
+        ? buildFriendMiscSkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -6953,6 +7038,8 @@ const checkSkinRebuild = (now) => {
         ? fubenRankSkinSignature(data)
       : skinKind === "bagmisc"
         ? bagMiscSkinSignature(data)
+      : skinKind === "friendmisc"
+        ? friendMiscSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -7351,6 +7438,24 @@ if (skinInfo.enabled) {
                       : params.get("skinpage") === "3"
                       ? "resource/eui_skins/web/bag/BagRecycleSkin.exml"
                       : "resource/eui_skins/web/bag/BagBatchUseSkin.exml")
+                  : skinKind === "friendmisc"
+                    ? (params.get("skinpage") === "1"
+                      ? "resource/eui_skins/web/friend/FriendBlackListItemSkin.exml"
+                      : params.get("skinpage") === "2"
+                      ? "resource/eui_skins/web/friend/FriendColorBtnSkin.exml"
+                      : params.get("skinpage") === "3"
+                      ? "resource/eui_skins/web/friend/FriendColorMenuViewSkin.exml"
+                      : params.get("skinpage") === "4"
+                      ? "resource/eui_skins/web/friend/FriendFunMenuBtnSkin.exml"
+                      : params.get("skinpage") === "5"
+                      ? "resource/eui_skins/web/friend/FriendFunMenuViewSkin.exml"
+                      : params.get("skinpage") === "6"
+                      ? "resource/eui_skins/web/friend/FriendHederSkin.exml"
+                      : params.get("skinpage") === "7"
+                      ? "resource/eui_skins/web/friend/FriendQQItemSkin.exml"
+                      : params.get("skinpage") === "8"
+                      ? "resource/eui_skins/web/friend/FriendViewPageSkin.exml"
+                      : "resource/eui_skins/web/friend/FriendAddViewSkin.exml")
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "recharge"
@@ -7609,6 +7714,8 @@ if (skinInfo.enabled) {
         === "fubenrank"
       || skinKind
         === "bagmisc"
+      || skinKind
+        === "friendmisc"
       ) {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
@@ -7903,6 +8010,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "bagmisc"
           ? buildBagMiscSkinData(
+              params.get("skinpage"))
+        : skinKind === "friendmisc"
+          ? buildFriendMiscSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -8231,6 +8341,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "bagmisc"
           ? bagMiscSkinSignature(
+              listData)
+        : skinKind === "friendmisc"
+          ? friendMiscSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -8597,6 +8710,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "bagmisc"
                     ? bagMiscListItemsFor(
+                        data)
+                  : skinKind === "friendmisc"
+                    ? friendMiscListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -9057,6 +9173,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "bagmisc"
                     ? applyBagMiscSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "friendmisc"
+                    ? applyFriendMiscSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -9585,6 +9704,8 @@ if (skinInfo.enabled) {
                       ? "FubenRank"
                       : skinKind === "bagmisc"
                       ? "BagMisc"
+                      : skinKind === "friendmisc"
+                      ? "FriendMisc"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -10352,6 +10473,12 @@ if (skinInfo.enabled) {
           + ` 未赋值${data.unassigned}`
         : skinKind === "bagmisc" && data
         ? ` bagmisc ${data.skinName}`
+          + ` 宿主${data.host}`
+          + ` 分支${data.branch}`
+          + ` 标题${data.title ?? ""}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "friendmisc" && data
+        ? ` friendmisc ${data.skinName}`
           + ` 宿主${data.host}`
           + ` 分支${data.branch}`
           + ` 标题${data.title ?? ""}`

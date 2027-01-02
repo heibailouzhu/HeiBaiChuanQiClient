@@ -11989,3 +11989,98 @@
   9 皮肤/交互层/像素对照; 分发签名/
   UI 双套/网页版去留等楼主拍板项
   不擅自决定、不重复催问。
+- web/friend 余下九皮肤 1:1 赋值层
+  (2027-01-02, 1:1 界面重写第一百六十七步):
+  FriendAddViewSkin+FriendBlackListItemSkin+
+  FriendColorBtnSkin+FriendColorMenuViewSkin+
+  FriendFunMenuBtnSkin+FriendFunMenuViewSkin+
+  FriendHederSkin+FriendQQItemSkin+
+  FriendViewPageSkin (添加窗/死黑名单项/
+  关注颜色菜单/功能菜单/表头/QQ 项变体/
+  好友页; 本体非渠道, 蓝钻只登记)。
+  FriendViewSkin+FriendCommonItemSkin
+  第十九步已做; ViewPage updateData/
+  Heder setHeadTxt/项 gp 赋值已覆盖部分
+  复用 friend_skin_data, 本步补宿主事件面。
+  盘点: EXML 共 615, 上步后口径类名
+  未提及 167, 本步复算本步前 167 (含
+  allPlatformFuli 渠道 64 只登记不推进;
+  九皮肤中 Heder/ViewPage/QQItem 已提及,
+  其余六未提及, 提及法高估剩余),
+  本步后 161。
+  宿主核旧: AddViewSkin (478x345, EXML 0/
+  JS 1) FriendAddGoodFriendView, FriendView
+  add/addConcern/addBlackBtn open(1/3/2);
+  BlackListItemSkin (867x48, 0/0) 无宿主
+  死皮肤; ColorBtnSkin (92x32, 1/0)
+  FriendColorMenuItem; ColorMenuViewSkin
+  (98x134, 0/1) FriendColorMenuView,
+  setColorBtn 打开; FunMenuBtnSkin
+  (109x44, 1/0) FriendFunMenuItem;
+  FunMenuViewSkin (根无尺寸, 0/5) 五宿主
+  共用 (Friend 死宿主/Common/Bag/Forge/
+  Guild); HederSkin (862x42, 1/0)
+  FriendHeaderView; QQItemSkin (858x48,
+  0/1) FriendCommonItemView QQGame 分支
+  变体 (非申请项, 本服永不选中);
+  ViewPageSkin (862x565, 1/0)
+  FriendViewPage。
+  怪癖照录: 添加窗未知 type 标题/提示
+  undefined、黑名单误用 Concern 数据类、
+  原文未 trim 发送、空输入不关闭;
+  死黑名单项双底图同显; 颜色菜单
+  szys_4 资源缺失、open 改高 96/bg101、
+  COLOR_SET idx+2 不自关; 菜单钮 data
+  缺失抛; 功能菜单 Friend 宿主无人打开
+  MENU_ONCLICK 无监听、Common itemData
+  空残留/空时多分支读 nickName 抛而
+  组队分支有守卫、Guild iconList 未
+  close 重开累积/close 不调 super、
+  五宿主 x 偏移/行高/bg 高各异;
+  表头 PlayerName 无守卫缺失抛、六组
+  默认全显、setHead 越界全隐; QQ 项
+  本体 gp 同 CommonItem、蓝钻
+  blueImg/blueYearImg 只登记不赋值、
+  取消选中离线关注/黑名单变在线色、
+  near guild 残留选中色、setColor 拼
+  szys_0; 好友页静态提示与语言包不一致、
+  关注页数量文案仍「好友数量」、越界
+  tab 列表残留、crrentType 拼写。
+  真实配置 (check 注入不入仓): 无专属
+  配置表, Scenes 356 行注入核对。
+  新增 36 项测试, 切片 ?skin=friendmisc
+  skinpage0-8 (0=添加好友窗, 1=死黑名单项,
+  2=颜色钮, 3=颜色菜单, 4=菜单钮,
+  5=功能菜单 Common, 6=表头, 7=QQ 项,
+  8=好友页), check
+  friendmisc=sample[0-8|-empty]。真实核对:
+  sample 节点21/Image 命中5缺失0/
+  未赋值1/越界8, sample1 节点5/命中3/
+  未赋值5/越界1, sample2 节点1/命中1/
+  未赋值0/越界0, sample3 节点8/命中3
+  缺失1 (szys_4)/未赋值0/越界1 列表3,
+  sample4 节点3/命中1/未赋值0/越界1,
+  sample5 节点36/命中9/未赋值0/越界36
+  (根 0x0) 列表8, sample6 节点48/
+  命中21/未赋值0/越界0, sample7 节点39/
+  命中18/未赋值27 (其余 gp/蓝钻)/
+  越界5, sample8 节点135/命中53/
+  未赋值2/越界13 列表2, sample-empty
+  节点21/命中5/未赋值4/越界8;
+  bagmisc 回归不变 (节点36/命中12/
+  未赋值7/越界35)。全套 2079/2079
+  (2043+36), 未 live 复连, 像素对照
+  仍待 (无 chromium)。未核清: setTitle
+  落点、TextInputSkin 内层、
+  ArrayCollection/validateNow 内层、
+  MouseScroller、findIsFriend/附近列表
+  内层、getSecondByDay/protectDay 实值、
+  CautionView 回调、OtherPlayerView/
+  PrivateDealsWin 已开判定、舞台宽高、
+  FunMenu 根 width、qYVI 内层、蓝钻
+  渠道 (只登记不核)。下一步候选
+  (只本体): 其余本体小皮肤盘点
+  (activity/guild/chat 等)/交互层/
+  像素对照; 分发签名/UI 双套/网页版
+  去留等楼主拍板项不擅自决定、
+  不重复催问。
