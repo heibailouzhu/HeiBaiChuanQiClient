@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto|setupdropdown|teammainadd|crystalidentify|growway|timing|magicbossinfo|shopbatchbuy|dimensionboss|activitywelfare|onlinerewardstips|vipprivilege|roleexchange|roleequip|newring|halidom|ringicon|opentreasure|opensports|opengift|invest|sevenday|fubenrank|bagmisc|friendmisc|activitywar|wordformula 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto|setupdropdown|teammainadd|crystalidentify|growway|timing|magicbossinfo|shopbatchbuy|dimensionboss|activitywelfare|onlinerewardstips|vipprivilege|roleexchange|roleequip|newring|halidom|ringicon|opentreasure|opensports|opengift|invest|sevenday|fubenrank|bagmisc|friendmisc|activitywar|wordformula|fourimages 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -486,6 +486,11 @@ import { wordFormulaSkinData,
   applyWordFormulaSkinData,
   wordFormulaSkinSignature }
   from "../src/word_formula_skin_data.mjs";
+import { fourImagesSkinData,
+  fourImagesListItemsFor,
+  applyFourImagesSkinData,
+  fourImagesSkinSignature }
+  from "../src/four_images_skin_data.mjs";
 import { sevenDayLoginSkinData,
   sevenDayLoginListItemsFor,
   applySevenDayLoginSkinData,
@@ -1086,7 +1091,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "bagmisc",
   "friendmisc",
   "activitywar",
-  "wordformula"]
+  "wordformula",
+  "fourimages"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -6367,6 +6373,52 @@ const buildWordFormulaSkinData = (page) => {
     event: "initMyRoleView", params: {},
     prev: init });
 };
+// fourimages 七皮肤覆盖层数据:
+// ?skinpage=0-6 样本 (0=四象面板,
+// 1=四象格, 2=升阶窗, 3=悬停提示,
+// 4=星格, 5=Level 死皮肤,
+// 6=InfoLevel 死皮肤; 真实配置
+// check 注入)。
+const buildFourImagesSkinData = (page) => {
+  const p = ["1", "2", "3", "4", "5", "6"]
+    .includes(String(page)) ? Number(page) : 0;
+  if (p === 1) {
+    const u = fourImagesSkinData({
+      skin: "FourImagesItemViewSkin",
+      event: "updateData", params: { pos: 1 } });
+    return fourImagesSkinData({
+      skin: "FourImagesItemViewSkin",
+      event: "setData",
+      params: { pos: 1, other: 0 }, prev: u });
+  }
+  if (p === 2) {
+    const init = fourImagesSkinData({
+      skin: "FourImageLevelUpWinSkin",
+      event: "initUI", params: {} });
+    return fourImagesSkinData({
+      skin: "FourImageLevelUpWinSkin",
+      event: "open", params: {}, prev: init });
+  }
+  if (p === 3)
+    return fourImagesSkinData({
+      skin: "FourImagesShowInfoViewSkin",
+      event: "updateStr",
+      params: { pos: 1, type: 0 } });
+  if (p === 4)
+    return fourImagesSkinData({
+      skin: "FourImagesStarViewSkin",
+      event: "setData", params: { value: 1 } });
+  if (p === 5)
+    return fourImagesSkinData({
+      skin: "FourImagesLevelViewSkin",
+      event: "init", params: {} });
+  if (p === 6)
+    return fourImagesSkinData({
+      skin: "FourImagesInfoLevelViewSkin",
+      event: "init", params: {} });
+  return fourImagesSkinData({
+    event: "init", params: {} });
+};
 // fubenrank 五皮肤覆盖层数据:
 // ?skinpage=0-4 样本 (0=父窗 actId38,
 // 1=排行页四行, 2=奖励页 rankAward 行,
@@ -6611,6 +6663,8 @@ const checkSkinRebuild = (now) => {
         === "activitywar"
       || skinKind
         === "wordformula"
+      || skinKind
+        === "fourimages"
       ) {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
@@ -6914,6 +6968,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "wordformula"
         ? buildWordFormulaSkinData(
             params.get("skinpage"))
+      : skinKind === "fourimages"
+        ? buildFourImagesSkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -7167,6 +7224,8 @@ const checkSkinRebuild = (now) => {
         ? activityWarSkinSignature(data)
       : skinKind === "wordformula"
         ? wordFormulaSkinSignature(data)
+      : skinKind === "fourimages"
+        ? fourImagesSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -7607,6 +7666,20 @@ if (skinInfo.enabled) {
                       : params.get("skinpage") === "3"
                       ? "resource/eui_skins/web/role/wordFormula/WordFormulaShowInfoViewSkin.exml"
                       : "resource/eui_skins/web/role/wordFormula/WordFormulaViewSkin.exml")
+                  : skinKind === "fourimages"
+                    ? (params.get("skinpage") === "1"
+                      ? "resource/eui_skins/web/role/fourImages/FourImagesItemViewSkin.exml"
+                      : params.get("skinpage") === "2"
+                      ? "resource/eui_skins/web/role/fourImages/FourImageLevelUpWinSkin.exml"
+                      : params.get("skinpage") === "3"
+                      ? "resource/eui_skins/web/role/fourImages/FourImagesShowInfoViewSkin.exml"
+                      : params.get("skinpage") === "4"
+                      ? "resource/eui_skins/web/role/fourImages/FourImagesStarViewSkin.exml"
+                      : params.get("skinpage") === "5"
+                      ? "resource/eui_skins/web/role/fourImages/FourImagesLevelViewSkin.exml"
+                      : params.get("skinpage") === "6"
+                      ? "resource/eui_skins/web/role/fourImages/FourImagesInfoLevelViewSkin.exml"
+                      : "resource/eui_skins/web/role/fourImages/FourImagesViewSkin.exml")
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "recharge"
@@ -7871,6 +7944,8 @@ if (skinInfo.enabled) {
         === "activitywar"
       || skinKind
         === "wordformula"
+      || skinKind
+        === "fourimages"
       ) {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
@@ -8174,6 +8249,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "wordformula"
           ? buildWordFormulaSkinData(
+              params.get("skinpage"))
+        : skinKind === "fourimages"
+          ? buildFourImagesSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -8511,6 +8589,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "wordformula"
           ? wordFormulaSkinSignature(
+              listData)
+        : skinKind === "fourimages"
+          ? fourImagesSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -8886,6 +8967,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "wordformula"
                     ? wordFormulaListItemsFor(
+                        data)
+                  : skinKind === "fourimages"
+                    ? fourImagesListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -9355,6 +9439,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "wordformula"
                     ? applyWordFormulaSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "fourimages"
+                    ? applyFourImagesSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -9889,6 +9976,8 @@ if (skinInfo.enabled) {
                       ? "ActivityWar"
                       : skinKind === "wordformula"
                       ? "WordFormula"
+                      : skinKind === "fourimages"
+                      ? "FourImages"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -10674,6 +10763,12 @@ if (skinInfo.enabled) {
           + ` 未赋值${data.unassigned}`
         : skinKind === "wordformula" && data
         ? ` wordformula ${data.skinName}`
+          + ` 宿主${data.host}`
+          + ` 分支${data.branch}`
+          + ` 标题${data.title ?? ""}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "fourimages" && data
+        ? ` fourimages ${data.skinName}`
           + ` 宿主${data.host}`
           + ` 分支${data.branch}`
           + ` 标题${data.title ?? ""}`

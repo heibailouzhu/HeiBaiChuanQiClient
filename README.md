@@ -12215,3 +12215,67 @@
   (activityCopies/guild/fourImages/result 等)/
   交互层/像素对照; 分发签名/UI 双套/网页版
   去留等楼主拍板项不擅自决定、不重复催问。
+- fourImages 七皮肤 1:1 赋值层+切片接线
+  (2027-01-02, 1:1 界面重写第一百七十步):
+  FourImagesViewSkin/FourImagesItemViewSkin/
+  FourImageLevelUpWinSkin/
+  FourImagesShowInfoViewSkin/
+  FourImagesStarViewSkin/
+  FourImagesLevelViewSkin/
+  FourImagesInfoLevelViewSkin (role 四象,
+  RoleTabEnum.FOUR 自己/他人双宿主同皮,
+  sys29 StrengthenType.Four=2 已接入,
+  send_29_1/29_2 只透出; 同目录
+  AttrItemCur/Next/CostItem 三皮此前已做,
+  本步整目录收官)。怪癖照录: 格
+  lbLevel 恒隐只清不清显、listStar 八星格
+  恒隐无人 setData、setSeleted 节点存在
+  但 source 空串无调用方; 面板 updateData
+  死表达式 strengthenDic[2]、他人宿主无
+  $onClose 双绑不解、seltecdFourImagesItem
+  拼写字段无人赋值; 升阶窗 txt_get 满阶
+  切回恒隐、costLab 恒隐、postFourResult
+  无参落失败特效、onChange 关 GaimItemWin
+  (字诀窗无此步)、getMaxLv pop 末行键序
+  依赖、getAttrib 整表缺失抛、convertItem
+  Icon 非 type0 查 NumericalIcon[type]
+  错位; 提示窗 txtAttrib 语言键存在但恒隐、
+  txtLimit 写文恒隐 (真实配置无 limit 行)、
+  limit 非4长空循环、gNextList 只设渲染器
+  永不喂数据、无行 getAttrib(pos,1) 丢弃;
+  LevelView 宿主无方法无实例化、
+  InfoLevelView 无宿主, 两死皮肤。
+  ?skin=fourimages (skinpage0 面板/1 格/
+  2 升阶窗/3 提示/4 星格/5 Level 死皮/
+  6 InfoLevel 死皮), check
+  fourimages=sample[0-6|-empty]。真实核对
+  (FourStarsConfig 4 部位x41 行 lv0-40
+  注入): sample 节点135/Image 命中70缺失0
+  空串4/未赋值1 (bg)/越界0, sample1
+  节点31/命中17/未赋值3/越界1, sample2
+  节点75/命中18/未赋值2/越界17 列表8,
+  sample3 节点18/命中3/未赋值0/越界2,
+  sample4 节点2/命中2/未赋值1/越界0,
+  sample5 节点24/命中15/未赋值12/越界0,
+  sample6 节点28/命中19/未赋值13/越界0,
+  sample-empty 节点135/命中70/未赋值7/
+  越界0; wordformula 回归不变 (节点19/
+  命中6/未赋值1/越界1)。全套 2169/2169
+  (2143+26), 未 live 复连, 像素对照仍待
+  (无 chromium)。盘点 (本步口径: EXML
+  615 类名在仓库全部 .mjs/.md/.json/.html
+  未提及): 149->142 (含 allPlatformFuli
+  渠道 64 只登记不推进, 提及法高估剩余)。
+  未核清: BaseView/gIRYTi/TipsBase 基类
+  时序、双绑法、HFTK 去重、属性串/qYVI/
+  isRedDot/MPDpiB/getItemIDByCost/
+  getPropsTxt 内层、MovieClip 特效、项
+  渲染、GET_PROPS_STRENGTHEN_FOUR_IMAGE
+  触发方、29/2 result 语义、getMaxLv
+  键序。下一步候选 (只本体): 其余本体
+  小皮肤 (activityCopies 余7/guild 余7/
+  result 8+1/activitypay 6/CrossServer
+  4+2+2/chat 余3 等; phone/main 需先判
+  是否本体)/交互层/像素对照; 分发签名/
+  UI 双套/网页版去留等楼主拍板项不擅自
+  决定、不重复催问。

@@ -130,6 +130,7 @@
 //     friendmisc=sample[0-8|-empty] /
 //     activitywar=sample[0-7|-empty] /
 //     wordformula=sample[0-3|-empty] /
+//     fourimages=sample[0-6|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -355,6 +356,10 @@ import { wordFormulaSkinData,
   wordFormulaListItemsFor,
   applyWordFormulaSkinData }
   from "../src/word_formula_skin_data.mjs";
+import { fourImagesSkinData,
+  fourImagesListItemsFor,
+  applyFourImagesSkinData }
+  from "../src/four_images_skin_data.mjs";
 import { sevenDayLoginSkinData,
   sevenDayLoginListItemsFor,
   applySevenDayLoginSkinData }
@@ -1344,6 +1349,16 @@ const wordformulaCaseEarly =
   ? -1
   : Number(wordformulaArg?.slice(
       "wordformula=sample".length)) || 0;
+const fourimagesArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "fourimages=sample"));
+const fourimagesCaseEarly =
+  fourimagesArg
+    === "fourimages=sample-empty"
+  ? -1
+  : Number(fourimagesArg?.slice(
+      "fourimages=sample".length)) || 0;
 const skinRel = activitywarArg
   ? (activitywarCaseEarly === 1
     ? "resource/eui_skins/web/activityWar/ActivityWarButtonSkin.exml"
@@ -1368,6 +1383,20 @@ const skinRel = activitywarArg
     : wordformulaCaseEarly === 3
     ? "resource/eui_skins/web/role/wordFormula/WordFormulaShowInfoViewSkin.exml"
     : "resource/eui_skins/web/role/wordFormula/WordFormulaViewSkin.exml")
+  : fourimagesArg
+  ? (fourimagesCaseEarly === 1
+    ? "resource/eui_skins/web/role/fourImages/FourImagesItemViewSkin.exml"
+    : fourimagesCaseEarly === 2
+    ? "resource/eui_skins/web/role/fourImages/FourImageLevelUpWinSkin.exml"
+    : fourimagesCaseEarly === 3
+    ? "resource/eui_skins/web/role/fourImages/FourImagesShowInfoViewSkin.exml"
+    : fourimagesCaseEarly === 4
+    ? "resource/eui_skins/web/role/fourImages/FourImagesStarViewSkin.exml"
+    : fourimagesCaseEarly === 5
+    ? "resource/eui_skins/web/role/fourImages/FourImagesLevelViewSkin.exml"
+    : fourimagesCaseEarly === 6
+    ? "resource/eui_skins/web/role/fourImages/FourImagesInfoLevelViewSkin.exml"
+    : "resource/eui_skins/web/role/fourImages/FourImagesViewSkin.exml")
   : friendmiscArg
   ? (friendmiscCaseEarly === 1
     ? "resource/eui_skins/web/friend/FriendBlackListItemSkin.exml"
@@ -5049,6 +5078,69 @@ const buildWordFormulaSample = (page) => {
     event: "initMyRoleView", params: base,
     prev: init });
 };
+// fourimages=sample[0-6|-empty]:
+// 真实 FourStarsConfig (4 部位 x 41 行
+// lv0-40) 注入 (0=四象面板 lv1/无行/40/0,
+// 1=四象格 pos1 lv1, 2=升阶窗 pos1,
+// 3=提示 pos1 lv1, 4=星格 setData(1),
+// 5=Level 死皮肤, 6=InfoLevel 死皮肤;
+// 等级/拥有数合成, 属性串占位显形)。
+const fourimagesSample = !!fourimagesArg;
+const fourimagesCase = fourimagesCaseEarly;
+let fourimagesDataV = null;
+const buildFourImagesSample = (page) => {
+  if (page === -1)
+    return fourImagesSkinData({});
+  const raw = fourimagesRaw ?? {};
+  const config = raw.FourStarsConfig ?? null;
+  const base = { config,
+    levels: { 1: 1, 2: null, 3: 40, 4: 0 },
+    otherLevels: { 1: 2, 2: 1, 3: null, 4: 0 },
+    owned: {},
+    attrib: {} };
+  // 拥有数: 首部位下一级材料给足, 其余 0
+  for (const c of config?.[1]?.[2]?.cost ?? [])
+    base.owned[`${c.type}:${c.id}`] = c.count;
+  if (page === 1) {
+    const u = fourImagesSkinData({
+      skin: "FourImagesItemViewSkin",
+      event: "updateData",
+      params: { ...base, pos: 1 } });
+    return fourImagesSkinData({
+      skin: "FourImagesItemViewSkin",
+      event: "setData",
+      params: { ...base, pos: 1, other: 0 },
+      prev: u });
+  }
+  if (page === 2) {
+    const init = fourImagesSkinData({
+      skin: "FourImageLevelUpWinSkin",
+      event: "initUI", params: base });
+    return fourImagesSkinData({
+      skin: "FourImageLevelUpWinSkin",
+      event: "open", params: base, prev: init });
+  }
+  if (page === 3)
+    return fourImagesSkinData({
+      skin: "FourImagesShowInfoViewSkin",
+      event: "updateStr",
+      params: { ...base, pos: 1, type: 0 } });
+  if (page === 4)
+    return fourImagesSkinData({
+      skin: "FourImagesStarViewSkin",
+      event: "setData",
+      params: { ...base, value: 1 } });
+  if (page === 5)
+    return fourImagesSkinData({
+      skin: "FourImagesLevelViewSkin",
+      event: "init", params: base });
+  if (page === 6)
+    return fourImagesSkinData({
+      skin: "FourImagesInfoLevelViewSkin",
+      event: "init", params: base });
+  return fourImagesSkinData({
+    event: "init", params: base });
+};
 // fubenrank=sample[0-4|-empty]:
 // 真实 ActivitiesConf/PActivitiesConf/
 // ActivitiesShowConf + Activity<Type>
@@ -5253,6 +5345,7 @@ let bagmiscRaw = null;
 let friendmiscRaw = null;
 let activitywarRaw = null;
 let wordformulaRaw = null;
+let fourimagesRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -5330,7 +5423,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || bagmiscSample
         || friendmiscSample
         || activitywarSample
-        || wordformulaSample)
+        || wordformulaSample
+        || fourimagesSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -5357,6 +5451,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   friendmiscRaw = pkg.raw;
   activitywarRaw = pkg.raw;
   wordformulaRaw = pkg.raw;
+  fourimagesRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -9344,6 +9439,20 @@ if (wordformulaSample) {
     wordFormulaListItemsFor(
       wordformulaDataV);
 }
+if (fourimagesSample) {
+  if (fourimagesCase !== -1
+      && !fourimagesRaw) {
+    console.error(
+      "fourimages=sample 需 config.xml");
+    process.exit(2);
+  }
+  fourimagesDataV =
+    buildFourImagesSample(
+      fourimagesCase);
+  effectiveListItemsFor =
+    fourImagesListItemsFor(
+      fourimagesDataV);
+}
 if (fubenrankSample) {
   if (fubenrankCase !== -1
       && !fubenrankRaw) {
@@ -9948,6 +10057,10 @@ if (activitywarDataV) {
 if (wordformulaDataV) {
   applyWordFormulaSkinData(probe,
     wordformulaDataV, { resIndex });
+}
+if (fourimagesDataV) {
+  applyFourImagesSkinData(probe,
+    fourimagesDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -10557,6 +10670,11 @@ const wordformulaStats =
   wordformulaDataV
   ? applyWordFormulaSkinData(list,
       wordformulaDataV, { resIndex })
+  : null;
+const fourimagesStats =
+  fourimagesDataV
+  ? applyFourImagesSkinData(list,
+      fourimagesDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -14389,6 +14507,33 @@ if (bagmiscStats) {
     + ` 未赋值`
     + ` ${bagmiscStats.unassigned}`
     + ` 宿主缺失 ${bagmiscStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (fourimagesStats) {
+  const fd = fourimagesDataV;
+  console.log(`fourimages样本: case`
+    + ` ${fourimagesCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` 标题${fd.title ?? ""}`
+    + ` 列表${fourimagesStats.listCount}`
+    + ` 配置${JSON.stringify(fd.configCounts)}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`fourimages赋值: source命中`
+    + ` ${fourimagesStats.sourceHit}`
+    + ` 缺失`
+    + ` ${fourimagesStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${fourimagesStats.unassigned}`
+    + ` 宿主缺失 ${fourimagesStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
