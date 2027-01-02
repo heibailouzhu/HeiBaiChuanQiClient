@@ -11605,3 +11605,70 @@
   /交互层/像素对照; 分发签名/UI 双套/
   网页版去留等楼主拍板项不擅自决定、
   不重复催问。
+- openServerGift 目录三皮肤 1:1 赋值层
+  (2027-01-02, 1:1 界面重写第一百六十二步):
+  OpenServerGiftWinSkin+OpenServerGiftViewSkin
+  +OpenServerGiftItemSkin (web/openServerGift
+  开服好礼父窗+礼包面板+礼包项)。盘点: EXML
+  共 615, 类名未提及者本步前复算 177 (含
+  allPlatformFuli 渠道 64 只登记不推进;
+  三皮肤上一步下一步候选已提及), 本步后仍
+  177 (下一步候选 Investment/SevenDayLogin
+  四皮肤亦已提及, 无新增扣减)。宿主核旧:
+  WinSkin (1027x690, EXML 引用 0/JS 1) 宿主
+  OpenServerGiftWin 页签父窗, ViewSkin
+  (707x538, EXML 0/JS 1) 宿主
+  OpenServerGiftView 礼包面板, ItemSkin
+  (142x227, EXML 1/JS 0) 宿主
+  OpenServerGiftItemView。怪癖照录: Win
+  open arg 全忽略/updatePag 每次重建面板
+  (项缺失旧面板残留、定义缺失已关引用不
+  置空)/close 后 selectIdx=null 致
+  selectedIndex 赋 null/页签项 redpoint
+  真但 info 缺失红点恒隐且投资判 info.id
+  非 actId; View buyImg 皮肤默认显、
+  state1 已购/2 可购/0 未开启 (配置行或
+  BuyDayLmt 缺失落 0、times 缺失落 2)、
+  排序 state 降序、listInfo 空读 [0].isVis
+  抛且旧列表残留、cdTime=0 不启定时残留/
+  负值照启清空、state0 点击全忽略、
+  lastSelected 越界抛、updateView 按
+  GiftBoxNum 扫描与礼包项按键查可分叉、
+  无匹配详情残留、price 缺失图标已赋后抛、
+  send_25_1 cBuy=12 只透出 (真实 type
+  10002=Discount writeByte); Item state1
+  遮罩+已购买同显、data 假全残留、配置行
+  缺失图标标题残留、actlogo 缺失拼
+  undefined。真实配置 (check 注入不入仓):
+  ActivityOpenServiceConf 10 页签
+  10028-10034/10004/10023/10024 全无
+  openlimit/redpoint (新充七行与锻造好礼
+  无 conf 行), 开服礼包 10023 在
+  PActivitiesConf type 10002,
+  Activity10002Config[10023] 6 行
+  BuyDayLmt 1/1/1/2/3/4、price
+  498/680/518/388/999/999。新增 35 项测试,
+  切片 ?skin=opengift skinpage0-2
+  (0=View 面板, 1=Win, 2=Item), check
+  opengift=sample[0-2|-empty]。真实核对:
+  sample 节点92/Image 命中52缺失0/未赋值0/
+  越界16 礼包6 状态序 2:2,3:2,4:2,1:1,5:0,
+  6:0 当前礼包2 金额680, sample1 节点65/
+  命中27/未赋值2/越界5 页签10选中0
+  panelActId10028, sample2 节点8/命中6/
+  未赋值0/越界1, sample-empty 节点20/命中6/
+  未赋值9/越界0; opensports 回归不变
+  (节点136/命中28/未赋值2/越界56)。全套
+  1912/1912 (1877+35), 未 live 复连,
+  像素对照仍待 (无 chromium)。未核清:
+  qYVI 内层、ItemBase 项渲染、页签项
+  ActivityPayButtonSkin 其余赋值、
+  isCheckOpen 内层、HFTK 观察去重、
+  info.times 服务端语义。下一步候选
+  (只本体): openServer 余下 Investment
+  两皮肤 (InvestmentItemSkin/
+  InvestmentViewSkin) 与 SevenDayLogin
+  两皮肤 (SevenDayItemViewSkin/
+  SevenDayLoginViewSkin)/交互层/像素对照;
+  分发签名/UI 双套/网页版去留等楼主拍板项
+  不擅自决定、不重复催问。

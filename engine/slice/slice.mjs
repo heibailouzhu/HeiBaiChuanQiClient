@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto|setupdropdown|teammainadd|crystalidentify|growway|timing|magicbossinfo|shopbatchbuy|dimensionboss|activitywelfare|onlinerewardstips|vipprivilege|roleexchange|roleequip|newring|halidom|ringicon|opentreasure|opensports 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto|setupdropdown|teammainadd|crystalidentify|growway|timing|magicbossinfo|shopbatchbuy|dimensionboss|activitywelfare|onlinerewardstips|vipprivilege|roleexchange|roleequip|newring|halidom|ringicon|opentreasure|opensports|opengift 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -450,6 +450,11 @@ import { openServerSportsSkinData,
   applyOpenServerSportsSkinData,
   openServerSportsSkinSignature }
   from "../src/open_server_sports_skin_data.mjs";
+import { openServerGiftSkinData,
+  openServerGiftListItemsFor,
+  applyOpenServerGiftSkinData,
+  openServerGiftSkinSignature }
+  from "../src/open_server_gift_skin_data.mjs";
 import { secretLandSkinData,
   secretLandListItemsFor,
   applySecretLandSkinData,
@@ -1037,7 +1042,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "halidom",
   "ringicon",
   "opentreasure",
-  "opensports"]
+  "opensports",
+  "opengift"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -6033,6 +6039,32 @@ const buildOpenSportsSkinData = (page) => {
     params: { actId: 91002,
       serverTimeMs: 1700000000000 } });
 };
+// opengift 三皮肤覆盖层数据:
+// ?skinpage=0/1/2 样本 (0=View 礼包面板
+// 合成活动, 1=Win 父窗, 2=Item 礼包项;
+// 真实配置 check 注入)。
+const buildOpenGiftSkinData = (page) => {
+  const p = page === 1 || page === "1" ? 1
+    : page === 2 || page === "2" ? 2 : 0;
+  if (p === 1)
+    return openServerGiftSkinData({
+      skin: "OpenServerGiftWinSkin",
+      event: "open",
+      params: { activityInfos: {
+        92001: { endTime: 1700090061, info: [] },
+        92002: { endTime: 1700003600,
+          info: [] } } } });
+  if (p === 2)
+    return openServerGiftSkinData({
+      skin: "OpenServerGiftItemSkin",
+      event: "dataChanged",
+      params: { data: { giftId: 2, state: 2,
+        actID: 92001, isVis: true } } });
+  return openServerGiftSkinData({
+    event: "open",
+    params: { arg: [92001],
+      serverTimeMs: 1700000000000 } });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -6207,6 +6239,8 @@ const checkSkinRebuild = (now) => {
         === "opentreasure"
       || skinKind
         === "opensports"
+      || skinKind
+        === "opengift"
       ) {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
@@ -6486,6 +6520,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "opensports"
         ? buildOpenSportsSkinData(
             params.get("skinpage"))
+      : skinKind === "opengift"
+        ? buildOpenGiftSkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -6723,6 +6760,8 @@ const checkSkinRebuild = (now) => {
         ? openServerTreasureSkinSignature(data)
       : skinKind === "opensports"
         ? openServerSportsSkinSignature(data)
+      : skinKind === "opengift"
+        ? openServerGiftSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -7088,6 +7127,12 @@ if (skinInfo.enabled) {
                       : params.get("skinpage") === "2"
                       ? "resource/eui_skins/web/openServerSports/OpenServerSportsItemSkin.exml"
                       : "resource/eui_skins/web/openServerSports/OpenServerSportsViewSkin.exml")
+                  : skinKind === "opengift"
+                    ? (params.get("skinpage") === "1"
+                      ? "resource/eui_skins/web/openServerGift/OpenServerGiftWinSkin.exml"
+                      : params.get("skinpage") === "2"
+                      ? "resource/eui_skins/web/openServerGift/Gift/OpenServerGiftItemSkin.exml"
+                      : "resource/eui_skins/web/openServerGift/Gift/OpenServerGiftViewSkin.exml")
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "recharge"
@@ -7336,6 +7381,8 @@ if (skinInfo.enabled) {
         === "opentreasure"
       || skinKind
         === "opensports"
+      || skinKind
+        === "opengift"
       ) {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
@@ -7615,6 +7662,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "opensports"
           ? buildOpenSportsSkinData(
+              params.get("skinpage"))
+        : skinKind === "opengift"
+          ? buildOpenGiftSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -7928,6 +7978,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "opensports"
           ? openServerSportsSkinSignature(
+              listData)
+        : skinKind === "opengift"
+          ? openServerGiftSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -8279,6 +8332,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "opensports"
                     ? openServerSportsListItemsFor(
+                        data)
+                  : skinKind === "opengift"
+                    ? openServerGiftListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -8724,6 +8780,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "opensports"
                     ? applyOpenServerSportsSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "opengift"
+                    ? applyOpenServerGiftSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -9242,6 +9301,8 @@ if (skinInfo.enabled) {
                       ? "OpenTreasure"
                       : skinKind === "opensports"
                       ? "OpenSports"
+                      : skinKind === "opengift"
+                      ? "OpenGift"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -9980,6 +10041,13 @@ if (skinInfo.enabled) {
           + ` 宿主${data.host}`
           + ` 分支${data.branch}`
           + ` 行${data.sportsItems?.length ?? 0}`
+          + ` 页签${data.tabs?.length ?? 0}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "opengift" && data
+        ? ` opengift ${data.skinName}`
+          + ` 宿主${data.host}`
+          + ` 分支${data.branch}`
+          + ` 礼包${data.giftItems?.length ?? 0}`
           + ` 页签${data.tabs?.length ?? 0}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "recyclewin" && data

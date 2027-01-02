@@ -122,6 +122,7 @@
 //     ringicon=sample[0-2|-empty] /
 //     opentreasure=sample[0-2|-empty] /
 //     opensports=sample[0-2|-empty] /
+//     opengift=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -319,6 +320,10 @@ import { openServerSportsSkinData,
   openServerSportsListItemsFor,
   applyOpenServerSportsSkinData }
   from "../src/open_server_sports_skin_data.mjs";
+import { openServerGiftSkinData,
+  openServerGiftListItemsFor,
+  applyOpenServerGiftSkinData }
+  from "../src/open_server_gift_skin_data.mjs";
 import { secretLandSkinData,
   secretLandListItemsFor,
   applySecretLandSkinData }
@@ -1224,7 +1229,23 @@ const opensportsCaseEarly =
   ? -1
   : Number(opensportsArg?.slice(
       "opensports=sample".length)) || 0;
-const skinRel = opensportsArg
+const opengiftArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "opengift=sample"));
+const opengiftCaseEarly =
+  opengiftArg
+    === "opengift=sample-empty"
+  ? -1
+  : Number(opengiftArg?.slice(
+      "opengift=sample".length)) || 0;
+const skinRel = opengiftArg
+  ? (opengiftCaseEarly === 1
+    ? "resource/eui_skins/web/openServerGift/OpenServerGiftWinSkin.exml"
+    : opengiftCaseEarly === 2
+    ? "resource/eui_skins/web/openServerGift/Gift/OpenServerGiftItemSkin.exml"
+    : "resource/eui_skins/web/openServerGift/Gift/OpenServerGiftViewSkin.exml")
+  : opensportsArg
   ? (opensportsCaseEarly === 1
     ? "resource/eui_skins/web/openServerSports/OpenServerSportsWinSkin.exml"
     : opensportsCaseEarly === 2
@@ -4367,6 +4388,60 @@ const buildOpenSportsSample = (page) => {
       actId: 10213, serverTimeMs: now,
       activityInfos } });
 };
+// opengift=sample[0-2|-empty]:
+// 真实 ActivityOpenServiceConf /
+// Activity10002Config 注入 (0=View
+// 开服礼包 10023 六礼包, 1=Win 十页签,
+// 2=Item 10023 第2礼包可购)。
+const opengiftSample = !!opengiftArg;
+const opengiftCase = opengiftCaseEarly;
+let opengiftDataV = null;
+const buildOpenGiftSample = (page) => {
+  if (page === -1)
+    return openServerGiftSkinData({});
+  const raw = opengiftRaw ?? {};
+  const openService = raw.ActivityOpenServiceConf;
+  const confs = {};
+  const rowsByAct = {};
+  const activityInfos = {};
+  const now = 1700000000000;
+  for (const row of Object.values(openService ?? {})) {
+    const conf = raw.ActivitiesConf?.[row.actId]
+      ?? raw.PActivitiesConf?.[row.actId]
+      ?? raw.ActivitiesShowConf?.[row.actId];
+    confs[row.actId] = conf ?? null;
+    const tbl = conf
+      ? raw[`Activity${conf.ActivityType}Config`]
+      : null;
+    rowsByAct[row.actId] = tbl
+      ? tbl[row.actId] ?? tbl : null;
+    activityInfos[row.actId] = {
+      endTime: now / 1000 + 90061, info: [] };
+  }
+  const counts = { openService, rowsByAct };
+  if (page === 1)
+    return openServerGiftSkinData({
+      skin: "OpenServerGiftWinSkin",
+      event: "open",
+      params: { ...counts, confs,
+        activityInfos } });
+  if (page === 2)
+    return openServerGiftSkinData({
+      skin: "OpenServerGiftItemSkin",
+      event: "dataChanged",
+      params: { ...counts, confs, rowsByAct,
+        data: { giftId: 2, state: 2,
+          actID: 10023, isVis: true } } });
+  activityInfos[10023] = {
+    endTime: now / 1000 + 90061,
+    info: [1, 2, 3, 4, 5, 6].map((id) => ({
+      id, times: id === 1 ? 0 : 1 })) };
+  return openServerGiftSkinData({
+    event: "open",
+    params: { ...counts, confs, rowsByAct,
+      arg: [10023], sectionOpenDay: 2,
+      serverTimeMs: now, activityInfos } });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -4472,6 +4547,7 @@ let halidomRaw = null;
 let ringiconRaw = null;
 let opentreasureRaw = null;
 let opensportsRaw = null;
+let opengiftRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -4541,7 +4617,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || halidomSample
         || ringiconSample
         || opentreasureSample
-        || opensportsSample)
+        || opensportsSample
+        || opengiftSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4560,6 +4637,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   ringiconRaw = pkg.raw;
   opentreasureRaw = pkg.raw;
   opensportsRaw = pkg.raw;
+  opengiftRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -8449,6 +8527,20 @@ if (opensportsSample) {
     openServerSportsListItemsFor(
       opensportsDataV);
 }
+if (opengiftSample) {
+  if (opengiftCase !== -1
+      && !opengiftRaw) {
+    console.error(
+      "opengift=sample 需 config.xml");
+    process.exit(2);
+  }
+  opengiftDataV =
+    buildOpenGiftSample(
+      opengiftCase);
+  effectiveListItemsFor =
+    openServerGiftListItemsFor(
+      opengiftDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -9007,6 +9099,10 @@ if (opentreasureDataV) {
 if (opensportsDataV) {
   applyOpenServerSportsSkinData(probe,
     opensportsDataV, { resIndex });
+}
+if (opengiftDataV) {
+  applyOpenServerGiftSkinData(probe,
+    opengiftDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -9576,6 +9672,11 @@ const opensportsStats =
   opensportsDataV
   ? applyOpenServerSportsSkinData(list,
       opensportsDataV, { resIndex })
+  : null;
+const opengiftStats =
+  opengiftDataV
+  ? applyOpenServerGiftSkinData(list,
+      opengiftDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -13246,6 +13347,41 @@ if (opensportsStats) {
     + ` 未赋值`
     + ` ${opensportsStats.unassigned}`
     + ` 宿主缺失 ${opensportsStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (opengiftStats) {
+  const fd = opengiftDataV;
+  console.log(`opengift样本: case`
+    + ` ${opengiftCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` panelActId${fd.panelActId ?? "-"}`
+    + ` 礼包${fd.giftItems?.length ?? 0}`
+    + ` 状态${fd.giftItems?.map(
+        (g) => `${g.giftId}:${g.state}`)
+        .join(",") ?? "-"}`
+    + ` 页签${fd.tabs?.length ?? 0}`
+    + ` 选中${fd.selectedIndex ?? "-"}`
+    + ` 当前礼包${fd.curItemData?.giftId ?? "-"}`
+    + ` 金额${fd.parts?.giftMoney?.text ?? "-"}`
+    + ` 配置页签${fd.configCounts?.tabActIds?.join(",") ?? "-"}`
+    + ` 行数${JSON.stringify(fd.configCounts?.rowCounts ?? null)}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`opengift赋值: source命中`
+    + ` ${opengiftStats.sourceHit}`
+    + ` 缺失`
+    + ` ${opengiftStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${opengiftStats.unassigned}`
+    + ` 宿主缺失 ${opengiftStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
