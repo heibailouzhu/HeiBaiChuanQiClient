@@ -11672,3 +11672,78 @@
   SevenDayLoginViewSkin)/交互层/像素对照;
   分发签名/UI 双套/网页版去留等楼主拍板项
   不擅自决定、不重复催问。
+- openServerGift/Investment 目录两皮肤
+  1:1 赋值层
+  (2027-01-02, 1:1 界面重写第一百六十三步):
+  InvestmentViewSkin+InvestmentItemSkin
+  (web/openServerGift/Investment 开服投资
+  面板+登录天数项; 本体活动非渠道)。
+  盘点: EXML 共 615, 类名未提及者本步前
+  177 (含 allPlatformFuli 渠道 64 只登记
+  不推进; 两皮肤上一步下一步候选已提及),
+  本步后仍 177 (下一步候选 SevenDayLogin
+  两皮肤亦已提及, 无新增扣减)。宿主核旧:
+  ViewSkin (707x538, EXML 引用 0/JS 1)
+  宿主 InvestmentView, ItemSkin
+  (700x115, EXML 1/JS 0) 宿主
+  InvestmentItemView。入口不在
+  ActivityOpenServiceConf 页签表, 在
+  ActivityPayConf[1][150] actId10006
+  openlimit level999 (父窗判定 pending)。
+  怪癖照录: View arg 假 actId 残留且
+  actId0 跳 conf 仍绑仍刷新、conf 缺失
+  读 description 抛在绑 receiveBtn 前、
+  description 假 actDesc 残留、横幅取
+  首个 consume 行 (空数组读 [0].count
+  抛、无 consume 残留「0」)、
+  buyBannerDay「5」/buyBannerImg/
+  redPoint 从不赋值、info 缺失旧列表与
+  时间残留、cdTime=0 不启定时残留/负值
+  清空、未购 buyGrp 显+高245+buyText 显
+  且 buyText 从不回隐、BuyTime 与
+  egret timer 比 >>0 截断且已过 buyTime
+  残留、配置缺失恒 5 项/空表零项/键不
+  连续按 index1..keys、DayInfo 读
+  index 位、send_25_1 cBuyInvestment=13
+  无载荷只透出; Item receiveImg 皮肤
+  默认显、info 缺失显隐 label 残留仅
+  enabled/redPoint/curDay 重置、已领
+  label 色残留、未达标 (LoginDay 缺失
+  亦落) 禁用+「未达标」0xb9b9b9、达标
+  红点+「领取奖励」0xf0c896、未购双隐、
+  配置行缺失 rewards 残留、data 假全
+  残留、onTouch cReceiveInvestment=14
+  [index] 只透出 (type10006 writeByte)。
+  真实配置 (check 注入不入仓):
+  PActivitiesConf[10006] type10006
+  Duration9 description 非空,
+  Activity10006Config[10006] 5 行
+  needDays1-5 consume 元宝各 1000
+  GiftTable 各 4 件 buyDayLmt7。新增
+  30 项测试, 切片 ?skin=invest
+  skinpage0-2 (0=View 未购, 1=View 已购,
+  2=Item), check
+  invest=sample[0-2|-empty]。真实核对:
+  sample 节点125/Image 命中21缺失0/
+  未赋值3/越界30 天数项5 状态
+  1:1,2:0,3:0,4:0,5:0 横幅1000/1000
+  buyGrp 显高245, sample1 节点125/
+  命中21/未赋值5/越界30 buyGrp 隐高372,
+  sample2 节点54/命中23/未赋值0/越界0
+  奖励4, sample-empty 节点30/命中6/
+  未赋值13/越界0; opengift 回归不变
+  (节点92/命中52/未赋值0/越界16)。
+  全套 1942/1942 (1912+30), 未 live
+  复连, 像素对照仍待 (无 chromium)。
+  未核清: qYVI 内层、ItemBase 项渲染、
+  ActivityPayConf 父窗 openlimit 判定、
+  HFTK 观察去重、info.IsBuy/LoginDay/
+  DayInfo/BuyTime 服务端语义、
+  GiftTable 缺失 ArrayCollection 内层、
+  BitmapLabel 测宽。下一步候选
+  (只本体): openServer 余下
+  SevenDayLogin 两皮肤
+  (SevenDayItemViewSkin/
+  SevenDayLoginViewSkin)/交互层/像素对照;
+  分发签名/UI 双套/网页版去留等楼主拍板项
+  不擅自决定、不重复催问。
