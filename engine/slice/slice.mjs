@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto|setupdropdown|teammainadd|crystalidentify|growway|timing|magicbossinfo|shopbatchbuy|dimensionboss|activitywelfare|onlinerewardstips|vipprivilege|roleexchange|roleequip|newring|halidom|ringicon|opentreasure|opensports|opengift|invest|sevenday 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto|setupdropdown|teammainadd|crystalidentify|growway|timing|magicbossinfo|shopbatchbuy|dimensionboss|activitywelfare|onlinerewardstips|vipprivilege|roleexchange|roleequip|newring|halidom|ringicon|opentreasure|opensports|opengift|invest|sevenday|fubenrank 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -460,6 +460,11 @@ import { investmentSkinData,
   applyInvestmentSkinData,
   investmentSkinSignature }
   from "../src/investment_skin_data.mjs";
+import { fubenRankSkinData,
+  fubenRankListItemsFor,
+  applyFubenRankSkinData,
+  fubenRankSkinSignature }
+  from "../src/fuben_rank_skin_data.mjs";
 import { sevenDayLoginSkinData,
   sevenDayLoginListItemsFor,
   applySevenDayLoginSkinData,
@@ -1055,7 +1060,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "opensports",
   "opengift",
   "invest",
-  "sevenday"]
+  "sevenday",
+  "fubenrank"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -6125,6 +6131,60 @@ const buildSevenDaySkinData = (page) => {
         info: { dayInfo: 0xfe,
           loginDay: 7 } } } : {}) } });
 };
+// fubenrank 五皮肤覆盖层数据:
+// ?skinpage=0-4 样本 (0=父窗 actId38,
+// 1=排行页四行, 2=奖励页 rankAward 行,
+// 3=排行行第1名, 4=奖励行; 真实配置
+// check 注入)。
+const buildFubenRankSkinData = (page) => {
+  const p = ["1","2","3","4"].includes(
+    String(page)) ? Number(page) : 0;
+  const rows = [
+    { rank: 1, name: "合成甲", level: 1000,
+      playerId: 11 },
+    { rank: 2, name: "合成乙", level: 900,
+      playerId: 12 },
+    { rank: 3, name: "合成丙", level: 800,
+      playerId: 13 },
+    { rank: 4, name: "合成丁", level: 700,
+      playerId: 14 }];
+  if (p === 1) {
+    const open = fubenRankSkinData({
+      skin: "FubenRankPagSkin", event: "open",
+      params: { arg: [38],
+        currentActConf: { ActivityType: 26 } } });
+    return fubenRankSkinData({
+      skin: "FubenRankPagSkin",
+      event: "setRankListData",
+      params: { arg: [1008, { list: rows }] },
+      prev: open });
+  }
+  if (p === 2)
+    return fubenRankSkinData({
+      skin: "FubenScoreSkin", event: "open",
+      params: { arg: [[
+        { rank: "1", value: 1, awards: [
+          { id: 261, type: 0, count: 1 }] },
+        { rank: "2", value: 2, awards: [
+          { id: 421, type: 0, count: 2 }] },
+        { rank: "参与奖", awards: [
+          { id: 1239, type: 0, count: 1 }] }],
+        "排名", "奖励"] } });
+  if (p === 3)
+    return fubenRankSkinData({
+      skin: "FubenRankItemSkin",
+      event: "dataChanged",
+      params: { data: rows[0], itemIndex: 0 } });
+  if (p === 4)
+    return fubenRankSkinData({
+      skin: "FubenScoreItemSkin",
+      event: "dataChanged",
+      params: { itemIndex: 0, data: {
+        rank: "1", value: 1, awards: [
+          { id: 261, type: 0, count: 1 }] } } });
+  return fubenRankSkinData({ event: "open",
+    params: { arg: [700, 4, 3, 38] } });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -6305,6 +6365,8 @@ const checkSkinRebuild = (now) => {
         === "invest"
       || skinKind
         === "sevenday"
+      || skinKind
+        === "fubenrank"
       ) {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
@@ -6593,6 +6655,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "sevenday"
         ? buildSevenDaySkinData(
             params.get("skinpage"))
+      : skinKind === "fubenrank"
+        ? buildFubenRankSkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -6836,6 +6901,8 @@ const checkSkinRebuild = (now) => {
         ? investmentSkinSignature(data)
       : skinKind === "sevenday"
         ? sevenDayLoginSkinSignature(data)
+      : skinKind === "fubenrank"
+        ? fubenRankSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -7215,6 +7282,16 @@ if (skinInfo.enabled) {
                     ? (params.get("skinpage") === "2"
                       ? "resource/eui_skins/web/openServerGift/sevenDay/SevenDayItemViewSkin.exml"
                       : "resource/eui_skins/web/openServerGift/sevenDay/SevenDayLoginViewSkin.exml")
+                  : skinKind === "fubenrank"
+                    ? (params.get("skinpage") === "1"
+                      ? "resource/eui_skins/web/fuben/FubenRankPagSkin.exml"
+                      : params.get("skinpage") === "2"
+                      ? "resource/eui_skins/web/fuben/FubenScoreSkin.exml"
+                      : params.get("skinpage") === "3"
+                      ? "resource/eui_skins/web/fuben/FubenRankItemSkin.exml"
+                      : params.get("skinpage") === "4"
+                      ? "resource/eui_skins/web/fuben/FubenScoreItemSkin.exml"
+                      : "resource/eui_skins/web/fuben/FubenRankSkin.exml")
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "recharge"
@@ -7469,6 +7546,8 @@ if (skinInfo.enabled) {
         === "invest"
       || skinKind
         === "sevenday"
+      || skinKind
+        === "fubenrank"
       ) {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
@@ -7757,6 +7836,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "sevenday"
           ? buildSevenDaySkinData(
+              params.get("skinpage"))
+        : skinKind === "fubenrank"
+          ? buildFubenRankSkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -8079,6 +8161,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "sevenday"
           ? sevenDayLoginSkinSignature(
+              listData)
+        : skinKind === "fubenrank"
+          ? fubenRankSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -8439,6 +8524,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "sevenday"
                     ? sevenDayLoginListItemsFor(
+                        data)
+                  : skinKind === "fubenrank"
+                    ? fubenRankListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -8893,6 +8981,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "sevenday"
                     ? applySevenDayLoginSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "fubenrank"
+                    ? applyFubenRankSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -9417,6 +9508,8 @@ if (skinInfo.enabled) {
                       ? "Invest"
                       : skinKind === "sevenday"
                       ? "SevenDay"
+                      : skinKind === "fubenrank"
+                      ? "FubenRank"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -10175,6 +10268,12 @@ if (skinInfo.enabled) {
           + ` 宿主${data.host}`
           + ` 分支${data.branch}`
           + ` 当前天${data.curIndex ?? 0}`
+        : skinKind === "fubenrank" && data
+        ? ` fubenrank ${data.skinName}`
+          + ` 宿主${data.host}`
+          + ` 分支${data.branch}`
+          + ` 标题${data.title ?? ""}`
+          + ` 未赋值${data.unassigned}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "recyclewin" && data
         ? ` 回收父壳标题${data.title}`

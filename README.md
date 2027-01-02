@@ -11814,3 +11814,99 @@
   像素对照/其余本体小皮肤盘点;
   分发签名/UI 双套/网页版去留等楼主
   拍板项不擅自决定、不重复催问。
+- web/fuben 排行/奖励五皮肤
+  1:1 赋值层
+  (2027-01-02, 1:1 界面重写第一百六十五步):
+  FubenRankSkin+FubenRankPagSkin+
+  FubenRankItemSkin+FubenScoreSkin+
+  FubenScoreItemSkin (副本活动积分排行
+  弹窗父窗+排行页+排行行+奖励页+奖励行;
+  本体非渠道; 同目录 FubenSkin 已做,
+  LabelSkinSkin/debugViewSkin 属
+  DebugView 调试窗不做; achievement
+  三皮肤此前已建模、MedalItemViewSkin
+  无宿主类, 故选本组)。
+  盘点: EXML 共 615, 此前口径类名
+  未提及 177, 本步按 README+docs30+
+  engine 全文复算本步前 178 (含
+  allPlatformFuli 渠道 64 只登记
+  不推进; 差 1 为算法差异如实记录,
+  提及法高估剩余), 本步后 173。
+  宿主核旧: RankSkin (456x580,
+  EXML 0/JS 1) FuBenRankView,
+  PagSkin (382x450, 0/1)
+  FubenRankPagView, RankItemSkin
+  (380x39, 0/1) FubenRankItemView,
+  ScoreSkin (382x450, 0/1)
+  FubenScoreView, ScoreItemSkin
+  (380x78, EXML 2/JS 1)
+  FubenScoreItemView。入口 FuBenView
+  查看排名/宝箱点击 open(我的积分,
+  我的排名, PActivity3=3,
+  currentActId 或沙巴克 26)。
+  怪癖照录: 父窗 e[2] 非 3 只复位
+  三标签其余残留、actId11/24/38
+  两页签否则三页签 (26 亦三)、
+  子页已创建切回不重开不重拉、
+  配置/rankAward 缺失奖励页已创建
+  但 open 不调用标签停皮肤默认、
+  killReward 分支 pagAry 从不含
+  经页签不可达、actId38 排名奖励
+  追加参与奖行、26 行会文案与
+  setLabVis 三页签显隐互斥、
+  selectedIndex 越界全隐标题残留、
+  pagAry null updatePag/close 抛;
+  排行页 list 皮肤 EXML 误写
+  FubenScoreItemSkin 运行时覆盖
+  FubenRankItemSkin、label3 运行时
+  角色名与皮肤静态角色名称不同、
+  定时器已存在不立即拉、sendRank
+  按活动类型映射 RankDetailType
+  (conf 缺失落 rtScore1001)、
+  setRankListData 类型白名单外
+  忽略旧列表残留、沙巴克排行
+  无条件替换; 排行行奇数行底图
+  bg_quyu_1、前三奖牌图+三色、
+  rank 缺失拼 undefined、逃脱
+  已逃脱覆盖积分、data 缺失抛;
+  奖励页 rankLabel0/1 从不赋值;
+  奖励行 rankImage 从不赋值前三
+  亦不显奖牌、numLabel 恒显
+  rank 优先 0 落 value、awards
+  数组复用移除后重建。真实配置
+  (check 注入不入仓): actId38
+  type26 rankAward5 行+partake
+  Award1 件, actId4 rankAward4/
+  phaseAward8, actId11 killaward1。
+  新增 32 项测试, 切片
+  ?skin=fubenrank skinpage0-4
+  (0=父窗 actId38, 1=排行页四行,
+  2=奖励页, 3=排行行, 4=奖励行),
+  check fubenrank=sample[0-4|-empty]。
+  真实核对: sample 节点27/Image
+  命中11缺失0/未赋值0/越界15
+  标题积分排行 两页签, sample1
+  节点31/命中10/未赋值0/越界2
+  排行行4, sample2 节点85/命中13/
+  未赋值2 (rankLabel0/1)/越界42
+  奖励行6 (5+参与奖), sample3
+  节点5/命中2/未赋值0/越界1,
+  sample4 节点15/命中7/未赋值1
+  (rankImage)/越界0, sample-empty
+  节点17/命中3/未赋值6/越界5;
+  sevenday 回归不变 (节点100/
+  命中62/未赋值0/越界1)。
+  全套 2004/2004 (1972+32),
+  未 live 复连, 像素对照
+  仍待 (无 chromium)。未核清:
+  setTitle 在 ViewBgWin4Skin 落点、
+  CommonTarBtnWinSkin2 项内结构、
+  ItemBase 项渲染、HFTK 观察去重、
+  KHNO 定时器存在判定、
+  ArrayCollection(undefined) 内层、
+  排行行服务端形状、EscapeRoleInfo
+  来源。下一步候选 (只本体):
+  web/friend 9 皮肤/web/bag 余下
+  4 皮肤/交互层/像素对照;
+  分发签名/UI 双套/网页版去留等楼主
+  拍板项不擅自决定、不重复催问。

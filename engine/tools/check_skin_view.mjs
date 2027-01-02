@@ -125,6 +125,7 @@
 //     opengift=sample[0-2|-empty] /
 //     invest=sample[0-2|-empty] /
 //     sevenday=sample[0-2|-empty] /
+//     fubenrank=sample[0-4|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -330,6 +331,10 @@ import { investmentSkinData,
   investmentListItemsFor,
   applyInvestmentSkinData }
   from "../src/investment_skin_data.mjs";
+import { fubenRankSkinData,
+  fubenRankListItemsFor,
+  applyFubenRankSkinData }
+  from "../src/fuben_rank_skin_data.mjs";
 import { sevenDayLoginSkinData,
   sevenDayLoginListItemsFor,
   applySevenDayLoginSkinData }
@@ -1269,7 +1274,27 @@ const sevendayCaseEarly =
   ? -1
   : Number(sevendayArg?.slice(
       "sevenday=sample".length)) || 0;
-const skinRel = sevendayArg
+const fubenrankArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "fubenrank=sample"));
+const fubenrankCaseEarly =
+  fubenrankArg
+    === "fubenrank=sample-empty"
+  ? -1
+  : Number(fubenrankArg?.slice(
+      "fubenrank=sample".length)) || 0;
+const skinRel = fubenrankArg
+  ? (fubenrankCaseEarly === 1
+    ? "resource/eui_skins/web/fuben/FubenRankPagSkin.exml"
+    : fubenrankCaseEarly === 2
+    ? "resource/eui_skins/web/fuben/FubenScoreSkin.exml"
+    : fubenrankCaseEarly === 3
+    ? "resource/eui_skins/web/fuben/FubenRankItemSkin.exml"
+    : fubenrankCaseEarly === 4
+    ? "resource/eui_skins/web/fuben/FubenScoreItemSkin.exml"
+    : "resource/eui_skins/web/fuben/FubenRankSkin.exml")
+  : sevendayArg
   ? (sevendayCaseEarly === 2
     ? "resource/eui_skins/web/openServerGift/sevenDay/SevenDayItemViewSkin.exml"
     : "resource/eui_skins/web/openServerGift/sevenDay/SevenDayLoginViewSkin.exml")
@@ -4576,6 +4601,97 @@ const buildSevenDaySample = (page) => {
           ? { dayInfo: 0xfe, loginDay: 7 }
           : { dayInfo: 2, loginDay: 2 } } } });
 };
+// fubenrank=sample[0-4|-empty]:
+// 真实 ActivitiesConf/PActivitiesConf/
+// ActivitiesShowConf + Activity<Type>
+// Config 注入 (0=父窗 actId38 两页签,
+// 1=排行页 actId38 四行合成排行,
+// 2=奖励页 actId38 rankAward+参与奖,
+// 3=排行行第1名, 4=奖励行首行)。
+const fubenrankSample = !!fubenrankArg;
+const fubenrankCase = fubenrankCaseEarly;
+let fubenrankDataV = null;
+const buildFubenRankSample = (page) => {
+  if (page === -1)
+    return fubenRankSkinData({});
+  const raw = fubenrankRaw ?? {};
+  const actId = 38;
+  const conf = raw.ActivitiesConf?.[actId]
+    ?? raw.PActivitiesConf?.[actId]
+    ?? raw.ActivitiesShowConf?.[actId]
+    ?? null;
+  const tbl = conf
+    ? raw[`Activity${conf.ActivityType}Config`]
+    : null;
+  const detail = tbl
+    ? (tbl[actId] ?? tbl) : null;
+  const counts = {
+    rankAward: detail?.rankAward
+      ? Object.keys(detail.rankAward).length
+      : null,
+    phaseAward: detail?.phaseAward
+      ? Object.keys(detail.phaseAward).length
+      : null,
+    killaward: detail?.killaward
+      ? Object.keys(detail.killaward).length
+      : null,
+    partakeAward: detail?.partakeAward?.length
+      ?? null,
+    actType: conf?.ActivityType ?? null };
+  const rows = [
+    { rank: 1, name: "合成甲", level: 1000,
+      playerId: 11 },
+    { rank: 2, name: "合成乙", level: 900,
+      playerId: 12 },
+    { rank: 3, name: "合成丙", level: 800,
+      playerId: 13 },
+    { rank: 4, name: "合成丁", level: 700,
+      playerId: 14 }];
+  if (page === 1) {
+    const open = fubenRankSkinData({
+      skin: "FubenRankPagSkin", event: "open",
+      params: { arg: [actId],
+        currentActConf: conf,
+        configCounts: counts } });
+    return fubenRankSkinData({
+      skin: "FubenRankPagSkin",
+      event: "setRankListData",
+      params: { arg: [1008, { list: rows }],
+        configCounts: counts },
+      prev: open });
+  }
+  if (page === 2) {
+    const awardRows = detail?.rankAward
+      ? Object.values(detail.rankAward) : [];
+    if (detail?.partakeAward)
+      awardRows.push({ rank: "参与奖",
+        awards: detail.partakeAward });
+    return fubenRankSkinData({
+      skin: "FubenScoreSkin", event: "open",
+      params: { arg: [awardRows, "排名", "奖励"],
+        configCounts: counts } });
+  }
+  if (page === 3)
+    return fubenRankSkinData({
+      skin: "FubenRankItemSkin",
+      event: "dataChanged",
+      params: { data: rows[0], itemIndex: 0,
+        configCounts: counts } });
+  if (page === 4) {
+    const first = detail?.rankAward
+      ? Object.values(detail.rankAward)[0]
+      : null;
+    return fubenRankSkinData({
+      skin: "FubenScoreItemSkin",
+      event: "dataChanged",
+      params: { data: first, itemIndex: 0,
+        configCounts: counts } });
+  }
+  return fubenRankSkinData({ event: "open",
+    params: { arg: [700, 4, 3, actId],
+      detailConf: detail,
+      configCounts: counts } });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -4684,6 +4800,7 @@ let opensportsRaw = null;
 let opengiftRaw = null;
 let investRaw = null;
 let sevendayRaw = null;
+let fubenrankRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -4756,7 +4873,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || opensportsSample
         || opengiftSample
         || investSample
-        || sevendaySample)
+        || sevendaySample
+        || fubenrankSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4778,6 +4896,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   opengiftRaw = pkg.raw;
   investRaw = pkg.raw;
   sevendayRaw = pkg.raw;
+  fubenrankRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -8709,6 +8828,20 @@ if (sevendaySample) {
     sevenDayLoginListItemsFor(
       sevendayDataV);
 }
+if (fubenrankSample) {
+  if (fubenrankCase !== -1
+      && !fubenrankRaw) {
+    console.error(
+      "fubenrank=sample 需 config.xml");
+    process.exit(2);
+  }
+  fubenrankDataV =
+    buildFubenRankSample(
+      fubenrankCase);
+  effectiveListItemsFor =
+    fubenRankListItemsFor(
+      fubenrankDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -9279,6 +9412,10 @@ if (investDataV) {
 if (sevendayDataV) {
   applySevenDayLoginSkinData(probe,
     sevendayDataV, { resIndex });
+}
+if (fubenrankDataV) {
+  applyFubenRankSkinData(probe,
+    fubenrankDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -9863,6 +10000,11 @@ const sevendayStats =
   sevendayDataV
   ? applySevenDayLoginSkinData(list,
       sevendayDataV, { resIndex })
+  : null;
+const fubenrankStats =
+  fubenrankDataV
+  ? applyFubenRankSkinData(list,
+      fubenrankDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -13635,6 +13777,36 @@ if (sevendayStats) {
     + ` 未赋值`
     + ` ${sevendayStats.unassigned}`
     + ` 宿主缺失 ${sevendayStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (fubenrankStats) {
+  const fd = fubenrankDataV;
+  console.log(`fubenrank样本: case`
+    + ` ${fubenrankCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` actId${fd.actId ?? fd.pagActId}`
+    + ` 标题${fd.title ?? ""}`
+    + ` 页签${JSON.stringify(fd.tabData)}`
+    + ` 排行行${fd.rankRows?.length ?? 0}`
+    + ` 奖励行${fd.scoreRows?.length ?? 0}`
+    + ` 配置${JSON.stringify(fd.configCounts)}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`fubenrank赋值: source命中`
+    + ` ${fubenrankStats.sourceHit}`
+    + ` 缺失`
+    + ` ${fubenrankStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${fubenrankStats.unassigned}`
+    + ` 宿主缺失 ${fubenrankStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
