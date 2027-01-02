@@ -12,7 +12,7 @@
 // 切清单 manifest-<图小写>.json (同目录, ?manifestDir= 可改目录; 清单
 // 须先用 make_slice_manifest 生成), 切失败保留当前图并在 HUD/状态栏警告。
 // 皮肤覆盖层:?skin=mainbottom|achievement|achievedetail|mail|
-// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto|setupdropdown|teammainadd|crystalidentify|growway|timing|magicbossinfo|shopbatchbuy|dimensionboss|activitywelfare|onlinerewardstips|vipprivilege|roleexchange|roleequip|newring|halidom|ringicon|opentreasure|opensports|opengift|invest 加载对应 EXML 按绘制清单
+// friend|team|guild|bag|warehouse|shop|role|title|strengthen|fashion|bless|circle|meridian|skill|ghost|soldiersoul|task|setting|chat|boss|privatedeals|rolepet|rule|tradeline|fuben|activitycopies|worship|rank|flyshoes|vip|cumulativeonline|donationrank|firstcharge|secondcharge|onlinerewards|secretland|autorevive|mapmax|mapmini|call|violent|bossbox|washredname|shabakrewards|npc|recharge|rechargerequest|forge|forgerecord|forgerecycle|forgerefining|forgeupstar|forgesynthesis|forgewin|baptismwin|recyclewin|tipsskilldesc|tipsmoney|tipsbuff|tipsdrop|tipslookrewards|tipssoldiersoul|tipsactor|tipsbossrefresh|tipsuseitem|tipsuseitem2|tipsgoodequip|tipsequipfashion|tipsinsuffresources|tipsequipcontrast|tipsstarlevel|tipsattritem|tipsequip|getprops|gaimitem|giftselect|giftshow|commondialog|commontarbtn|circletips|commonview|versionupdate|activitycommon|itemcell|barreddot|btn|mainbtn|miscbtn|viewframe|commoncontrol|rootskin|euidefault|createrole|inspire|changepowerful|gonggao|mainserverinfo|caution|guanzhi|zhuanzhi|shacheng|ghostauto|setupdropdown|teammainadd|crystalidentify|growway|timing|magicbossinfo|shopbatchbuy|dimensionboss|activitywelfare|onlinerewardstips|vipprivilege|roleexchange|roleequip|newring|halidom|ringicon|opentreasure|opensports|opengift|invest|sevenday 加载对应 EXML 按绘制清单
 // 1:1 渲染 Image/Label/Button 内联底图 (默认关, 不动现有 HUD/面板,
 // skinName 引用皮肤经 assetBase 侧 skin-index.json 拉传递闭包展开,
 // 索引缺失退回未展开并在状态栏显形, scale9Grid 按旧公式九切片;
@@ -460,6 +460,11 @@ import { investmentSkinData,
   applyInvestmentSkinData,
   investmentSkinSignature }
   from "../src/investment_skin_data.mjs";
+import { sevenDayLoginSkinData,
+  sevenDayLoginListItemsFor,
+  applySevenDayLoginSkinData,
+  sevenDayLoginSkinSignature }
+  from "../src/seven_day_login_skin_data.mjs";
 import { secretLandSkinData,
   secretLandListItemsFor,
   applySecretLandSkinData,
@@ -1049,7 +1054,8 @@ const skinKind = ["mainbottom", "achievement", "achievedetail",
   "opentreasure",
   "opensports",
   "opengift",
-  "invest"]
+  "invest",
+  "sevenday"]
   .includes(params.get("skin")) ? params.get("skin") : null;
 let skinInfo = { enabled: !!skinKind, kind: skinKind, loaded: false };
 // 覆盖层 live 重建: 实体 buff (4/1·4/4 endTime2 + 4/6 CD)
@@ -6097,6 +6103,28 @@ const buildInvestSkinData = (page) => {
         info: { IsBuy: 1, LoginDay: 2,
           DayInfo: 2 } } } : {}) } });
 };
+// sevenday 两皮肤覆盖层数据:
+// ?skinpage=0/1/2 样本 (0=View 第2天可领
+// 合成活动, 1=View 全领, 2=Item 天数格;
+// 真实配置 check 注入)。
+const buildSevenDaySkinData = (page) => {
+  const p = page === 1 || page === "1" ? 1
+    : page === 2 || page === "2" ? 2 : 0;
+  if (p === 2)
+    return sevenDayLoginSkinData({
+      skin: "SevenDayItemViewSkin",
+      event: "dataChanged",
+      params: { data: { receiveState: 0,
+        redInfo: 1 } } });
+  return sevenDayLoginSkinData({
+    event: "open",
+    params: { arg: [92004],
+      serverTimeMs: 1700000000000,
+      ...(p === 1 ? { activityInfo: {
+        endTime: 1700090061, redDot: 0,
+        info: { dayInfo: 0xfe,
+          loginDay: 7 } } } : {}) } });
+};
 const checkSkinRebuild = (now) => {
   if (!skinInfo.enabled || skinLive.sample
       || !skinLive.rebuild || now - skinLive.lastCheck < 500) return;
@@ -6275,6 +6303,8 @@ const checkSkinRebuild = (now) => {
         === "opengift"
       || skinKind
         === "invest"
+      || skinKind
+        === "sevenday"
       ) {
     const data = skinKind === "achievement"
       ? buildAchievementSkinData()
@@ -6560,6 +6590,9 @@ const checkSkinRebuild = (now) => {
       : skinKind === "invest"
         ? buildInvestSkinData(
             params.get("skinpage"))
+      : skinKind === "sevenday"
+        ? buildSevenDaySkinData(
+            params.get("skinpage"))
       : skinKind === "rechargerequest"
         ? buildRechargeRequestSkinData()
       : buildAchievementDetailSkinData();
@@ -6801,6 +6834,8 @@ const checkSkinRebuild = (now) => {
         ? openServerGiftSkinSignature(data)
       : skinKind === "invest"
         ? investmentSkinSignature(data)
+      : skinKind === "sevenday"
+        ? sevenDayLoginSkinSignature(data)
       : skinKind === "rechargerequest"
         ? rechargeRequestSkinSignature(data)
       : achievementDetailSkinSignature(data)}`
@@ -7176,6 +7211,10 @@ if (skinInfo.enabled) {
                     ? (params.get("skinpage") === "2"
                       ? "resource/eui_skins/web/openServerGift/Investment/InvestmentItemSkin.exml"
                       : "resource/eui_skins/web/openServerGift/Investment/InvestmentViewSkin.exml")
+                  : skinKind === "sevenday"
+                    ? (params.get("skinpage") === "2"
+                      ? "resource/eui_skins/web/openServerGift/sevenDay/SevenDayItemViewSkin.exml"
+                      : "resource/eui_skins/web/openServerGift/sevenDay/SevenDayLoginViewSkin.exml")
                   : skinKind === "rechargerequest"
                     ? "resource/eui_skins/web/recharge/RechargeRequestSkin.exml"
                   : skinKind === "recharge"
@@ -7428,6 +7467,8 @@ if (skinInfo.enabled) {
         === "opengift"
       || skinKind
         === "invest"
+      || skinKind
+        === "sevenday"
       ) {
       if (configPromise) await configPromise.catch(() => null);
       listData = skinKind === "achievement"
@@ -7713,6 +7754,9 @@ if (skinInfo.enabled) {
               params.get("skinpage"))
         : skinKind === "invest"
           ? buildInvestSkinData(
+              params.get("skinpage"))
+        : skinKind === "sevenday"
+          ? buildSevenDaySkinData(
               params.get("skinpage"))
         : skinKind === "rechargerequest"
           ? buildRechargeRequestSkinData()
@@ -8032,6 +8076,9 @@ if (skinInfo.enabled) {
               listData)
         : skinKind === "invest"
           ? investmentSkinSignature(
+              listData)
+        : skinKind === "sevenday"
+          ? sevenDayLoginSkinSignature(
               listData)
         : skinKind === "rechargerequest"
           ? rechargeRequestSkinSignature(
@@ -8389,6 +8436,9 @@ if (skinInfo.enabled) {
                         data)
                   : skinKind === "invest"
                     ? investmentListItemsFor(
+                        data)
+                  : skinKind === "sevenday"
+                    ? sevenDayLoginListItemsFor(
                         data)
                   : skinKind === "rechargerequest"
                     ? rechargeRequestListItemsFor(
@@ -8840,6 +8890,9 @@ if (skinInfo.enabled) {
                         list, data, { resIndex })
                   : skinKind === "invest"
                     ? applyInvestmentSkinData(
+                        list, data, { resIndex })
+                  : skinKind === "sevenday"
+                    ? applySevenDayLoginSkinData(
                         list, data, { resIndex })
                   : skinKind === "recyclewin"
                     ? applyRecycleWinSkinData(
@@ -9362,6 +9415,8 @@ if (skinInfo.enabled) {
                       ? "OpenGift"
                       : skinKind === "invest"
                       ? "Invest"
+                      : skinKind === "sevenday"
+                      ? "SevenDay"
                       : skinKind === "rechargerequest"
                       ? "RechargeRequest"
                       : skinKind === "recharge"
@@ -10114,6 +10169,12 @@ if (skinInfo.enabled) {
           + ` 宿主${data.host}`
           + ` 分支${data.branch}`
           + ` 天数项${data.investmentItems?.length ?? 0}`
+          + ` 未赋值${data.unassigned}`
+        : skinKind === "sevenday" && data
+        ? ` sevenday ${data.skinName}`
+          + ` 宿主${data.host}`
+          + ` 分支${data.branch}`
+          + ` 当前天${data.curIndex ?? 0}`
           + ` 未赋值${data.unassigned}`
         : skinKind === "recyclewin" && data
         ? ` 回收父壳标题${data.title}`

@@ -124,6 +124,7 @@
 //     opensports=sample[0-2|-empty] /
 //     opengift=sample[0-2|-empty] /
 //     invest=sample[0-2|-empty] /
+//     sevenday=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -329,6 +330,10 @@ import { investmentSkinData,
   investmentListItemsFor,
   applyInvestmentSkinData }
   from "../src/investment_skin_data.mjs";
+import { sevenDayLoginSkinData,
+  sevenDayLoginListItemsFor,
+  applySevenDayLoginSkinData }
+  from "../src/seven_day_login_skin_data.mjs";
 import { secretLandSkinData,
   secretLandListItemsFor,
   applySecretLandSkinData }
@@ -1254,7 +1259,21 @@ const investCaseEarly =
   ? -1
   : Number(investArg?.slice(
       "invest=sample".length)) || 0;
-const skinRel = investArg
+const sevendayArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "sevenday=sample"));
+const sevendayCaseEarly =
+  sevendayArg
+    === "sevenday=sample-empty"
+  ? -1
+  : Number(sevendayArg?.slice(
+      "sevenday=sample".length)) || 0;
+const skinRel = sevendayArg
+  ? (sevendayCaseEarly === 2
+    ? "resource/eui_skins/web/openServerGift/sevenDay/SevenDayItemViewSkin.exml"
+    : "resource/eui_skins/web/openServerGift/sevenDay/SevenDayLoginViewSkin.exml")
+  : investArg
   ? (investCaseEarly === 2
     ? "resource/eui_skins/web/openServerGift/Investment/InvestmentItemSkin.exml"
     : "resource/eui_skins/web/openServerGift/Investment/InvestmentViewSkin.exml")
@@ -4509,6 +4528,54 @@ const buildInvestSample = (page) => {
           : { IsBuy: 0, BuyTime: 90061000,
               LoginDay: 2, DayInfo: 2 } } } });
 };
+// sevenday=sample[0-2|-empty]:
+// 真实 ActivityOpenServiceConf/
+// PActivitiesConf/Activity10004Config/
+// BagRemainConfig 注入 (0=View 第2天可领
+// 10004 七行, 1=View 全领, 2=Item 红点格)。
+const sevendaySample = !!sevendayArg;
+const sevendayCase = sevendayCaseEarly;
+let sevendayDataV = null;
+const buildSevenDaySample = (page) => {
+  if (page === -1)
+    return sevenDayLoginSkinData({});
+  const raw = sevendayRaw ?? {};
+  const openRow = Object.values(
+    raw.ActivityOpenServiceConf ?? {})
+    .find((r) => r?.view
+      === "app.SevenDayLoginView");
+  const actId = openRow?.actId ?? 10004;
+  const conf = raw.PActivitiesConf?.[actId]
+    ?? raw.ActivitiesConf?.[actId]
+    ?? raw.ActivitiesShowConf?.[actId];
+  const confs = { [actId]: conf ?? null };
+  const tbl = conf
+    ? raw[`Activity${conf.ActivityType}Config`]
+    : null;
+  const rowsByAct = { [actId]: tbl
+    ? tbl[actId] ?? tbl : null };
+  const counts = { confs, rowsByAct,
+    openServiceRow: openRow ?? null,
+    bagRemain: raw.BagRemainConfig?.[7] ?? null };
+  const now = 1700000000000;
+  if (page === 2)
+    return sevenDayLoginSkinData({
+      skin: "SevenDayItemViewSkin",
+      event: "dataChanged",
+      params: { ...counts,
+        data: { receiveState: 0,
+          redInfo: 1 } } });
+  return sevenDayLoginSkinData({
+    event: "open",
+    params: { ...counts, arg: [actId],
+      serverTimeMs: now,
+      activityInfo: {
+        endTime: now / 1000 + 90061,
+        redDot: page === 1 ? 0 : 4,
+        info: page === 1
+          ? { dayInfo: 0xfe, loginDay: 7 }
+          : { dayInfo: 2, loginDay: 2 } } } });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -4616,6 +4683,7 @@ let opentreasureRaw = null;
 let opensportsRaw = null;
 let opengiftRaw = null;
 let investRaw = null;
+let sevendayRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -4687,7 +4755,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || opentreasureSample
         || opensportsSample
         || opengiftSample
-        || investSample)
+        || investSample
+        || sevendaySample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4708,6 +4777,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   opensportsRaw = pkg.raw;
   opengiftRaw = pkg.raw;
   investRaw = pkg.raw;
+  sevendayRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -8625,6 +8695,20 @@ if (investSample) {
     investmentListItemsFor(
       investDataV);
 }
+if (sevendaySample) {
+  if (sevendayCase !== -1
+      && !sevendayRaw) {
+    console.error(
+      "sevenday=sample 需 config.xml");
+    process.exit(2);
+  }
+  sevendayDataV =
+    buildSevenDaySample(
+      sevendayCase);
+  effectiveListItemsFor =
+    sevenDayLoginListItemsFor(
+      sevendayDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -9191,6 +9275,10 @@ if (opengiftDataV) {
 if (investDataV) {
   applyInvestmentSkinData(probe,
     investDataV, { resIndex });
+}
+if (sevendayDataV) {
+  applySevenDayLoginSkinData(probe,
+    sevendayDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -9770,6 +9858,11 @@ const investStats =
   investDataV
   ? applyInvestmentSkinData(list,
       investDataV, { resIndex })
+  : null;
+const sevendayStats =
+  sevendayDataV
+  ? applySevenDayLoginSkinData(list,
+      sevendayDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -13511,6 +13604,37 @@ if (investStats) {
     + ` 未赋值`
     + ` ${investStats.unassigned}`
     + ` 宿主缺失 ${investStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (sevendayStats) {
+  const fd = sevendayDataV;
+  console.log(`sevenday样本: case`
+    + ` ${sevendayCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` actId${fd.actId}`
+    + ` 当前天${fd.curIndex}`
+    + ` dayInfo${JSON.stringify(fd.dayInfo)}`
+    + ` 红点${JSON.stringify(fd.redPointInfo)}`
+    + ` 奖励${fd.rewardsData?.length ?? 0}`
+    + ` 配置行数${JSON.stringify(fd.configCounts?.rowCounts ?? null)}`
+    + ` Gift件数${JSON.stringify(fd.configCounts?.giftCounts ?? null)}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`sevenday赋值: source命中`
+    + ` ${sevendayStats.sourceHit}`
+    + ` 缺失`
+    + ` ${sevendayStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${sevendayStats.unassigned}`
+    + ` 宿主缺失 ${sevendayStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

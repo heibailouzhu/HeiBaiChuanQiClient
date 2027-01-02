@@ -11747,3 +11747,70 @@
   SevenDayLoginViewSkin)/交互层/像素对照;
   分发签名/UI 双套/网页版去留等楼主拍板项
   不擅自决定、不重复催问。
+- openServerGift/sevenDay 目录两皮肤
+  1:1 赋值层
+  (2027-01-02, 1:1 界面重写第一百六十四步):
+  SevenDayLoginViewSkin+SevenDayItemViewSkin
+  (web/openServerGift/sevenDay 七日登录
+  面板+天数格; 本体活动非渠道)。
+  盘点: EXML 共 615, 类名未提及者本步前
+  177 (含 allPlatformFuli 渠道 64 只登记
+  不推进; 两皮肤上一步下一步候选已提及),
+  本步后仍 177 (下一步候选只本体交互层/
+  像素对照, 无新增扣减)。宿主核旧:
+  ViewSkin (707x538, EXML 引用 0/JS 1)
+  宿主 SevenDayLoginView, ItemSkin
+  (140x161, EXML 1/JS 0) 宿主
+  SevenDayItemView。入口
+  ActivityOpenServiceConf[8] actId10004
+  七日登录 (无 openlimit/redpoint),
+  conf PActivitiesConf[10004] type10004
+  Duration10 isClosed1 无 description
+  (同 type actId10039 入口表无)。
+  怪癖照录: View arg 假 actId 残留仍
+  send_25_2(actId) 无条件透出、actTime
+  皮肤静态假文本「2天5时30分」cdTime=0
+  不启定时残留/负值清空、dayInfo 第 d 天
+  读 bit d (bit0 不用)、redDot 扫描首个
+  命中 break 至多一格红点、全领或无 info
+  curIndex 落第7天、未领/未达标领取钮
+  恒显不按 loginDay 禁用、点已领天只切
+  选中、refeshView lastIndex/e 越界抛
+  (按钮显隐已重置)、配置行缺失
+  rewardList 残留、reveiveFun (旧拼写)
+  BagRemainConfig[7] 缺失静默/背包不足
+  IrCm 提示/send_25_1 cBuy=12 [curIndex]
+  只透出 (type10004 writeByte)、close
+  dayInfo=null 其余不重置; Item
+  dataChanged 无 data 守卫抛、
+  receive/redPoint 按 1== 直赋、
+  isSelect/dayImg 不随 data 重置靠
+  setSelect/setCurDay 外部驱动。真实配置
+  (check 注入不入仓):
+  Activity10004Config[10004] 7 行
+  GiftTable 各 3 件, BagRemainConfig[7]
+  bagremain[0,16,16]。新增 30 项测试,
+  切片 ?skin=sevenday skinpage0-2
+  (0=View 第2天可领, 1=View 全领,
+  2=Item), check
+  sevenday=sample[0-2|-empty]。真实核对:
+  sample 节点100/Image 命中62缺失0/
+  未赋值0/越界1 当前天2
+  dayInfo[1,0,0,0,0,0,0] 红点仅第2格
+  奖励3, sample1 节点100/命中62/未赋值0/
+  越界1 当前天7 全领, sample2 节点7/
+  命中6/未赋值2/越界2, sample-empty
+  节点73/命中47/未赋值13/越界1;
+  invest 回归不变 (节点125/命中21/
+  未赋值3/越界30)。全套 1972/1972
+  (1942+30), 未 live 复连, 像素对照
+  仍待 (无 chromium)。未核清: qYVI/
+  replace 内层、ItemBase 项渲染、父窗
+  isClosed/openlimit 判定、HFTK 观察
+  去重、info.dayInfo/loginDay 与
+  redDot 服务端语义、getBagCapacity
+  内层、GiftTable 缺失 ArrayCollection
+  内层。下一步候选 (只本体): 交互层/
+  像素对照/其余本体小皮肤盘点;
+  分发签名/UI 双套/网页版去留等楼主
+  拍板项不擅自决定、不重复催问。
