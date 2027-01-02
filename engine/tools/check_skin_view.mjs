@@ -126,6 +126,7 @@
 //     invest=sample[0-2|-empty] /
 //     sevenday=sample[0-2|-empty] /
 //     fubenrank=sample[0-4|-empty] /
+//     bagmisc=sample[0-4|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -335,6 +336,10 @@ import { fubenRankSkinData,
   fubenRankListItemsFor,
   applyFubenRankSkinData }
   from "../src/fuben_rank_skin_data.mjs";
+import { bagMiscSkinData,
+  bagMiscListItemsFor,
+  applyBagMiscSkinData }
+  from "../src/bag_misc_skin_data.mjs";
 import { sevenDayLoginSkinData,
   sevenDayLoginListItemsFor,
   applySevenDayLoginSkinData }
@@ -1284,7 +1289,26 @@ const fubenrankCaseEarly =
   ? -1
   : Number(fubenrankArg?.slice(
       "fubenrank=sample".length)) || 0;
-const skinRel = fubenrankArg
+const bagmiscArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "bagmisc=sample"));
+const bagmiscCaseEarly =
+  bagmiscArg
+    === "bagmisc=sample-empty"
+  ? -1
+  : Number(bagmiscArg?.slice(
+      "bagmisc=sample".length)) || 0;
+const skinRel = bagmiscArg
+  ? (bagmiscCaseEarly === 1
+    || bagmiscCaseEarly === 4
+    ? "resource/eui_skins/web/bag/BagGoldChangeSkin.exml"
+    : bagmiscCaseEarly === 2
+    ? "resource/eui_skins/web/bag/BagItemSplitSkin.exml"
+    : bagmiscCaseEarly === 3
+    ? "resource/eui_skins/web/bag/BagRecycleSkin.exml"
+    : "resource/eui_skins/web/bag/BagBatchUseSkin.exml")
+  : fubenrankArg
   ? (fubenrankCaseEarly === 1
     ? "resource/eui_skins/web/fuben/FubenRankPagSkin.exml"
     : fubenrankCaseEarly === 2
@@ -4601,6 +4625,71 @@ const buildSevenDaySample = (page) => {
           ? { dayInfo: 0xfe, loginDay: 7 }
           : { dayInfo: 2, loginDay: 2 } } } });
 };
+// bagmisc=sample[0-4|-empty]:
+// 真实 StdItems/BagRemainConfig 注入
+// (0=批量使用金条249 无 showQuality,
+// 1=金币转换 type1, 2=拆分时装40
+// showQuality5, 3=回收木剑1
+// recoverView, 4=提现 type3 合成
+// ratio100/type1 只透出)。
+const bagmiscSample = !!bagmiscArg;
+const bagmiscCase = bagmiscCaseEarly;
+let bagmiscDataV = null;
+const buildBagMiscSample = (page) => {
+  if (page === -1)
+    return bagMiscSkinData({});
+  const raw = bagmiscRaw ?? {};
+  const rows = Object.values(raw.StdItems ?? {});
+  const counts = {
+    stdItems: rows.length,
+    batchUseOpenUi: rows.filter((r) =>
+      r.openUi?.view === "app.BagBatchUseWin").length,
+    recoverView: rows.filter(
+      (r) => r.recoverView).length,
+    noShowQuality: rows.filter(
+      (r) => r.showQuality === undefined).length,
+    bagRemain5: raw.BagRemainConfig?.[5]
+      ?.bagremain ?? null };
+  if (page === 1)
+    return bagMiscSkinData({
+      skin: "BagGoldChangeSkin", event: "open",
+      params: { arg: [1, { x: 0, y: 0 },
+        { width: 582, height: 570 }, 777],
+        configCounts: counts } });
+  if (page === 2)
+    return bagMiscSkinData({
+      skin: "BagItemSplitSkin", event: "open",
+      params: { arg: [{ wItemId: 40,
+        btCount: 21, series: {} }],
+        stdItem: raw.StdItems?.[40] ?? null,
+        configCounts: counts } });
+  if (page === 3) {
+    const init = bagMiscSkinData({
+      skin: "BagRecycleSkin", event: "initUI",
+      params: { configCounts: counts } });
+    return bagMiscSkinData({
+      skin: "BagRecycleSkin",
+      event: "updateItem",
+      params: { arg: { wItemId: 1,
+        btCount: 3, series: {} },
+        stdItem: raw.StdItems?.[1] ?? null,
+        bagRemain5: raw.BagRemainConfig?.[5]
+          ?? null,
+        configCounts: counts },
+      prev: init });
+  }
+  if (page === 4)
+    return bagMiscSkinData({
+      skin: "BagGoldChangeSkin", event: "open",
+      params: { arg: [3],
+        withdraw: { ratio: 100, type: 1 },
+        configCounts: counts } });
+  return bagMiscSkinData({ event: "open",
+    params: { arg: [249,
+      { btCount: 20, series: {} }],
+      stdItem: raw.StdItems?.[249] ?? null,
+      configCounts: counts } });
+};
 // fubenrank=sample[0-4|-empty]:
 // 真实 ActivitiesConf/PActivitiesConf/
 // ActivitiesShowConf + Activity<Type>
@@ -4801,6 +4890,7 @@ let opengiftRaw = null;
 let investRaw = null;
 let sevendayRaw = null;
 let fubenrankRaw = null;
+let bagmiscRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -4874,7 +4964,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || opengiftSample
         || investSample
         || sevendaySample
-        || fubenrankSample)
+        || fubenrankSample
+        || bagmiscSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4897,6 +4988,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   investRaw = pkg.raw;
   sevendayRaw = pkg.raw;
   fubenrankRaw = pkg.raw;
+  bagmiscRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -8828,6 +8920,20 @@ if (sevendaySample) {
     sevenDayLoginListItemsFor(
       sevendayDataV);
 }
+if (bagmiscSample) {
+  if (bagmiscCase !== -1
+      && !bagmiscRaw) {
+    console.error(
+      "bagmisc=sample 需 config.xml");
+    process.exit(2);
+  }
+  bagmiscDataV =
+    buildBagMiscSample(
+      bagmiscCase);
+  effectiveListItemsFor =
+    bagMiscListItemsFor(
+      bagmiscDataV);
+}
 if (fubenrankSample) {
   if (fubenrankCase !== -1
       && !fubenrankRaw) {
@@ -9417,6 +9523,10 @@ if (fubenrankDataV) {
   applyFubenRankSkinData(probe,
     fubenrankDataV, { resIndex });
 }
+if (bagmiscDataV) {
+  applyBagMiscSkinData(probe,
+    bagmiscDataV, { resIndex });
+}
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
     recycleWinData,
@@ -10005,6 +10115,11 @@ const fubenrankStats =
   fubenrankDataV
   ? applyFubenRankSkinData(list,
       fubenrankDataV, { resIndex })
+  : null;
+const bagmiscStats =
+  bagmiscDataV
+  ? applyBagMiscSkinData(list,
+      bagmiscDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -13807,6 +13922,36 @@ if (fubenrankStats) {
     + ` 未赋值`
     + ` ${fubenrankStats.unassigned}`
     + ` 宿主缺失 ${fubenrankStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (bagmiscStats) {
+  const fd = bagmiscDataV;
+  console.log(`bagmisc样本: case`
+    + ` ${bagmiscCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` 标题${fd.title ?? ""}`
+    + ` moneyType${fd.moneyType}`
+    + ` textNumber${fd.textNumber}`
+    + ` curMoney${fd.curMoney}`
+    + ` 回收行${fd.recoverRows?.length ?? 0}`
+    + ` 配置${JSON.stringify(fd.configCounts)}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`bagmisc赋值: source命中`
+    + ` ${bagmiscStats.sourceHit}`
+    + ` 缺失`
+    + ` ${bagmiscStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${bagmiscStats.unassigned}`
+    + ` 宿主缺失 ${bagmiscStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

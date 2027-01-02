@@ -11910,3 +11910,82 @@
   4 皮肤/交互层/像素对照;
   分发签名/UI 双套/网页版去留等楼主
   拍板项不擅自决定、不重复催问。
+- web/bag 余下四皮肤 1:1 赋值层
+  (2027-01-02, 1:1 界面重写第一百六十六步):
+  BagBatchUseSkin+BagGoldChangeSkin+
+  BagItemSplitSkin+BagRecycleSkin
+  (批量使用/货币转换含提现/物品拆分/
+  单件回收; 本体非渠道; BagViewSkin
+  已做, BagUpSkin 是其按钮皮肤已引用)。
+  盘点: EXML 共 615, 此前口径类名
+  未提及 172, 本步按 README+docs30+
+  engine 全文复算本步前 171 (含
+  allPlatformFuli 渠道 64 只登记
+  不推进; 差 1 算法差异如实记录,
+  提及法高估剩余), 本步后 167。
+  宿主核旧: BatchUseSkin (根无尺寸
+  全屏, 内容 Group 315x390, EXML 0/
+  JS 1) BagBatchUseWin, 入口 StdItems
+  openUi type1 共 120 行配置字符串
+  打开; GoldChangeSkin (473x346, 0/1)
+  BagGoldChangeView, BagView 金币/
+  元宝/提现图标 open(1/2/3); ItemSplit-
+  Skin (300x347, 0/1) BagItemSplitView,
+  Ctrl+点击 dup>1 打开; RecycleSkin
+  (431x478, 0/1) BagRecycleView,
+  recoveryBtn2/菜单/拖拽落区。
+  怪癖照录: 批量使用无 showQuality
+  (120 行中 103 行) 名称颜色拼
+  undefined/品质底隐、假参残留、
+  add 钳 curItemNum 为 0 时落 0、
+  配置缺失数量仍赋值; 货币转换
+  提现 moneyType 3 变 4 再调不重进、
+  curImg 赋值不显、addYiWan/
+  addYiBaiWan 死按钮隐、jianBtn 清零
+  addBtn 全额、setPos 百分比死分支、
+  无 withdraw else 分支抛、提现
+  submitWithdraw 外部 HTTP 只透出
+  不请求账号不进 effect; 拆分
+  quality_undefined/颜色回退、
+  按钮上限 btCount-1 与输入上限
+  全量不一致、配置缺失静态金砖残留、
+  Cancels 关闭钮带取消文案; 回收
+  quality_undefined source 缺失、
+  recoverView 真 textFlow 清空、
+  配置缺失 itemGrp 已显其余残留、
+  BagRemainConfig[5] 缺失静默、
+  post_8_11 与 send_8_11 同号异向。
+  真实配置 (check 注入不入仓):
+  StdItems 1379 行/openUi 指向
+  BagBatchUseWin 120/recoverView 986/
+  showQuality 缺失 663,
+  BagRemainConfig[5] bagremain[0,5,5]。
+  新增 39 项测试, 切片 ?skin=bagmisc
+  skinpage0-4 (0=批量使用金条249,
+  1=金币转换, 2=拆分时装40, 3=回收
+  木剑1, 4=提现), check
+  bagmisc=sample[0-4|-empty]。真实核对:
+  sample 节点36/Image 命中12缺失0/
+  未赋值7/越界35 (根 0x0), sample1
+  节点62/命中20/未赋值9/越界6,
+  sample2 节点26/命中9/未赋值7/越界1,
+  sample3 节点34/命中12缺失1
+  (quality_undefined)/未赋值2/越界5
+  回收行1, sample4 节点62/命中18/
+  未赋值5/越界6 moneyType4, sample-
+  empty 节点36/命中12/未赋值15/越界35;
+  fubenrank 回归不变 (节点27/命中11/
+  未赋值0/越界15)。全套 2043/2043
+  (2004+39), 未 live 复连, 像素对照
+  仍待 (无 chromium)。未核清: qYVI
+  textFlow 内层、ItemBase 项渲染、
+  setTitle 落点、HFTK 观察去重、
+  Main.vZzwB.withdraw 来源实值、
+  MPDpiB 其余 type、getBagCapacity
+  内层、CautionView 回调、userItem
+  instanceof、MouseScroller、litboom
+  特效、submitWithdraw 外部接口。
+  下一步候选 (只本体): web/friend
+  9 皮肤/交互层/像素对照; 分发签名/
+  UI 双套/网页版去留等楼主拍板项
+  不擅自决定、不重复催问。
