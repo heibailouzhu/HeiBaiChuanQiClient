@@ -11547,3 +11547,61 @@
   或 openServerGift 三皮肤
   (OpenServerGiftWinSkin/OpenServerGiftViewSkin/OpenServerGiftItemSkin)/交互层/像素对照;
   分发签名/UI 双套/网页版去留等楼主拍板项不擅自决定、不重复催问。
+- openServerSports 目录三皮肤 1:1 赋值层
+  (2027-01-02, 1:1 界面重写第一百六十一步):
+  OpenServerSportsViewSkin+OpenServerSportsWinSkin
+  +OpenServerSportsItemSkin (web/openServerSports
+  开服竞技达标面板+父窗+达标行)。盘点: EXML 共 615,
+  类名未提及者本步前复算 181 (含 allPlatformFuli
+  渠道 64 只登记不推进; 三皮肤上一步下一步候选
+  已提及), 本步后 177 (下一步候选顺带提及
+  InvestmentItemSkin/InvestmentViewSkin/
+  SevenDayItemViewSkin/SevenDayLoginViewSkin -4)。
+  宿主核旧: ViewSkin (707x538, EXML 引用 0/JS 1)
+  宿主 OpenServerSportsView updateView 直驱,
+  WinSkin (1027x690, EXML 0/JS 1) 宿主
+  OpenServerSportsWin 页签父窗, ItemSkin
+  (700x86, EXML 2 含 Ku25 渠道登记/JS 0) 宿主
+  OpenServerSportsItemView。怪癖照录: 父窗
+  curPanel.open() 无参 actId 恒 0 不观察/
+  sportsName 残留「达标目标」/updateInfo 恒无-op,
+  updateView 不写 actId, conf 缺失清描述后抛,
+  info 缺失列表时间残留, endTime=1262275200
+  隐时间, cdTime=0 不启定时残留/负值照启清空,
+  displaylimit 过滤不影响进度 r、gameMode1
+  职业过滤影响 r 且行缺失读 subtype 抛,
+  rows null 时间已刷后抛, 排序 state 1<0<2,
+  Win actIdIdx 假残留/找不到页签选中残留/
+  重开 curPanel 不重开/close 引用不置空,
+  Item 配置行缺失名称奖励残留、state2 进度隐
+  值不隐、其余 state label 残留, send_25_1
+  类型判第三项常量恒真恒 writeInt 只透出。
+  真实配置 (check 注入不入仓):
+  ActivityCompetitionConf 5 页签
+  10214/10215/10020/10213/10016 无 openlimit,
+  五活动 ActivityType 均 10019,
+  Activity10019Config 行数 10/7/22/8/8,
+  仅 10213 带 scheduletips。新增 43 项测试, 切片
+  ?skin=opensports skinpage0-2
+  (0=View 面板, 1=Win, 2=Item), check
+  opensports=sample[0-2|-empty]。真实核对:
+  sample 节点136/Image 命中28缺失0/未赋值2/
+  越界56 行8 进度已击败怪物600, sample1
+  节点40/命中17/未赋值2/越界0 页签5选中3,
+  sample2 节点23/命中8/未赋值0/越界0,
+  sample-empty 节点16/命中3/未赋值9/越界0;
+  opentreasure 回归不变 (节点275/命中139/
+  未赋值3/越界96)。全套 1877/1877 (1834+43),
+  未 live 复连, 像素对照仍待 (无 chromium)。
+  未核清: qYVI 内层、ItemBase 项渲染、页签项
+  ActivityPayButtonSkin 赋值、isCheckOpen 内层、
+  disposableObj 生产方。下一步候选 (只本体):
+  openServerGift 三皮肤
+  (OpenServerGiftWinSkin/OpenServerGiftViewSkin/OpenServerGiftItemSkin)
+  或 openServer 余下 Investment 两皮肤
+  (InvestmentItemSkin/InvestmentViewSkin) 与
+  SevenDayLogin 两皮肤
+  (SevenDayItemViewSkin/SevenDayLoginViewSkin)
+  /交互层/像素对照; 分发签名/UI 双套/
+  网页版去留等楼主拍板项不擅自决定、
+  不重复催问。

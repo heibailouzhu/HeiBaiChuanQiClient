@@ -121,6 +121,7 @@
 //     halidom=sample[0-2|-empty] /
 //     ringicon=sample[0-2|-empty] /
 //     opentreasure=sample[0-2|-empty] /
+//     opensports=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -314,6 +315,10 @@ import { openServerTreasureSkinData,
   openServerTreasureListItemsFor,
   applyOpenServerTreasureSkinData }
   from "../src/open_server_treasure_skin_data.mjs";
+import { openServerSportsSkinData,
+  openServerSportsListItemsFor,
+  applyOpenServerSportsSkinData }
+  from "../src/open_server_sports_skin_data.mjs";
 import { secretLandSkinData,
   secretLandListItemsFor,
   applySecretLandSkinData }
@@ -1209,7 +1214,23 @@ const opentreasureCaseEarly =
   ? -1
   : Number(opentreasureArg?.slice(
       "opentreasure=sample".length)) || 0;
-const skinRel = opentreasureArg
+const opensportsArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "opensports=sample"));
+const opensportsCaseEarly =
+  opensportsArg
+    === "opensports=sample-empty"
+  ? -1
+  : Number(opensportsArg?.slice(
+      "opensports=sample".length)) || 0;
+const skinRel = opensportsArg
+  ? (opensportsCaseEarly === 1
+    ? "resource/eui_skins/web/openServerSports/OpenServerSportsWinSkin.exml"
+    : opensportsCaseEarly === 2
+    ? "resource/eui_skins/web/openServerSports/OpenServerSportsItemSkin.exml"
+    : "resource/eui_skins/web/openServerSports/OpenServerSportsViewSkin.exml")
+  : opentreasureArg
   ? (opentreasureCaseEarly === 1
       || opentreasureCaseEarly === 2
     ? "resource/eui_skins/web/openServerTreasure/OpenServerTreasureWinSkin.exml"
@@ -4289,6 +4310,63 @@ const buildOpenTreasureSample = (page) => {
       activityInfo: { endTime: now / 1000 + 90061,
         info: { extractCount: 7 } } } });
 };
+// opensports=sample[0-2|-empty]:
+// 真实 ActivityCompetitionConf /
+// Activity10019Config 注入 (0=View
+// 怪物猎人 10213 八行, 1=Win 五页签
+// 定位 10213, 2=Item 10213 第1行可领)。
+const opensportsSample = !!opensportsArg;
+const opensportsCase = opensportsCaseEarly;
+let opensportsDataV = null;
+const buildOpenSportsSample = (page) => {
+  if (page === -1)
+    return openServerSportsSkinData({});
+  const raw = opensportsRaw ?? {};
+  const competition = raw.ActivityCompetitionConf;
+  const confs = {};
+  const rowsByAct = {};
+  const activityInfos = {};
+  const now = 1700000000000;
+  for (const row of Object.values(competition ?? {})) {
+    const conf = raw.ActivitiesConf?.[row.actId]
+      ?? raw.PActivitiesConf?.[row.actId]
+      ?? raw.ActivitiesShowConf?.[row.actId];
+    confs[row.actId] = conf ?? null;
+    rowsByAct[row.actId] = conf
+      ? raw[`Activity${conf.ActivityType}Config`]
+          ?.[row.actId] ?? null
+      : null;
+    activityInfos[row.actId] = {
+      endTime: now / 1000 + 90061, info: [] };
+  }
+  const counts = { competition, rowsByAct };
+  if (page === 1)
+    return openServerSportsSkinData({
+      skin: "OpenServerSportsWinSkin",
+      event: "open",
+      params: { ...counts, confs,
+        arg: [10213], activityInfos } });
+  if (page === 2)
+    return openServerSportsSkinData({
+      skin: "OpenServerSportsItemSkin",
+      event: "dataChanged",
+      params: { ...counts, confs, rowsByAct,
+        data: { activityID: 10213,
+          levelIndex: 1, reveiveState: 1,
+          bgIdx: 0, curValue: 600 } } });
+  const rows = rowsByAct[10213] ?? {};
+  activityInfos[10213] = {
+    endTime: now / 1000 + 90061,
+    info: Object.keys(rows).map((k, idx) => ({
+      index: Number(k),
+      state: idx === 0 ? 1 : idx === 1 ? 2 : 0,
+      value: 600 })) };
+  return openServerSportsSkinData({
+    event: "updateView",
+    params: { ...counts, confs, rowsByAct,
+      actId: 10213, serverTimeMs: now,
+      activityInfos } });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -4393,6 +4471,7 @@ let newringRaw = null;
 let halidomRaw = null;
 let ringiconRaw = null;
 let opentreasureRaw = null;
+let opensportsRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -4461,7 +4540,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || newringSample
         || halidomSample
         || ringiconSample
-        || opentreasureSample)
+        || opentreasureSample
+        || opensportsSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4479,6 +4559,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   halidomRaw = pkg.raw;
   ringiconRaw = pkg.raw;
   opentreasureRaw = pkg.raw;
+  opensportsRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -8354,6 +8435,20 @@ if (opentreasureSample) {
     openServerTreasureListItemsFor(
       opentreasureDataV);
 }
+if (opensportsSample) {
+  if (opensportsCase !== -1
+      && !opensportsRaw) {
+    console.error(
+      "opensports=sample 需 config.xml");
+    process.exit(2);
+  }
+  opensportsDataV =
+    buildOpenSportsSample(
+      opensportsCase);
+  effectiveListItemsFor =
+    openServerSportsListItemsFor(
+      opensportsDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -8908,6 +9003,10 @@ if (ringiconDataV) {
 if (opentreasureDataV) {
   applyOpenServerTreasureSkinData(probe,
     opentreasureDataV, { resIndex });
+}
+if (opensportsDataV) {
+  applyOpenServerSportsSkinData(probe,
+    opensportsDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -9472,6 +9571,11 @@ const opentreasureStats =
   opentreasureDataV
   ? applyOpenServerTreasureSkinData(list,
       opentreasureDataV, { resIndex })
+  : null;
+const opensportsStats =
+  opensportsDataV
+  ? applyOpenServerSportsSkinData(list,
+      opensportsDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -13110,6 +13214,38 @@ if (opentreasureStats) {
     + ` 未赋值`
     + ` ${opentreasureStats.unassigned}`
     + ` 宿主缺失 ${opentreasureStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (opensportsStats) {
+  const fd = opensportsDataV;
+  console.log(`opensports样本: case`
+    + ` ${opensportsCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` panelActId${fd.panelActId ?? "-"}`
+    + ` 行${fd.sportsItems?.length ?? 0}`
+    + ` 页签${fd.tabs?.length ?? 0}`
+    + ` 选中${fd.selectedIndex ?? "-"}`
+    + ` 按钮${fd.buyLabel ?? "-"}`
+    + ` 进度${fd.curValueFlow ?? "-"}`
+    + ` 配置页签${fd.configCounts?.tabActIds?.join(",") ?? "-"}`
+    + ` 行数${JSON.stringify(fd.configCounts?.rowCounts ?? null)}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`opensports赋值: source命中`
+    + ` ${opensportsStats.sourceHit}`
+    + ` 缺失`
+    + ` ${opensportsStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${opensportsStats.unassigned}`
+    + ` 宿主缺失 ${opensportsStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
