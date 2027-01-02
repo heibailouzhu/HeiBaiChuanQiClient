@@ -120,6 +120,7 @@
 //     newring=sample[0-2|-empty] /
 //     halidom=sample[0-2|-empty] /
 //     ringicon=sample[0-2|-empty] /
+//     opentreasure=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -309,6 +310,10 @@ import { ringIconSkinData,
   ringIconListItemsFor,
   applyRingIconSkinData }
   from "../src/ring_icon_skin_data.mjs";
+import { openServerTreasureSkinData,
+  openServerTreasureListItemsFor,
+  applyOpenServerTreasureSkinData }
+  from "../src/open_server_treasure_skin_data.mjs";
 import { secretLandSkinData,
   secretLandListItemsFor,
   applySecretLandSkinData }
@@ -1194,7 +1199,22 @@ const ringiconCaseEarly =
   ? -1
   : Number(ringiconArg?.slice(
       "ringicon=sample".length)) || 0;
-const skinRel = ringiconArg
+const opentreasureArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "opentreasure=sample"));
+const opentreasureCaseEarly =
+  opentreasureArg
+    === "opentreasure=sample-empty"
+  ? -1
+  : Number(opentreasureArg?.slice(
+      "opentreasure=sample".length)) || 0;
+const skinRel = opentreasureArg
+  ? (opentreasureCaseEarly === 1
+      || opentreasureCaseEarly === 2
+    ? "resource/eui_skins/web/openServerTreasure/OpenServerTreasureWinSkin.exml"
+    : "resource/eui_skins/web/openServerTreasure/OpenServerTreasureViewSkin.exml")
+  : ringiconArg
   ? (ringiconCaseEarly === 2
     ? "resource/eui_skins/web/role/ring/RingIconItemSkin2.exml"
     : "resource/eui_skins/web/role/ring/RingIconItemSkin.exml")
@@ -4232,6 +4252,43 @@ const buildRingIconSample = (page) => {
         ? RING_ICON_SAMPLE_DATA.unselected
         : RING_ICON_SAMPLE_DATA.selected } });
 };
+// opentreasure=sample[0-2|-empty]:
+// 真实 Activity10010Config[10025] 日行/
+// StdItems/NumericalIcon/BagRemain 注入
+// (0=View 抽奖面板 extractCount7,
+// 1=Win 父窗, 2=Win3 state2 父窗)。
+const opentreasureSample = !!opentreasureArg;
+const opentreasureCase = opentreasureCaseEarly;
+let opentreasureDataV = null;
+const buildOpenTreasureSample = (page) => {
+  if (page === -1)
+    return openServerTreasureSkinData({});
+  const raw = opentreasureRaw ?? {};
+  const counts = {
+    activityConfig: raw.Activity10010Config,
+    bagRemain12: raw.BagRemainConfig?.[12],
+    pActivities10025: raw.PActivitiesConf?.[10025] };
+  if (page === 1 || page === 2)
+    return openServerTreasureSkinData({
+      skin: "OpenServerTreasureWinSkin",
+      host: page === 2
+        ? "app.OpenServerTreasureWin3" : undefined,
+      event: "open",
+      params: { ...counts,
+        arg: { type: 0, id: [10025] },
+        activityInfos: { 10025: {} } } });
+  const now = 1700000000000;
+  return openServerTreasureSkinData({
+    event: "open",
+    params: { ...counts,
+      type: 0, actId: 10025, sectionOpenDay: 1,
+      serverTimeMs: now,
+      configByDay: raw.Activity10010Config?.[10025],
+      stdItems: raw.StdItems,
+      numericalIcon: raw.NumericalIcon,
+      activityInfo: { endTime: now / 1000 + 90061,
+        info: { extractCount: 7 } } } });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -4335,6 +4392,7 @@ let roleequipRaw = null;
 let newringRaw = null;
 let halidomRaw = null;
 let ringiconRaw = null;
+let opentreasureRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -4402,7 +4460,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || roleequipSample
         || newringSample
         || halidomSample
-        || ringiconSample)
+        || ringiconSample
+        || opentreasureSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4419,6 +4478,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   newringRaw = pkg.raw;
   halidomRaw = pkg.raw;
   ringiconRaw = pkg.raw;
+  opentreasureRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -8280,6 +8340,20 @@ if (ringiconSample) {
     ringIconListItemsFor(
       ringiconDataV);
 }
+if (opentreasureSample) {
+  if (opentreasureCase !== -1
+      && !opentreasureRaw) {
+    console.error(
+      "opentreasure=sample 需 config.xml");
+    process.exit(2);
+  }
+  opentreasureDataV =
+    buildOpenTreasureSample(
+      opentreasureCase);
+  effectiveListItemsFor =
+    openServerTreasureListItemsFor(
+      opentreasureDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -8830,6 +8904,10 @@ if (halidomDataV) {
 if (ringiconDataV) {
   applyRingIconSkinData(probe,
     ringiconDataV, { resIndex });
+}
+if (opentreasureDataV) {
+  applyOpenServerTreasureSkinData(probe,
+    opentreasureDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -9389,6 +9467,11 @@ const ringiconStats =
   ringiconDataV
   ? applyRingIconSkinData(list,
       ringiconDataV, { resIndex })
+  : null;
+const opentreasureStats =
+  opentreasureDataV
+  ? applyOpenServerTreasureSkinData(list,
+      opentreasureDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -12993,6 +13076,40 @@ if (ringiconStats) {
     + ` 未赋值`
     + ` ${ringiconStats.unassigned}`
     + ` 宿主缺失 ${ringiconStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (opentreasureStats) {
+  const fd = opentreasureDataV;
+  console.log(`opentreasure样本: case`
+    + ` ${opentreasureCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` actId${fd.actId} type${fd.type}`
+    + ` 次数${fd.parts?.extractCount?.text ?? "-"}`
+    + ` again${fd.parts?.againCount?.text ?? "-"}`
+    + ` 红点${fd.redVisible}`
+    + ` 高级${fd.highRewards?.length ?? 0}`
+    + ` 普通${fd.otherRewards?.length ?? 0}`
+    + ` 面板${fd.curPanel ?? "-"}`
+    + ` state${fd.panelState ?? "-"}`
+    + ` 配置act${fd.configCounts?.actIds?.join(",") ?? "-"}`
+    + ` max${fd.configCounts?.maxCounts?.join(",") ?? "-"}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`opentreasure赋值: source命中`
+    + ` ${opentreasureStats.sourceHit}`
+    + ` 缺失`
+    + ` ${opentreasureStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${opentreasureStats.unassigned}`
+    + ` 宿主缺失 ${opentreasureStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

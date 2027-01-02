@@ -11489,3 +11489,61 @@
   交互层/像素对照; 分发签名/UI 双套/
   网页版去留等楼主拍板项不擅自决定、
   不重复催问。
+- openServerTreasure 目录两皮肤 1:1 赋值层
+  (2027-01-02, 1:1 界面重写第一百六十步):
+  OpenServerTreasureViewSkin+OpenServerTreasureWinSkin
+  (web/openServerTreasure
+  寻宝抽奖面板+父窗)。盘点: EXML 共 615,
+  类名未提及者本步前复算 185 (含 allPlatformFuli
+  渠道 64 只登记不推进; 上一步记 186 差 1 为复算口径),
+  本步后 181 (下一步候选顺带提及 openServerSports
+  物品皮肤与 openServerGift 三皮肤 -4)。宿主核旧:
+  ViewSkin (874x556, state1/state2
+  ruleId69/101, EXML 引用 0/JS 1) 宿主
+  OpenServerTreasureView
+  open(type,actId) 先 updateRewards 后
+  updateInfo, 两 List ItemBase 高级/普通奖励;
+  WinSkin (1027x690, EXML 0/JS 1) 宿主
+  OpenServerTreasureWin (Win2 全继承无区别,
+  Win3 viewType=2 面板 state2)。怪癖照录:
+  日行缺失 curDayMoney/列表残留, DrawPrice
+  缺失列表已赋后抛, FirstCost 缺失第二行隐但
+  updateInfo 读 firstCost 抛, sztgR
+  行缺失抛, freeNum 缺失 isFree 残留
+  (空数组真值判假), labConsume2「(优先消耗」与
+  extractMoney2「*count)」拆括号,
+  extractMoney 数字直赋, actTime
+  秒按毫秒常量除恒「0时X分」, mouseMove2 与
+  mouseMove 逐字相同从不绑定死代码, canLuckDraw
+  四码 -1/-2/-3/-4 (货币不足开元宝不足窗只透出,
+  send_25_1 只透出不真发), Win arg 全不在册
+  actId 残留、重开已有 curPanel
+  不重开刷新、addEvent 不去重。真实配置 (check
+  注入不入仓): PActivitiesConf 10025
+  ActivityType10010,
+  Activity10010Config[10025] 第1/2天
+  Maxcount300/DrawPrice 元宝10/FirstCost
+  抽奖券1165x2/SpecialCount[20,40]/freeNum[]/高级6普通17,
+  Activity10020Config 7 活动
+  Maxcount199/999,
+  BagRemainConfig[12]。新增 29 项测试, 切片
+  ?skin=opentreasure skinpage0-2
+  (0=View 面板, 1=Win, 2=Win3), check
+  opentreasure=sample[0-2|-empty]。真实核对:
+  sample 节点275/Image
+  命中139缺失0/未赋值3/越界96 次数7/300 again13
+  红点真 高级6普通17, sample1
+  节点7/命中3/未赋值3/越界0 state1, sample2
+  节点7/命中3/未赋值3/越界0 state2,
+  sample-empty 节点68/命中24/未赋值30/越界0;
+  ringicon 回归不变 (节点4/命中2/未赋值0/越界0)。全套
+  1834/1834 (1805+29), 未 live 复连,
+  像素对照仍待 (无 chromium)。未核清: qYVI
+  textFlow 内层、MPDpiB 持有量内层、ItemBase
+  项渲染、kfcj 特效帧、RuleTipsButton
+  ruleId69/101。下一步候选 (只本体):
+  openServerSports 三皮肤
+  (OpenServerSportsViewSkin/OpenServerSportsWinSkin/OpenServerSportsItemSkin)
+  或 openServerGift 三皮肤
+  (OpenServerGiftWinSkin/OpenServerGiftViewSkin/OpenServerGiftItemSkin)/交互层/像素对照;
+  分发签名/UI 双套/网页版去留等楼主拍板项不擅自决定、不重复催问。
