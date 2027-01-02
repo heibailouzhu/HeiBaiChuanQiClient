@@ -119,6 +119,7 @@
 //     roleequip=sample[0-2|-empty] /
 //     newring=sample[0-2|-empty] /
 //     halidom=sample[0-2|-empty] /
+//     ringicon=sample[0-2|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -303,6 +304,11 @@ import { halidomSkinData,
   halidomListItemsFor,
   applyHalidomSkinData }
   from "../src/halidom_skin_data.mjs";
+import { ringIconSkinData,
+  RING_ICON_SAMPLE_DATA,
+  ringIconListItemsFor,
+  applyRingIconSkinData }
+  from "../src/ring_icon_skin_data.mjs";
 import { secretLandSkinData,
   secretLandListItemsFor,
   applySecretLandSkinData }
@@ -1178,7 +1184,21 @@ const halidomCaseEarly =
   ? -1
   : Number(halidomArg?.slice(
       "halidom=sample".length)) || 0;
-const skinRel = halidomArg
+const ringiconArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "ringicon=sample"));
+const ringiconCaseEarly =
+  ringiconArg
+    === "ringicon=sample-empty"
+  ? -1
+  : Number(ringiconArg?.slice(
+      "ringicon=sample".length)) || 0;
+const skinRel = ringiconArg
+  ? (ringiconCaseEarly === 2
+    ? "resource/eui_skins/web/role/ring/RingIconItemSkin2.exml"
+    : "resource/eui_skins/web/role/ring/RingIconItemSkin.exml")
+  : halidomArg
   ? (halidomCaseEarly === 2
     ? "resource/eui_skins/web/role/halidom/WeaponSoulItemViewSkin.exml"
     : "resource/eui_skins/web/role/halidom/RoleWeaponSoulViewSkin.exml")
@@ -4179,6 +4199,39 @@ const buildHalidomSample = (page) => {
       ? "app.OtherRoleWeaponSoulView" : undefined,
     event: "childrenCreated", params });
 };
+// ringicon=sample[0-2|-empty]:
+// 真实 SpecialRingConfig/RingBuyJobConfig/
+// AttrLookupConfig 注入 (0=选中 pos1 lv0
+// 红点亮, 1=未选中 pos2 lv1 红点隐,
+// 2=RingIconItemSkin2 未接线单件)。
+const ringiconSample = !!ringiconArg;
+const ringiconCase = ringiconCaseEarly;
+let ringiconDataV = null;
+const buildRingIconSample = (page) => {
+  if (page === -1)
+    return ringIconSkinData({});
+  const raw = ringiconRaw ?? {};
+  const params = {
+    specialRingConfig: raw.SpecialRingConfig,
+    ringBuyJobConfig: raw.RingBuyJobConfig,
+    attrLookupName:
+      raw.AttrLookupConfig?.[3]?.name };
+  if (page === 2)
+    return ringIconSkinData({
+      skin: "RingIconItemSkin2",
+      event: "setData",
+      params: { ...params,
+        source: "icon_ring_1" },
+      prev: ringIconSkinData({
+        skin: "RingIconItemSkin2",
+        event: "childrenCreated" }) });
+  return ringIconSkinData({
+    event: "dataChanged",
+    params: { ...params,
+      data: page === 1
+        ? RING_ICON_SAMPLE_DATA.unselected
+        : RING_ICON_SAMPLE_DATA.selected } });
+};
 const listItemsFor = buffSample || achieveSample || detailSample
   || mailSample || friendSample || teamSample
   || guildSample || bagSample || warehouseSample
@@ -4281,6 +4334,7 @@ let roleexchangeRaw = null;
 let roleequipRaw = null;
 let newringRaw = null;
 let halidomRaw = null;
+let ringiconRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -4347,7 +4401,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || roleexchangeSample
         || roleequipSample
         || newringSample
-        || halidomSample)
+        || halidomSample
+        || ringiconSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -4363,6 +4418,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   roleequipRaw = pkg.raw;
   newringRaw = pkg.raw;
   halidomRaw = pkg.raw;
+  ringiconRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -8210,6 +8266,20 @@ if (halidomSample) {
     halidomListItemsFor(
       halidomDataV);
 }
+if (ringiconSample) {
+  if (ringiconCase !== -1
+      && !ringiconRaw) {
+    console.error(
+      "ringicon=sample 需 config.xml");
+    process.exit(2);
+  }
+  ringiconDataV =
+    buildRingIconSample(
+      ringiconCase);
+  effectiveListItemsFor =
+    ringIconListItemsFor(
+      ringiconDataV);
+}
 // 锻造父壳子面板皮肤 (ForgeWinSkin
 // EXML 不引用, 按 viewSkinClass
 // 从类名索引另建清单合并)
@@ -8756,6 +8826,10 @@ if (newringDataV) {
 if (halidomDataV) {
   applyHalidomSkinData(probe,
     halidomDataV, { resIndex });
+}
+if (ringiconDataV) {
+  applyRingIconSkinData(probe,
+    ringiconDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -9310,6 +9384,11 @@ const halidomStats =
   halidomDataV
   ? applyHalidomSkinData(list,
       halidomDataV, { resIndex })
+  : null;
+const ringiconStats =
+  ringiconDataV
+  ? applyRingIconSkinData(list,
+      ringiconDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -12882,6 +12961,38 @@ if (halidomStats) {
     + ` ${halidomStats.unassigned}`
     + ` 四件项${halidomStats.weaponItems}`
     + ` 宿主缺失 ${halidomStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (ringiconStats) {
+  const fd = ringiconDataV;
+  console.log(`ringicon样本: case`
+    + ` ${ringiconCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` pos${fd.pos ?? "-"} lv${fd.lv ?? "-"}`
+    + ` icon${fd.iconSource}`
+    + ` effect${fd.effectVisible}`
+    + ` 红点${fd.redVisible}`
+    + ` 未接线${fd.unwired}`
+    + ` 配置special${fd.configCounts?.specialPos?.join(",") ?? "-"}`
+    + ` buy${fd.configCounts?.buyPos?.join(",") ?? "-"}`
+    + ` attr${fd.configCounts?.attrRingIds?.join(",") ?? "-"}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`ringicon赋值: source命中`
+    + ` ${ringiconStats.sourceHit}`
+    + ` 缺失`
+    + ` ${ringiconStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${ringiconStats.unassigned}`
+    + ` 宿主缺失 ${ringiconStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`

@@ -11414,3 +11414,78 @@
   交互层/像素对照; 分发签名/UI 双套/
   网页版去留等楼主拍板项不擅自决定、
   不重复催问。
+- role/ring 目录两皮肤 1:1 赋值层
+  (2027-01-02, 1:1 界面重写
+  第一百五十九步): RingIconItemSkin+
+  RingIconItemSkin2 (web/role/ring
+  两枚特戒图标项皮肤; 同目录 RingSkin
+  为 NewRingSkin 子串误提、
+  RingAttrItemSkin 头注顺带提及, 两者
+  赋值层未做不在本步范围)。盘点: EXML
+  共 615, 类名未提及者本步前复算 188
+  (含 allPlatformFuli 渠道 64 只登记
+  不推进; 上一步记 187 与子串复算差 1,
+  本目录两皮肤已因上一步下一步候选
+  被提及), 本步后 186 (下一步候选
+  顺带提及 openServerSports 两皮肤
+  -2)。宿主核旧: RingIconItemSkin
+  (72x72, EXML 引用 2 全是 RingSkin/
+  NewRingSkin 隐藏 tabBar 的
+  itemRendererSkinName 疑死路/JS 1)
+  宿主 RingIconItemView dataChanged
+  赋 effect/icon/redPoint; RingIcon
+  ItemSkin2 (80x80, EXML/JS 引用均 0)
+  疑似宿主 RingItemView 部件恰合但
+  从不设 skinName、无实例化, 整条
+  未接线死代码显形 unwired。
+  怪癖照录: visible=null!=data 只隐
+  根残留不清, effect=1==ZbzdY 松比较,
+  icon 拼 btn_sj_{pos}_u/_d 不看 name,
+  pos1 查 SpecialRingConfig[pos]
+  [lv+1] 下一级 cost (满级红点隐、
+  空 cost isRedDot 返 1 红点亮、lv
+  字符串拼串查表、pos"01" 表键缺失
+  已赋后抛错), 非 pos1 先查
+  getRingLiveState 已激活红点隐,
+  未激活查 RingBuyJobConfig[pos]
+  [lv][1] 职业硬编码 1 不看 job
+  (真实表仅 pos2/3 lv1, pos4 进页签
+  未激活必抛, pos5/6 被
+  AttrLookupConfig name ringid1..4
+  过滤永不进页签); Skin2 默认
+  icon_ring_4 残留, setData 任意值
+  直赋 icon.source。真实配置
+  (check 注入不入仓):
+  SpecialRingConfig pos1/4/5/6
+  (lv 上限 380/55/70/50),
+  RingBuyJobConfig pos2/3 lv1
+  job1..3, AttrLookupConfig[3].name
+  ringid1..4。新增 27 项测试, 切片
+  ?skin=ringicon skinpage0-2 (0=选中
+  pos1, 1=未选中 pos2, 2=Skin2 单件),
+  check ringicon=sample[0-2|-empty]。
+  真实核对: sample 节点4/Image 命中
+  2缺失0/未赋值0/越界0 icon
+  btn_sj_1_u 红点真, sample1 节点4/
+  命中2/未赋值0/越界0 btn_sj_2_d
+  红点假, sample2 节点2/命中2/
+  未赋值0/越界1, sample-empty 节点4/
+  命中1/未赋值3/越界0; halidom
+  回归不变 (节点35/命中14/未赋值0/
+  越界12)。全套 1805/1805
+  (1778+27), 未 live 复连, 像素对照
+  仍待 (无 chromium)。未核清:
+  isRedDot 持有量 MPDpiB 内层、
+  getRingLiveState 字典时序、
+  RedDotControl 内层、RingItemView
+  与 Skin2 真实接线、隐藏 tabBar
+  路是否曾启用。下一步候选 (只本体):
+  openServerTreasure 两皮肤
+  (OpenServerTreasureViewSkin/
+  OpenServerTreasureWinSkin) 或
+  openServerSports 两皮肤
+  (OpenServerSportsViewSkin/
+  OpenServerSportsWinSkin)/
+  交互层/像素对照; 分发签名/UI 双套/
+  网页版去留等楼主拍板项不擅自决定、
+  不重复催问。
