@@ -12174,3 +12174,44 @@
   等)/交互层/像素对照; 分发签名/UI
   双套/网页版去留等楼主拍板项不擅自
   决定、不重复催问。
+- wordFormula 四皮肤 1:1 赋值层+切片接线
+  (2027-01-02, 1:1 界面重写第一百六十九步):
+  WordFormulaViewSkin/WordFormulaItemViewSkin/
+  WordFormulaLevelUpWinSkin/
+  WordFormulaShowInfoViewSkin (role 字诀,
+  RoleTabEnum.WORDFORMULA=22 自己/他人双面板,
+  sys29 StrengthenType.WordFormu=5 已接入,
+  send_29_1/29_2 只透出)。怪癖照录:
+  ItemView.setSeleted 无 seletectd 节点死代码
+  真调抛; 升阶窗满阶切回 txt_get 恒隐不恢复、
+  costLab 恒隐死件、lbMax 皮肤残留「青龙之魂
+  已达满阶」、postFourResult 无参落失败特效、
+  GET_PROPS 监听与 StrengthenMgr case6 实际
+  发的 SPECIAL 事件错位永不触发; 提示窗
+  txtAttrib 语言键 Tips1-4 不存在+恒隐双死、
+  txtLimit 文案写了恒隐 (真实配置无 limit
+  行)、gNextList 只设渲染器永不喂数据;
+  WordFormulaData 静态类无调用方死代码。
+  ?skin=wordformula (skinpage0 面板/1 格/
+  2 升阶窗/3 提示), check
+  wordformula=sample[0-3|-empty]。真实核对
+  (WordFormulaConfig 4 部位x51 行 lv0-50
+  注入): sample 节点19/Image 命中6缺失0/
+  未赋值1 (bg)/越界1, sample1 节点2/命中1/
+  未赋值0/越界2, sample2 节点86/命中20/
+  未赋值1 (costLab)/越界17 列表13, sample3
+  节点27/命中6/未赋值0/越界27 (皮肤无高)
+  列表4, sample-empty 节点19/命中6/未赋值7/
+  越界1; activitywar 回归不变 (节点332/
+  命中132/未赋值15)。全套 2143/2143
+  (2112+31), 未 live 复连, 像素对照仍待
+  (无 chromium)。盘点: EXML 615 类名未提及
+  190->186 (含外部渠道约 91 只登记不推进)。
+  未核清: RoleBasePanel/gIRYTi/TipsBase 基类
+  时序、双绑法、HFTK 去重、getItemAttStr
+  ByType/qYVI/isRedDot/MPDpiB/getItemIDByCost
+  内层、MovieClip 特效、项渲染、29/2 result
+  语义。下一步候选 (只本体): 其余本体小皮肤
+  (activityCopies/guild/fourImages/result 等)/
+  交互层/像素对照; 分发签名/UI 双套/网页版
+  去留等楼主拍板项不擅自决定、不重复催问。

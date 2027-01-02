@@ -129,6 +129,7 @@
 //     bagmisc=sample[0-4|-empty] /
 //     friendmisc=sample[0-8|-empty] /
 //     activitywar=sample[0-7|-empty] /
+//     wordformula=sample[0-3|-empty] /
 //     真实 config.xml 配置
 //     + 合成条目喂 MainBottom / AchievementViewSkin
 //     / AchievementDetailedViewSkin / MailSkin /
@@ -350,6 +351,10 @@ import { activityWarSkinData,
   activityWarListItemsFor,
   applyActivityWarSkinData }
   from "../src/activity_war_skin_data.mjs";
+import { wordFormulaSkinData,
+  wordFormulaListItemsFor,
+  applyWordFormulaSkinData }
+  from "../src/word_formula_skin_data.mjs";
 import { sevenDayLoginSkinData,
   sevenDayLoginListItemsFor,
   applySevenDayLoginSkinData }
@@ -1329,6 +1334,16 @@ const activitywarCaseEarly =
   ? -1
   : Number(activitywarArg?.slice(
       "activitywar=sample".length)) || 0;
+const wordformulaArg =
+  process.argv.find(
+  (a) => a.startsWith(
+    "wordformula=sample"));
+const wordformulaCaseEarly =
+  wordformulaArg
+    === "wordformula=sample-empty"
+  ? -1
+  : Number(wordformulaArg?.slice(
+      "wordformula=sample".length)) || 0;
 const skinRel = activitywarArg
   ? (activitywarCaseEarly === 1
     ? "resource/eui_skins/web/activityWar/ActivityWarButtonSkin.exml"
@@ -1345,6 +1360,14 @@ const skinRel = activitywarArg
     : activitywarCaseEarly === 7
     ? "resource/eui_skins/web/activityWar/WarShopItemViewSkin.exml"
     : "resource/eui_skins/web/activityWar/ActivityWarViewSkin.exml")
+  : wordformulaArg
+  ? (wordformulaCaseEarly === 1
+    ? "resource/eui_skins/web/role/wordFormula/WordFormulaItemViewSkin.exml"
+    : wordformulaCaseEarly === 2
+    ? "resource/eui_skins/web/role/wordFormula/WordFormulaLevelUpWinSkin.exml"
+    : wordformulaCaseEarly === 3
+    ? "resource/eui_skins/web/role/wordFormula/WordFormulaShowInfoViewSkin.exml"
+    : "resource/eui_skins/web/role/wordFormula/WordFormulaViewSkin.exml")
   : friendmiscArg
   ? (friendmiscCaseEarly === 1
     ? "resource/eui_skins/web/friend/FriendBlackListItemSkin.exml"
@@ -4977,6 +5000,55 @@ const buildActivityWarSample = (page) => {
   return activityWarSkinData({ event: "open",
     params: { ...base, arg: [0] } });
 };
+// wordformula=sample[0-3|-empty]:
+// 真实 WordFormulaConfig (4 部位 x 51 行
+// lv0-50) 注入 (0=字诀面板 lv1/0/50/1,
+// 1=字诀格 pos1 lv1, 2=升阶窗 pos1,
+// 3=提示 pos1 lv1; 等级/拥有数合成,
+// 属性串占位显形)。
+const wordformulaSample = !!wordformulaArg;
+const wordformulaCase = wordformulaCaseEarly;
+let wordformulaDataV = null;
+const buildWordFormulaSample = (page) => {
+  if (page === -1)
+    return wordFormulaSkinData({});
+  const raw = wordformulaRaw ?? {};
+  const config = raw.WordFormulaConfig ?? null;
+  const base = { config,
+    levels: { 1: 1, 2: 0, 3: 50, 4: 1 },
+    otherLevels: { 1: 2, 2: 1, 3: 0, 4: 0 },
+    owned: {},
+    attrib: {} };
+  // 拥有数: 首部位下一级材料给足, 其余 0
+  const nextCost = config?.[1]?.[2]?.cost?.[0];
+  if (nextCost)
+    base.owned[`${nextCost.type}:${nextCost.id}`]
+      = nextCost.count;
+  if (page === 1)
+    return wordFormulaSkinData({
+      skin: "WordFormulaItemViewSkin",
+      event: "setData",
+      params: { ...base, pos: 1, roleType: 1 } });
+  if (page === 2) {
+    const init = wordFormulaSkinData({
+      skin: "WordFormulaLevelUpWinSkin",
+      event: "initUI", params: base });
+    return wordFormulaSkinData({
+      skin: "WordFormulaLevelUpWinSkin",
+      event: "open", params: base, prev: init });
+  }
+  if (page === 3)
+    return wordFormulaSkinData({
+      skin: "WordFormulaShowInfoViewSkin",
+      event: "updateStr",
+      params: { ...base, pos: 1, level: 1 } });
+  const init = wordFormulaSkinData({
+    event: "initUI",
+    params: { ...base, roleType: 1 } });
+  return wordFormulaSkinData({
+    event: "initMyRoleView", params: base,
+    prev: init });
+};
 // fubenrank=sample[0-4|-empty]:
 // 真实 ActivitiesConf/PActivitiesConf/
 // ActivitiesShowConf + Activity<Type>
@@ -5180,6 +5252,7 @@ let fubenrankRaw = null;
 let bagmiscRaw = null;
 let friendmiscRaw = null;
 let activitywarRaw = null;
+let wordformulaRaw = null;
 const cfgFile = join(webRoot, "resource_Publish/cfg/config.xml");
 if ((isMainBottom || buffSample || achieveSample || detailSample
     || mailSample || friendSample || teamSample
@@ -5256,7 +5329,8 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
         || fubenrankSample
         || bagmiscSample
         || friendmiscSample
-        || activitywarSample)
+        || activitywarSample
+        || wordformulaSample)
     && existsSync(cfgFile)) {
   const pkg = await parseConfigPackage(readFileSync(cfgFile));
   playFunConfig = pkg.raw.PlayFunConfig ?? null;
@@ -5282,6 +5356,7 @@ if ((isMainBottom || buffSample || achieveSample || detailSample
   bagmiscRaw = pkg.raw;
   friendmiscRaw = pkg.raw;
   activitywarRaw = pkg.raw;
+  wordformulaRaw = pkg.raw;
   configTables = pkg.tables;
 }
 let effectiveListItemsFor = listItemsFor;
@@ -9255,6 +9330,20 @@ if (activitywarSample) {
     activityWarListItemsFor(
       activitywarDataV);
 }
+if (wordformulaSample) {
+  if (wordformulaCase !== -1
+      && !wordformulaRaw) {
+    console.error(
+      "wordformula=sample 需 config.xml");
+    process.exit(2);
+  }
+  wordformulaDataV =
+    buildWordFormulaSample(
+      wordformulaCase);
+  effectiveListItemsFor =
+    wordFormulaListItemsFor(
+      wordformulaDataV);
+}
 if (fubenrankSample) {
   if (fubenrankCase !== -1
       && !fubenrankRaw) {
@@ -9855,6 +9944,10 @@ if (friendmiscDataV) {
 if (activitywarDataV) {
   applyActivityWarSkinData(probe,
     activitywarDataV, { resIndex });
+}
+if (wordformulaDataV) {
+  applyWordFormulaSkinData(probe,
+    wordformulaDataV, { resIndex });
 }
 if (recycleWinData) {
   applyRecycleWinSkinData(probe,
@@ -10459,6 +10552,11 @@ const activitywarStats =
   activitywarDataV
   ? applyActivityWarSkinData(list,
       activitywarDataV, { resIndex })
+  : null;
+const wordformulaStats =
+  wordformulaDataV
+  ? applyWordFormulaSkinData(list,
+      wordformulaDataV, { resIndex })
   : null;
 const recycleWinStats = recycleWinData
   ? applyRecycleWinSkinData(list,
@@ -14345,6 +14443,33 @@ if (activitywarStats) {
     + ` 未赋值`
     + ` ${activitywarStats.unassigned}`
     + ` 宿主缺失 ${activitywarStats.hostMissing.join(",") || "无"}`);
+  for (const i of list.items.filter(
+      (x) => x.runtimeData)) {
+    console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
+      + ` visible=${i.visible} eff=${i.effectiveVisible}`
+      + ` rect ${Math.round(i.rect.x)},${Math.round(i.rect.y)}`
+      + ` ${Math.round(i.rect.width)}x${Math.round(i.rect.height)}`);
+  }
+}
+if (wordformulaStats) {
+  const fd = wordformulaDataV;
+  console.log(`wordformula样本: case`
+    + ` ${wordformulaCase}`
+    + ` 皮肤${fd.skinName}`
+    + ` 宿主${fd.host}`
+    + ` 分支${fd.branch}`
+    + ` 抛错${fd.threw}`
+    + ` 标题${fd.title ?? ""}`
+    + ` 列表${wordformulaStats.listCount}`
+    + ` 配置${JSON.stringify(fd.configCounts)}`
+    + ` pending${fd.pendingSegments.join(",") || "无"}`);
+  console.log(`wordformula赋值: source命中`
+    + ` ${wordformulaStats.sourceHit}`
+    + ` 缺失`
+    + ` ${wordformulaStats.sourceMissing}`
+    + ` 未赋值`
+    + ` ${wordformulaStats.unassigned}`
+    + ` 宿主缺失 ${wordformulaStats.hostMissing.join(",") || "无"}`);
   for (const i of list.items.filter(
       (x) => x.runtimeData)) {
     console.log(`  DATA ${i.path} ${JSON.stringify(i.runtimeData)}`
